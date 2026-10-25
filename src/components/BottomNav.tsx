@@ -1,29 +1,14 @@
 import { Link, useLocation } from "react-router-dom"
-import { navigationItems } from "@/lib/data"
-import { cn } from "@/lib/utils"
 import {
-  Utensils,
-  Flame,
-  Orbit,
-  Infinity as InfinityIcon,
-  Trophy,
-  BarChart3,
-} from "lucide-react"
+  GOPLAY_NAV_ITEMS,
+  isNavItemActive,
+  type NavItem,
+} from "@/lib/navigation"
+import { cn } from "@/lib/utils"
+import { Trophy } from "lucide-react"
 
 export function BottomNav() {
   const location = useLocation()
-
-  // Dynamically add Nexus, Food Sport, Arena and Painel do Clube to navigation
-  const extendedNavItems = [
-    ...navigationItems.slice(0, 3),
-    { icon: Orbit, label: "Nexus", path: "/nexus" },
-    ...navigationItems.slice(3, 4), // Explore
-    { icon: Trophy, label: "Painel Clube", path: "/organizer" },
-    ...navigationItems.slice(4), // Loja, Perfil
-    { icon: Utensils, label: "Food", path: "/food-sport" },
-    { icon: Flame, label: "Arena Go", path: "/arena" },
-    { icon: Trophy, label: "Copa 26", path: "/album", highlight: true },
-  ]
 
   return (
     <>
@@ -39,11 +24,9 @@ export function BottomNav() {
         </div>
       )}
       <div className="w-full min-h-16 h-auto bg-background/95 backdrop-blur-md border-t border-border/40 flex items-center justify-around px-1 z-40 pb-safe pt-2 transition-all shadow-[0_-5px_20px_-10px_rgba(0,0,0,0.1)] overflow-x-auto no-scrollbar">
-        {extendedNavItems.map((item) => {
-          const isActive =
-            (location.pathname.startsWith(item.path) && item.path !== "/") ||
-            (location.pathname === "/" && item.path === "/")
-          const isHighlight = "highlight" in item && item.highlight
+        {GOPLAY_NAV_ITEMS.map((item: NavItem) => {
+          const isActive = isNavItemActive(location.pathname, item.path)
+          const isHighlight = item.highlight
           const highlightColorClass =
             item.path === "/album" ? "text-green-600" : "text-purple-600"
 

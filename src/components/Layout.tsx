@@ -1,6 +1,7 @@
 import { Outlet, useLocation } from "react-router-dom"
 import { TopBar } from "@/components/TopBar"
 import { BottomNav } from "@/components/BottomNav"
+import { DesktopSidebar } from "@/components/DesktopSidebar"
 import { RankingAlertManager } from "@/components/RankingAlertManager"
 import { SmartNotificationManager } from "@/components/SmartNotificationManager"
 import { ScholarshipAlertManager } from "@/components/ScholarshipAlertManager"
@@ -127,6 +128,8 @@ export default function Layout() {
   const showTopBar = hasHydrated && isAuthenticated && !isLandingPage
   const showBottomNav =
     hasHydrated && isAuthenticated && !isLandingPage && !isMessageRoute
+  const showDesktopSidebar =
+    hasHydrated && isAuthenticated && !isLandingPage && !isMessageRoute
 
   return (
     <div className="h-screen w-full bg-background font-sans antialiased flex flex-col relative overflow-hidden transition-colors duration-500 perspective-2000">
@@ -203,19 +206,34 @@ export default function Layout() {
           </div>
         )}
 
-        {/* Content Area */}
-        {/* Ensure main is z-10 to sit above the wallpaper (z-0) */}
-        <main
-          className={cn(
-            "flex-1 w-full transition-all duration-300 relative bg-transparent transform-style-3d flex flex-col",
-            showBottomNav ? "pb-24 md:pb-0" : "pb-0",
-            !showTopBar && isOffline ? "pt-7" : "pt-0",
-            // On Move route, remove padding to allow full immersive experience behind nav
-            isMoveRoute && "h-[calc(100vh-64px)] pb-0",
+        {/* Desktop Container: Sidebar à esquerda + Conteúdo ao centro */}
+        <div className="flex-1 w-full flex flex-row relative min-h-full">
+          {/* Menu Lateral Desktop (Fixo à esquerda em telas ≥768px) */}
+          {showDesktopSidebar && (
+            <div
+              className={cn(
+                "hidden md:block sticky shrink-0 z-30",
+                showTopBar ? "top-16 h-[calc(100vh-64px)]" : "top-0 h-screen",
+              )}
+            >
+              <DesktopSidebar className="h-full" />
+            </div>
           )}
-        >
-          <Outlet />
-        </main>
+
+          {/* Content Area */}
+          {/* Ensure main is z-10 to sit above the wallpaper (z-0) */}
+          <main
+            className={cn(
+              "flex-1 min-w-0 w-full transition-all duration-300 relative bg-transparent transform-style-3d flex flex-col",
+              showBottomNav ? "pb-24 md:pb-0" : "pb-0",
+              !showTopBar && isOffline ? "pt-7" : "pt-0",
+              // On Move route, remove padding to allow full immersive experience behind nav
+              isMoveRoute && "h-[calc(100vh-64px)] pb-0",
+            )}
+          >
+            <Outlet />
+          </main>
+        </div>
       </div>
 
       {/* Mobile Navigation - Fixed at bottom of Outer Container - Outside of Scroll View */}
