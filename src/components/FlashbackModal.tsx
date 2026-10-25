@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { useFlashbackStore } from "@/stores/useFlashbackStore"
 import useNotificationStore from "@/stores/useNotificationStore"
@@ -12,10 +12,15 @@ export function FlashbackModal() {
     useFlashbackStore()
   const markAsRead = useNotificationStore((state) => state.markAsRead)
   const [currentIndex, setCurrentIndex] = useState(0)
+  const markedIdRef = useRef<string | null>(null)
 
   useEffect(() => {
-    if (isOpen && notificationId) {
+    if (isOpen && notificationId && markedIdRef.current !== notificationId) {
+      markedIdRef.current = notificationId
       markAsRead(notificationId)
+    }
+    if (!isOpen) {
+      markedIdRef.current = null
     }
   }, [isOpen, notificationId, markAsRead])
 

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useNavigate, Link } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -55,8 +55,12 @@ export default function Login() {
   const [rememberMe, setRememberMe] = useState(false)
 
   // Redirect to home or redirect target if already authenticated, preventing the display of the guest UI
+  const hasRedirectedRef = useRef(false)
   useEffect(() => {
     if (hasHydrated && isAuthenticated) {
+      if (hasRedirectedRef.current) return
+      hasRedirectedRef.current = true
+
       const params = new URLSearchParams(window.location.search)
       const redirectParam = params.get("redirect")
       let target = "/home"

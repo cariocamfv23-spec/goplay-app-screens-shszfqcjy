@@ -192,6 +192,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         return
       }
 
+      // Se getSession retornar nulo, mas onAuthStateChange já estabeleceu uma sessão ativa válida
+      // (ex.: INITIAL_SESSION ou TOKEN_REFRESHED recebido milissegundos antes),
+      // não sobrescreve com nulo durante o restore silencioso para evitar oscilação de autenticação.
+      if (!initialSession) {
+        const currentStoreSession = useAuthStore.getState().session
+        if (currentStoreSession?.user) {
+          setLoading(false)
+          useAuthStore.getState().setHasHydrated(true)
+          return
+        }
+      }
+
       setSession(initialSession)
       const currentUser = initialSession?.user ?? null
       setUser(currentUser)
