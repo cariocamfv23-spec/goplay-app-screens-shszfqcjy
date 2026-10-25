@@ -9,9 +9,11 @@ import {
   Loader2,
   AlertCircle,
   RefreshCw,
+  Plus,
 } from "lucide-react"
 import { VideoCard, VideoData } from "@/components/move/VideoCard"
 import { Button } from "@/components/ui/button"
+import { MoveCreateVideoModal } from "@/components/move/MoveCreateVideoModal"
 import { feedService, PostItem } from "@/services/feed"
 import { moderationService } from "@/services/moderation"
 import { connectionService } from "@/services/connections"
@@ -137,6 +139,7 @@ export default function Move() {
   const [loadingMore, setLoadingMore] = useState<boolean>(false)
   const [hasMore, setHasMore] = useState<boolean>(false)
   const [error, setError] = useState<string | null>(null)
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
 
   const containerRef = useRef<HTMLDivElement>(null)
   const followedSetRef = useRef<Set<string>>(new Set())
@@ -291,6 +294,22 @@ export default function Move() {
     [],
   )
 
+  // Callback chamado quando um novo vídeo é publicado com sucesso via MoveCreateVideoModal
+  const handleVideoPublished = useCallback((newPost: PostItem) => {
+    // Converte o post recém-criado em VideoData
+    const newVideo = postItemToVideoData(newPost, followedSetRef.current)
+    // Adiciona no topo da lista imediatamente
+    setVideos((prev) => {
+      const withoutDup = prev.filter((v) => v.id !== newVideo.id)
+      return [newVideo, ...withoutDup]
+    })
+    // Volta ao topo para visualizar o vídeo recém-publicado
+    setActiveIndex(0)
+    if (containerRef.current) {
+      containerRef.current.scrollTop = 0
+    }
+  }, [])
+
   // Tratamento da rolagem vertical para identificar o vídeo ativo e carregar mais vídeos
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const container = e.currentTarget
@@ -358,16 +377,30 @@ export default function Move() {
               Para Você
             </button>
           </div>
-          {/* Kids Map Integration */}
-          <Button
-            size="sm"
-            onClick={() => navigate("/move/kids-map")}
-            className="w-auto h-8 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 border border-white/20 hover:opacity-90 text-white shadow-lg text-[10px] font-bold px-3 gap-1.5"
-            title="Mapeamento para recreação de crianças"
-          >
-            <MapIcon className="h-3 w-3" />
-            Mapa Kids
-          </Button>
+          {/* Ações do Topo Direito (Publicar Vídeo e Mapa Kids) */}
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              onClick={() => setIsCreateModalOpen(true)}
+              className="w-auto h-8 rounded-full bg-gradient-to-r from-purple-600 via-indigo-600 to-amber-500 hover:from-purple-500 hover:to-amber-400 text-white font-bold text-[10px] px-3 gap-1 shadow-lg shadow-purple-950/60 border border-amber-400/40 animate-in fade-in transition-all active:scale-95"
+              title="Publicar novo vídeo no MOVE"
+            >
+              <Plus className="h-3.5 w-3.5 text-amber-300 stroke-[3]" />
+              <span className="hidden xs:inline">Publicar</span>
+              <span className="text-amber-200">Vídeo</span>
+            </Button>
+
+            {/* Kids Map Integration */}
+            <Button
+              size="sm"
+              onClick={() => navigate("/move/kids-map")}
+              className="w-auto h-8 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 border border-white/20 hover:opacity-90 text-white shadow-lg text-[10px] font-bold px-2.5 gap-1"
+              title="Mapeamento para recreação de crianças"
+            >
+              <MapIcon className="h-3 w-3" />
+              <span className="hidden sm:inline">Mapa</span> Kids
+            </Button>
+          </div>
         </div>
 
         {/* Tribes Scroll - Only visible in For You mode */}
@@ -510,6 +543,29 @@ export default function Move() {
           </div>
         )}
       </div>
+
+      {/* Botão Flutuante (FAB) de Publicação no MOVE - Padrão Visual Serenity (roxo) + Soft Gold */}
+      <div className="fixed bottom-24 right-4 z-40 pointer-events-auto">
+        <Button
+          size="icon"
+          onClick={() => setIsCreateModalOpen(true)}
+          className="h-14 w-14 rounded-full shadow-2xl bg-gradient-to-tr from-purple-600 via-purple-700 to-amber-500 hover:from-purple-500 hover:to-amber-400 text-white border-2 border-amber-300/60 shadow-[0_0_20px_rgba(168,85,247,0.5)] transition-all duration-300 hover:scale-105 active:scale-95 group"
+          title="Gravar ou selecionar vídeo para o MOVE"
+          aria-label="Publicar vídeo no MOVE"
+        >
+          <div className="relative flex items-center justify-center">
+            <Plus className="h-7 w-7 text-white stroke-[2.5] transition-transform duration-300 group-hover:rotate-90" />
+            <div className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-amber-400 border-2 border-black animate-ping" />
+          </div>
+        </Button>
+      </div>
+
+      {/* Modal de Publicação Direta do MOVE */}
+      <MoveCreateVideoModal
+        open={isCreateModalOpen}
+        onOpenChange={setIsCreateModalOpen}
+        onVideoPublished={handleVideoPublished}
+      />
     </div>
   )
 }
