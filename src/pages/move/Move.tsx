@@ -1,4 +1,12 @@
-import { useState, useRef, useEffect, useCallback } from "react"
+import {
+  useState,
+  useRef,
+  useEffect,
+  useCallback,
+  Component,
+  ReactNode,
+  ErrorInfo,
+} from "react"
 import { useNavigate } from "react-router-dom"
 import { tribes } from "@/lib/data"
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
@@ -21,15 +29,81 @@ import { useAuth } from "@/hooks/use-auth"
 import { supabase } from "@/lib/supabase/client"
 
 /**
+ * ErrorBoundary local para isolar a falha de renderização de um card individual do MOVE,
+ * impedindo que um card quebrado derrube o feed inteiro ou acione o ChunkLoadErrorBoundary global.
+ */
+interface VideoCardErrorBoundaryProps {
+  children: ReactNode
+  videoId?: string
+}
+
+interface VideoCardErrorBoundaryState {
+  hasError: boolean
+}
+
+class VideoCardErrorBoundary extends Component<VideoCardErrorBoundaryProps, VideoCardErrorBoundaryState> {
+  constructor(props: VideoCardErrorBoundaryProps) {
+    super(props)
+    this.state = { hasError: false }
+  }
+
+  static getDerivedStateFromError(): VideoCardErrorBoundaryState {
+    return { hasError: true }
+  }
+
+  componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
+    console.error(
+      `[VideoCardErrorBoundary] Erro ao renderizar card ${this.props.videoId}:`,
+      error,
+      errorInfo,
+    )
+  }
+
+  render(): ReactNode {
+    if (this.state.hasError) {
+      return (
+        <div className="h-full w-full bg-zinc-950 flex flex-col items-center justify-center p-6 text-center text-zinc-400 gap-3">
+          <AlertCircle className="h-8 w-8 text-amber-500" />
+          <p className="text-xs max-w-xs">
+            Não foi possível exibir este lance específico. Role para ver os
+            demais.
+          </p>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
+
+/**
  * Maps a real PostItem from Supabase to VideoData expected by VideoCard.
  * Generates an appropriate sports thumbnail if the post does not provide one.
+ * Tolerante a qualquer campo nulo ou indefinido.
  */
 function postItemToVideoData(
   post: PostItem,
   followedUserIds: Set<string>,
-): VideoData {
+): VideoData | null {
+  if (!post) return null
+
+  // Resolve url do vídeo: prioriza videoUrl, fallback para primeiro media que seja vídeo ou URL direta
+  const videoUrl =
+    post.videoUrl ||
+    (Array.isArray(post.media)
+      ? post.media.find(
+          (m) =>
+            typeof m === "string" && /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(m),
+        ) || post.media[0]
+      : "") ||
+    ""
+
+  // Se não tem vídeo válido, pula o card
+  if (!videoUrl || typeof videoUrl !== "string" || !videoUrl.trim()) {
+    return null
+  }
+
   // Infer sport/modality from author sport or content
-  const authorSport = post.user.sport?.toLowerCase() || ""
+  const authorSport = (post.user?.sport || "").toLowerCase()
   let modality = "futebol"
 
   if (authorSport.includes("basquete") || authorSport.includes("basket")) {
@@ -73,32 +147,39 @@ function postItemToVideoData(
   }
 
   // Determine thumbnail
-  const imageMedia = post.media?.find((m) =>
-    /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(m),
-  )
+  const imageMedia = Array.isArray(post.media)
+    ? post.media.find(
+        (m) =>
+          typeof m === "string" && /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(m),
+      )
+    : null
   const thumbnail =
     imageMedia ||
     `https://img.usecurling.com/p/720/1280?q=sports%20${modality}&color=black&dpr=2`
 
-  const videoUrl = post.videoUrl || (post.media && post.media[0]) || ""
+  const authorId = post.user?.id || post.userId || ""
+  const authorName = post.user?.name || "Atleta GoPlay"
+  const authorAvatar =
+    post.user?.avatar ||
+    `https://img.usecurling.com/ppl/thumbnail?seed=${authorId.slice(0, 4) || "user"}`
+
+  const contentStr = typeof post.content === "string" ? post.content : ""
 
   return {
     id: post.id,
     url: videoUrl,
     thumbnail,
-    title: post.content
-      ? post.content.slice(0, 80)
-      : "Lance esportivo no GoPlay",
-    description: post.content && post.content.length > 80 ? post.content : "",
-    likes: post.likesCount,
-    comments: post.commentsCount,
+    title: contentStr ? contentStr.slice(0, 80) : "Lance esportivo no GoPlay",
+    description: contentStr && contentStr.length > 80 ? contentStr : "",
+    likes: post.likesCount ?? 0,
+    comments: post.commentsCount ?? 0,
     shares: 0,
-    isLiked: post.isLiked,
+    isLiked: Boolean(post.isLiked),
     user: {
-      id: post.user.id,
-      name: post.user.name,
-      avatar: post.user.avatar,
-      isFollowing: followedUserIds.has(post.user.id),
+      id: authorId,
+      name: authorName,
+      avatar: authorAvatar,
+      isFollowing: followedUserIds.has(authorId),
     },
     music: post.musicLink
       ? {
@@ -198,15 +279,17 @@ export default function Move() {
           throw res.error
         }
 
-        const mappedVideos = (res.data || []).map((p) =>
-          postItemToVideoData(p, followedSet),
-        )
+        const mappedVideos = (res.data || [])
+          .map((p) => postItemToVideoData(p, followedSet))
+          .filter((v): v is VideoData => v !== null && Boolean(v.url))
 
         setHasMore(res.hasMore)
         if (isLoadMore) {
           setVideos((prev) => {
             const existingIds = new Set(prev.map((v) => v.id))
-            const newOnes = mappedVideos.filter((v) => !existingIds.has(v.id))
+            const newOnes = mappedVideos.filter(
+              (v) => v && v.id && !existingIds.has(v.id),
+            )
             return [...prev, ...newOnes]
           })
         } else {
@@ -237,37 +320,62 @@ export default function Move() {
 
   // Escuta novos posts de vídeo em tempo real (Supabase Realtime) para refletir no feed
   useEffect(() => {
-    const channel = supabase
-      .channel("public:posts:move_feed")
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "posts" },
-        async (payload) => {
-          const newPost = payload.new as any
-          if (
-            !newPost ||
-            (!newPost.video_url && newPost.post_type !== "video")
-          ) {
-            return
-          }
-          // Recarrega lista sutilmente para incluir o novo vídeo publicado
-          fetchVideos(false)
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "DELETE", schema: "public", table: "posts" },
-        (payload) => {
-          const oldPost = payload.old as any
-          if (oldPost?.id) {
-            setVideos((prev) => prev.filter((v) => v.id !== oldPost.id))
-          }
-        },
-      )
-      .subscribe()
+    let channel: any = null
+    try {
+      channel = supabase
+        .channel("public:posts:move_feed")
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: "posts" },
+          async (payload) => {
+            try {
+              const newPost = payload?.new as any
+              if (
+                !newPost ||
+                (!newPost.video_url && newPost.post_type !== "video")
+              ) {
+                return
+              }
+              // Recarrega lista sutilmente para incluir o novo vídeo publicado
+              fetchVideos(false)
+            } catch (eventErr) {
+              console.warn(
+                "[Move] Erro ao processar evento realtime INSERT:",
+                eventErr,
+              )
+            }
+          },
+        )
+        .on(
+          "postgres_changes",
+          { event: "DELETE", schema: "public", table: "posts" },
+          (payload) => {
+            try {
+              const oldPost = payload?.old as any
+              if (oldPost?.id) {
+                setVideos((prev) => prev.filter((v) => v.id !== oldPost.id))
+              }
+            } catch (eventErr) {
+              console.warn(
+                "[Move] Erro ao processar evento realtime DELETE:",
+                eventErr,
+              )
+            }
+          },
+        )
+        .subscribe()
+    } catch (realtimeErr) {
+      console.warn("[Move] Erro ao subscrever canal realtime:", realtimeErr)
+    }
 
     return () => {
-      supabase.removeChannel(channel)
+      if (channel) {
+        try {
+          supabase.removeChannel(channel)
+        } catch {
+          // ignore
+        }
+      }
     }
   }, [fetchVideos])
 
@@ -298,6 +406,8 @@ export default function Move() {
   const handleVideoPublished = useCallback((newPost: PostItem) => {
     // Converte o post recém-criado em VideoData
     const newVideo = postItemToVideoData(newPost, followedSetRef.current)
+    if (!newVideo) return
+
     // Adiciona no topo da lista imediatamente
     setVideos((prev) => {
       const withoutDup = prev.filter((v) => v.id !== newVideo.id)
@@ -483,13 +593,15 @@ export default function Move() {
           <>
             {videos.map((video, index) => (
               <div key={video.id} className="h-full w-full snap-start relative">
-                <VideoCard
-                  video={video}
-                  isActive={index === activeIndex}
-                  shouldPreload={Math.abs(index - activeIndex) <= 1}
-                  onLikeChange={handleLikeChange}
-                  onCommentsCountChange={handleCommentsCountChange}
-                />
+                <VideoCardErrorBoundary videoId={video.id}>
+                  <VideoCard
+                    video={video}
+                    isActive={index === activeIndex}
+                    shouldPreload={Math.abs(index - activeIndex) <= 1}
+                    onLikeChange={handleLikeChange}
+                    onCommentsCountChange={handleCommentsCountChange}
+                  />
+                </VideoCardErrorBoundary>
               </div>
             ))}{" "}
             {loadingMore && (

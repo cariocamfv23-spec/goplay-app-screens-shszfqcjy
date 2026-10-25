@@ -58,13 +58,13 @@ export class ChunkLoadErrorBoundary extends Component<ChunkLoadErrorBoundaryProp
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
-    console.error(
-      "ChunkLoadErrorBoundary capturou erro de renderização:",
-      error,
-      errorInfo,
-    )
+    const isChunk = isChunkLoadError(error)
 
-    if (isChunkLoadError(error)) {
+    if (isChunk) {
+      console.warn(
+        "[ChunkLoadErrorBoundary] Detectada falha de chunk/versão nova:",
+        error.message,
+      )
       try {
         const hasAttempted = sessionStorage.getItem(RELOAD_STORAGE_KEY)
         if (!hasAttempted) {
@@ -78,6 +78,13 @@ export class ChunkLoadErrorBoundary extends Component<ChunkLoadErrorBoundaryProp
           err,
         )
       }
+    } else {
+      // Erro comum de renderização de componentes
+      console.error(
+        "[ChunkLoadErrorBoundary] Erro de renderização não relacionado a chunk:",
+        error,
+        errorInfo,
+      )
     }
   }
 
@@ -87,7 +94,16 @@ export class ChunkLoadErrorBoundary extends Component<ChunkLoadErrorBoundaryProp
     } catch {
       // Ignora falha de acesso a storage
     }
+    // Reload limpo forçando revalidação do navegador
     window.location.reload()
+  }
+
+  handleResetState = (): void => {
+    this.setState({
+      hasError: false,
+      isChunkError: false,
+      errorMessage: "",
+    })
   }
 
   render(): ReactNode {
@@ -127,7 +143,9 @@ export class ChunkLoadErrorBoundary extends Component<ChunkLoadErrorBoundaryProp
         )
       }
 
-      // Outro tipo de erro imprevisto
+      // Outro tipo de erro de renderização:
+      // Botão "Recarregar" faz reload simples direto SEM travar sessionStorage,
+      // e oferece também botão secundário para tentar recuperar o estado da rota sem perder a sessão.
       return (
         <div className="flex flex-col items-center justify-center min-h-screen bg-background p-6 text-center animate-fade-in">
           <div className="max-w-sm w-full space-y-4">
@@ -137,14 +155,24 @@ export class ChunkLoadErrorBoundary extends Component<ChunkLoadErrorBoundaryProp
             <p className="text-sm text-muted-foreground">
               Não foi possível carregar esta tela. Tente recarregar a página.
             </p>
-            <Button
-              onClick={this.handleManualReload}
-              variant="outline"
-              className="w-full gap-2"
-            >
-              <RefreshCw className="h-4 w-4" />
-              Recarregar
-            </Button>
+            <div className="flex flex-col gap-2 pt-2">
+              <Button
+                onClick={() => window.location.reload()}
+                variant="outline"
+                className="w-full gap-2 font-medium"
+              >
+                <RefreshCw className="h-4 w-4" />
+                Recarregar
+              </Button>
+              <Button
+                onClick={this.handleResetState}
+                variant="ghost"
+                size="sm"
+                className="w-full text-xs text-muted-foreground hover:text-foreground"
+              >
+                Tentar novamente nesta tela
+              </Button>
+            </div>
           </div>
         </div>
       )

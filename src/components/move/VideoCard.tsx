@@ -76,7 +76,7 @@ export function VideoCard({
   const [isPlaying, setIsPlaying] = useState(false)
   const [isMuted, setIsMuted] = useState(true)
   const [isLoading, setIsLoading] = useState(true)
-  const [hasAudioTrack, setHasAudioTrack] = useState<boolean | null>(null)
+  const [, setHasAudioTrack] = useState<boolean | null>(null)
   const [hasError, setHasError] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [progress, setProgress] = useState(0)
@@ -84,49 +84,66 @@ export function VideoCard({
   const [showAnalysis, setShowAnalysis] = useState(false)
   const [showComments, setShowComments] = useState(false)
   const [showShare, setShowShare] = useState(false)
-  const [isFollowing, setIsFollowing] = useState(video.user.isFollowing)
+
+  // Resolução segura de autor com valores padrão
+  const authorName = video?.user?.name || "Atleta GoPlay"
+  const authorAvatar =
+    video?.user?.avatar ||
+    `https://img.usecurling.com/ppl/thumbnail?seed=${(video?.user?.id || video?.id || "athlete").slice(0, 4)}`
+  const authorId = video?.user?.id || ""
+  const isAuthorFollowing = Boolean(video?.user?.isFollowing)
+
+  const [isFollowing, setIsFollowing] = useState(isAuthorFollowing)
 
   const isSupabaseVideo =
-    typeof video.id === "string" &&
+    typeof video?.id === "string" &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
       video.id,
     )
 
-  // Estados locais para curtida e contagem de comentários reais
-  const [realLiked, setRealLiked] = useState<boolean>(Boolean(video.isLiked))
-  const [realLikesCount, setRealLikesCount] = useState<number>(video.likes || 0)
+  // Estados locais para curtida e contagem de comentários reais com fallbacks seguros
+  const [realLiked, setRealLiked] = useState<boolean>(Boolean(video?.isLiked))
+  const [realLikesCount, setRealLikesCount] = useState<number>(
+    video?.likes ?? 0,
+  )
   const [commentsCount, setCommentsCount] = useState<number>(
-    video.comments || 0,
+    video?.comments ?? 0,
   )
 
   // Sincroniza com as propriedades recebidas quando o post mudar
   useEffect(() => {
-    setRealLiked(Boolean(video.isLiked))
-    setRealLikesCount(video.likes || 0)
-    setCommentsCount(video.comments || 0)
-    setIsFollowing(video.user.isFollowing)
+    setRealLiked(Boolean(video?.isLiked))
+    setRealLikesCount(video?.likes ?? 0)
+    setCommentsCount(video?.comments ?? 0)
+    setIsFollowing(Boolean(video?.user?.isFollowing))
   }, [
-    video.id,
-    video.isLiked,
-    video.likes,
-    video.comments,
-    video.user.isFollowing,
+    video?.id,
+    video?.isLiked,
+    video?.likes,
+    video?.comments,
+    video?.user?.isFollowing,
   ])
+
+  const videoTitle = video?.title || "Lance esportivo no GoPlay"
+  const videoModality = video?.modality || "esporte"
+  const videoLikes = video?.likes ?? 0
 
   const {
     isLiked: mockIsLiked,
     likeCount: mockLikeCount,
     handleLike: handleMockLike,
   } = useLikeInteraction(
-    { content: video.title, hashtags: [video.modality] },
-    video.likes,
-    Boolean(video.isLiked),
+    { content: videoTitle, hashtags: [videoModality] },
+    videoLikes,
+    Boolean(video?.isLiked),
   )
 
   const effectiveLiked = isSupabaseVideo ? realLiked : mockIsLiked
   const effectiveLikeCount = isSupabaseVideo ? realLikesCount : mockLikeCount
 
   const handleLikeClick = async () => {
+    if (!video?.id) return
+
     if (isSupabaseVideo && authUser?.id) {
       // Efeito sonoro temático do esporte no like
       handleMockLike()
@@ -183,7 +200,6 @@ export function VideoCard({
     if (e) {
       e.stopPropagation()
     }
-    const authorId = video.user.id
     if (!authorId) return
 
     // Se for o próprio usuário autenticado, abre /profile/me
@@ -200,7 +216,7 @@ export function VideoCard({
     setHasError(false)
     setErrorMessage(null)
     setIsLoading(true)
-  }, [video.url])
+  }, [video?.url])
 
   // Handle Active State Changes
   useEffect(() => {
@@ -345,7 +361,7 @@ export function VideoCard({
       toast.info("Faça login para seguir atletas.")
       return
     }
-    if (video.user.id === authUser.id) {
+    if (!authorId || authorId === authUser.id) {
       return
     }
 
@@ -355,11 +371,11 @@ export function VideoCard({
 
     try {
       if (nextState) {
-        await connectionService.follow(authUser.id, video.user.id)
-        toast.success(`Você agora segue ${video.user.name}`)
+        await connectionService.follow(authUser.id, authorId)
+        toast.success(`Você agora segue ${authorName}`)
       } else {
-        await connectionService.unfollow(authUser.id, video.user.id)
-        toast.success(`Deixou de seguir ${video.user.name}`)
+        await connectionService.unfollow(authUser.id, authorId)
+        toast.success(`Deixou de seguir ${authorName}`)
       }
     } catch {
       setIsFollowing(previousState)
@@ -483,8 +499,8 @@ export function VideoCard({
       {/* Video Element */}
       <video
         ref={videoRef}
-        src={video.url || undefined}
-        poster={!isPlaying ? video.thumbnail || undefined : undefined}
+        src={video?.url || undefined}
+        poster={!isPlaying ? video?.thumbnail || undefined : undefined}
         className="absolute inset-0 w-full h-full object-cover bg-black cursor-pointer"
         loop
         playsInline
@@ -583,24 +599,27 @@ export function VideoCard({
           <Avatar
             onClick={handleOpenAuthorProfile}
             className="h-12 w-12 border-2 border-white shadow-lg cursor-pointer transition-transform hover:scale-110"
-            title={`Ver perfil de ${video.user.name}`}
+            title={`Ver perfil de ${authorName}`}
           >
-            <AvatarImage src={video.user.avatar} alt={video.user.name} />
-            <AvatarFallback>{video.user.name[0]}</AvatarFallback>
+            <AvatarImage src={authorAvatar} alt={authorName} />
+            <AvatarFallback>
+              {(authorName[0] || "A").toUpperCase()}
+            </AvatarFallback>
           </Avatar>
-          {!isFollowing && (!authUser?.id || video.user.id !== authUser.id) && (
-            <button
-              onClick={handleFollow}
-              className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-primary text-white rounded-full p-0.5 shadow-md hover:bg-primary/90 transition-colors"
-              title={`Seguir ${video.user.name}`}
-            >
-              <Plus className="h-3 w-3" />
-            </button>
-          )}
+          {!isFollowing &&
+            (!authUser?.id || (authorId && authorId !== authUser.id)) && (
+              <button
+                onClick={handleFollow}
+                className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-primary text-white rounded-full p-0.5 shadow-md hover:bg-primary/90 transition-colors"
+                title={`Seguir ${authorName}`}
+              >
+                <Plus className="h-3 w-3" />
+              </button>
+            )}
         </div>
 
         <SportsReactionButton
-          modality={video.modality}
+          modality={videoModality}
           isLiked={effectiveLiked}
           likesCount={effectiveLikeCount}
           onLike={handleLikeClick}
@@ -645,7 +664,7 @@ export function VideoCard({
             <Share2 className="h-8 w-8 drop-shadow-md" />
           </Button>
           <span className="text-white text-xs font-bold drop-shadow-md">
-            {video.shares}
+            {video?.shares ?? 0}
           </span>
         </div>
       </div>
@@ -659,29 +678,32 @@ export function VideoCard({
             className="text-left group flex items-center gap-1.5"
           >
             <h3 className="text-white font-bold text-base shadow-black drop-shadow-md mb-1 group-hover:text-primary transition-colors cursor-pointer">
-              {video.user.name}
+              {authorName}
             </h3>
           </button>
           <p className="text-white/90 text-sm mb-3 line-clamp-2 drop-shadow-md leading-snug">
-            {video.title}{" "}
-            <span className="text-white/70 font-normal">
-              {video.description}
-            </span>
+            {videoTitle}{" "}
+            {video?.description && (
+              <span className="text-white/70 font-normal">
+                {video.description}
+              </span>
+            )}
           </p>
 
           <div className="flex items-center gap-2">
             <div className="px-3 py-1.5 bg-white/20 backdrop-blur-md rounded-full text-xs text-white flex items-center gap-2 max-w-[90%] border border-white/10">
-              {video.music ? (
+              {video?.music ? (
                 <>
                   <Music className="h-3 w-3 animate-[spin_3s_linear_infinite]" />
                   <span className="truncate font-medium">
-                    {video.music.title} - {video.music.artist}
+                    {video.music.title || "Trilha"} -{" "}
+                    {video.music.artist || "GoPlay"}
                   </span>
                 </>
               ) : (
                 <>
                   <Music className="h-3 w-3" />
-                  <span>Som original - {video.user.name}</span>
+                  <span>Som original - {authorName}</span>
                 </>
               )}
             </div>
@@ -727,7 +749,7 @@ export function VideoCard({
           )}
         >
           <Avatar className="w-6 h-6">
-            <AvatarImage src={video.user.avatar} />
+            <AvatarImage src={authorAvatar} />
           </Avatar>
         </div>
       </div>
@@ -741,10 +763,10 @@ export function VideoCard({
       <CommentsSheet
         open={showComments}
         onOpenChange={setShowComments}
-        videoId={video.id}
+        videoId={video?.id || ""}
         onCommentCountChange={(count) => {
           setCommentsCount(count)
-          if (onCommentsCountChange) {
+          if (onCommentsCountChange && video?.id) {
             onCommentsCountChange(video.id, count)
           }
         }}
@@ -753,7 +775,7 @@ export function VideoCard({
       <ShareDialog
         open={showShare}
         onOpenChange={setShowShare}
-        videoTitle={video.title}
+        videoTitle={videoTitle}
       />
     </div>
   )
