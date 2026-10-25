@@ -117,12 +117,12 @@ export default function Layout() {
     }
   }, [isEnabled, preset])
 
-  const isLandingPage = location.pathname === "/"
+  const pathname = location?.pathname || ""
+  const isLandingPage = pathname === "/"
   const isMessageRoute =
-    location.pathname.includes("/messages/") &&
-    location.pathname !== "/messages"
+    pathname.includes("/messages/") && pathname !== "/messages"
 
-  const isMoveRoute = location.pathname === "/move"
+  const isMoveRoute = pathname === "/move"
 
   // Conditional Layout Rendering based strictly on hydration and authentication state
   const showTopBar = hasHydrated && isAuthenticated && !isLandingPage

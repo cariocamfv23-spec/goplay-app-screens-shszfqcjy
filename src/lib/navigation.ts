@@ -86,9 +86,10 @@ export const GOPLAY_NAV_ITEMS: readonly NavItem[] = [
  * Trata correspondência exata para a raiz ("/") e prefixo para sub-rotas.
  */
 export function isNavItemActive(
-  currentPath: string,
-  itemPath: string,
+  currentPath?: string,
+  itemPath?: string,
 ): boolean {
+  if (!currentPath || !itemPath) return false
   if (itemPath === "/") {
     return currentPath === "/"
   }

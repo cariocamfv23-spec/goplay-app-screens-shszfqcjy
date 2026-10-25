@@ -34,7 +34,9 @@ export function isChunkLoadError(error: unknown): boolean {
     lowerMsg.includes("error loading dynamically imported module") ||
     lowerMsg.includes("importing a module script failed") ||
     lowerMsg.includes("unable to preload css") ||
-    lowerMsg.includes("failed to resolve module specifier")
+    lowerMsg.includes("failed to resolve module specifier") ||
+    lowerMsg.includes("load failed") ||
+    lowerMsg.includes("failed to load module script")
   )
 }
 
@@ -157,7 +159,7 @@ export class ChunkLoadErrorBoundary extends Component<ChunkLoadErrorBoundaryProp
             </p>
             <div className="flex flex-col gap-2 pt-2">
               <Button
-                onClick={() => window.location.reload()}
+                onClick={this.handleManualReload}
                 variant="outline"
                 className="w-full gap-2 font-medium"
               >
@@ -172,6 +174,12 @@ export class ChunkLoadErrorBoundary extends Component<ChunkLoadErrorBoundaryProp
               >
                 Tentar novamente nesta tela
               </Button>
+              {process.env.NODE_ENV !== "production" &&
+                this.state.errorMessage && (
+                  <p className="text-[10px] text-destructive/80 font-mono mt-2 break-all max-h-24 overflow-y-auto">
+                    {this.state.errorMessage}
+                  </p>
+                )}
             </div>
           </div>
         </div>

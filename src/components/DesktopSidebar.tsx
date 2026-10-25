@@ -5,18 +5,13 @@ import {
   type NavItem,
 } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
-
 interface DesktopSidebarProps {
   className?: string
 }
 
 export function DesktopSidebar({ className }: DesktopSidebarProps) {
   const location = useLocation()
+  const pathname = location?.pathname || ""
 
   return (
     <aside
@@ -42,8 +37,10 @@ export function DesktopSidebar({ className }: DesktopSidebarProps) {
       {/* Lista de abas verticais */}
       <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-1 no-scrollbar">
         {GOPLAY_NAV_ITEMS.map((item: NavItem) => {
-          const isActive = isNavItemActive(location.pathname, item.path)
-          const isHighlight = item.highlight
+          if (!item || !item.path) return null
+          const isActive = isNavItemActive(pathname, item.path)
+          const isHighlight = !!item.highlight
+          const IconComponent = item.icon
 
           return (
             <Link
@@ -78,22 +75,29 @@ export function DesktopSidebar({ className }: DesktopSidebarProps) {
               {/* Ícone com wrapper estilizado */}
               <div
                 className={cn(
-                  "flex items-center justify-center w-8 h-8 rounded-lg transition-all duration-200 shrink-0",
-                  isActive
-                    ? isHighlight
-                      ? "bg-gold/20 text-gold shadow-inner"
-                      : "bg-primary text-primary-foreground shadow-sm shadow-primary/25"
-                    : isHighlight
-                      ? "bg-gold/10 text-gold/80 group-hover:bg-gold/20 group-hover:text-gold"
-                      : "bg-secondary/60 text-muted-foreground group-hover:bg-secondary group-hover:text-foreground group-hover:scale-105",
+                  "flex items-center justify-center w-8 h-8 rounded-lg transition-all duration-200 shrink-0 bg-secondary/60 text-muted-foreground",
+                  isActive &&
+                    (isHighlight
+                      ? "bg-amber-500/20 text-amber-500 shadow-inner"
+                      : "bg-primary text-primary-foreground shadow-sm shadow-primary/25"),
+                  !isActive &&
+                    isHighlight &&
+                    "bg-amber-500/10 text-amber-500/80 group-hover:bg-amber-500/20 group-hover:text-amber-500",
+                  !isActive &&
+                    !isHighlight &&
+                    "group-hover:bg-secondary group-hover:text-foreground group-hover:scale-105",
                 )}
               >
-                <item.icon className="h-4 w-4 transition-transform duration-200 group-hover:scale-110" />
+                {IconComponent ? (
+                  <IconComponent className="h-4 w-4 transition-transform duration-200 group-hover:scale-110" />
+                ) : (
+                  <span className="h-2 w-2 rounded-full bg-current" />
+                )}
               </div>
 
               {/* Rótulo da aba */}
               <span className="flex-1 truncate tracking-tight">
-                {item.label}
+                {item.label || ""}
               </span>
 
               {/* Badge ou indicador de destaque para Copa 26 */}
@@ -113,12 +117,12 @@ export function DesktopSidebar({ className }: DesktopSidebarProps) {
           to="/album/stats"
           className={cn(
             "flex items-center gap-2.5 p-2.5 rounded-xl border transition-all duration-200 group",
-            location.pathname.startsWith("/album/stats")
-              ? "bg-gold/15 border-gold/40 text-foreground"
-              : "bg-background/80 hover:bg-background border-border/50 hover:border-gold/30 text-muted-foreground hover:text-foreground",
+            pathname.startsWith("/album/stats")
+              ? "bg-amber-500/15 border-amber-500/40 text-foreground"
+              : "bg-background/80 hover:bg-background border-border/50 hover:border-amber-500/30 text-muted-foreground hover:text-foreground",
           )}
         >
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-gold to-amber-600 flex items-center justify-center text-black shadow-sm shrink-0 group-hover:scale-105 transition-transform">
+          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-black shadow-sm shrink-0 group-hover:scale-105 transition-transform">
             <span className="text-xs font-black">26</span>
           </div>
           <div className="flex-1 min-w-0">
