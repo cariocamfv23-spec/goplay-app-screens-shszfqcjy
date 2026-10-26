@@ -804,6 +804,13 @@ export function VideoCard({
         open={showShare}
         onOpenChange={setShowShare}
         videoTitle={videoTitle}
+        url={
+          video?.id
+            ? `${
+                typeof window !== "undefined" ? window.location.origin : ""
+              }/move?post=${video.id}`
+            : undefined
+        }
       />
     </div>
   )
