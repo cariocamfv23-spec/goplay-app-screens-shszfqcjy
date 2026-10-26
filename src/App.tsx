@@ -16,6 +16,7 @@ import useSoundStore from "@/stores/useSoundStore"
 import { ProtectedRoute } from "./components/ProtectedRoute"
 import { FlashbackModal } from "@/components/FlashbackModal"
 import { SplashScreen } from "@/components/SplashScreen"
+import { COPA_2026_ENABLED } from "@/lib/features"
 import Index from "./pages/Index"
 
 // Lazy load pages
@@ -34,13 +35,14 @@ const MemoryViewer = lazy(() => import("./pages/memory/MemoryViewer"))
 // Matchmaking
 const Matchmaking = lazy(() => import("./pages/matchmaking/Matchmaking"))
 
-// Sticker Album
+// Sticker Album (Copa 2026)
 const CopaHub = lazy(() => import("./pages/album/CopaHub"))
 const StickerAlbum = lazy(() => import("./pages/album/StickerAlbum"))
 const CopaStatsDashboard = lazy(
   () => import("./pages/album/CopaStatsDashboard"),
 )
 const CopaMatchSchedule = lazy(() => import("./pages/album/CopaMatchSchedule"))
+const CopaUnavailable = lazy(() => import("./pages/album/CopaUnavailable"))
 
 // App Map
 const AppMap = lazy(() => import("./pages/AppMap"))
@@ -322,18 +324,46 @@ const App = () => {
                         <Route element={<ProtectedRoute />}>
                           <Route path="/home" element={<Home />} />{" "}
                           <Route path="/feed" element={<Feed />} />
-                          <Route path="/album" element={<CopaHub />} />
+                          {/* Rotas do Módulo Copa 2026 — preservadas integralmente; protegidas por flag de desativação temporária */}
+                          <Route
+                            path="/album"
+                            element={
+                              COPA_2026_ENABLED ? (
+                                <CopaHub />
+                              ) : (
+                                <CopaUnavailable />
+                              )
+                            }
+                          />
                           <Route
                             path="/album/stickers"
-                            element={<StickerAlbum />}
+                            element={
+                              COPA_2026_ENABLED ? (
+                                <StickerAlbum />
+                              ) : (
+                                <CopaUnavailable />
+                              )
+                            }
                           />
                           <Route
                             path="/album/stats"
-                            element={<CopaStatsDashboard />}
+                            element={
+                              COPA_2026_ENABLED ? (
+                                <CopaStatsDashboard />
+                              ) : (
+                                <CopaUnavailable />
+                              )
+                            }
                           />
                           <Route
                             path="/album/stats/table"
-                            element={<CopaMatchSchedule />}
+                            element={
+                              COPA_2026_ENABLED ? (
+                                <CopaMatchSchedule />
+                              ) : (
+                                <CopaUnavailable />
+                              )
+                            }
                           />
                           <Route path="/move" element={<Move />} />
                           <Route

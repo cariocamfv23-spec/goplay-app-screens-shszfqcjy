@@ -4,6 +4,7 @@ import {
   isNavItemActive,
   type NavItem,
 } from "@/lib/navigation"
+import { COPA_2026_ENABLED } from "@/lib/features"
 import { cn } from "@/lib/utils"
 interface DesktopSidebarProps {
   className?: string
@@ -30,7 +31,7 @@ export function DesktopSidebar({ className }: DesktopSidebarProps) {
           </span>
         </div>
         <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
-          9 abas
+          {GOPLAY_NAV_ITEMS.length} abas
         </span>
       </div>
 
@@ -51,7 +52,7 @@ export function DesktopSidebar({ className }: DesktopSidebarProps) {
                 isActive
                   ? "bg-primary/10 text-primary font-bold shadow-sm"
                   : "text-muted-foreground hover:text-foreground hover:bg-secondary/60",
-                // Estilo especial para destaque (Copa 26)
+                // Estilo especial para destaque (Copa 26 quando ativa)
                 isHighlight &&
                   isActive &&
                   "bg-gradient-to-r from-amber-500/15 via-gold/15 to-transparent text-amber-500 dark:text-gold border border-gold/30 shadow-[0_0_15px_-3px_hsl(var(--gold)/0.25)]",
@@ -111,30 +112,32 @@ export function DesktopSidebar({ className }: DesktopSidebarProps) {
         })}
       </nav>
 
-      {/* Footer do Sidebar com atalho da Copa 26 / Destaque GoPlay */}
-      <div className="p-3 border-t border-border/30 bg-muted/20">
-        <Link
-          to="/album/stats"
-          className={cn(
-            "flex items-center gap-2.5 p-2.5 rounded-xl border transition-all duration-200 group",
-            pathname.startsWith("/album/stats")
-              ? "bg-amber-500/15 border-amber-500/40 text-foreground"
-              : "bg-background/80 hover:bg-background border-border/50 hover:border-amber-500/30 text-muted-foreground hover:text-foreground",
-          )}
-        >
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-black shadow-sm shrink-0 group-hover:scale-105 transition-transform">
-            <span className="text-xs font-black">26</span>
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-xs font-bold text-foreground truncate">
-              Hub Copa 26
-            </p>
-            <p className="text-[10px] text-muted-foreground truncate">
-              Tabelas & Estatísticas
-            </p>
-          </div>
-        </Link>
-      </div>
+      {/* Footer do Sidebar com atalho da Copa 26 / Destaque GoPlay — visível apenas quando Copa ativa */}
+      {COPA_2026_ENABLED && (
+        <div className="p-3 border-t border-border/30 bg-muted/20">
+          <Link
+            to="/album/stats"
+            className={cn(
+              "flex items-center gap-2.5 p-2.5 rounded-xl border transition-all duration-200 group",
+              pathname.startsWith("/album/stats")
+                ? "bg-amber-500/15 border-amber-500/40 text-foreground"
+                : "bg-background/80 hover:bg-background border-border/50 hover:border-amber-500/30 text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-black shadow-sm shrink-0 group-hover:scale-105 transition-transform">
+              <span className="text-xs font-black">26</span>
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-bold text-foreground truncate">
+                Hub Copa 26
+              </p>
+              <p className="text-[10px] text-muted-foreground truncate">
+                Tabelas & Estatísticas
+              </p>
+            </div>
+          </Link>
+        </div>
+      )}
     </aside>
   )
 }

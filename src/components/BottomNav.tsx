@@ -4,6 +4,7 @@ import {
   isNavItemActive,
   type NavItem,
 } from "@/lib/navigation"
+import { COPA_2026_ENABLED } from "@/lib/features"
 import { cn } from "@/lib/utils"
 import { Trophy } from "lucide-react"
 
@@ -13,7 +14,7 @@ export function BottomNav() {
 
   return (
     <>
-      {pathname === "/album" && (
+      {COPA_2026_ENABLED && pathname === "/album" && (
         <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 animate-in fade-in slide-in-from-bottom-4 duration-500">
           <Link
             to="/album/stats"

@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react"
 import {
+  Home,
   LayoutList,
   Zap,
   Search,
@@ -9,6 +10,7 @@ import {
   Utensils,
   Flame,
 } from "lucide-react"
+import { COPA_2026_ENABLED } from "@/lib/features"
 
 export interface NavItem {
   icon: LucideIcon
@@ -18,21 +20,30 @@ export interface NavItem {
   badge?: string
 }
 
+export interface ConfigurableNavItem extends NavItem {
+  featureFlag?: boolean
+}
+
 /**
- * Lista CANÔNICA das 9 abas de navegação do GoPlay.
- * Fonte única de verdade compartilhada entre Mobile (BottomNav) e Desktop (DesktopSidebar).
- * Ordem e rotas fiéis ao BottomNav existente:
- * 1. Feed (/feed)
- * 2. MOVE (/move)
- * 3. Explorar (/explore)
- * 4. Nexus (/nexus)
- * 5. Painel Clube (/organizer)
- * 6. Perfil (/profile/me)
- * 7. Food (/food-sport)
- * 8. Arena Go (/arena)
- * 9. Copa 26 (/album)
+ * Lista COMPLETA de todas as abas potenciais de navegação do GoPlay.
+ * Ordem canônica do produto:
+ * 1. Home (/home) — área própria restaurada como ponto de partida
+ * 2. Feed (/feed)
+ * 3. MOVE (/move)
+ * 4. Explorar (/explore)
+ * 5. Nexus (/nexus)
+ * 6. Painel Clube (/organizer)
+ * 7. Perfil (/profile/me)
+ * 8. Food (/food-sport)
+ * 9. Arena Go (/arena)
+ * 10. Copa 26 (/album) — mantido integralmente sob flag COPA_2026_ENABLED
  */
-export const GOPLAY_NAV_ITEMS: readonly NavItem[] = [
+const ALL_GOPLAY_NAV_ITEMS: readonly ConfigurableNavItem[] = [
+  {
+    icon: Home,
+    label: "Home",
+    path: "/home",
+  },
   {
     icon: LayoutList,
     label: "Feed",
@@ -78,8 +89,24 @@ export const GOPLAY_NAV_ITEMS: readonly NavItem[] = [
     label: "Copa 26",
     path: "/album",
     highlight: true,
+    featureFlag: COPA_2026_ENABLED,
   },
-] as const
+]
+
+/**
+ * Lista CANÔNICA de abas ativas do GoPlay.
+ * Fonte única de verdade compartilhada entre Mobile (BottomNav) e Desktop (DesktopSidebar).
+ * Filtra itens temporariamente desativados via feature flags (ex: Copa 2026).
+ */
+export const GOPLAY_NAV_ITEMS: readonly NavItem[] = ALL_GOPLAY_NAV_ITEMS.filter(
+  (item) => item.featureFlag === undefined || item.featureFlag === true,
+).map((item) => ({
+  icon: item.icon,
+  label: item.label,
+  path: item.path,
+  highlight: item.highlight,
+  badge: item.badge,
+}))
 
 /**
  * Determina se a rota atual ativa o item de navegação.
