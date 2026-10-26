@@ -7,7 +7,7 @@ import {
   ReactNode,
   ErrorInfo,
 } from "react"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, useSearchParams } from "react-router-dom"
 import { tribes } from "@/lib/data"
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
@@ -209,6 +209,10 @@ export default function Move() {
     return tribeExists ? userSportId : "all"
   }
 
+  const [searchParams, setSearchParams] = useSearchParams()
+  const targetPostId = searchParams.get("post")
+  const targetFocus = searchParams.get("focus")
+
   const [activeIndex, setActiveIndex] = useState(0)
   const [activeTribe, setActiveTribe] = useState<string>(() =>
     getInitialTribe(),
@@ -221,6 +225,14 @@ export default function Move() {
   const [hasMore, setHasMore] = useState<boolean>(false)
   const [error, setError] = useState<string | null>(null)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
+
+  // Guarda id de post que deve abrir o sheet de comentários após ser posicionado
+  const [commentFocusPostId, setCommentFocusPostId] = useState<string | null>(
+    null,
+  )
+
+  // Ref para garantir que o deep link seja consumido e processado APENAS UMA VEZ por post id
+  const processedTargetPostRef = useRef<string | null>(null)
 
   const containerRef = useRef<HTMLDivElement>(null)
   const followedSetRef = useRef<Set<string>>(new Set())
@@ -317,6 +329,94 @@ export default function Move() {
   useEffect(() => {
     fetchVideos(false)
   }, [fetchVideos])
+
+  // Processa deep-link de notificação push (/move?post=<post_id>&focus=comment ou /move?post=<post_id>)
+  // Localiza o post no feed atual ou busca individualmente se estiver fora da 1ª página.
+  // Protegido por ref para rodar estritamente 1 vez por id solicitado e evitar loop de render.
+  useEffect(() => {
+    if (!targetPostId || loading) return
+
+    // Se já processamos este postId específico, não roda novamente
+    if (processedTargetPostRef.current === targetPostId) return
+    processedTargetPostRef.current = targetPostId
+
+    const requestedPostId = targetPostId
+    const shouldFocusComment = targetFocus === "comment"
+
+    let isCancelled = false
+
+    const locateAndPositionPost = async () => {
+      try {
+        // 1. Procura se o post já está na lista atual de vídeos
+        const existingIndex = videos.findIndex((v) => v.id === requestedPostId)
+
+        if (existingIndex !== -1) {
+          setActiveIndex(existingIndex)
+          if (containerRef.current) {
+            const clientHeight = containerRef.current.clientHeight
+            containerRef.current.scrollTo({
+              top: existingIndex * clientHeight,
+              behavior: "smooth",
+            })
+          }
+          if (shouldFocusComment) {
+            setCommentFocusPostId(requestedPostId)
+          }
+        } else {
+          // 2. O post não está na 1ª página do feed: busca diretamente no serviço de posts
+          const res = await feedService.getPostById(
+            requestedPostId,
+            user?.id || null,
+          )
+
+          if (isCancelled) return
+
+          if (res.data) {
+            const singleVideo = postItemToVideoData(
+              res.data,
+              followedSetRef.current,
+            )
+
+            if (singleVideo && singleVideo.url) {
+              // Insere o post no topo do feed para o usuário visualizá-lo imediatamente
+              setVideos((prev) => {
+                const filtered = prev.filter((v) => v.id !== singleVideo.id)
+                return [singleVideo, ...filtered]
+              })
+              setActiveIndex(0)
+              if (containerRef.current) {
+                containerRef.current.scrollTop = 0
+              }
+              if (shouldFocusComment) {
+                setCommentFocusPostId(singleVideo.id)
+              }
+            }
+          }
+        }
+      } catch (deepLinkErr) {
+        console.warn("[Move] Erro ao carregar post por deep-link:", deepLinkErr)
+      } finally {
+        // Limpa os search params da URL sem disparar reload de página nem push no histórico
+        if (!isCancelled) {
+          setSearchParams(
+            (prev) => {
+              const updated = new URLSearchParams(prev)
+              updated.delete("post")
+              updated.delete("focus")
+              return updated
+            },
+            { replace: true },
+          )
+        }
+      }
+    }
+
+    locateAndPositionPost()
+
+    return () => {
+      isCancelled = true
+    }
+  }, [targetPostId, targetFocus, loading, videos, user?.id, setSearchParams])
 
   // Ref para fetchVideos estável dentro dos listeners do Realtime sem recriar o canal
   const fetchVideosRef = useRef(fetchVideos)
@@ -614,6 +714,9 @@ export default function Move() {
                     video={video}
                     isActive={index === activeIndex}
                     shouldPreload={Math.abs(index - activeIndex) <= 1}
+                    initialShowComments={
+                      commentFocusPostId === video.id && index === activeIndex
+                    }
                     onLikeChange={handleLikeChange}
                     onCommentsCountChange={handleCommentsCountChange}
                   />

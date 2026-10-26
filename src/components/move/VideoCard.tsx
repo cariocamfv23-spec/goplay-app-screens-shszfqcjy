@@ -59,6 +59,7 @@ interface VideoCardProps {
   video: VideoData
   isActive: boolean
   shouldPreload?: boolean
+  initialShowComments?: boolean
   onLikeChange?: (videoId: string, isLiked: boolean, likesCount: number) => void
   onCommentsCountChange?: (videoId: string, commentsCount: number) => void
 }
@@ -67,6 +68,7 @@ export function VideoCard({
   video,
   isActive,
   shouldPreload = false,
+  initialShowComments = false,
   onLikeChange,
   onCommentsCountChange,
 }: VideoCardProps) {
@@ -82,8 +84,15 @@ export function VideoCard({
   const [progress, setProgress] = useState(0)
 
   const [showAnalysis, setShowAnalysis] = useState(false)
-  const [showComments, setShowComments] = useState(false)
+  const [showComments, setShowComments] = useState(initialShowComments)
   const [showShare, setShowShare] = useState(false)
+
+  // Atualiza abertura de comentários se solicitado externamente por deep link (focus=comment)
+  useEffect(() => {
+    if (initialShowComments) {
+      setShowComments(true)
+    }
+  }, [initialShowComments])
 
   // Resolução segura de autor com valores padrão
   const authorName = video?.user?.name || "Atleta GoPlay"

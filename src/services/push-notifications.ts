@@ -386,6 +386,11 @@ export const pushNotificationService = {
     image?: string
     actorId?: string
     isTest?: boolean
+    postId?: string
+    post_id?: string
+    type?: string
+    interactionType?: string
+    focus?: string
   }): Promise<{
     success: boolean
     error?: string

@@ -1,5 +1,5 @@
 // Goplay App - Service Worker with Robust Web Push & Background Support
-// Version: 2026.10.23-v17 (TikTok style push notifications: circular avatar in icon, official logo at left, no expanded big image, v2 versioned icons)
+// Version: 2026.10.26-v18 (Deep link navigation: notificationclick opens/navigates to event.notification.data.url /move?post=...; TikTok style push notifications: circular avatar in icon, official logo at left, no expanded big image, v2 versioned icons)
 
 importScripts(
   "https://storage.googleapis.com/workbox-cdn/releases/6.4.1/workbox-sw.js",
@@ -8,7 +8,7 @@ importScripts(
 // High-compatibility official raster icons for Android & OneUI (origin-relative URL)
 const DEFAULT_NOTIFICATION_ICON = "/icon-192-v2.png"
 const NOTIFICATION_BADGE_ICON = "/notification-badge-v2.png"
-const SW_VERSION = "2026.10.23-v17"
+const SW_VERSION = "2026.10.26-v18"
 
 // Automated update & lifecycle logic - immediate takeover
 self.addEventListener("install", (event) => {
@@ -20,13 +20,13 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     Promise.all([
       self.clients.claim(),
-      // Prune old caches on version bump to v17 (cleans legacy v1-v16 caches)
+      // Prune old caches on version bump to v18 (cleans legacy v1-v17 caches)
       caches
         .keys()
         .then((keys) =>
           Promise.all(
             keys
-              .filter((k) => k.startsWith("goplay-") && !k.endsWith("-v17"))
+              .filter((k) => k.startsWith("goplay-") && !k.endsWith("-v18"))
               .map((k) => caches.delete(k)),
           ),
         ),
@@ -179,28 +179,37 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close()
 
-  const rawUrl = event.notification.data?.url || "/"
+  // Use preferencialmente o campo url de event.notification.data
+  // Se não existir, fallback para a raiz (home)
+  const rawUrl = (event.notification.data && event.notification.data.url) || "/"
   const targetUrl = new URL(rawUrl, self.location.origin).href
 
   event.waitUntil(
     self.clients
       .matchAll({ type: "window", includeUncontrolled: true })
       .then((windowClients) => {
-        // Look for an already open client on this origin
+        // 1. Procura se já há uma janela aberta exatamente na mesma URL completa (path + query)
         for (const client of windowClients) {
           if (client.url === targetUrl && "focus" in client) {
             return client.focus()
           }
         }
-        // If an open window exists, navigate and focus it
+        // 2. Se houver uma janela aberta do mesmo app/origem, navega até a targetUrl e coloca em foco
         if (windowClients.length > 0 && "focus" in windowClients[0]) {
           const client = windowClients[0]
           if ("navigate" in client) {
-            client.navigate(targetUrl)
+            return client
+              .navigate(targetUrl)
+              .then((navigatedClient) => {
+                return (navigatedClient || client).focus()
+              })
+              .catch(() => {
+                return client.focus()
+              })
           }
           return client.focus()
         }
-        // Otherwise open a new window
+        // 3. Caso contrário, abre uma nova janela no destino exato
         if (self.clients.openWindow) {
           return self.clients.openWindow(targetUrl)
         }
@@ -216,7 +225,7 @@ if (typeof workbox !== "undefined" && workbox) {
   workbox.routing.registerRoute(
     ({ url }) => /\.(js|css|html|svg|png|ico|woff2)$/i.test(url.pathname),
     new workbox.strategies.StaleWhileRevalidate({
-      cacheName: "goplay-assets-v17",
+      cacheName: "goplay-assets-v18",
     }),
   )
 
@@ -224,7 +233,7 @@ if (typeof workbox !== "undefined" && workbox) {
   workbox.routing.registerRoute(
     ({ url }) => url.pathname === "/" || url.pathname === "/index.html",
     new workbox.strategies.StaleWhileRevalidate({
-      cacheName: "goplay-index-v17",
+      cacheName: "goplay-index-v18",
     }),
   )
 
@@ -236,7 +245,7 @@ if (typeof workbox !== "undefined" && workbox) {
         const response = await fetch(request)
         return response
       } catch (error) {
-        const cache = await caches.open("goplay-index-v17")
+        const cache = await caches.open("goplay-index-v18")
         const cachedResponse =
           (await cache.match("/index.html")) || (await cache.match("/"))
         if (cachedResponse) {

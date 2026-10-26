@@ -828,7 +828,7 @@ export const feedService = {
                 type: "like",
                 title: "Nova Curtida",
                 message: `${actorName} curtiu a sua publicação.`,
-                link: postLink,
+                link: `/move?post=${postId}`,
               })
 
               // Trigger real Web Push notification (non-blocking) with TikTok style profile photo
@@ -837,10 +837,14 @@ export const feedService = {
                   userId: postData.user_id,
                   title: "Nova Curtida",
                   body: `${actorName} curtiu a sua publicação.`,
-                  url: postLink,
+                  url: `/move?post=${postId}`,
                   tag: `like-${postId}`,
                   actorId: userId,
                   image: actorAvatar,
+                  postId,
+                  post_id: postId,
+                  type: "like",
+                  interactionType: "like",
                 })
                 .catch(() => {})
             }
@@ -977,7 +981,7 @@ export const feedService = {
             type: "comment",
             title: "Novo Comentário",
             message: `${actorName} comentou: "${preview}"`,
-            link: postLink,
+            link: `/move?post=${postId}&focus=comment`,
           })
 
           // Trigger real Web Push notification (non-blocking) with TikTok style profile photo
@@ -986,10 +990,15 @@ export const feedService = {
               userId: postData.user_id,
               title: "Novo Comentário",
               body: `${actorName} comentou: "${preview}"`,
-              url: postLink,
+              url: `/move?post=${postId}&focus=comment`,
               tag: `comment-${postId}`,
               actorId: userId,
               image: prof?.avatar_url || undefined,
+              postId,
+              post_id: postId,
+              type: "comment",
+              interactionType: "comment",
+              focus: "comment",
             })
             .catch(() => {})
         }
@@ -1041,6 +1050,101 @@ export const feedService = {
       return { error: null }
     } catch (err: any) {
       return { error: err instanceof Error ? err : new Error(String(err)) }
+    }
+  },
+
+  /**
+   * Fetches a single post by ID including author profile and like/comment counts.
+   */
+  async getPostById(postId: string, currentUserId?: string | null): Promise<{
+    data: PostItem | null
+    error: Error | null
+  }> {
+    try {
+      if (!postId) return { data: null, error: null }
+
+      const { data: post, error: postError } = await db
+        .from("posts")
+        .select("*")
+        .eq("id", postId)
+        .maybeSingle()
+
+      if (postError) throw postError
+      if (!post) return { data: null, error: null }
+
+      const [profRes, likesRes, commentsRes, followRes] = await Promise.all([
+        db
+          .from("profiles")
+          .select("id, full_name, avatar_url, account_type, sport")
+          .eq("id", post.user_id)
+          .maybeSingle(),
+        db.from("post_likes").select("user_id").eq("post_id", postId),
+        db.from("post_comments").select("id").eq("post_id", postId),
+        currentUserId && currentUserId !== post.user_id
+          ? db
+              .from("user_follows")
+              .select("following_id")
+              .eq("follower_id", currentUserId)
+              .eq("following_id", post.user_id)
+              .maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+      ])
+
+      const prof = profRes.data
+      const likesData = likesRes.data || []
+      const commentsData = commentsRes.data || []
+
+      const likesCount = likesData.length
+      const isLiked = currentUserId
+        ? likesData.some((l: any) => l.user_id === currentUserId)
+        : false
+      const commentsCount = commentsData.length
+
+      const actualVideoUrl =
+        post.video_url ||
+        (Array.isArray(post.media_urls)
+          ? post.media_urls.find((u: string) =>
+              /\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(u),
+            ) || (post.post_type === "video" ? post.media_urls[0] : null)
+          : null)
+
+      const postItem: PostItem = {
+        id: post.id,
+        userId: post.user_id,
+        user: {
+          id: post.user_id,
+          name: prof?.full_name || "Atleta GoPlay",
+          avatar:
+            prof?.avatar_url ||
+            `https://img.usecurling.com/ppl/thumbnail?seed=${post.user_id.slice(0, 4)}`,
+          type:
+            prof?.account_type === "club"
+              ? "Clube"
+              : prof?.account_type === "coach"
+                ? "Treinador"
+                : "Atleta",
+          sport: prof?.sport,
+        },
+        content: post.content || "",
+        media: Array.isArray(post.media_urls) ? post.media_urls : [],
+        type: post.post_type as any || "video",
+        videoUrl: actualVideoUrl || undefined,
+        audioUrl: post.audio_url || null,
+        musicLink: post.music_link || null,
+        mentions: Array.isArray(post.mentions) ? post.mentions : [],
+        likesCount,
+        commentsCount,
+        isLiked,
+        createdAt: post.created_at,
+        timeAgo: formatRelativeTime(post.created_at),
+      }
+
+      return { data: postItem, error: null }
+    } catch (err: any) {
+      return {
+        data: null,
+        error: err instanceof Error ? err : new Error(String(err)),
+      }
     }
   },
 }

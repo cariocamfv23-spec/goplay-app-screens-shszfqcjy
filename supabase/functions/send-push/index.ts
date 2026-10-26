@@ -17,6 +17,11 @@ interface PushRequestPayload {
   image?: string
   actorId?: string
   isTest?: boolean
+  postId?: string
+  post_id?: string
+  type?: string
+  interactionType?: string
+  focus?: string
 }
 
 // Fallback high-compatibility official PNG icons for Android & Samsung OneUI
@@ -63,6 +68,11 @@ Deno.serve(async (req: Request) => {
       image,
       actorId,
       isTest,
+      postId,
+      post_id,
+      type: interactionTypeParam,
+      interactionType,
+      focus,
     } = body
 
     // 1. Verify caller authorization (must have valid JWT or service role)
@@ -594,6 +604,26 @@ Deno.serve(async (req: Request) => {
     // If not, fallback in cascade to the official Goplay logo.
     const finalIcon = resolvedAvatar || officialLogoPath
 
+    // Resolve post id and interaction type if supplied
+    const effectivePostId = postId || post_id || undefined
+    const effectiveInteractionType =
+      interactionTypeParam || interactionType || undefined
+
+    // Resolve target URL:
+    // If the notification represents a post interaction (like, comment) on MOVE,
+    // ensure url points to /move?post=<post_id>&focus=comment or /move?post=<post_id> if not already set.
+    let resolvedUrl = url || "/"
+    if (
+      effectivePostId &&
+      (!url || url === "/" || url === "/feed" || url === "/home")
+    ) {
+      const isComment =
+        effectiveInteractionType === "comment" || focus === "comment"
+      resolvedUrl = isComment
+        ? `/move?post=${effectivePostId}&focus=comment`
+        : `/move?post=${effectivePostId}`
+    }
+
     // Top-level payload for RFC 8030 Web Push data.
     // FCM web-push encryption transports this data directly to the client's PushEvent handler in sw.js.
     // Notice: we also pass `avatarUrl` for explicit semantic clarity, and DO NOT send `image`
@@ -601,11 +631,17 @@ Deno.serve(async (req: Request) => {
     const payload: Record<string, any> = {
       title,
       body: messageBody || "",
-      url: url || "/",
+      url: resolvedUrl,
       tag: tag || (isTest ? `goplay-test-${Date.now()}` : "goplay-alert"),
       icon: finalIcon,
       badge: badge || "/notification-badge-v2.png",
       avatarUrl: resolvedAvatar || null,
+      postId: effectivePostId || null,
+      post_id: effectivePostId || null,
+      interactionType: effectiveInteractionType || null,
+      type: effectiveInteractionType || null,
+      focus:
+        focus || (effectiveInteractionType === "comment" ? "comment" : null),
     }
 
     let successCount = 0
