@@ -318,6 +318,10 @@ export default function Move() {
     fetchVideos(false)
   }, [fetchVideos])
 
+  // Ref para fetchVideos estável dentro dos listeners do Realtime sem recriar o canal
+  const fetchVideosRef = useRef(fetchVideos)
+  fetchVideosRef.current = fetchVideos
+
   // Escuta novos posts de vídeo em tempo real (Supabase Realtime) para refletir no feed
   useEffect(() => {
     let channel: any = null
@@ -337,7 +341,7 @@ export default function Move() {
                 return
               }
               // Recarrega lista sutilmente para incluir o novo vídeo publicado
-              fetchVideos(false)
+              fetchVideosRef.current(false)
             } catch (eventErr) {
               console.warn(
                 "[Move] Erro ao processar evento realtime INSERT:",
@@ -377,27 +381,39 @@ export default function Move() {
         }
       }
     }
-  }, [fetchVideos])
+  }, [])
 
   // Callbacks para manter os contadores sincronizados no array de vídeos do MOVE
+  // Guarda de valor para evitar mutação redundante do array se nada tiver mudado
   const handleLikeChange = useCallback(
     (videoId: string, isLiked: boolean, likesCount: number) => {
-      setVideos((prev) =>
-        prev.map((v) =>
+      setVideos((prev) => {
+        const target = prev.find((v) => v.id === videoId)
+        if (
+          !target ||
+          (target.isLiked === isLiked && target.likes === likesCount)
+        ) {
+          return prev
+        }
+        return prev.map((v) =>
           v.id === videoId ? { ...v, isLiked, likes: likesCount } : v,
-        ),
-      )
+        )
+      })
     },
     [],
   )
 
   const handleCommentsCountChange = useCallback(
     (videoId: string, commentsCount: number) => {
-      setVideos((prev) =>
-        prev.map((v) =>
+      setVideos((prev) => {
+        const target = prev.find((v) => v.id === videoId)
+        if (!target || target.comments === commentsCount) {
+          return prev
+        }
+        return prev.map((v) =>
           v.id === videoId ? { ...v, comments: commentsCount } : v,
-        ),
-      )
+        )
+      })
     },
     [],
   )

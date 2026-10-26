@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, useCallback, useMemo } from "react"
 import { useNavigate } from "react-router-dom"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
@@ -110,12 +110,17 @@ export function VideoCard({
     video?.comments ?? 0,
   )
 
-  // Sincroniza com as propriedades recebidas quando o post mudar
+  // Sincroniza com as propriedades recebidas quando o post mudar, com guarda de valor
   useEffect(() => {
-    setRealLiked(Boolean(video?.isLiked))
-    setRealLikesCount(video?.likes ?? 0)
-    setCommentsCount(video?.comments ?? 0)
-    setIsFollowing(Boolean(video?.user?.isFollowing))
+    const nextLiked = Boolean(video?.isLiked)
+    const nextLikes = video?.likes ?? 0
+    const nextComments = video?.comments ?? 0
+    const nextFollowing = Boolean(video?.user?.isFollowing)
+
+    setRealLiked((prev) => (prev !== nextLiked ? nextLiked : prev))
+    setRealLikesCount((prev) => (prev !== nextLikes ? nextLikes : prev))
+    setCommentsCount((prev) => (prev !== nextComments ? nextComments : prev))
+    setIsFollowing((prev) => (prev !== nextFollowing ? nextFollowing : prev))
   }, [
     video?.id,
     video?.isLiked,
@@ -479,18 +484,37 @@ export function VideoCard({
     setErrorMessage(detail)
   }
 
-  const enrichedAiData = {
-    ...mockAiAnalysis,
-    score: Math.floor(Math.random() * (98 - 75) + 75),
-    aiStats: [
-      { label: "Velocidade", value: 28, max: 35, unit: "km/h" },
-      { label: "Força", value: 850, max: 1000, unit: "N" },
-      { label: "Técnica", value: 92, max: 100, unit: "pts" },
-    ],
-    history: mockStatsHistory.length > 0 ? mockStatsHistory : [],
-    suggestions:
-      mockTrainingSuggestions.length > 0 ? mockTrainingSuggestions : [],
-  }
+  const enrichedAiData = useMemo(
+    () => ({
+      ...mockAiAnalysis,
+      score: 88,
+      aiStats: [
+        { label: "Velocidade", value: 28, max: 35, unit: "km/h" },
+        { label: "Força", value: 850, max: 1000, unit: "N" },
+        { label: "Técnica", value: 92, max: 100, unit: "pts" },
+      ],
+      history: mockStatsHistory.length > 0 ? mockStatsHistory : [],
+      suggestions:
+        mockTrainingSuggestions.length > 0 ? mockTrainingSuggestions : [],
+    }),
+    [],
+  )
+
+  const onCommentsCountChangeRef = useRef(onCommentsCountChange)
+  onCommentsCountChangeRef.current = onCommentsCountChange
+
+  const handleSheetCommentCountChange = useCallback(
+    (count: number) => {
+      setCommentsCount((prev) => {
+        if (prev === count) return prev
+        if (onCommentsCountChangeRef.current && video?.id) {
+          onCommentsCountChangeRef.current(video.id, count)
+        }
+        return count
+      })
+    },
+    [video?.id],
+  )
 
   return (
     <div className="relative h-full w-full snap-start bg-black overflow-hidden flex items-center justify-center">
@@ -764,12 +788,7 @@ export function VideoCard({
         open={showComments}
         onOpenChange={setShowComments}
         videoId={video?.id || ""}
-        onCommentCountChange={(count) => {
-          setCommentsCount(count)
-          if (onCommentsCountChange && video?.id) {
-            onCommentsCountChange(video.id, count)
-          }
-        }}
+        onCommentCountChange={handleSheetCommentCountChange}
       />
 
       <ShareDialog

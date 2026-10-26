@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { useEffect, useState } from "react"
+import { useMemo } from "react"
 
 interface SportsReactionButtonProps {
   modality: string
@@ -10,36 +10,36 @@ interface SportsReactionButtonProps {
   className?: string
 }
 
-const getEmoji = (modality: string) => {
-  const map: Record<string, string> = {
-    futebol: "⚽",
-    soccer: "⚽",
-    futsal: "⚽",
-    basquete: "🏀",
-    basketball: "🏀",
-    volei: "🏐",
-    volleyball: "🏐",
-    tenis: "🎾",
-    tennis: "🎾",
-    bike: "🚴",
-    cycling: "🚴",
-    running: "🏃",
-    crossfit: "🏋️",
-    swimming: "🏊",
-    boxing: "🥊",
-    climbing: "🧗",
-    martial_arts: "🥋",
-    lutas: "🥋",
-    skate: "🛹",
-    surf: "🏄",
-    golf: "⛳",
-    baseball: "⚾",
-    rugby: "🏉",
-  }
+const MODALITY_EMOJI_MAP: Record<string, string> = {
+  futebol: "⚽",
+  soccer: "⚽",
+  futsal: "⚽",
+  basquete: "🏀",
+  basketball: "🏀",
+  volei: "🏐",
+  volleyball: "🏐",
+  tenis: "🎾",
+  tennis: "🎾",
+  bike: "🚴",
+  cycling: "🚴",
+  running: "🏃",
+  crossfit: "🏋️",
+  swimming: "🏊",
+  boxing: "🥊",
+  climbing: "🧗",
+  martial_arts: "🥋",
+  lutas: "🥋",
+  skate: "🛹",
+  surf: "🏄",
+  golf: "⛳",
+  baseball: "⚾",
+  rugby: "🏉",
+}
 
-  // normalize modality string
+const getEmoji = (modality: string) => {
+  if (!modality) return "🔥"
   const key = modality.toLowerCase().replace("ê", "e").replace("ç", "c")
-  return map[key] || "🔥" // Default fallback
+  return MODALITY_EMOJI_MAP[key] || "🔥"
 }
 
 export function SportsReactionButton({
@@ -49,11 +49,7 @@ export function SportsReactionButton({
   onLike,
   className,
 }: SportsReactionButtonProps) {
-  const [emoji, setEmoji] = useState("🔥")
-
-  useEffect(() => {
-    setEmoji(getEmoji(modality))
-  }, [modality])
+  const emoji = useMemo(() => getEmoji(modality), [modality])
 
   return (
     <div className={cn("flex flex-col items-center gap-1", className)}>

@@ -9,9 +9,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Send, Heart } from "lucide-react"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { cn } from "@/lib/utils"
-import useNotificationStore from "@/stores/useNotificationStore"
+
 import { useAuth } from "@/hooks/use-auth"
 import { feedService, type PostCommentItem } from "@/services/feed"
 import { useRealtimeComments } from "@/hooks/useRealtimeFeed"
@@ -202,16 +202,27 @@ export function CommentsSheet({
   const loading = isSupabasePost ? realtimeLoading : false
 
   // Notifica o componente pai sobre a quantidade atualizada de comentários reais
+  // APENAS quando a sheet estiver aberta e os comentários reais tiverem sido carregados.
+  // Usa ref para callback para não re-disparar o efeito por recriação de função no pai,
+  // e previne loops infinitos de re-renderização (Maximum update depth exceeded).
+  const onCommentCountChangeRef = useRef(onCommentCountChange)
+  onCommentCountChangeRef.current = onCommentCountChange
+  const lastReportedCountRef = useRef<number | null>(null)
+
   useEffect(() => {
-    if (isSupabasePost && !realtimeLoading && onCommentCountChange) {
-      onCommentCountChange(mappedRealComments.length)
+    if (
+      open &&
+      isSupabasePost &&
+      !realtimeLoading &&
+      onCommentCountChangeRef.current
+    ) {
+      const currentCount = mappedRealComments.length
+      if (lastReportedCountRef.current !== currentCount) {
+        lastReportedCountRef.current = currentCount
+        onCommentCountChangeRef.current(currentCount)
+      }
     }
-  }, [
-    isSupabasePost,
-    realtimeLoading,
-    mappedRealComments.length,
-    onCommentCountChange,
-  ])
+  }, [open, isSupabasePost, realtimeLoading, mappedRealComments.length])
 
   const handleSend = async () => {
     if (!newComment.trim() || submitting) return
