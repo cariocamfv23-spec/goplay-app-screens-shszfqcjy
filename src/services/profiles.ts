@@ -33,8 +33,8 @@ export interface ProfileRow {
   certifications?: string | null
   phone?: string | null
   is_admin?: boolean
+  is_demo?: boolean
 }
-
 export type ProfileUpdate = Partial<Omit<ProfileRow, "id" | "created_at" | "updated_at">>
 
 export interface PublicProfileItem {
@@ -54,8 +54,8 @@ export interface PublicProfileItem {
   specialties?: string | null
   created_at: string
   is_admin?: boolean
+  is_demo?: boolean
 }
-
 export const profileService = {
   /**
    * Fetches the authenticated user's complete profile.
@@ -137,6 +137,7 @@ export const profileService = {
       delete (sanitizedUpdates as any).created_at
       delete (sanitizedUpdates as any).updated_at
       delete (sanitizedUpdates as any).is_admin
+      delete (sanitizedUpdates as any).is_demo
 
       const { data, error } = await supabase
         .from("profiles")

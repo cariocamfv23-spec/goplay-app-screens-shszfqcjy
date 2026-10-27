@@ -47,6 +47,7 @@ export default function NewChat() {
           .select(
             "id, full_name, avatar_url, account_type, sport, position, city, state, club_name",
           )
+          .eq("is_demo", false)
           .order("account_type", { ascending: false })
           .limit(60)
 

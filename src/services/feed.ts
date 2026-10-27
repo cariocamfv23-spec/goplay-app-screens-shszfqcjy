@@ -188,6 +188,7 @@ export const feedService = {
     currentUserId?: string | null,
     limit = 20,
     blockedUserIds?: Set<string>,
+    includeDemo = false,
   ): Promise<{
     data: PostItem[]
     error: Error | null
@@ -222,7 +223,7 @@ export const feedService = {
       const [profilesRes, likesRes, commentsRes] = await Promise.all([
         db
           .from("profiles")
-          .select("id, full_name, avatar_url, account_type, sport")
+          .select("id, full_name, avatar_url, account_type, sport, is_demo")
           .in("id", userIds),
         db.from("post_likes").select("post_id, user_id").in("post_id", postIds),
         db.from("post_comments").select("post_id").in("post_id", postIds),
@@ -234,6 +235,14 @@ export const feedService = {
 
       const profileMap = new Map<string, any>()
       profilesRes.data?.forEach((p: any) => profileMap.set(p.id, p))
+
+      // Exclude posts authored by demo accounts from discovery feed unless includeDemo is true
+      const discoveryPosts = includeDemo
+        ? visiblePosts
+        : visiblePosts.filter((p: any) => {
+            const prof = profileMap.get(p.user_id)
+            return !prof?.is_demo
+          })
 
       // Compute aggregates
       const likesByPost = new Map<string, number>()
@@ -250,7 +259,7 @@ export const feedService = {
         commentsByPost.set(c.post_id, (commentsByPost.get(c.post_id) || 0) + 1)
       })
 
-      const formattedPosts: PostItem[] = visiblePosts.map((p: any) => {
+      const formattedPosts: PostItem[] = discoveryPosts.map((p: any) => {
         const prof = profileMap.get(p.user_id)
         return {
           id: p.id,
@@ -304,6 +313,7 @@ export const feedService = {
     followingOnly?: boolean
     limit?: number
     offset?: number
+    includeDemo?: boolean
     blockedUserIds?: Set<string>
   }): Promise<{
     data: PostItem[]
@@ -317,6 +327,7 @@ export const feedService = {
         followingOnly = false,
         limit = 15,
         offset = 0,
+        includeDemo = false,
         blockedUserIds,
       } = params || {}
 
@@ -385,7 +396,7 @@ export const feedService = {
         await Promise.all([
           db
             .from("profiles")
-            .select("id, full_name, avatar_url, account_type, sport")
+            .select("id, full_name, avatar_url, account_type, sport, is_demo")
             .in("id", userIds),
           db
             .from("post_likes")
@@ -442,6 +453,14 @@ export const feedService = {
       const formattedPosts: PostItem[] = []
       for (const p of candidatePosts) {
         const prof = profileMap.get(p.user_id)
+
+        // Hide demo accounts from discovery surfaces:
+        // In "Para você" (followingOnly = false), exclude demo posts entirely unless includeDemo = true.
+        // In "Seguindo" (followingOnly = true), if the followed user is a demo account, exclude them as well.
+        if (!includeDemo && prof?.is_demo) {
+          continue
+        }
+
         const authorSport = prof?.sport || null
         const authorSportNorm = normalize(authorSport)
 

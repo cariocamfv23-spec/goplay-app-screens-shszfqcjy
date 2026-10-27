@@ -7,10 +7,10 @@ export interface ProfileSearchFilters {
   sport?: string
   city?: string
   state?: string
+  includeDemo?: boolean
   page?: number
   pageSize?: number
 }
-
 export interface ProfileSearchResult {
   data: PublicProfileItem[]
   count: number | null
@@ -56,10 +56,16 @@ export const searchService = {
           club_name,
           categories,
           specialties,
-          created_at
+          created_at,
+          is_demo
         `,
         { count: "exact" },
       )
+
+      // Exclude demo accounts by default from public search/discovery surfaces
+      if (!filters.includeDemo) {
+        query = query.eq("is_demo", false)
+      }
 
       // Filter by account type if provided and not 'all'
       if (filters.accountType && filters.accountType !== "all") {

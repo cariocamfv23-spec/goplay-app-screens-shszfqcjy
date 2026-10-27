@@ -147,9 +147,14 @@ export function useRealtimeFeed(
           try {
             const { data: prof } = await supabase
               .from("profiles")
-              .select("full_name, avatar_url, account_type, sport")
+              .select("full_name, avatar_url, account_type, sport, is_demo")
               .eq("id", newRow.user_id)
               .maybeSingle()
+
+            // If the author of the incoming realtime post is marked as demo, drop from discovery feed
+            if (prof?.is_demo) {
+              return
+            }
 
             if (prof) {
               authorName = prof.full_name || authorName

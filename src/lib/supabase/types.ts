@@ -549,6 +549,7 @@ export type Database = {
           id: string
           institutional_description: string | null
           is_admin: boolean
+          is_demo: boolean
           phone: string | null
           position: string | null
           previous_clubs: string | null
@@ -581,6 +582,7 @@ export type Database = {
           id: string
           institutional_description?: string | null
           is_admin?: boolean
+          is_demo?: boolean
           phone?: string | null
           position?: string | null
           previous_clubs?: string | null
@@ -613,6 +615,7 @@ export type Database = {
           id?: string
           institutional_description?: string | null
           is_admin?: boolean
+          is_demo?: boolean
           phone?: string | null
           position?: string | null
           previous_clubs?: string | null

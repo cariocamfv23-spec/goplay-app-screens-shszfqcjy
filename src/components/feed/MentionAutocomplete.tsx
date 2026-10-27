@@ -48,6 +48,7 @@ export function MentionAutocomplete({
         let req = supabase
           .from("profiles")
           .select("id, full_name, avatar_url, account_type, sport")
+          .eq("is_demo", false)
           .limit(8)
 
         const trimmed = query.trim()
