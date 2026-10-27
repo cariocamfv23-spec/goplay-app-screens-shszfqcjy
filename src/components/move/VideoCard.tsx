@@ -62,6 +62,7 @@ interface VideoCardProps {
   initialShowComments?: boolean
   onLikeChange?: (videoId: string, isLiked: boolean, likesCount: number) => void
   onCommentsCountChange?: (videoId: string, commentsCount: number) => void
+  onFollowChange?: (authorId: string, isFollowing: boolean) => void
 }
 
 export function VideoCard({
@@ -71,6 +72,7 @@ export function VideoCard({
   initialShowComments = false,
   onLikeChange,
   onCommentsCountChange,
+  onFollowChange,
 }: VideoCardProps) {
   const navigate = useNavigate()
   const { user: authUser } = useAuth()
@@ -386,13 +388,16 @@ export function VideoCard({
     try {
       if (nextState) {
         await connectionService.follow(authUser.id, authorId)
+        onFollowChange?.(authorId, true)
         toast.success(`Você agora segue ${authorName}`)
       } else {
         await connectionService.unfollow(authUser.id, authorId)
+        onFollowChange?.(authorId, false)
         toast.success(`Deixou de seguir ${authorName}`)
       }
     } catch {
       setIsFollowing(previousState)
+      onFollowChange?.(authorId, previousState)
       toast.error("Erro ao atualizar seguidor.")
     }
   }

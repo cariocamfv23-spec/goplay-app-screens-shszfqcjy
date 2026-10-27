@@ -18,6 +18,9 @@ import {
   AlertCircle,
   RefreshCw,
   Plus,
+  Compass,
+  UserPlus,
+  Film,
 } from "lucide-react"
 import { VideoCard, VideoData } from "@/components/move/VideoCard"
 import { Button } from "@/components/ui/button"
@@ -225,6 +228,8 @@ export default function Move() {
   const [hasMore, setHasMore] = useState<boolean>(false)
   const [error, setError] = useState<string | null>(null)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
+  // Guarda quantidade de perfis que o usuário autenticado segue para diferenciar o estado vazio
+  const [followingCount, setFollowingCount] = useState<number>(0)
 
   // Guarda id de post que deve abrir o sheet de comentários após ser posicionado
   const [commentFocusPostId, setCommentFocusPostId] = useState<string | null>(
@@ -241,14 +246,17 @@ export default function Move() {
   const loadFollowedUsers = useCallback(async () => {
     if (!user?.id) {
       followedSetRef.current = new Set()
+      setFollowingCount(0)
       return new Set<string>()
     }
     try {
       const followingList = await connectionService.getFollowing(user.id)
       const followedSet = new Set(followingList.map((f) => f.id))
       followedSetRef.current = followedSet
+      setFollowingCount(followedSet.size)
       return followedSet
     } catch {
+      setFollowingCount(0)
       return new Set<string>()
     }
   }, [user?.id])
@@ -483,6 +491,28 @@ export default function Move() {
     }
   }, [])
 
+  // Callback estável disparado quando o usuário segue/deixa de seguir alguém diretamente pelo card
+  const handleFollowChange = useCallback(
+    (authorId: string, isFollowing: boolean) => {
+      if (!authorId) return
+      if (isFollowing) {
+        followedSetRef.current.add(authorId)
+      } else {
+        followedSetRef.current.delete(authorId)
+      }
+      setFollowingCount(followedSetRef.current.size)
+      // Atualiza o estado isFollowing nos cards renderizados
+      setVideos((prev) =>
+        prev.map((v) =>
+          v.user?.id === authorId
+            ? { ...v, user: { ...v.user, isFollowing } }
+            : v,
+        ),
+      )
+    },
+    [],
+  )
+
   // Callbacks para manter os contadores sincronizados no array de vídeos do MOVE
   // Guarda de valor para evitar mutação redundante do array se nada tiver mudado
   const handleLikeChange = useCallback(
@@ -564,6 +594,7 @@ export default function Move() {
   }
 
   const handleFeedTypeChange = (type: "foryou" | "following") => {
+    if (type === feedType) return
     setFeedType(type)
     setActiveIndex(0)
     if (containerRef.current) {
@@ -574,33 +605,37 @@ export default function Move() {
   return (
     <div className="h-full w-full bg-black relative">
       {/* Header / Tribes Filter Bar */}
-      <div className="absolute top-4 left-0 right-0 z-30 flex flex-col items-center">
+      <div className="absolute top-4 left-0 right-0 z-30 flex flex-col items-center pointer-events-none">
         {/* Feed Type Toggles */}
-        <div className="flex items-center justify-between w-full px-4 mb-3">
-          <div className="w-24"></div> {/* Spacer for centering */}
-          <div className="flex items-center gap-4 text-white text-sm font-bold shadow-black drop-shadow-md">
+        <div className="flex items-center justify-between w-full px-4 mb-3 pointer-events-auto">
+          <div className="w-20 sm:w-24"></div> {/* Spacer for centering */}
+          {/* Tabs Pill Roxo Serenity + Dourado Soft */}
+          <div className="inline-flex items-center p-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 shadow-2xl shadow-purple-950/40">
             <button
-              onClick={() => handleFeedTypeChange("following")}
-              className={cn(
-                "transition-all duration-300",
-                feedType === "following"
-                  ? "opacity-100 border-b-2 border-white pb-0.5 scale-105"
-                  : "opacity-60 hover:opacity-100",
-              )}
-            >
-              Seguindo
-            </button>
-            <span className="opacity-40">|</span>
-            <button
+              type="button"
               onClick={() => handleFeedTypeChange("foryou")}
               className={cn(
-                "transition-all duration-300",
+                "px-3.5 py-1 rounded-full text-xs font-bold transition-all duration-300 select-none",
                 feedType === "foryou"
-                  ? "opacity-100 border-b-2 border-white pb-0.5 scale-105"
-                  : "opacity-60 hover:opacity-100",
+                  ? "bg-gradient-to-r from-purple-600 via-indigo-600 to-amber-500 text-white shadow-md shadow-purple-900/50 border border-amber-300/40 scale-105"
+                  : "text-zinc-300/80 hover:text-white hover:bg-white/5",
               )}
+              aria-pressed={feedType === "foryou"}
             >
-              Para Você
+              Para você
+            </button>
+            <button
+              type="button"
+              onClick={() => handleFeedTypeChange("following")}
+              className={cn(
+                "px-3.5 py-1 rounded-full text-xs font-bold transition-all duration-300 select-none",
+                feedType === "following"
+                  ? "bg-gradient-to-r from-purple-600 via-indigo-600 to-amber-500 text-white shadow-md shadow-purple-900/50 border border-amber-300/40 scale-105"
+                  : "text-zinc-300/80 hover:text-white hover:bg-white/5",
+              )}
+              aria-pressed={feedType === "following"}
+            >
+              Seguindo
             </button>
           </div>
           {/* Ações do Topo Direito (Publicar Vídeo e Mapa Kids) */}
@@ -632,9 +667,9 @@ export default function Move() {
         {/* Tribes Scroll - Only visible in For You mode */}
         <div
           className={cn(
-            "w-full transition-all duration-300 overflow-hidden",
+            "w-full transition-all duration-300 overflow-hidden pointer-events-auto",
             feedType === "following"
-              ? "max-h-0 opacity-0"
+              ? "max-h-0 opacity-0 pointer-events-none"
               : "max-h-16 opacity-100",
           )}
         >
@@ -719,6 +754,7 @@ export default function Move() {
                     }
                     onLikeChange={handleLikeChange}
                     onCommentsCountChange={handleCommentsCountChange}
+                    onFollowChange={handleFollowChange}
                   />
                 </VideoCardErrorBoundary>
               </div>
@@ -731,46 +767,102 @@ export default function Move() {
           </>
         ) : (
           <div className="h-full w-full flex flex-col items-center justify-center text-white p-6 text-center bg-zinc-950">
-            <div className="bg-zinc-900 p-6 rounded-full mb-6">
-              <Zap className="h-10 w-10 text-primary" />
-            </div>
-            <h3 className="text-2xl font-bold mb-3">
-              {feedType === "following"
-                ? "Nenhum vídeo novo"
-                : "Sem vídeos no momento"}
-            </h3>
-            <p className="text-zinc-400 max-w-xs mx-auto leading-relaxed">
-              {feedType === "following"
-                ? "Siga atletas e perfis esportivos que publicam vídeos para ver os lances deles aqui."
-                : activeTribe !== "all"
-                  ? `Nenhum vídeo encontrado para a modalidade selecionada. Tente outro esporte ou veja todos os lances!`
-                  : "Ainda não existem vídeos publicados no GoPlay. Seja o primeiro a publicar um lance no feed!"}
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3 mt-8">
-              {feedType === "following" ? (
-                <Button
-                  variant="outline"
-                  className="border-white/20 text-white hover:bg-white/10 px-8"
-                  onClick={() => handleFeedTypeChange("foryou")}
-                >
-                  Explorar Para Você
-                </Button>
-              ) : activeTribe !== "all" ? (
-                <Button
-                  variant="outline"
-                  className="border-white/20 text-white hover:bg-white/10 px-8"
-                  onClick={() => handleTribeChange("all")}
-                >
-                  Ver todos os esportes
-                </Button>
-              ) : null}
-              <Button
-                className="bg-primary text-white hover:bg-primary/90 px-6 font-semibold"
-                onClick={() => navigate("/feed")}
-              >
-                Ir para o Feed
-              </Button>
-            </div>
+            {feedType === "following" && followingCount === 0 ? (
+              // Estado 4a: Usuário não segue ninguém ainda
+              <div className="max-w-sm mx-auto flex flex-col items-center animate-in fade-in zoom-in-95 duration-300">
+                <div className="relative p-5 rounded-full bg-gradient-to-br from-purple-600/20 via-indigo-600/20 to-amber-500/20 border border-purple-500/30 mb-5 shadow-xl shadow-purple-950/40">
+                  <UserPlus className="h-10 w-10 text-amber-300" />
+                  <div className="absolute -top-1 -right-1 h-3.5 w-3.5 rounded-full bg-purple-500 border-2 border-zinc-950 animate-pulse" />
+                </div>
+                <h3 className="text-xl font-bold mb-2 text-white">
+                  Você ainda não segue ninguém
+                </h3>
+                <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed mb-6">
+                  Siga atletas, clubes e perfis esportivos para acompanhar os
+                  lances em vídeo de quem você escolher na aba Seguindo.
+                </p>
+                <div className="flex flex-col sm:flex-row gap-3 w-full justify-center">
+                  <Button
+                    onClick={() => navigate("/explore")}
+                    className="bg-gradient-to-r from-purple-600 via-indigo-600 to-amber-500 hover:from-purple-500 hover:to-amber-400 text-white font-bold text-xs px-5 shadow-lg shadow-purple-950/60 border border-amber-300/40 gap-2"
+                  >
+                    <Compass className="h-4 w-4 text-amber-200" />
+                    Explorar atletas
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => handleFeedTypeChange("foryou")}
+                    className="border-white/20 text-white hover:bg-white/10 text-xs px-5"
+                  >
+                    Ver Para Você
+                  </Button>
+                </div>
+              </div>
+            ) : feedType === "following" ? (
+              // Estado 4b: Usuário segue perfis, mas eles não postaram vídeos ainda
+              <div className="max-w-sm mx-auto flex flex-col items-center animate-in fade-in zoom-in-95 duration-300">
+                <div className="p-5 rounded-full bg-zinc-900/80 border border-white/10 mb-5 shadow-xl">
+                  <Film className="h-10 w-10 text-purple-400" />
+                </div>
+                <h3 className="text-xl font-bold mb-2 text-white">
+                  Nenhum vídeo novo dos seus seguidos
+                </h3>
+                <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed mb-6">
+                  Os perfis que você segue ainda não publicaram lances no MOVE.
+                  Descubra novos talentos no feed geral ou explore novos
+                  atletas!
+                </p>
+                <div className="flex flex-col sm:flex-row gap-3 w-full justify-center">
+                  <Button
+                    onClick={() => handleFeedTypeChange("foryou")}
+                    className="bg-gradient-to-r from-purple-600 via-indigo-600 to-amber-500 hover:from-purple-500 hover:to-amber-400 text-white font-bold text-xs px-5 shadow-lg shadow-purple-950/60 border border-amber-300/40"
+                  >
+                    Voltar para "Para Você"
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => navigate("/explore")}
+                    className="border-white/20 text-white hover:bg-white/10 text-xs px-5 gap-1.5"
+                  >
+                    <Compass className="h-3.5 w-3.5 text-zinc-300" />
+                    Explorar mais perfis
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              // Estado Para Você sem vídeos
+              <div className="max-w-sm mx-auto flex flex-col items-center animate-in fade-in zoom-in-95 duration-300">
+                <div className="bg-zinc-900 p-5 rounded-full mb-5 border border-white/10">
+                  <Zap className="h-10 w-10 text-primary" />
+                </div>
+                <h3 className="text-xl font-bold mb-2 text-white">
+                  Sem vídeos no momento
+                </h3>
+                <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed mb-6">
+                  {activeTribe !== "all"
+                    ? "Nenhum vídeo encontrado para a modalidade selecionada. Tente outro esporte ou veja todos os lances!"
+                    : "Ainda não existem vídeos publicados no GoPlay. Seja o primeiro a publicar um lance no feed!"}
+                </p>
+                <div className="flex flex-col sm:flex-row gap-3 w-full justify-center">
+                  {activeTribe !== "all" && (
+                    <Button
+                      variant="outline"
+                      className="border-white/20 text-white hover:bg-white/10 text-xs px-5"
+                      onClick={() => handleTribeChange("all")}
+                    >
+                      Ver todos os esportes
+                    </Button>
+                  )}
+                  <Button
+                    onClick={() => setIsCreateModalOpen(true)}
+                    className="bg-gradient-to-r from-purple-600 via-indigo-600 to-amber-500 hover:from-purple-500 hover:to-amber-400 text-white font-bold text-xs px-5 shadow-lg shadow-purple-950/60 border border-amber-300/40 gap-1.5"
+                  >
+                    <Plus className="h-4 w-4 text-amber-200" />
+                    Publicar vídeo
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
