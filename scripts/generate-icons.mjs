@@ -1,15 +1,26 @@
 import fs from "fs"
 import path from "path"
 import { decodePng, encodePng, encodeIco } from "./png-codec.mjs"
+import { decodeJpeg } from "./jpeg-decoder.mjs"
 
 const projectRoot = process.cwd()
 
-// Load source PNG
-const sourcePath = path.join(projectRoot, "src/assets/goplay-icon-0e955.png")
+// Official logo image sent by user in this task
+const sourcePath = path.join(
+  projectRoot,
+  "src/assets/img-20261026-wa0054-bb02e.jpg",
+)
 const sourceBuf = fs.readFileSync(sourcePath)
-const src = decodePng(sourceBuf)
+const src = decodeJpeg(sourceBuf, { tolerantDecoding: true })
 
-console.log(`Source image loaded: ${src.width}x${src.height}`)
+console.log(
+  `Source official logo loaded: ${src.width}x${src.height} (${src.data.length} bytes RGBA)`,
+)
+
+// Also save official logo as reference asset in scripts/ and public/src/
+fs.mkdirSync(path.join(projectRoot, "public/src"), { recursive: true })
+fs.writeFileSync(path.join(projectRoot, "public/src/logo-oficial.jpg"), sourceBuf)
+fs.writeFileSync(path.join(projectRoot, "scripts/logo-oficial.jpg"), sourceBuf)
 
 // Step 1: Find tight bounding box of the non-white content
 // In the source image, background is white (r > 240, g > 240, b > 240)
@@ -17,6 +28,7 @@ let minX = src.width,
   maxX = 0,
   minY = src.height,
   maxY = 0
+
 for (let y = 0; y < src.height; y++) {
   for (let x = 0; x < src.width; x++) {
     const idx = (y * src.width + x) * 4
@@ -25,7 +37,7 @@ for (let y = 0; y < src.height; y++) {
     const b = src.data[idx + 2]
     const a = src.data[idx + 3]
     // Consider pixel content if not transparent and not near pure white
-    const isWhite = r > 245 && g > 245 && b > 245
+    const isWhite = r > 242 && g > 242 && b > 242
     if (a > 20 && !isWhite) {
       if (x < minX) minX = x
       if (x > maxX) maxX = x
@@ -84,7 +96,7 @@ function sampleSrc(sx, sy) {
 
 /**
  * Render standard icon (with white background)
- * @param {number} targetDim 512, 192, 48
+ * @param {number} targetDim 512, 192, 180, 48
  * @param {number} contentRatio fraction of targetDim occupied by content (e.g. 0.65 for any, 0.70 for maskable)
  */
 export function renderWhiteBgIcon(targetDim, contentRatio) {
@@ -162,30 +174,51 @@ export function renderTransparentSilhouetteIcon(
 export function generateAllIcons() {
   const publicDir = path.join(projectRoot, "public")
 
-  // 1. icon-512-v2.png and legacy icon-512.png (512x512, 65% content, white bg)
+  // 1. icon-512-v3.png, icon-512-v2.png and legacy icon-512.png (512x512, 65% content, white bg)
   console.log(
-    "Generating icon-512-v2.png & legacy icon-512.png (512x512, 65% content, white bg)...",
+    "Generating icon-512-v3.png (512x512, 65% content, white bg)...",
   )
   const buf512 = renderWhiteBgIcon(512, 0.65)
   const encoded512 = encodePng(512, 512, buf512)
+  fs.writeFileSync(path.join(publicDir, "icon-512-v3.png"), encoded512)
   fs.writeFileSync(path.join(publicDir, "icon-512-v2.png"), encoded512)
   fs.writeFileSync(path.join(publicDir, "icon-512.png"), encoded512)
 
-  // 2. icon-192-v2.png and legacy icon-192.png (192x192, 65% content, white bg)
+  // 2. icon-192-v3.png, icon-192-v2.png and legacy icon-192.png (192x192, 65% content, white bg)
   console.log(
-    "Generating icon-192-v2.png & legacy icon-192.png (192x192, 65% content, white bg)...",
+    "Generating icon-192-v3.png (192x192, 65% content, white bg)...",
   )
   const buf192 = renderWhiteBgIcon(192, 0.65)
   const encoded192 = encodePng(192, 192, buf192)
+  fs.writeFileSync(path.join(publicDir, "icon-192-v3.png"), encoded192)
   fs.writeFileSync(path.join(publicDir, "icon-192-v2.png"), encoded192)
   fs.writeFileSync(path.join(publicDir, "icon-192.png"), encoded192)
 
-  // 3. icon-512-maskable-v2.png and legacy icon-512-maskable.png (512x512, 70% content, white bg)
+  // 3. apple-touch-icon-v3.png (180x180, 65% content, white bg)
   console.log(
-    "Generating icon-512-maskable-v2.png & legacy icon-512-maskable.png (512x512, 70% content, white bg)...",
+    "Generating apple-touch-icon-v3.png (180x180, 65% content, white bg)...",
+  )
+  const bufApple180 = renderWhiteBgIcon(180, 0.65)
+  const encodedApple180 = encodePng(180, 180, bufApple180)
+  fs.writeFileSync(
+    path.join(publicDir, "apple-touch-icon-v3.png"),
+    encodedApple180,
+  )
+  fs.writeFileSync(
+    path.join(publicDir, "apple-touch-icon.png"),
+    encodedApple180,
+  )
+
+  // 4. icon-512-maskable-v3.png, icon-512-maskable-v2.png and legacy icon-512-maskable.png (512x512, 70% content, white bg)
+  console.log(
+    "Generating icon-512-maskable-v3.png (512x512, 70% content, white bg)...",
   )
   const buf512Maskable = renderWhiteBgIcon(512, 0.7)
   const encoded512Maskable = encodePng(512, 512, buf512Maskable)
+  fs.writeFileSync(
+    path.join(publicDir, "icon-512-maskable-v3.png"),
+    encoded512Maskable,
+  )
   fs.writeFileSync(
     path.join(publicDir, "icon-512-maskable-v2.png"),
     encoded512Maskable,
@@ -195,12 +228,16 @@ export function generateAllIcons() {
     encoded512Maskable,
   )
 
-  // 4. icon-192-maskable-v2.png and legacy icon-192-maskable.png (192x192, 70% content, white bg)
+  // 5. icon-192-maskable-v3.png, icon-192-maskable-v2.png and legacy icon-192-maskable.png (192x192, 70% content, white bg)
   console.log(
-    "Generating icon-192-maskable-v2.png & legacy icon-192-maskable.png (192x192, 70% content, white bg)...",
+    "Generating icon-192-maskable-v3.png (192x192, 70% content, white bg)...",
   )
   const buf192Maskable = renderWhiteBgIcon(192, 0.7)
   const encoded192Maskable = encodePng(192, 192, buf192Maskable)
+  fs.writeFileSync(
+    path.join(publicDir, "icon-192-maskable-v3.png"),
+    encoded192Maskable,
+  )
   fs.writeFileSync(
     path.join(publicDir, "icon-192-maskable-v2.png"),
     encoded192Maskable,
@@ -210,10 +247,11 @@ export function generateAllIcons() {
     encoded192Maskable,
   )
 
-  // 5. favicon-v2.png and legacy favicon.png (48x48, 68% content, white bg) + favicon.ico (16, 32, 48)
-  console.log("Generating favicon-v2.png & legacy favicon.png / favicon.ico...")
+  // 6. favicon-v3.png, favicon-v2.png and legacy favicon.png (48x48, 68% content, white bg) + favicon.ico (16, 32, 48)
+  console.log("Generating favicon-v3.png & favicon.ico...")
   const bufFavicon = renderWhiteBgIcon(48, 0.68)
   const encodedFavicon48 = encodePng(48, 48, bufFavicon)
+  fs.writeFileSync(path.join(publicDir, "favicon-v3.png"), encodedFavicon48)
   fs.writeFileSync(path.join(publicDir, "favicon-v2.png"), encodedFavicon48)
   fs.writeFileSync(path.join(publicDir, "favicon.png"), encodedFavicon48)
 
@@ -229,28 +267,36 @@ export function generateAllIcons() {
   ])
   fs.writeFileSync(path.join(publicDir, "favicon.ico"), encodedIco)
 
-  // 6. icon-monochrome-v2.png and legacy icon-monochrome.png (512x512, 65% content, transparent silhouette)
+  // 7. icon-monochrome-v3.png, icon-monochrome-v2.png and legacy icon-monochrome.png (512x512, 65% content, transparent silhouette)
   console.log(
-    "Generating icon-monochrome-v2.png & legacy icon-monochrome.png (512x512, 65% content, transparent silhouette)...",
+    "Generating icon-monochrome-v3.png (512x512, 65% content, transparent silhouette)...",
   )
   const bufMono = renderTransparentSilhouetteIcon(512, 0.65, "white")
   const encodedMono = encodePng(512, 512, bufMono)
+  fs.writeFileSync(path.join(publicDir, "icon-monochrome-v3.png"), encodedMono)
   fs.writeFileSync(path.join(publicDir, "icon-monochrome-v2.png"), encodedMono)
   fs.writeFileSync(path.join(publicDir, "icon-monochrome.png"), encodedMono)
 
-  // 7. notification-badge-v2.png and legacy notification-badge.png (96x96, 70% content, transparent silhouette)
+  // 8. notification-badge-v3.png, notification-badge-v2.png and legacy notification-badge.png (96x96, 70% content, transparent silhouette)
   console.log(
-    "Generating notification-badge-v2.png & legacy notification-badge.png (96x96, 70% content, transparent silhouette)...",
+    "Generating notification-badge-v3.png (96x96, 70% content, transparent silhouette)...",
   )
   const bufBadge = renderTransparentSilhouetteIcon(96, 0.7, "white")
   const encodedBadge = encodePng(96, 96, bufBadge)
+  fs.writeFileSync(
+    path.join(publicDir, "notification-badge-v3.png"),
+    encodedBadge,
+  )
   fs.writeFileSync(
     path.join(publicDir, "notification-badge-v2.png"),
     encodedBadge,
   )
   fs.writeFileSync(path.join(publicDir, "notification-badge.png"), encodedBadge)
 
-  console.log("All 15 icon files (8 legacy + 7 v2) generated successfully!")
+  console.log("All icon files (legacy + v2 + v3) generated successfully!")
 }
 
-generateAllIcons()
+// Auto-run if executed directly via node scripts/generate-icons.mjs
+if (process.argv[1] && process.argv[1].endsWith("generate-icons.mjs")) {
+  generateAllIcons()
+}

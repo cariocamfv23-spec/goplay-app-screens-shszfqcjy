@@ -27,7 +27,7 @@ const files = [
     expectedDim: 96,
     expectedType: "transparent",
   },
-  // -v2 icons
+  // -v2 icons (backward compatibility)
   { name: "icon-512-v2.png", expectedDim: 512, expectedType: "whiteBg" },
   { name: "icon-192-v2.png", expectedDim: 192, expectedType: "whiteBg" },
   {
@@ -50,6 +50,35 @@ const files = [
     name: "notification-badge-v2.png",
     expectedDim: 96,
     expectedType: "transparent",
+  },
+  // -v3 icons (current official versioned icons)
+  { name: "icon-512-v3.png", expectedDim: 512, expectedType: "whiteBg" },
+  { name: "icon-192-v3.png", expectedDim: 192, expectedType: "whiteBg" },
+  {
+    name: "icon-512-maskable-v3.png",
+    expectedDim: 512,
+    expectedType: "whiteBg",
+  },
+  {
+    name: "icon-192-maskable-v3.png",
+    expectedDim: 192,
+    expectedType: "whiteBg",
+  },
+  { name: "favicon-v3.png", expectedDim: 48, expectedType: "whiteBg" },
+  {
+    name: "icon-monochrome-v3.png",
+    expectedDim: 512,
+    expectedType: "transparent",
+  },
+  {
+    name: "notification-badge-v3.png",
+    expectedDim: 96,
+    expectedType: "transparent",
+  },
+  {
+    name: "apple-touch-icon-v3.png",
+    expectedDim: 180,
+    expectedType: "whiteBg",
   },
 ]
 
@@ -156,6 +185,11 @@ export function runIntegrityCheck() {
   let hasFailure = false
   console.log("=== GOPLAY ICONS INTEGRITY VERIFICATION ===")
   for (const r of results) {
+    if (r.error) {
+      console.error(`[FAIL] ${r.name} -> ${r.error}`)
+      hasFailure = true
+      continue
+    }
     const status = r.dimMatch && r.cornersAreExpected ? "PASS" : "FAIL"
     if (status === "FAIL") hasFailure = true
     console.log(
@@ -185,7 +219,7 @@ export function runIntegrityCheck() {
   if (hasFailure) {
     throw new Error("Verification failed for some icons!")
   } else {
-    console.log("All icons (legacy + v2 + ico) passed integrity check!")
+    console.log("All icons (legacy + v2 + v3 + ico) passed integrity check!")
     return results
   }
 }
