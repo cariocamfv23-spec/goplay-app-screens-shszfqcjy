@@ -228,6 +228,16 @@ export default function Move() {
     moveFeedCache.get(initialCacheKey) ||
     (activeTribe === "all" ? moveFeedCache.get("foryou:all") : undefined)
 
+  console.debug("[MOVE-DIAG:INIT]", {
+    timestamp: Date.now(),
+    initialCacheKey,
+    hasInitialCached: Boolean(initialCached),
+    initialCachedVideoCount: initialCached?.videos?.length ?? 0,
+    activeTribe,
+    feedType,
+    userId: user?.id || null,
+  })
+
   const [videos, setVideos] = useState<VideoData[]>(() =>
     initialCached ? initialCached.videos : [],
   )
@@ -257,11 +267,33 @@ export default function Move() {
   const containerRef = useRef<HTMLDivElement>(null)
   const followedSetRef = useRef<Set<string>>(new Set())
 
+  // Diagnóstico de montagem e desmontagem do componente Move
+  useEffect(() => {
+    console.debug("[MOVE-DIAG:MOUNT]", {
+      timestamp: Date.now(),
+      feedType,
+      activeTribe,
+      currentVideosCount: videosLengthRef.current,
+      userId: user?.id || null,
+    })
+
+    return () => {
+      console.debug("[MOVE-DIAG:UNMOUNT]", {
+        timestamp: Date.now(),
+        lastVideosCount: videosLengthRef.current,
+        feedType,
+        activeTribe,
+        userId: user?.id || null,
+      })
+    }
+  }, [user?.id, feedType, activeTribe])
+
   // Carrega lista de usuários seguidos pelo viewer atual
   const loadFollowedUsers = useCallback(async () => {
     if (!user?.id) {
       followedSetRef.current = new Set()
       setFollowingCount(0)
+      console.debug("[MOVE-DIAG:FOLLOWED_USERS:EMPTY_AUTH]")
       return new Set<string>()
     }
     try {
@@ -269,8 +301,12 @@ export default function Move() {
       const followedSet = new Set(followingList.map((f) => f.id))
       followedSetRef.current = followedSet
       setFollowingCount(followedSet.size)
+      console.debug("[MOVE-DIAG:FOLLOWED_USERS:LOADED]", {
+        count: followedSet.size,
+      })
       return followedSet
-    } catch {
+    } catch (fErr) {
+      console.debug("[MOVE-DIAG:FOLLOWED_USERS:ERROR]", fErr)
       setFollowingCount(0)
       return new Set<string>()
     }
@@ -298,16 +334,35 @@ export default function Move() {
 
       const currentSeq = ++requestSeqRef.current
 
+      console.debug("[MOVE-DIAG:QUERY_START]", {
+        seq: currentSeq,
+        cacheKey,
+        isLoadMore,
+        hasCachedVideos,
+        cachedVideosCount: cachedAtStart?.videos?.length ?? 0,
+        currentVideosCount: videosLengthRef.current,
+        feedType,
+        activeTribe,
+        userId: user?.id || null,
+      })
+
       try {
         if (!isLoadMore) {
           if (hasCachedVideos && cachedAtStart) {
             // Já temos cache: exibe dados cacheados imediatamente sem bloquear e revalida ao fundo
+            console.debug("[MOVE-DIAG:APPLY_CACHE_SYNC]", {
+              seq: currentSeq,
+              count: cachedAtStart.videos.length,
+            })
             setVideos(cachedAtStart.videos)
             setHasMore(cachedAtStart.hasMore)
             setLoading(false)
             setIsRevalidating(true)
           } else {
             // Sem cache: exibe o skeleton imediatamente e aguarda a primeira carga
+            console.debug("[MOVE-DIAG:NO_CACHE_SET_LOADING_TRUE]", {
+              seq: currentSeq,
+            })
             setLoading(true)
             setIsRevalidating(false)
           }
@@ -324,10 +379,24 @@ export default function Move() {
         ])
 
         // Se uma nova busca iniciou durante o await acima, ignora este fluxo
-        if (currentSeq !== requestSeqRef.current) return
+        if (currentSeq !== requestSeqRef.current) {
+          console.debug("[MOVE-DIAG:QUERY_CANCELLED_STALE_AWAIT]", {
+            currentSeq,
+            activeSeq: requestSeqRef.current,
+          })
+          return
+        }
 
         const currentOffset = isLoadMore ? videosLengthRef.current : 0
         const sportParam = activeTribe === "all" ? null : activeTribe
+
+        console.debug("[MOVE-DIAG:SUPABASE_FETCH_CALL]", {
+          seq: currentSeq,
+          sportParam,
+          followingOnly: feedType === "following",
+          offset: currentOffset,
+          currentUserId: user?.id || null,
+        })
 
         const res = await feedService.getVideoPosts({
           currentUserId: user?.id || null,
@@ -339,15 +408,33 @@ export default function Move() {
         })
 
         // Se outra busca foi disparada enquanto aguardávamos o Supabase, descarta resposta obsoleta
-        if (currentSeq !== requestSeqRef.current) return
+        if (currentSeq !== requestSeqRef.current) {
+          console.debug("[MOVE-DIAG:QUERY_CANCELLED_STALE_POSTS]", {
+            currentSeq,
+            activeSeq: requestSeqRef.current,
+          })
+          return
+        }
 
         if (res.error) {
+          console.debug("[MOVE-DIAG:SUPABASE_RES_ERROR]", {
+            seq: currentSeq,
+            error: res.error,
+          })
           throw res.error
         }
 
+        const rawDataCount = res.data?.length ?? 0
         const mappedVideos = (res.data || [])
           .map((p) => postItemToVideoData(p, followedSet))
           .filter((v): v is VideoData => v !== null && Boolean(v.url))
+
+        console.debug("[MOVE-DIAG:QUERY_FINISH]", {
+          seq: currentSeq,
+          rawDataCount,
+          mappedCount: mappedVideos.length,
+          hasMore: res.hasMore,
+        })
 
         setHasMore(res.hasMore)
         if (isLoadMore) {
@@ -363,6 +450,11 @@ export default function Move() {
               hasMore: res.hasMore,
               timestamp: Date.now(),
             })
+            console.debug("[MOVE-DIAG:SET_VIDEOS_LOADMORE]", {
+              seq: currentSeq,
+              prevCount: prev.length,
+              newCount: updated.length,
+            })
             return updated
           })
         } else {
@@ -375,8 +467,17 @@ export default function Move() {
               console.warn(
                 `[Move] Resposta vazia na revalidação de ${cacheKey}; preservando ${prev.length} vídeos existentes.`,
               )
+              console.debug("[MOVE-DIAG:SET_VIDEOS_PRESERVE_EXISTING]", {
+                seq: currentSeq,
+                preservedCount: prev.length,
+              })
               return prev
             }
+            console.debug("[MOVE-DIAG:SET_VIDEOS_REPLACE]", {
+              seq: currentSeq,
+              prevCount: prev.length,
+              nextCount: mappedVideos.length,
+            })
             return mappedVideos
           })
 
@@ -390,6 +491,13 @@ export default function Move() {
               hasMore: res.hasMore,
               timestamp: Date.now(),
             })
+            console.debug("[MOVE-DIAG:CACHE_UPDATED]", {
+              key: cacheKey,
+              count:
+                mappedVideos.length > 0
+                  ? mappedVideos.length
+                  : (cachedAtStart?.videos?.length ?? 0),
+            })
           }
 
           // Se for primeira carga bem-sucedida (sem cache prévio), garante scroll no topo
@@ -402,6 +510,10 @@ export default function Move() {
         if (currentSeq !== requestSeqRef.current) return
 
         console.error("[Move] Erro ao carregar vídeos:", err)
+        console.debug("[MOVE-DIAG:QUERY_ERROR]", {
+          seq: currentSeq,
+          err: String(err),
+        })
         // Se já temos vídeos renderizados via cache ou estado, PRESERVA a interface sem tela de erro total
         const cached = moveFeedCache.get(cacheKey)
         const hasVisibleVideos =
@@ -414,6 +526,10 @@ export default function Move() {
         }
       } finally {
         if (currentSeq === requestSeqRef.current) {
+          console.debug("[MOVE-DIAG:FINALLY]", {
+            seq: currentSeq,
+            finalVideosCount: videosLengthRef.current,
+          })
           setLoading(false)
           setLoadingMore(false)
           setIsRevalidating(false)
@@ -423,8 +539,24 @@ export default function Move() {
     [user?.id, activeTribe, feedType, loadFollowedUsers],
   )
 
+  // Diagnóstico de mudanças de filtro/feedType/auth
+  useEffect(() => {
+    console.debug("[MOVE-DIAG:FILTER_OR_AUTH_CHANGE]", {
+      feedType,
+      activeTribe,
+      userId: user?.id || null,
+      videosCount: videos.length,
+      loading,
+    })
+  }, [feedType, activeTribe, user?.id, videos.length, loading])
+
   // Dispara busca inicial e ao alternar filtro de esporte ou modo Para Você/Seguindo
   useEffect(() => {
+    console.debug("[MOVE-DIAG:TRIGGER_FETCH_EFFECT]", {
+      feedType,
+      activeTribe,
+      userId: user?.id || null,
+    })
     fetchVideos(false)
   }, [fetchVideos])
 
@@ -873,6 +1005,17 @@ export default function Move() {
         className="h-full w-full overflow-y-scroll snap-y snap-mandatory scroll-smooth no-scrollbar relative"
         onScroll={handleScroll}
       >
+        {(() => {
+          console.debug("[MOVE-DIAG:RENDER_BRANCH]", {
+            loading,
+            error: Boolean(error),
+            videosLength: videos.length,
+            feedType,
+            followingCount,
+            activeTribe,
+          })
+          return null
+        })()}
         {loading ? (
           /* Substitui o loader de tela cheia bloqueante por Skeleton discreto nas cores da marca (Roxo/Dourado) */
           <div className="h-full w-full animate-in fade-in duration-200">

@@ -331,6 +331,16 @@ export const feedService = {
         blockedUserIds,
       } = params || {}
 
+      console.debug("[FEEDSERVICE:getVideoPosts:CALL]", {
+        currentUserId,
+        sport,
+        followingOnly,
+        limit,
+        offset,
+        includeDemo,
+        blockedCount: blockedUserIds?.size ?? 0,
+      })
+
       // If filtering by followed users only, resolve the list of followed IDs first
       let followedUserIds: string[] = []
       if (followingOnly) {
@@ -458,6 +468,10 @@ export const feedService = {
         // In "Para você" (followingOnly = false), exclude demo posts entirely unless includeDemo = true.
         // In "Seguindo" (followingOnly = true), if the followed user is a demo account, exclude them as well.
         if (!includeDemo && prof?.is_demo) {
+          console.debug("[FEEDSERVICE:SKIP_DEMO_POST]", {
+            postId: p.id,
+            author: prof?.full_name,
+          })
           continue
         }
 
@@ -476,7 +490,14 @@ export const feedService = {
             authorSportNorm.includes(targetSportNorm) ||
             targetSportNorm.includes(authorSportNorm) ||
             contentNorm.includes(targetSportNorm)
-          if (!matchesSport) continue
+          if (!matchesSport) {
+            console.debug("[FEEDSERVICE:SKIP_SPORT_MISMATCH]", {
+              postId: p.id,
+              authorSportNorm,
+              targetSportNorm,
+            })
+            continue
+          }
         }
 
         // Must have an actual video URL (either in video_url or first media_url)
@@ -488,7 +509,10 @@ export const feedService = {
               ) || (p.post_type === "video" ? p.media_urls[0] : null)
             : null)
 
-        if (!actualVideoUrl) continue
+        if (!actualVideoUrl) {
+          console.debug("[FEEDSERVICE:SKIP_NO_VIDEO_URL]", { postId: p.id })
+          continue
+        }
 
         formattedPosts.push({
           id: p.id,
@@ -522,8 +546,15 @@ export const feedService = {
         })
       }
 
+      console.debug("[FEEDSERVICE:getVideoPosts:RESULT]", {
+        candidateCount: candidatePosts.length,
+        formattedCount: formattedPosts.length,
+        hasMore,
+      })
+
       return { data: formattedPosts, hasMore, error: null }
     } catch (err: any) {
+      console.debug("[FEEDSERVICE:getVideoPosts:ERROR]", err)
       return {
         data: [],
         hasMore: false,
