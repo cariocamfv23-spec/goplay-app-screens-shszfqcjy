@@ -212,40 +212,30 @@ export default function Move() {
   const navigate = useNavigate()
   const { user, profile } = useAuth()
 
-  // Logic to determine initial tribe based on User Profile
-  const getInitialTribe = () => {
-    if (!profile?.sport) return "all"
-    const userSportId = profile.sport
-      .toLowerCase()
-      .replace("ê", "e")
-      .replace("ç", "c")
-      .replace("ã", "a")
-      .trim()
-
-    const tribeExists = tribes.some((t) => t.id === userSportId)
-    return tribeExists ? userSportId : "all"
-  }
-
   const [searchParams, setSearchParams] = useSearchParams()
   const targetPostId = searchParams.get("post")
   const targetFocus = searchParams.get("focus")
 
   const [activeIndex, setActiveIndex] = useState(0)
-  const [activeTribe, setActiveTribe] = useState<string>(() =>
-    getInitialTribe(),
-  )
+  // A aba padrão da feed inicial é SEMPRE "all" (Todos) para garantir descoberta global imediata
+  const [activeTribe, setActiveTribe] = useState<string>("all")
   const [feedType, setFeedType] = useState<"foryou" | "following">("foryou")
 
   // Obtém dados já cacheados da combinação (feedType + tribe) para renderização instantânea (SWR)
+  // Prioriza a chave atual, com fallback gracioso para 'foryou:all' se disponível
   const initialCacheKey = `${feedType}:${activeTribe}`
-  const initialCached = moveFeedCache.get(initialCacheKey)
+  const initialCached =
+    moveFeedCache.get(initialCacheKey) ||
+    (activeTribe === "all" ? moveFeedCache.get("foryou:all") : undefined)
 
   const [videos, setVideos] = useState<VideoData[]>(() =>
     initialCached ? initialCached.videos : [],
   )
   // Se já há cache em memória, loading inicial é FALSE (stale-while-revalidate silencioso).
   // Se não há cache, loading é TRUE para renderizar o MoveFeedSkeleton sem bloquear o cabeçalho/abas.
-  const [loading, setLoading] = useState<boolean>(() => !initialCached)
+  const [loading, setLoading] = useState<boolean>(
+    () => !initialCached || initialCached.videos.length === 0,
+  )
   const [isRevalidating, setIsRevalidating] = useState<boolean>(false)
   const [loadingMore, setLoadingMore] = useState<boolean>(false)
   const [hasMore, setHasMore] = useState<boolean>(
@@ -292,22 +282,28 @@ export default function Move() {
 
   // Ref para indicar se a busca atual é revalidação silenciosa em segundo plano
   const isSilentRevalidationRef = useRef<boolean>(false)
+  // Ref para rastrear a requisição mais recente e evitar race conditions entre trocas de abas/filtros
+  const requestSeqRef = useRef<number>(0)
 
   // Busca publicações com vídeo reais do Supabase com estratégia Stale-While-Revalidate
   const fetchVideos = useCallback(
     async (isLoadMore = false) => {
       const cacheKey = `${feedType}:${activeTribe}`
-      const isRevalidation =
-        !isLoadMore && Boolean(moveFeedCache.get(cacheKey)?.videos.length)
+      const cachedAtStart = moveFeedCache.get(cacheKey)
+      const hasCachedVideos = Boolean(
+        cachedAtStart?.videos && cachedAtStart.videos.length > 0,
+      )
+      const isRevalidation = !isLoadMore && hasCachedVideos
       isSilentRevalidationRef.current = isRevalidation
+
+      const currentSeq = ++requestSeqRef.current
 
       try {
         if (!isLoadMore) {
-          const cached = moveFeedCache.get(cacheKey)
-          if (cached && cached.videos.length > 0) {
+          if (hasCachedVideos && cachedAtStart) {
             // Já temos cache: exibe dados cacheados imediatamente sem bloquear e revalida ao fundo
-            setVideos(cached.videos)
-            setHasMore(cached.hasMore)
+            setVideos(cachedAtStart.videos)
+            setHasMore(cachedAtStart.hasMore)
             setLoading(false)
             setIsRevalidating(true)
           } else {
@@ -327,6 +323,9 @@ export default function Move() {
             : Promise.resolve(new Set<string>()),
         ])
 
+        // Se uma nova busca iniciou durante o await acima, ignora este fluxo
+        if (currentSeq !== requestSeqRef.current) return
+
         const currentOffset = isLoadMore ? videosLengthRef.current : 0
         const sportParam = activeTribe === "all" ? null : activeTribe
 
@@ -338,6 +337,9 @@ export default function Move() {
           offset: currentOffset,
           blockedUserIds: blockedSet,
         })
+
+        // Se outra busca foi disparada enquanto aguardávamos o Supabase, descarta resposta obsoleta
+        if (currentSeq !== requestSeqRef.current) return
 
         if (res.error) {
           throw res.error
@@ -364,33 +366,58 @@ export default function Move() {
             return updated
           })
         } else {
-          setVideos(mappedVideos)
-          // Salva no cache em memória para navegações futuras imediatas
-          moveFeedCache.set(cacheKey, {
-            videos: mappedVideos,
-            hasMore: res.hasMore,
-            timestamp: Date.now(),
+          // Revalidação em segundo plano ou carga inicial:
+          // Regra de ouro da SWR resiliente: se a resposta do servidor vier vazia
+          // MAS já tínhamos vídeos pré-existentes no cache/estado, PRESERVA o feed existente
+          // para nunca apagar a tela do usuário por glitch temporário de rede ou paginação.
+          setVideos((prev) => {
+            if (mappedVideos.length === 0 && prev.length > 0) {
+              console.warn(
+                `[Move] Resposta vazia na revalidação de ${cacheKey}; preservando ${prev.length} vídeos existentes.`,
+              )
+              return prev
+            }
+            return mappedVideos
           })
-          // Se for carga inicial (sem cache prévio), garante scroll no topo
+
+          // Só atualiza o cache se a resposta tiver vídeos válidos OU se realmente não havia nada antes
+          if (mappedVideos.length > 0 || !hasCachedVideos) {
+            moveFeedCache.set(cacheKey, {
+              videos:
+                mappedVideos.length > 0
+                  ? mappedVideos
+                  : cachedAtStart?.videos || [],
+              hasMore: res.hasMore,
+              timestamp: Date.now(),
+            })
+          }
+
+          // Se for primeira carga bem-sucedida (sem cache prévio), garante scroll no topo
           if (!isSilentRevalidationRef.current && containerRef.current) {
             containerRef.current.scrollTop = 0
           }
         }
       } catch (err: any) {
+        // Se uma nova busca iniciou, não sobrescreve nada
+        if (currentSeq !== requestSeqRef.current) return
+
         console.error("[Move] Erro ao carregar vídeos:", err)
-        // Se já temos vídeos renderizados via cache, não quebra a interface com tela de erro total,
-        // apenas loga e não substitui os vídeos já úteis
+        // Se já temos vídeos renderizados via cache ou estado, PRESERVA a interface sem tela de erro total
         const cached = moveFeedCache.get(cacheKey)
-        if (!cached || cached.videos.length === 0) {
+        const hasVisibleVideos =
+          (cached && cached.videos.length > 0) || videosLengthRef.current > 0
+        if (!hasVisibleVideos) {
           setError(
             err?.message ||
               "Não foi possível carregar os vídeos do MOVE. Verifique sua conexão.",
           )
         }
       } finally {
-        setLoading(false)
-        setLoadingMore(false)
-        setIsRevalidating(false)
+        if (currentSeq === requestSeqRef.current) {
+          setLoading(false)
+          setLoadingMore(false)
+          setIsRevalidating(false)
+        }
       }
     },
     [user?.id, activeTribe, feedType, loadFollowedUsers],
@@ -689,7 +716,9 @@ export default function Move() {
   const handleTribeChange = (tribeId: string) => {
     if (tribeId === activeTribe && feedType === "foryou") return
 
-    // SWR otimista ao trocar de tribo
+    // SWR otimista ao trocar de tribo:
+    // Se há cache, exibe imediatamente; se não há, NÃO zera de forma destrutiva
+    // antes de saber se virão dados novos, apenas sinaliza loading para o skeleton suave.
     const nextKey = `foryou:${tribeId}`
     const cached = moveFeedCache.get(nextKey)
     if (cached && cached.videos.length > 0) {
