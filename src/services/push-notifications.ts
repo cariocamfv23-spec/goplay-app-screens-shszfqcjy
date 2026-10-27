@@ -1,8 +1,8 @@
 import { supabase } from "@/lib/supabase/client"
 
 // Centralized Service Worker version matching public/sw.js
-export const SW_VERSION = "2026.10.23-v17"
-export const SW_QUERY_VERSION = "17"
+export const SW_VERSION = "2026.10.27-v20"
+export const SW_QUERY_VERSION = "20"
 export const SW_SCRIPT_URL = `/sw.js?v=${SW_QUERY_VERSION}`
 
 // VAPID Public Key configurada para Web Push no GoPlay App
@@ -384,6 +384,7 @@ export const pushNotificationService = {
     icon?: string
     badge?: string
     image?: string
+    avatarUrl?: string
     actorId?: string
     isTest?: boolean
     postId?: string
@@ -547,13 +548,12 @@ export const pushNotificationService = {
       const invokeRes = await this.triggerServerPush({
         userId,
         title: "Goplay App • Teste de Notificação",
-        body: options?.includeAvatar
-          ? `Disparado às ${testTimestamp} com formato estilo TikTok (sua foto de perfil em destaque)!`
-          : `Disparado pelo servidor às ${testTimestamp}. Notificações Web Push funcionando perfeitamente no seu Android!`,
+        body: `Disparado pelo servidor às ${testTimestamp}. Notificações Web Push estilo TikTok: logo à esquerda e sua foto à direita!`,
         url: "/settings/pwa",
         tag: `test-${Date.now()}`,
+        avatarUrl: options?.avatarUrl,
         image: options?.avatarUrl,
-        actorId: options?.includeAvatar ? userId : undefined,
+        actorId: userId,
         isTest: true,
       })
 

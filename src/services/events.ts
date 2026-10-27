@@ -572,6 +572,9 @@ export const eventsService = {
               body: `${athleteProf?.full_name || "Um atleta"} se inscreveu em "${ev.title}".`,
               url: `/events/${eventId}`,
               tag: `reg-received-${eventId}`,
+              actorId: userId,
+              avatarUrl: athleteProf?.avatar_url || undefined,
+              image: athleteProf?.avatar_url || undefined,
             })
             .catch(() => {})
         }
@@ -950,6 +953,9 @@ export const eventsService = {
               body: notifMessage,
               url: `/events/${eventId}`,
               tag: `reg-decision-${eventId}`,
+              actorId: organizerId,
+              avatarUrl: orgProfile?.avatar_url || undefined,
+              image: orgProfile?.avatar_url || undefined,
             })
             .catch(() => {})
         } catch (notifErr) {
@@ -1104,6 +1110,8 @@ export const eventsService = {
               url: `/events/${event.id}`,
               tag: `tryout-status-${event.id}`,
               actorId: organizerId,
+              avatarUrl: orgProfile?.avatar_url || undefined,
+              image: orgProfile?.avatar_url || undefined,
             })
             .catch(() => {})
         } catch (notifErr) {

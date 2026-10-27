@@ -15,6 +15,7 @@ interface PushRequestPayload {
   icon?: string
   badge?: string
   image?: string
+  avatarUrl?: string
   actorId?: string
   isTest?: boolean
   postId?: string
@@ -26,6 +27,8 @@ interface PushRequestPayload {
 
 // Fallback high-compatibility official PNG icons for Android & Samsung OneUI
 const DEFAULT_ICON_PATH = "/icon-192-v3.png"
+const DEFAULT_HUMAN_AVATAR =
+  "https://img.usecurling.com/ppl/thumbnail?seed=athlete"
 
 Deno.serve(async (req: Request) => {
   // Handle CORS preflight
@@ -66,6 +69,7 @@ Deno.serve(async (req: Request) => {
       icon,
       badge,
       image,
+      avatarUrl,
       actorId,
       isTest,
       postId,
@@ -553,27 +557,42 @@ Deno.serve(async (req: Request) => {
     }
 
     // Determine the actor's profile photo to display on the RIGHT of the notification (in the `icon` slot)
-    // Accept candidate from `icon` (if not the default logo) or `image`
+    // Accept candidate from `avatarUrl`, `icon` (if not the default app logo), or `image`
     let candidateAvatarInput: string | undefined = undefined
     if (
+      avatarUrl &&
+      typeof avatarUrl === "string" &&
+      !avatarUrl.endsWith(".svg")
+    ) {
+      candidateAvatarInput = avatarUrl
+    } else if (
       icon &&
+      typeof icon === "string" &&
       !icon.endsWith(".svg") &&
       !icon.includes("icon-192") &&
-      !icon.includes("icon-512")
+      !icon.includes("icon-512") &&
+      !icon.includes("favicon")
     ) {
       candidateAvatarInput = icon
-    } else if (image && !image.endsWith(".svg")) {
+    } else if (image && typeof image === "string" && !image.endsWith(".svg")) {
       candidateAvatarInput = image
     }
 
-    // If an actorId is provided (e.g. author of like/comment/follow/message) or actor was the caller,
-    // fetch their public avatar from profiles if not already explicitly supplied
+    // Identify effective actor:
+    // 1. Explicit actorId from caller (author of like/comment/follow/message)
+    // 2. If isTest: the tested user themselves (userId or callerUser.id)
+    // 3. Otherwise: callerUser.id if not service-role
     const effectiveActorId =
       actorId ||
-      (callerUser.id !== "service-role" && !isTest ? callerUser.id : null)
+      (isTest
+        ? userId || callerUser.id
+        : callerUser.id !== "service-role"
+          ? callerUser.id
+          : null)
 
     let rawAvatarToResolve = candidateAvatarInput || null
 
+    // If candidate photo wasn't directly passed in payload, fetch from public.profiles
     if (!rawAvatarToResolve && effectiveActorId) {
       try {
         const { data: actorProfile } = await adminDb
@@ -593,15 +612,24 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    // Resolve circular -> square -> null
-    const resolvedAvatar: string | null =
+    // Resolve circular -> square -> neutral human fallback (NEVER Goplay logo on the right)
+    let resolvedAvatar: string | null =
       await resolveCircularOrSquareAvatar(rawAvatarToResolve)
+
+    // If the actor genuinely has no photo uploaded, provide a neutral human athlete silhouette
+    // so the right-hand slot displays a person avatar instead of duplicating the Goplay app logo.
+    if (!resolvedAvatar) {
+      const fallbackSeed = effectiveActorId
+        ? encodeURIComponent(effectiveActorId.slice(0, 8))
+        : "athlete"
+      resolvedAvatar = `https://img.usecurling.com/ppl/thumbnail?seed=${fallbackSeed}`
+    }
 
     // TikTok layout rule:
     // Android One UI displays the app identity (GoPlay logo) on the left automatically.
     // The `icon` parameter in NotificationOptions is rendered on the RIGHT aligned with the text.
-    // Therefore, if we have the actor's profile photo (preferably circular PNG with alpha), send it as `icon`.
-    // If not, fallback in cascade to the official Goplay logo.
+    // Therefore, send the actor's profile photo (preferably circular PNG with alpha) as `icon`.
+    // The Goplay app logo is NEVER sent in the right-hand slot when an actor/profile avatar exists.
     const finalIcon = resolvedAvatar || officialLogoPath
 
     // Resolve post id and interaction type if supplied

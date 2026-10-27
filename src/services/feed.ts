@@ -737,6 +737,7 @@ export const feedService = {
                   url: postLink,
                   tag: `mention-${inserted.id}`,
                   actorId: userId,
+                  avatarUrl: prof?.avatar_url || undefined,
                   image: prof?.avatar_url || undefined,
                 })
                 .catch(() => {})
@@ -899,6 +900,7 @@ export const feedService = {
                   url: `/move?post=${postId}`,
                   tag: `like-${postId}`,
                   actorId: userId,
+                  avatarUrl: actorAvatar,
                   image: actorAvatar,
                   postId,
                   post_id: postId,
@@ -1052,6 +1054,7 @@ export const feedService = {
               url: `/move?post=${postId}&focus=comment`,
               tag: `comment-${postId}`,
               actorId: userId,
+              avatarUrl: prof?.avatar_url || undefined,
               image: prof?.avatar_url || undefined,
               postId,
               post_id: postId,

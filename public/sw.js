@@ -1,5 +1,5 @@
 // Goplay App - Service Worker with Robust Web Push & Background Support
-// Version: 2026.10.27-v19 (Deep link navigation: notificationclick opens/navigates to event.notification.data.url /move?post=...; TikTok style push notifications: circular avatar in icon, official logo at left, no expanded big image, v3 versioned icons)
+// Version: 2026.10.27-v20 (Deep link navigation: notificationclick opens/navigates to event.notification.data.url /move?post=...; TikTok style push notifications: circular user avatar on RIGHT icon slot, official logo on LEFT, neutral human fallback if no photo, v3 versioned icons)
 
 importScripts(
   "https://storage.googleapis.com/workbox-cdn/releases/6.4.1/workbox-sw.js",
@@ -8,7 +8,9 @@ importScripts(
 // High-compatibility official raster icons for Android & OneUI (origin-relative URL)
 const DEFAULT_NOTIFICATION_ICON = "/icon-192-v3.png"
 const NOTIFICATION_BADGE_ICON = "/notification-badge-v3.png"
-const SW_VERSION = "2026.10.27-v19"
+const DEFAULT_HUMAN_AVATAR =
+  "https://img.usecurling.com/ppl/thumbnail?seed=athlete"
+const SW_VERSION = "2026.10.27-v20"
 
 // Automated update & lifecycle logic - immediate takeover
 self.addEventListener("install", (event) => {
@@ -20,13 +22,13 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     Promise.all([
       self.clients.claim(),
-      // Prune old caches on version bump to v19 (cleans legacy v1-v18 caches)
+      // Prune old caches on version bump to v20 (cleans legacy v1-v19 caches)
       caches
         .keys()
         .then((keys) =>
           Promise.all(
             keys
-              .filter((k) => k.startsWith("goplay-") && !k.endsWith("-v19"))
+              .filter((k) => k.startsWith("goplay-") && !k.endsWith("-v20"))
               .map((k) => caches.delete(k)),
           ),
         ),
@@ -93,8 +95,39 @@ self.addEventListener("push", (event) => {
   // 4. The `badge` property uses the official monochrome badge icon (/notification-badge-v3.png).
 
   // Resolve actor avatar or fallback icon:
-  // Accept photo URL from `data.icon`, `data.avatarUrl`, or `data.image` (for payload backward compatibility)
-  const candidateAvatar = data.avatarUrl || data.icon || data.image || null
+  // In the TikTok layout, Android automatically displays the Goplay logo on the LEFT.
+  // The `icon` parameter in NotificationOptions is rendered on the RIGHT aligned with the text.
+  // We resolve the actor's profile photo (data.avatarUrl, data.icon, data.image).
+  // CRITICAL RULE: If the actor avatar is missing or invalid, fallback to a neutral human silhouette
+  // (DEFAULT_HUMAN_AVATAR), NEVER duplicate the Goplay logo in this right-hand slot.
+  const isAppLogoUrl = (urlStr) => {
+    if (!urlStr || typeof urlStr !== "string") return false
+    return (
+      urlStr.includes("icon-192") ||
+      urlStr.includes("icon-512") ||
+      urlStr.includes("favicon") ||
+      urlStr.includes("maskable")
+    )
+  }
+
+  // Priority: avatarUrl (explicit photo) -> candidate icon (if not app logo) -> candidate image
+  let candidateAvatar = null
+  if (data.avatarUrl && typeof data.avatarUrl === "string") {
+    candidateAvatar = data.avatarUrl
+  } else if (
+    data.icon &&
+    typeof data.icon === "string" &&
+    !isAppLogoUrl(data.icon)
+  ) {
+    candidateAvatar = data.icon
+  } else if (
+    data.image &&
+    typeof data.image === "string" &&
+    !isAppLogoUrl(data.image)
+  ) {
+    candidateAvatar = data.image
+  }
+
   let resolvedIconUrl = null
 
   if (candidateAvatar && typeof candidateAvatar === "string") {
@@ -111,10 +144,10 @@ self.addEventListener("push", (event) => {
     }
   }
 
-  // Fallback to official Goplay raster logo if no valid profile avatar is present
+  // Neutral human fallback if no profile avatar could be resolved
+  // Ensures the right-hand icon shows a user/person photo, avoiding duplication of the Goplay app logo
   if (!resolvedIconUrl) {
-    resolvedIconUrl = new URL(DEFAULT_NOTIFICATION_ICON, self.location.origin)
-      .href
+    resolvedIconUrl = DEFAULT_HUMAN_AVATAR
   }
 
   // Resolve official monochrome badge for the status bar
@@ -225,7 +258,7 @@ if (typeof workbox !== "undefined" && workbox) {
   workbox.routing.registerRoute(
     ({ url }) => /\.(js|css|html|svg|png|ico|woff2)$/i.test(url.pathname),
     new workbox.strategies.StaleWhileRevalidate({
-      cacheName: "goplay-assets-v19",
+      cacheName: "goplay-assets-v20",
     }),
   )
 
@@ -235,7 +268,7 @@ if (typeof workbox !== "undefined" && workbox) {
       url.pathname === "/manifest.webmanifest" ||
       url.pathname === "/manifest.json",
     new workbox.strategies.StaleWhileRevalidate({
-      cacheName: "goplay-manifest-v19",
+      cacheName: "goplay-manifest-v20",
     }),
   )
 
@@ -243,7 +276,7 @@ if (typeof workbox !== "undefined" && workbox) {
   workbox.routing.registerRoute(
     ({ url }) => url.pathname === "/" || url.pathname === "/index.html",
     new workbox.strategies.StaleWhileRevalidate({
-      cacheName: "goplay-index-v19",
+      cacheName: "goplay-index-v20",
     }),
   )
 
@@ -255,7 +288,7 @@ if (typeof workbox !== "undefined" && workbox) {
         const response = await fetch(request)
         return response
       } catch (error) {
-        const cache = await caches.open("goplay-index-v19")
+        const cache = await caches.open("goplay-index-v20")
         const cachedResponse =
           (await cache.match("/index.html")) || (await cache.match("/"))
         if (cachedResponse) {

@@ -385,6 +385,7 @@ export const chatService = {
             url: `/messages/${conversationId}`,
             tag: `chat-${conversationId}`,
             actorId: currentUserId,
+            avatarUrl: senderProfile?.avatar || undefined,
             image: senderProfile?.avatar || undefined,
           })
           .then((pushRes) => {

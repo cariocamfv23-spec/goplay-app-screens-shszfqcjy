@@ -269,16 +269,20 @@ function PWASettingsContent() {
     setLastTestResult(null)
 
     toast.info("Disparando teste de push no servidor...", {
-      description: options?.includeAvatar
-        ? "Enviando push estilo TikTok (com foto real de perfil e logo oficial)..."
-        : "O servidor Supabase está enviando via Edge Function.",
+      description:
+        options?.includeAvatar === false
+          ? "Enviando push padrão com avatar neutro de atleta..."
+          : "Enviando push estilo TikTok (com sua foto real de perfil à direita e logo oficial à esquerda)...",
     })
 
     const result = await pushNotificationService.sendSelfTestPush(user.id, {
-      includeAvatar: Boolean(options?.includeAvatar),
-      avatarUrl: options?.includeAvatar
-        ? userProfile?.avatar_url || undefined
-        : undefined,
+      includeAvatar: options?.includeAvatar !== false,
+      avatarUrl:
+        options?.includeAvatar === false
+          ? undefined
+          : userProfile?.avatar_url ||
+            user?.user_metadata?.avatar_url as string ||
+            undefined,
     })
     setIsTestingPush(false)
     setLastTestResult(result)

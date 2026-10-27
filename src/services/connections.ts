@@ -116,6 +116,7 @@ export const connectionService = {
             url: `/profile/${followerId}`,
             tag: `follow-${followerId}`,
             actorId: followerId,
+            avatarUrl: followerProf?.avatar_url || undefined,
             image: followerProf?.avatar_url || undefined,
           })
           .catch(() => {})
