@@ -23,6 +23,7 @@ import {
   Film,
 } from "lucide-react"
 import { VideoCard, VideoData } from "@/components/move/VideoCard"
+import { MoveFeedSkeleton } from "@/components/move/MoveFeedSkeleton"
 import { Button } from "@/components/ui/button"
 import { MoveCreateVideoModal } from "@/components/move/MoveCreateVideoModal"
 import { feedService, PostItem } from "@/services/feed"
@@ -83,6 +84,19 @@ class VideoCardErrorBoundary extends Component<VideoCardErrorBoundaryProps, Vide
  * Generates an appropriate sports thumbnail if the post does not provide one.
  * Tolerante a qualquer campo nulo ou indefinido.
  */
+/**
+ * Cache em memória por combinação de feedType e modalidade (activeTribe).
+ * Permite navegação instantânea estilo TikTok / Instagram Reels ao trocar de abas
+ * ou revisitar o MOVE (stale-while-revalidate silencioso).
+ */
+interface MoveCachedFeed {
+  videos: VideoData[]
+  hasMore: boolean
+  timestamp: number
+}
+
+const moveFeedCache = new Map<string, MoveCachedFeed>()
+
 function postItemToVideoData(
   post: PostItem,
   followedUserIds: Set<string>,
@@ -222,10 +236,21 @@ export default function Move() {
   )
   const [feedType, setFeedType] = useState<"foryou" | "following">("foryou")
 
-  const [videos, setVideos] = useState<VideoData[]>([])
-  const [loading, setLoading] = useState<boolean>(true)
+  // Obtém dados já cacheados da combinação (feedType + tribe) para renderização instantânea (SWR)
+  const initialCacheKey = `${feedType}:${activeTribe}`
+  const initialCached = moveFeedCache.get(initialCacheKey)
+
+  const [videos, setVideos] = useState<VideoData[]>(() =>
+    initialCached ? initialCached.videos : [],
+  )
+  // Se já há cache em memória, loading inicial é FALSE (stale-while-revalidate silencioso).
+  // Se não há cache, loading é TRUE para renderizar o MoveFeedSkeleton sem bloquear o cabeçalho/abas.
+  const [loading, setLoading] = useState<boolean>(() => !initialCached)
+  const [isRevalidating, setIsRevalidating] = useState<boolean>(false)
   const [loadingMore, setLoadingMore] = useState<boolean>(false)
-  const [hasMore, setHasMore] = useState<boolean>(false)
+  const [hasMore, setHasMore] = useState<boolean>(
+    () => initialCached?.hasMore ?? false,
+  )
   const [error, setError] = useState<string | null>(null)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   // Guarda quantidade de perfis que o usuário autenticado segue para diferenciar o estado vazio
@@ -265,12 +290,31 @@ export default function Move() {
   const videosLengthRef = useRef(0)
   videosLengthRef.current = videos.length
 
-  // Busca publicações com vídeo reais do Supabase
+  // Ref para indicar se a busca atual é revalidação silenciosa em segundo plano
+  const isSilentRevalidationRef = useRef<boolean>(false)
+
+  // Busca publicações com vídeo reais do Supabase com estratégia Stale-While-Revalidate
   const fetchVideos = useCallback(
     async (isLoadMore = false) => {
+      const cacheKey = `${feedType}:${activeTribe}`
+      const isRevalidation =
+        !isLoadMore && Boolean(moveFeedCache.get(cacheKey)?.videos.length)
+      isSilentRevalidationRef.current = isRevalidation
+
       try {
         if (!isLoadMore) {
-          setLoading(true)
+          const cached = moveFeedCache.get(cacheKey)
+          if (cached && cached.videos.length > 0) {
+            // Já temos cache: exibe dados cacheados imediatamente sem bloquear e revalida ao fundo
+            setVideos(cached.videos)
+            setHasMore(cached.hasMore)
+            setLoading(false)
+            setIsRevalidating(true)
+          } else {
+            // Sem cache: exibe o skeleton imediatamente e aguarda a primeira carga
+            setLoading(true)
+            setIsRevalidating(false)
+          }
           setError(null)
         } else {
           setLoadingMore(true)
@@ -310,24 +354,43 @@ export default function Move() {
             const newOnes = mappedVideos.filter(
               (v) => v && v.id && !existingIds.has(v.id),
             )
-            return [...prev, ...newOnes]
+            const updated = [...prev, ...newOnes]
+            // Atualiza cache com a lista acumulada
+            moveFeedCache.set(cacheKey, {
+              videos: updated,
+              hasMore: res.hasMore,
+              timestamp: Date.now(),
+            })
+            return updated
           })
         } else {
           setVideos(mappedVideos)
-          setActiveIndex(0)
-          if (containerRef.current) {
+          // Salva no cache em memória para navegações futuras imediatas
+          moveFeedCache.set(cacheKey, {
+            videos: mappedVideos,
+            hasMore: res.hasMore,
+            timestamp: Date.now(),
+          })
+          // Se for carga inicial (sem cache prévio), garante scroll no topo
+          if (!isSilentRevalidationRef.current && containerRef.current) {
             containerRef.current.scrollTop = 0
           }
         }
       } catch (err: any) {
         console.error("[Move] Erro ao carregar vídeos:", err)
-        setError(
-          err?.message ||
-            "Não foi possível carregar os vídeos do MOVE. Verifique sua conexão.",
-        )
+        // Se já temos vídeos renderizados via cache, não quebra a interface com tela de erro total,
+        // apenas loga e não substitui os vídeos já úteis
+        const cached = moveFeedCache.get(cacheKey)
+        if (!cached || cached.videos.length === 0) {
+          setError(
+            err?.message ||
+              "Não foi possível carregar os vídeos do MOVE. Verifique sua conexão.",
+          )
+        }
       } finally {
         setLoading(false)
         setLoadingMore(false)
+        setIsRevalidating(false)
       }
     },
     [user?.id, activeTribe, feedType, loadFollowedUsers],
@@ -341,6 +404,7 @@ export default function Move() {
   // Processa deep-link de notificação push (/move?post=<post_id>&focus=comment ou /move?post=<post_id>)
   // Localiza o post no feed atual ou busca individualmente se estiver fora da 1ª página.
   // Protegido por ref para rodar estritamente 1 vez por id solicitado e evitar loop de render.
+  // Funciona perfeitamente tanto com feed em cache imediato quanto em primeiro carregamento (após loading).
   useEffect(() => {
     if (!targetPostId || loading) return
 
@@ -501,16 +565,25 @@ export default function Move() {
         followedSetRef.current.delete(authorId)
       }
       setFollowingCount(followedSetRef.current.size)
-      // Atualiza o estado isFollowing nos cards renderizados
-      setVideos((prev) =>
-        prev.map((v) =>
+      // Atualiza o estado isFollowing nos cards renderizados e no cache
+      setVideos((prev) => {
+        const updated = prev.map((v) =>
           v.user?.id === authorId
             ? { ...v, user: { ...v.user, isFollowing } }
             : v,
-        ),
-      )
+        )
+        const cacheKey = `${feedType}:${activeTribe}`
+        const existing = moveFeedCache.get(cacheKey)
+        if (existing) {
+          moveFeedCache.set(cacheKey, {
+            ...existing,
+            videos: updated,
+          })
+        }
+        return updated
+      })
     },
-    [],
+    [feedType, activeTribe],
   )
 
   // Callbacks para manter os contadores sincronizados no array de vídeos do MOVE
@@ -525,12 +598,21 @@ export default function Move() {
         ) {
           return prev
         }
-        return prev.map((v) =>
+        const updated = prev.map((v) =>
           v.id === videoId ? { ...v, isLiked, likes: likesCount } : v,
         )
+        const cacheKey = `${feedType}:${activeTribe}`
+        const existing = moveFeedCache.get(cacheKey)
+        if (existing) {
+          moveFeedCache.set(cacheKey, {
+            ...existing,
+            videos: updated,
+          })
+        }
+        return updated
       })
     },
-    [],
+    [feedType, activeTribe],
   )
 
   const handleCommentsCountChange = useCallback(
@@ -540,31 +622,51 @@ export default function Move() {
         if (!target || target.comments === commentsCount) {
           return prev
         }
-        return prev.map((v) =>
+        const updated = prev.map((v) =>
           v.id === videoId ? { ...v, comments: commentsCount } : v,
         )
+        const cacheKey = `${feedType}:${activeTribe}`
+        const existing = moveFeedCache.get(cacheKey)
+        if (existing) {
+          moveFeedCache.set(cacheKey, {
+            ...existing,
+            videos: updated,
+          })
+        }
+        return updated
       })
     },
-    [],
+    [feedType, activeTribe],
   )
 
   // Callback chamado quando um novo vídeo é publicado com sucesso via MoveCreateVideoModal
-  const handleVideoPublished = useCallback((newPost: PostItem) => {
-    // Converte o post recém-criado em VideoData
-    const newVideo = postItemToVideoData(newPost, followedSetRef.current)
-    if (!newVideo) return
+  const handleVideoPublished = useCallback(
+    (newPost: PostItem) => {
+      // Converte o post recém-criado em VideoData
+      const newVideo = postItemToVideoData(newPost, followedSetRef.current)
+      if (!newVideo) return
 
-    // Adiciona no topo da lista imediatamente
-    setVideos((prev) => {
-      const withoutDup = prev.filter((v) => v.id !== newVideo.id)
-      return [newVideo, ...withoutDup]
-    })
-    // Volta ao topo para visualizar o vídeo recém-publicado
-    setActiveIndex(0)
-    if (containerRef.current) {
-      containerRef.current.scrollTop = 0
-    }
-  }, [])
+      // Adiciona no topo da lista imediatamente e atualiza o cache em memória
+      setVideos((prev) => {
+        const withoutDup = prev.filter((v) => v.id !== newVideo.id)
+        const updated = [newVideo, ...withoutDup]
+        const cacheKey = `${feedType}:${activeTribe}`
+        const existing = moveFeedCache.get(cacheKey)
+        moveFeedCache.set(cacheKey, {
+          videos: updated,
+          hasMore: existing?.hasMore ?? false,
+          timestamp: Date.now(),
+        })
+        return updated
+      })
+      // Volta ao topo para visualizar o vídeo recém-publicado
+      setActiveIndex(0)
+      if (containerRef.current) {
+        containerRef.current.scrollTop = 0
+      }
+    },
+    [feedType, activeTribe],
+  )
 
   // Tratamento da rolagem vertical para identificar o vídeo ativo e carregar mais vídeos
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
@@ -585,6 +687,20 @@ export default function Move() {
   }
 
   const handleTribeChange = (tribeId: string) => {
+    if (tribeId === activeTribe && feedType === "foryou") return
+
+    // SWR otimista ao trocar de tribo
+    const nextKey = `foryou:${tribeId}`
+    const cached = moveFeedCache.get(nextKey)
+    if (cached && cached.videos.length > 0) {
+      setVideos(cached.videos)
+      setHasMore(cached.hasMore)
+      setLoading(false)
+    } else {
+      setVideos([])
+      setLoading(true)
+    }
+
     setActiveTribe(tribeId)
     setFeedType("foryou")
     setActiveIndex(0)
@@ -595,6 +711,19 @@ export default function Move() {
 
   const handleFeedTypeChange = (type: "foryou" | "following") => {
     if (type === feedType) return
+
+    // SWR otimista ao alternar Para você / Seguindo
+    const nextKey = `${type}:${activeTribe}`
+    const cached = moveFeedCache.get(nextKey)
+    if (cached && cached.videos.length > 0) {
+      setVideos(cached.videos)
+      setHasMore(cached.hasMore)
+      setLoading(false)
+    } else {
+      setVideos([])
+      setLoading(true)
+    }
+
     setFeedType(type)
     setActiveIndex(0)
     if (containerRef.current) {
@@ -712,15 +841,13 @@ export default function Move() {
       {/* Video Feed Container */}
       <div
         ref={containerRef}
-        className="h-full w-full overflow-y-scroll snap-y snap-mandatory scroll-smooth no-scrollbar"
+        className="h-full w-full overflow-y-scroll snap-y snap-mandatory scroll-smooth no-scrollbar relative"
         onScroll={handleScroll}
       >
         {loading ? (
-          <div className="h-full w-full flex flex-col items-center justify-center text-white bg-zinc-950 gap-3">
-            <Loader2 className="h-8 w-8 text-primary animate-spin" />
-            <p className="text-xs text-zinc-400">
-              Carregando vídeos do MOVE...
-            </p>
+          /* Substitui o loader de tela cheia bloqueante por Skeleton discreto nas cores da marca (Roxo/Dourado) */
+          <div className="h-full w-full animate-in fade-in duration-200">
+            <MoveFeedSkeleton />
           </div>
         ) : error ? (
           <div className="h-full w-full flex flex-col items-center justify-center text-white p-6 text-center bg-zinc-950">
@@ -741,7 +868,7 @@ export default function Move() {
             </Button>
           </div>
         ) : videos.length > 0 ? (
-          <>
+          <div className="animate-in fade-in duration-300">
             {videos.map((video, index) => (
               <div key={video.id} className="h-full w-full snap-start relative">
                 <VideoCardErrorBoundary videoId={video.id}>
@@ -764,7 +891,7 @@ export default function Move() {
                 <Loader2 className="h-6 w-6 text-primary animate-spin" />
               </div>
             )}
-          </>
+          </div>
         ) : (
           <div className="h-full w-full flex flex-col items-center justify-center text-white p-6 text-center bg-zinc-950">
             {feedType === "following" && followingCount === 0 ? (
