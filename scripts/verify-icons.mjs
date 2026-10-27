@@ -80,6 +80,11 @@ const files = [
     expectedDim: 180,
     expectedType: "whiteBg",
   },
+  {
+    name: "icon-maskable-source-v3.png",
+    expectedDim: 512,
+    expectedType: "whiteBg",
+  },
 ]
 
 const projectRoot = process.cwd()

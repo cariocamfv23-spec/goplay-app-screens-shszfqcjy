@@ -6,10 +6,18 @@ import { decodeJpeg } from "./jpeg-decoder.mjs"
 const projectRoot = process.cwd()
 
 // Official logo image sent by user in this task
-const sourcePath = path.join(
-  projectRoot,
-  "src/assets/img-20261026-wa0054-bb02e.jpg",
-)
+// Check scripts/logo-oficial.jpg, public/src/logo-oficial.jpg or fallback to src/assets/img-20261026-wa0054-bb02e.jpg
+const candidateSourcePaths = [
+  path.join(projectRoot, "scripts/logo-oficial.jpg"),
+  path.join(projectRoot, "public/src/logo-oficial.jpg"),
+  path.join(projectRoot, "src/assets/img-20261026-wa0054-bb02e.jpg"),
+]
+let sourcePath = candidateSourcePaths.find((p) => fs.existsSync(p))
+if (!sourcePath) {
+  throw new Error(
+    `Official logo image not found in: ${candidateSourcePaths.join(", ")}`,
+  )
+}
 const sourceBuf = fs.readFileSync(sourcePath)
 const src = decodeJpeg(sourceBuf, { tolerantDecoding: true })
 
@@ -19,7 +27,10 @@ console.log(
 
 // Also save official logo as reference asset in scripts/ and public/src/
 fs.mkdirSync(path.join(projectRoot, "public/src"), { recursive: true })
-fs.writeFileSync(path.join(projectRoot, "public/src/logo-oficial.jpg"), sourceBuf)
+fs.writeFileSync(
+  path.join(projectRoot, "public/src/logo-oficial.jpg"),
+  sourceBuf,
+)
 fs.writeFileSync(path.join(projectRoot, "scripts/logo-oficial.jpg"), sourceBuf)
 
 // Step 1: Find tight bounding box of the non-white content
@@ -175,9 +186,7 @@ export function generateAllIcons() {
   const publicDir = path.join(projectRoot, "public")
 
   // 1. icon-512-v3.png, icon-512-v2.png and legacy icon-512.png (512x512, 65% content, white bg)
-  console.log(
-    "Generating icon-512-v3.png (512x512, 65% content, white bg)...",
-  )
+  console.log("Generating icon-512-v3.png (512x512, 65% content, white bg)...")
   const buf512 = renderWhiteBgIcon(512, 0.65)
   const encoded512 = encodePng(512, 512, buf512)
   fs.writeFileSync(path.join(publicDir, "icon-512-v3.png"), encoded512)
@@ -185,9 +194,7 @@ export function generateAllIcons() {
   fs.writeFileSync(path.join(publicDir, "icon-512.png"), encoded512)
 
   // 2. icon-192-v3.png, icon-192-v2.png and legacy icon-192.png (192x192, 65% content, white bg)
-  console.log(
-    "Generating icon-192-v3.png (192x192, 65% content, white bg)...",
-  )
+  console.log("Generating icon-192-v3.png (192x192, 65% content, white bg)...")
   const buf192 = renderWhiteBgIcon(192, 0.65)
   const encoded192 = encodePng(192, 192, buf192)
   fs.writeFileSync(path.join(publicDir, "icon-192-v3.png"), encoded192)
@@ -292,6 +299,19 @@ export function generateAllIcons() {
     encodedBadge,
   )
   fs.writeFileSync(path.join(publicDir, "notification-badge.png"), encodedBadge)
+
+  // 9. icon-maskable-source-v3.png and icon-maskable-source.png (512x512, 70% content, white bg)
+  console.log(
+    "Generating icon-maskable-source-v3.png (512x512, 70% content, white bg)...",
+  )
+  fs.writeFileSync(
+    path.join(publicDir, "icon-maskable-source-v3.png"),
+    encoded512Maskable,
+  )
+  fs.writeFileSync(
+    path.join(publicDir, "icon-maskable-source.png"),
+    encoded512Maskable,
+  )
 
   console.log("All icon files (legacy + v2 + v3) generated successfully!")
 }

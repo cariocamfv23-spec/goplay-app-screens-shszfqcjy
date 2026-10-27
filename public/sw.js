@@ -229,6 +229,16 @@ if (typeof workbox !== "undefined" && workbox) {
     }),
   )
 
+  // Cache manifest files
+  workbox.routing.registerRoute(
+    ({ url }) =>
+      url.pathname === "/manifest.webmanifest" ||
+      url.pathname === "/manifest.json",
+    new workbox.strategies.StaleWhileRevalidate({
+      cacheName: "goplay-manifest-v19",
+    }),
+  )
+
   // Cache index.html specifically for fallback
   workbox.routing.registerRoute(
     ({ url }) => url.pathname === "/" || url.pathname === "/index.html",

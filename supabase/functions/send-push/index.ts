@@ -25,7 +25,7 @@ interface PushRequestPayload {
 }
 
 // Fallback high-compatibility official PNG icons for Android & Samsung OneUI
-const DEFAULT_ICON_PATH = "/icon-192-v2.png"
+const DEFAULT_ICON_PATH = "/icon-192-v3.png"
 
 Deno.serve(async (req: Request) => {
   // Handle CORS preflight
@@ -462,7 +462,7 @@ Deno.serve(async (req: Request) => {
 
     // Official Goplay default icon (origin-relative fallback)
     const officialLogoPath = callerOrigin
-      ? `${callerOrigin.replace(/\/+$/, "")}/icon-192-v2.png`
+      ? `${callerOrigin.replace(/\/+$/, "")}/icon-192-v3.png`
       : DEFAULT_ICON_PATH
 
     // Helper to sanitize avatar / image URLs
@@ -634,7 +634,7 @@ Deno.serve(async (req: Request) => {
       url: resolvedUrl,
       tag: tag || (isTest ? `goplay-test-${Date.now()}` : "goplay-alert"),
       icon: finalIcon,
-      badge: badge || "/notification-badge-v2.png",
+      badge: badge || "/notification-badge-v3.png",
       avatarUrl: resolvedAvatar || null,
       postId: effectivePostId || null,
       post_id: effectivePostId || null,
