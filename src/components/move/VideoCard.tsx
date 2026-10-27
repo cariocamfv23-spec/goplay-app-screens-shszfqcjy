@@ -531,7 +531,7 @@ export function VideoCard({
   )
 
   return (
-    <div className="relative h-full w-full snap-start bg-black overflow-hidden flex items-center justify-center">
+    <div className="relative h-full w-full bg-black overflow-hidden flex items-center justify-center">
       <NostalgiaFilter className="z-10" />
 
       {/* Video Element */}

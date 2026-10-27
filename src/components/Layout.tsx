@@ -119,6 +119,14 @@ export default function Layout() {
 
   const isMoveRoute = pathname === "/move"
 
+  // Garante scroll no topo do container principal ao navegar entre rotas (ex: HOME -> MOVE)
+  // Evita que o scroll residual de uma página longa desloque o feed de tela cheia do MOVE
+  useEffect(() => {
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = 0
+    }
+  }, [pathname])
+
   // Conditional Layout Rendering based strictly on hydration and authentication state
   const showTopBar = hasHydrated && isAuthenticated && !isLandingPage
   const showBottomNav =

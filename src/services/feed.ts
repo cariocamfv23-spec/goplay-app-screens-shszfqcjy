@@ -331,16 +331,17 @@ export const feedService = {
         blockedUserIds,
       } = params || {}
 
-      console.debug("[FEEDSERVICE:getVideoPosts:CALL]", {
-        currentUserId,
-        sport,
-        followingOnly,
-        limit,
-        offset,
-        includeDemo,
-        blockedCount: blockedUserIds?.size ?? 0,
-      })
-
+      if (import.meta.env.DEV) {
+        console.debug("[FEEDSERVICE:getVideoPosts:CALL]", {
+          currentUserId,
+          sport,
+          followingOnly,
+          limit,
+          offset,
+          includeDemo,
+          blockedCount: blockedUserIds?.size ?? 0,
+        })
+      }
       // If filtering by followed users only, resolve the list of followed IDs first
       let followedUserIds: string[] = []
       if (followingOnly) {
@@ -468,13 +469,14 @@ export const feedService = {
         // In "Para você" (followingOnly = false), exclude demo posts entirely unless includeDemo = true.
         // In "Seguindo" (followingOnly = true), if the followed user is a demo account, exclude them as well.
         if (!includeDemo && prof?.is_demo) {
-          console.debug("[FEEDSERVICE:SKIP_DEMO_POST]", {
-            postId: p.id,
-            author: prof?.full_name,
-          })
+          if (import.meta.env.DEV) {
+            console.debug("[FEEDSERVICE:SKIP_DEMO_POST]", {
+              postId: p.id,
+              author: prof?.full_name,
+            })
+          }
           continue
         }
-
         const authorSport = prof?.sport || null
         const authorSportNorm = normalize(authorSport)
 
@@ -491,11 +493,13 @@ export const feedService = {
             targetSportNorm.includes(authorSportNorm) ||
             contentNorm.includes(targetSportNorm)
           if (!matchesSport) {
-            console.debug("[FEEDSERVICE:SKIP_SPORT_MISMATCH]", {
-              postId: p.id,
-              authorSportNorm,
-              targetSportNorm,
-            })
+            if (import.meta.env.DEV) {
+              console.debug("[FEEDSERVICE:SKIP_SPORT_MISMATCH]", {
+                postId: p.id,
+                authorSportNorm,
+                targetSportNorm,
+              })
+            }
             continue
           }
         }
@@ -510,10 +514,11 @@ export const feedService = {
             : null)
 
         if (!actualVideoUrl) {
-          console.debug("[FEEDSERVICE:SKIP_NO_VIDEO_URL]", { postId: p.id })
+          if (import.meta.env.DEV) {
+            console.debug("[FEEDSERVICE:SKIP_NO_VIDEO_URL]", { postId: p.id })
+          }
           continue
         }
-
         formattedPosts.push({
           id: p.id,
           userId: p.user_id,
@@ -546,15 +551,19 @@ export const feedService = {
         })
       }
 
-      console.debug("[FEEDSERVICE:getVideoPosts:RESULT]", {
-        candidateCount: candidatePosts.length,
-        formattedCount: formattedPosts.length,
-        hasMore,
-      })
+      if (import.meta.env.DEV) {
+        console.debug("[FEEDSERVICE:getVideoPosts:RESULT]", {
+          candidateCount: candidatePosts.length,
+          formattedCount: formattedPosts.length,
+          hasMore,
+        })
+      }
 
       return { data: formattedPosts, hasMore, error: null }
     } catch (err: any) {
-      console.debug("[FEEDSERVICE:getVideoPosts:ERROR]", err)
+      if (import.meta.env.DEV) {
+        console.debug("[FEEDSERVICE:getVideoPosts:ERROR]", err)
+      }
       return {
         data: [],
         hasMore: false,

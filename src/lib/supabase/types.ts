@@ -746,9 +746,15 @@ export type Database = {
     }
     Views: { [_ in never]: never }
     Functions: {
-      can_manage_email_campaigns: { Args: never Returns: boolean }
+      can_manage_email_campaigns: {
+        Args: never
+        Returns: boolean
+      }
       decide_event_registration: {
-        Args: { p_new_status: string p_registration_id: string }
+        Args: {
+          p_new_status: string
+          p_registration_id: string
+        }
         Returns: Json
       }
       get_audience_count: {
@@ -760,16 +766,25 @@ export type Database = {
         Returns: number
       }
       get_or_create_conversation: {
-        Args: { other_user_id: string }
+        Args: {
+          other_user_id: string
+        }
         Returns: string
       }
-      is_current_user_admin: { Args: never Returns: boolean }
+      is_current_user_admin: {
+        Args: never
+        Returns: boolean
+      }
       populate_campaign_recipients: {
-        Args: { p_campaign_id: string }
+        Args: {
+          p_campaign_id: string
+        }
         Returns: Json
       }
       unsubscribe_user_email: {
-        Args: { target_user_id: string }
+        Args: {
+          target_user_id: string
+        }
         Returns: Json
       }
     }
@@ -784,23 +799,23 @@ type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
 
 type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
-export type Tables<DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] & DefaultSchema["Views"] | {
+export type Tables<DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | {
   schema: keyof DatabaseWithoutInternals
 },
 TableName extends DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] & DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"]
+  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
   : never = never,> = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] & DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"][TableName] extends {
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
     Row: infer R
   }
   ? R
   : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] & DefaultSchema["Views"]
-    ? DefaultSchema["Tables"] & DefaultSchema["Views"][DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
       Row: infer R
     }
     ? R
