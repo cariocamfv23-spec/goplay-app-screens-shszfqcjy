@@ -2,11 +2,6 @@ import { Outlet, useLocation } from "react-router-dom"
 import { TopBar } from "@/components/TopBar"
 import { BottomNav } from "@/components/BottomNav"
 import { DesktopSidebar } from "@/components/DesktopSidebar"
-import { RankingAlertManager } from "@/components/RankingAlertManager"
-import { SmartNotificationManager } from "@/components/SmartNotificationManager"
-import { ScholarshipAlertManager } from "@/components/ScholarshipAlertManager"
-import { WeatherAlertManager } from "@/components/WeatherAlertManager"
-import { LiveStreamManager } from "@/components/LiveStreamManager"
 import { MemoryNotificationManager } from "@/components/MemoryNotificationManager"
 import { Toaster } from "@/components/ui/toaster"
 import { cn } from "@/lib/utils"
@@ -168,11 +163,6 @@ export default function Layout() {
       {/* Global Alert Managers */}
       {hasHydrated && isAuthenticated && (
         <>
-          <RankingAlertManager />
-          <SmartNotificationManager />
-          <ScholarshipAlertManager />
-          <WeatherAlertManager />
-          <LiveStreamManager />
           <MemoryNotificationManager />
         </>
       )}

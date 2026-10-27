@@ -38,12 +38,6 @@ import { useRealtimeNotifications } from "@/hooks/useRealtimeFeed"
 export default function Notifications() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const {
-    notifications,
-    markAsRead: markStoreAsRead,
-    markAllAsRead: markStoreAllAsRead,
-    unreadCount: storeUnreadCount,
-  } = useNotificationStore()
   const { openFlashback } = useFlashbackStore()
 
   const {
@@ -52,7 +46,8 @@ export default function Notifications() {
     markAllAsRead: markRealAllAsRead,
   } = useRealtimeNotifications(user?.id)
 
-  const mappedReal = realNotifications.map((n) => ({
+  // Real Supabase notifications only
+  const allNotifications = realNotifications.map((n) => ({
     id: n.id,
     type: n.type,
     title: n.title,
@@ -72,12 +67,6 @@ export default function Notifications() {
       : undefined,
     isReal: true,
   }))
-
-  // Prioritize real Supabase notifications; mock fallback only if no real notifications exist or filtered
-  const allNotifications: any[] =
-    user?.id && realNotifications.length > 0
-      ? [...mappedReal]
-      : [...mappedReal, ...notifications]
   const unreadCount = allNotifications.filter((n) => !n.read).length
 
   const isVipAlert = (title: string, message: string = "") => {
@@ -209,22 +198,25 @@ export default function Notifications() {
 
   const handleNotificationClick = (not: any) => {
     if (!not.read) {
-      if (not.isReal && user?.id) {
+      if (user?.id) {
         markRealAsRead(not.id)
-      } else {
-        markStoreAsRead(not.id)
       }
+      useNotificationStore.getState().markAsRead(not.id, user?.id)
     }
 
     if (not.type === "time_travel" || not.type === "memory") {
       const memoryId =
         not.link?.replace("modal:", "")?.replace("/memory/", "") || "today"
-      openFlashback(memoryId)
+      openFlashback(memoryId, not.id)
       return
     }
 
     if (not.link) {
       navigate(not.link)
+    } else if (not.type === "follow") {
+      if (not.user?.id) {
+        navigate(`/profile/${not.user.id}`)
+      }
     } else if (not.type === "friend_suggestion") {
       const profileId = not.suggestedUserId || not.id || "new-friend"
       navigate(`/profile/${profileId}`)
@@ -268,8 +260,8 @@ export default function Notifications() {
               onClick={() => {
                 if (user?.id) {
                   markRealAllAsRead()
+                  useNotificationStore.getState().markAllAsRead(user.id)
                 }
-                markStoreAllAsRead()
               }}
             >
               Marcar todas como lidas

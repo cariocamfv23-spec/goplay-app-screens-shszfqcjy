@@ -45,23 +45,18 @@ import { cn } from "@/lib/utils"
 export function NotificationMenu() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const {
-    notifications: storeNotifications,
-    markAsRead: markStoreAsRead,
-    markAllAsRead: markStoreAllAsRead,
-  } = useNotificationStore()
   const { openFlashback } = useFlashbackStore()
   const { hasWon, wonTeam } = useBolaoStore()
   const [open, setOpen] = useState(false)
 
-  // Realtime notification subscriptions with auto-sync and sound alerts
+  // Realtime notification subscriptions with auto-sync and sound alerts (Supabase public.notifications)
   const {
     notifications: realNotifications,
     markAsRead: markRealAsRead,
     markAllAsRead: markRealAllAsRead,
   } = useRealtimeNotifications(user?.id)
 
-  const mappedReal = realNotifications.map((n) => ({
+  const allNotifications = realNotifications.map((n) => ({
     id: n.id,
     type: n.type,
     title: n.title,
@@ -71,6 +66,9 @@ export function NotificationMenu() {
     read: n.read,
     priority: "medium" as const,
     link: n.link || undefined,
+    imageUrl: undefined as string | undefined,
+    avatarUrl: undefined as string | undefined,
+    suggestedUserId: undefined as string | undefined,
     user: n.actor
       ? {
           name: n.actor.name,
@@ -79,11 +77,6 @@ export function NotificationMenu() {
       : undefined,
     isReal: true,
   }))
-
-  const allNotifications: any[] =
-    user?.id && realNotifications.length > 0
-      ? [...mappedReal]
-      : [...mappedReal, ...storeNotifications]
 
   const unreadCount = allNotifications.filter((n) => !n.read).length
 
@@ -103,18 +96,21 @@ export function NotificationMenu() {
     }
 
     if (!notification.read) {
-      if (notification.isReal && user?.id) {
+      if (user?.id) {
         markRealAsRead(notification.id)
-      } else {
-        markStoreAsRead(notification.id)
       }
+      useNotificationStore.getState().markAsRead(notification.id, user?.id)
     }
 
     if (notification.link) {
       navigate(notification.link)
+    } else if (notification.type === "follow") {
+      if (notification.user?.id) {
+        navigate(`/profile/${notification.user.id}`)
+      }
     } else if (notification.type === "friend_suggestion") {
       const profileId =
-        notification.suggestedUserId || notification.id || "new-friend"
+        (notification as any).suggestedUserId || notification.id || "new-friend"
       navigate(`/profile/${profileId}`)
     }
   }
@@ -122,8 +118,8 @@ export function NotificationMenu() {
   const handleMarkAllAsRead = () => {
     if (user?.id) {
       markRealAllAsRead()
+      useNotificationStore.getState().markAllAsRead(user.id)
     }
-    markStoreAllAsRead()
   }
 
   const getIcon = (type: string, title: string = "") => {

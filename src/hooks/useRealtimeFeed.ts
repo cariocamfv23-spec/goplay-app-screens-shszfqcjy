@@ -679,17 +679,25 @@ export function useRealtimeNotifications(userId?: string | null) {
   }, [userId, loadNotifications])
 
   const markAsRead = useCallback(async (id: string) => {
-    if (!userIdRef.current) return
+    if (!userIdRef.current || !id) return
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, read: true } : n)),
     )
-    await notificationService.markAsRead(id, userIdRef.current)
+    try {
+      await notificationService.markAsRead(id, userIdRef.current)
+    } catch {
+      // Non-blocking
+    }
   }, [])
 
   const markAllAsRead = useCallback(async () => {
     if (!userIdRef.current) return
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
-    await notificationService.markAllAsRead(userIdRef.current)
+    try {
+      await notificationService.markAllAsRead(userIdRef.current)
+    } catch {
+      // Non-blocking
+    }
   }, [])
 
   return {
