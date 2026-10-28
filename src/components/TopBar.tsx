@@ -55,6 +55,7 @@ import { useAuth } from "@/hooks/use-auth"
 import { COPA_2026_ENABLED } from "@/lib/features"
 import { LanguageSelector } from "@/components/LanguageSelector"
 import { useLanguage } from "@/context/LanguageContext"
+import { GoplayUniverseButton } from "@/components/GoplayPlanetIcon"
 
 export function TopBar() {
   const navigate = useNavigate()
@@ -74,6 +75,7 @@ export function TopBar() {
   const showBack =
     location.pathname !== "/" &&
     location.pathname !== "/home" &&
+    location.pathname !== "/universe" &&
     location.pathname !== "/move" &&
     location.pathname !== "/explore" &&
     location.pathname !== "/messages" &&
@@ -145,6 +147,9 @@ export function TopBar() {
       </div>
 
       <div className="flex items-center gap-1">
+        {/* Ícone Extraordinário do Universo GoPlay (Planeta girando continuamente + aceleração no toque) */}
+        <GoplayUniverseButton variant="topbar" />
+
         {/* Seletor Global Premium de Idiomas GoPlay (Roxo Serenity + Dourado Soft) */}
         <LanguageSelector variant="icon" isMoveTheme={isMove} align="end" />
 

@@ -53,6 +53,7 @@ const PrivacyPolicy = lazy(() => import("./pages/legal/PrivacyPolicy"))
 const UnsubscribePage = lazy(() => import("./pages/legal/UnsubscribePage"))
 
 const Home = lazy(() => import("./pages/home/Home"))
+const Universe = lazy(() => import("./pages/universe/Universe"))
 const Feed = lazy(() => import("./pages/feed/Feed"))
 const Move = lazy(() => import("./pages/move/Move"))
 const Explore = lazy(() => import("./pages/explore/Explore"))
@@ -336,6 +337,7 @@ const App = () => {
                           {/* All Inner Layout Pages are Protected */}
                           <Route element={<ProtectedRoute />}>
                             <Route path="/home" element={<Home />} />{" "}
+                            <Route path="/universe" element={<Universe />} />
                             <Route path="/feed" element={<Feed />} />
                             {/* Rotas do Módulo Copa 2026 — preservadas integralmente; protegidas por flag de desativação temporária */}
                             <Route
