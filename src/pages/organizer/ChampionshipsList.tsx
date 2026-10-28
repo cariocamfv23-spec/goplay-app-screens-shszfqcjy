@@ -60,7 +60,7 @@ import {
 export default function ChampionshipsList() {
   const { championships } = useChampionshipStore()
   const { user, profile } = useAuth()
-  const t = useT()
+  const { t } = useT()
   const navigate = useNavigate()
   const [search, setSearch] = useState("")
   const [activeTab, setActiveTab] =
@@ -473,13 +473,13 @@ export default function ChampionshipsList() {
             className="rounded-lg text-xs font-semibold py-2 data-[state=active]:bg-background data-[state=active]:shadow-xs text-primary font-bold flex items-center justify-center gap-1"
           >
             <Mail className="w-3.5 h-3.5" />
-            E-mails
+            {t("organizer.tabEmails")}
           </TabsTrigger>
           <TabsTrigger
             value="tournaments"
             className="rounded-lg text-xs font-semibold py-2 data-[state=active]:bg-background data-[state=active]:shadow-xs"
           >
-            Chaveamentos ({championships.length})
+            {t("organizer.tabTournaments")} ({championships.length})
           </TabsTrigger>
         </TabsList>
 
@@ -1239,8 +1239,8 @@ export default function ChampionshipsList() {
                 <Loader2 className="w-4 h-4 animate-spin mr-1.5" />
               ) : null}
               {decisionItem?.action === "approved"
-                ? "Confirmar Aprovação"
-                : "Confirmar Recusa"}
+                ? t("events.approveBtn")
+                : t("events.rejectBtn")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

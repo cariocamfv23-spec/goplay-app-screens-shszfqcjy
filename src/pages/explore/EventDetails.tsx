@@ -57,7 +57,7 @@ export default function EventDetails() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { user } = useAuth()
-  const t = useT()
+  const { t } = useT()
 
   const [realEvent, setRealEvent] = useState<EventItem | null>(null)
   const [registrations, setRegistrations] = useState<RegistrationItem[]>([])

@@ -17,6 +17,7 @@ import { useAuth } from "@/hooks/use-auth"
 import { supabase } from "@/lib/supabase/client"
 import { chatService } from "@/services/chat"
 import { toast } from "sonner"
+import { useT } from "@/context/LanguageContext"
 
 interface ContactProfile {
   id: string
@@ -33,6 +34,7 @@ interface ContactProfile {
 export default function NewChat() {
   const navigate = useNavigate()
   const { user } = useAuth()
+  const { t } = useT()
   const [profiles, setProfiles] = useState<ContactProfile[]>([])
   const [search, setSearch] = useState("")
   const [loading, setLoading] = useState(true)
@@ -140,7 +142,7 @@ export default function NewChat() {
         <div className="relative mb-6">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Buscar por nome, esporte, cidade ou clube..."
+            placeholder={t("chat.searchPlaceholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9 bg-secondary border-none rounded-xl"
@@ -232,7 +234,7 @@ export default function NewChat() {
                           variant="ghost"
                           className="h-8 text-xs text-primary font-semibold hover:bg-primary/10 rounded-full"
                         >
-                          Conversar
+                          {t("profile.message")}
                         </Button>
                       )}
                     </div>

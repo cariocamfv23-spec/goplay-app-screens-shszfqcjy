@@ -11,12 +11,14 @@ import { ChatMessage } from "@/types/chat"
 import { useAuth } from "@/hooks/use-auth"
 import { chatService, ConversationParticipant } from "@/services/chat"
 import { moderationService } from "@/services/moderation"
+import { useT } from "@/context/LanguageContext"
 
 export default function ChatRoom() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { user } = useAuth()
+  const { t } = useT()
 
   // Estado da conversa e mensagens
   const [conversationId, setConversationId] = useState<string | null>(null)
@@ -315,13 +317,13 @@ export default function ChatRoom() {
         {loading ? (
           <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
             <Loader2 className="w-8 h-8 animate-spin text-primary mb-2" />
-            <p className="text-xs">Carregando histórico seguro...</p>
+            <p className="text-xs">{t("common.loading")}</p>
           </div>
         ) : isBlocked ? (
           <div className="flex flex-col items-center justify-center h-full text-center p-8">
             <ShieldAlert className="w-12 h-12 text-destructive mb-3" />
             <h4 className="font-bold text-sm text-foreground mb-1">
-              Comunicação bloqueada
+              {t("profile.blocked")}
             </h4>
             <p className="text-xs text-muted-foreground max-w-xs">
               Existe um bloqueio ativo entre este perfil e a sua conta. Não é
@@ -332,7 +334,7 @@ export default function ChatRoom() {
           <>
             <div className="text-center my-3">
               <span className="text-[11px] bg-secondary/80 text-muted-foreground px-3 py-1 rounded-full font-medium">
-                Início da conversa com {partnerDisplayName}
+                {t("chat.directChat")}: {partnerDisplayName}
               </span>
             </div>
             {messages.map((m) => (
@@ -353,11 +355,10 @@ export default function ChatRoom() {
               </Avatar>
             </div>
             <p className="text-sm font-semibold text-foreground">
-              Inicie a conversa com {partnerDisplayName}
+              {partnerDisplayName}
             </p>
             <p className="text-xs text-muted-foreground mt-1 max-w-xs">
-              Suas mensagens são privadas, persistidas no banco e atualizadas em
-              tempo real com suporte a notificações push.
+              {t("chat.noConversationsDesc")}
             </p>
           </div>
         )}

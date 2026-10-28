@@ -34,10 +34,12 @@ import { cn } from "@/lib/utils"
 
 import { useAuth } from "@/hooks/use-auth"
 import { useRealtimeNotifications } from "@/hooks/useRealtimeFeed"
+import { useT } from "@/context/LanguageContext"
 
 export default function Notifications() {
   const navigate = useNavigate()
   const { user } = useAuth()
+  const { t } = useT()
   const { openFlashback } = useFlashbackStore()
 
   const {
@@ -249,7 +251,7 @@ export default function Notifications() {
           >
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <h1 className="text-xl font-bold">Notificações</h1>
+          <h1 className="text-xl font-bold">{t("notifications.title")}</h1>
         </div>
         <div className="flex items-center gap-2">
           {unreadCount > 0 && (
@@ -264,7 +266,7 @@ export default function Notifications() {
                 }
               }}
             >
-              Marcar todas como lidas
+              {t("notifications.markAllRead")}
             </Button>
           )}
         </div>
@@ -517,9 +519,11 @@ export default function Notifications() {
             <div className="h-24 w-24 rounded-full bg-secondary/50 flex items-center justify-center mb-6">
               <Bell className="h-10 w-10 text-muted-foreground/40" />
             </div>
-            <h3 className="text-lg font-bold mb-2">Tudo limpo por aqui!</h3>
+            <h3 className="text-lg font-bold mb-2">
+              {t("notifications.noNotifications")}
+            </h3>
             <p className="text-muted-foreground max-w-[250px]">
-              Você não tem notificações no momento.
+              {t("notifications.noNotificationsDesc")}
             </p>
           </div>
         )}

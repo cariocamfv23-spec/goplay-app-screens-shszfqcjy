@@ -59,7 +59,7 @@ export function EditProfileDialog({
   onSuccess,
 }: EditProfileDialogProps) {
   const { user, refreshProfile } = useAuth()
-  const t = useT()
+  const { t } = useT()
   const [saving, setSaving] = useState(false)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
 

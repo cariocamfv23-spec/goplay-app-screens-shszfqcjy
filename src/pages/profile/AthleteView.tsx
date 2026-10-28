@@ -109,7 +109,7 @@ export default function AthleteView({
 }) {
   const navigate = useNavigate()
   const { user: authUser } = useAuth()
-  const t = useT()
+  const { t } = useT()
   const [activeTab, setActiveTab] = useState("posts")
   const [user, setUser] = useState(initialUser)
   const [isMusicSelectorOpen, setIsMusicSelectorOpen] = useState(false)

@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button"
 export default function Profile() {
   const { id } = useParams()
   const { user: authUser, profile: myLiveProfile } = useAuth()
-  const t = useT()
+  const { t } = useT()
   const isMe = !id || id === "me" || (authUser?.id && id === authUser.id)
 
   const [loading, setLoading] = useState(false)

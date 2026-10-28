@@ -51,7 +51,7 @@ import { toast } from "sonner"
 
 export default function AdminDashboard() {
   const { user: authUser, profile: authProfile } = useAuth()
-  const t = useT()
+  const { t } = useT()
   const [periodDays, setPeriodDays] = useState<number>(30)
   const [metrics, setMetrics] = useState<any>(null)
   const [metricsLoading, setMetricsLoading] = useState(true)
@@ -521,7 +521,7 @@ export default function AdminDashboard() {
                 <div>
                   <CardTitle className="text-base font-bold flex items-center gap-2">
                     <ShieldAlert className="w-5 h-5 text-amber-500" />
-                    Central de Moderação e Denúncias (Base Real Supabase)
+                    {t("admin.moderationTab")} — {t("admin.activeReports")}
                   </CardTitle>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     Relatório de denúncias enviadas por atletas, clubes e
@@ -750,7 +750,7 @@ export default function AdminDashboard() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <CardTitle className="text-base font-bold">
-                    Usuários Registrados (Base Real Supabase)
+                    {t("admin.usersTab")} — {t("admin.totalUsers")}
                   </CardTitle>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     Total de {realProfiles.length} perfis persistidos no banco

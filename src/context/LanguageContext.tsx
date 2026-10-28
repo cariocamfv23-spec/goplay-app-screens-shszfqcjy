@@ -195,11 +195,12 @@ export function useT(prefix?: string) {
     [t, prefix],
   )
 
-  return {
+  // Retorna função callable com propriedades anexadas para suportar tanto `const { t } = useT()` quanto `const t = useT(); t("key")`
+  return Object.assign(scopedT, {
     t: scopedT,
     language,
     setLanguage,
     currentLanguageInfo,
     supportedLanguages,
-  }
+  })
 }

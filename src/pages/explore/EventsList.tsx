@@ -12,7 +12,7 @@ import { useT } from "@/context/LanguageContext"
 export default function EventsList() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const t = useT()
+  const { t } = useT()
   const [search, setSearch] = useState("")
   const [selectedType, setSelectedType] = useState<"all" | "tryout" | "event">(
     "all",

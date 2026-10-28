@@ -30,11 +30,13 @@ import { profileService, type ProfileRow } from "@/services/profiles"
 import { feedService, type PostItem } from "@/services/feed"
 import { analyticsService } from "@/services/analytics"
 import { ReportDialog } from "@/components/moderation/ReportDialog"
+import { useT } from "@/context/LanguageContext"
 
 export default function SportsPassport() {
   const { id } = useParams<{ id?: string }>()
   const navigate = useNavigate()
   const { user: authUser, profile: myLiveProfile } = useAuth()
+  const { t } = useT()
   const [isEventLinkOpen, setIsEventLinkOpen] = useState(false)
   const [isShareOpen, setIsShareOpen] = useState(false)
   const [isReportOpen, setIsReportOpen] = useState(false)
@@ -116,7 +118,7 @@ export default function SportsPassport() {
       <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-3">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
         <span className="text-sm text-muted-foreground">
-          Carregando passaporte esportivo...
+          {t("common.loading")}
         </span>
       </div>
     )
@@ -131,7 +133,7 @@ export default function SportsPassport() {
           </Button>
           <div>
             <h1 className="font-bold text-lg leading-none">
-              Passaporte Esportivo
+              {t("passport.title")}
             </h1>
             <p className="text-xs text-muted-foreground">
               {athleteName} • {athleteSport}
@@ -295,7 +297,7 @@ export default function SportsPassport() {
                 onClick={() => setIsShareOpen(true)}
               >
                 <Share2 className="mr-2 h-5 w-5" />
-                Compartilhar Passaporte
+                {t("passport.sharePassport")}
               </Button>
               {isMe && (
                 <Button

@@ -21,11 +21,13 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { toast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
+import { useT } from "@/context/LanguageContext"
 
 type CaptureState = "requesting" | "streaming" | "captured" | "permission_denied" | "unsupported" | "device_error" | "generic_error" | "success" // Aguardando permissão do usuário // Câmera ativa em tempo real // Foto estática congelada em memória // Usuário negou ou bloqueou câmera // Navegador sem getUserMedia // Câmera ocupada ou indisponível // Erro genérico // Finalizado visualmente (protótipo concluído)
 
 export default function GoplayIdCapture() {
   const navigate = useNavigate()
+  const { t } = useT()
 
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -257,11 +259,11 @@ export default function GoplayIdCapture() {
               variant="outline"
               className="text-[9px] px-1.5 py-0 h-4 uppercase font-semibold border-gold/40 text-gold bg-gold/10 backdrop-blur-sm"
             >
-              Protótipo
+              {t("goplayId.prototypeBadge")}
             </Badge>
           </div>
           <span className="text-[11px] text-slate-300 font-medium">
-            Verificação Facial
+            {t("goplayId.subtitle")}
           </span>
         </div>
 

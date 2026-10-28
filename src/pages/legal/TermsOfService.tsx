@@ -13,9 +13,11 @@ import {
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
+import { useT } from "@/context/LanguageContext"
 
 export default function TermsOfService() {
   const navigate = useNavigate()
+  const { t } = useT()
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col pb-16">
@@ -28,19 +30,19 @@ export default function TermsOfService() {
               size="icon"
               onClick={() => navigate(-1)}
               className="rounded-full"
-              aria-label="Voltar"
+              aria-label={t("common.back")}
             >
               <ArrowLeft className="w-5 h-5" />
             </Button>
             <div>
-              <h1 className="text-base sm:text-lg font-bold leading-tight flex items-center gap-2">
-                <FileText className="w-4 h-4 text-primary" />
-                Termos de Uso
+              <h1 className="text-xl font-bold flex items-center gap-2">
+                <FileText className="w-5 h-5 text-primary" />
+                {t("legal.termsTitle")}
               </h1>
-              <p className="text-[11px] text-muted-foreground">
-                Goplay App • Atualizado em Outubro de 2026
+              <p className="text-xs text-muted-foreground">
+                {t("legal.termsSubtitle")}
               </p>
-            </div>
+            </div>{" "}
           </div>
           <Link to="/privacy">
             <Button

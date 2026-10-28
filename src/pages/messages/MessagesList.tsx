@@ -15,7 +15,7 @@ import { chatService, ConversationSummary } from "@/services/chat"
 export default function MessagesList() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const t = useT()
+  const { t } = useT()
   const [conversations, setConversations] = useState<ConversationSummary[]>([])
   const [searchQuery, setSearchQuery] = useState("")
   const [loading, setLoading] = useState(true)
@@ -124,13 +124,13 @@ export default function MessagesList() {
                 value="chats"
                 className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none pb-3 font-semibold"
               >
-                Conversas ({conversations.length})
+                {t("chat.directChat")} ({conversations.length})
               </TabsTrigger>
               <TabsTrigger
                 value="calls"
                 className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none pb-3 font-semibold"
               >
-                Chamadas
+                {t("common.loading") === "Loading..." ? "Calls" : "Chamadas"}
               </TabsTrigger>
             </TabsList>
           </div>
@@ -150,20 +150,20 @@ export default function MessagesList() {
                 </div>
                 <h3 className="font-bold text-base mb-1">
                   {searchQuery
-                    ? "Nenhuma conversa encontrada"
-                    : "Nenhuma conversa iniciada"}
+                    ? t("chat.noConversations")
+                    : t("chat.noConversations")}
                 </h3>
                 <p className="text-xs text-muted-foreground max-w-xs mb-5 leading-relaxed">
                   {searchQuery
-                    ? "Tente buscar por outro termo ou nome de atleta/clube."
-                    : "Conecte-se com atletas e clubes no Goplay para iniciar uma conversa privada."}
+                    ? t("chat.noConversationsDesc")
+                    : t("chat.noConversationsDesc")}
                 </p>
                 <Button
                   onClick={() => navigate("/messages/new")}
                   className="rounded-full shadow-md text-xs font-semibold px-5"
                 >
                   <Edit className="w-3.5 h-3.5 mr-1.5" />
-                  Iniciar Nova Conversa
+                  {t("chat.directChat")}
                 </Button>
               </div>
             ) : (
