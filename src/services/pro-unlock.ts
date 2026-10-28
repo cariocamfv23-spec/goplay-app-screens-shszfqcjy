@@ -30,7 +30,7 @@ export interface ProfileUnlockItem {
   id: string
   athlete_id: string
   accessor_id: string
-  mode: "test"
+  mode: "test" | "paid"
   status: "active" | "revoked"
   created_at: string
   updated_at: string
@@ -42,6 +42,20 @@ export interface ProfileUnlockItem {
     club_name?: string | null
     sport?: string | null
   } | null
+}
+
+export interface UnlockPaymentItem {
+  id: string
+  athlete_id: string
+  accessor_id: string
+  gateway: string | null
+  gateway_reference: string
+  amount_cents: number
+  currency: string
+  status: "pending" | "confirmed" | "failed" | "refunded"
+  paid_at: string | null
+  created_at: string
+  updated_at: string
 }
 
 export const proUnlockService = {
