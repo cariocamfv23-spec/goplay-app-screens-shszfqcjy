@@ -245,9 +245,9 @@ export function GoplayUniverseButton({
       <div
         className={cn(
           "relative flex items-center justify-center transition-transform duration-300",
-          // Giro contínuo suave padrão (8s linear)
-          "animate-[spin_9s_linear_infinite]",
-          // Quando clicado ou com hover ativo, acelera o giro estilo disco de vinil do MOVE
+          // Giro contínuo lento e contemplativo em repouso (~2.5x mais lento, permitindo reconhecer a esfera e os anéis orbitais)
+          "animate-[spin_24s_linear_infinite]",
+          // Quando clicado ou com hover ativo, acelera o giro estilo disco de vinil do MOVE (mantido conforme aprovação do usuário)
           "group-hover:animate-[spin_2.2s_linear_infinite]",
           isPressed && "animate-[spin_0.8s_linear_infinite] scale-110",
         )}
