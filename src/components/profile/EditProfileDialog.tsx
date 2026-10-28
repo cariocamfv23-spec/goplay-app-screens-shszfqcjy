@@ -36,6 +36,7 @@ import {
   type AccountType,
 } from "@/services/profiles"
 import { useAuth } from "@/hooks/use-auth"
+import { useT } from "@/context/LanguageContext"
 import {
   SPORTS_CATALOG,
   BRAZILIAN_STATES,
@@ -58,6 +59,7 @@ export function EditProfileDialog({
   onSuccess,
 }: EditProfileDialogProps) {
   const { user, refreshProfile } = useAuth()
+  const t = useT()
   const [saving, setSaving] = useState(false)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
 
@@ -235,7 +237,7 @@ export function EditProfileDialog({
 
       if (data) {
         await refreshProfile()
-        toast.success("Perfil atualizado com sucesso no Supabase!")
+        toast.success(t("profile.saveProfileSuccess"))
         if (onSuccess) {
           onSuccess(data)
         }
@@ -254,12 +256,9 @@ export function EditProfileDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl">
             <User className="h-5 w-5 text-primary" />
-            Editar Perfil Goplay
+            {t("profile.editProfileTitle")}
           </DialogTitle>
-          <DialogDescription>
-            Personalize suas informações oficiais com catálogos completos e
-            opções dinâmicas.
-          </DialogDescription>
+          <DialogDescription>{t("profile.editProfileDesc")}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSave} className="space-y-5 pt-2">
@@ -340,7 +339,8 @@ export function EditProfileDialog({
           {/* Account Type Selection */}
           <div className="space-y-2">
             <Label htmlFor="account_type" className="font-semibold">
-              Tipo de Conta <span className="text-destructive">*</span>
+              {t("profile.accountTypeLabel")}{" "}
+              <span className="text-destructive">*</span>
             </Label>
             <Select
               value={accountType}
@@ -351,10 +351,10 @@ export function EditProfileDialog({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="athlete">
-                  Atleta (Foco em Performance & Carreira)
+                  {t("profile.typeAthlete")}
                 </SelectItem>
-                <SelectItem value="club">Clube / Time Esportivo</SelectItem>
-                <SelectItem value="coach">Treinador / Coach Técnico</SelectItem>
+                <SelectItem value="club">{t("profile.typeClub")}</SelectItem>
+                <SelectItem value="coach">{t("profile.typeCoach")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -363,8 +363,8 @@ export function EditProfileDialog({
           <div className="space-y-2">
             <Label htmlFor="full_name" className="font-semibold">
               {accountType === "club"
-                ? "Nome do Clube / Entidade Esportiva"
-                : "Nome Completo"}{" "}
+                ? t("profile.clubNameLabel")
+                : t("profile.fullNameLabel")}{" "}
               <span className="text-destructive">*</span>
             </Label>
             <Input

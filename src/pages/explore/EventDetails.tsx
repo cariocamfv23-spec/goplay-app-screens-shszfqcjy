@@ -38,6 +38,7 @@ import {
   type EventEvaluation,
 } from "@/services/events"
 import { useAuth } from "@/hooks/use-auth"
+import { useT } from "@/context/LanguageContext"
 import { analyticsService } from "@/services/analytics"
 import { ShareDialog } from "@/components/ShareDialog"
 import { toast } from "sonner"
@@ -56,6 +57,7 @@ export default function EventDetails() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { user } = useAuth()
+  const t = useT()
 
   const [realEvent, setRealEvent] = useState<EventItem | null>(null)
   const [registrations, setRegistrations] = useState<RegistrationItem[]>([])
@@ -303,8 +305,10 @@ export default function EventDetails() {
   if (!event) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-4">
-        <h2 className="text-xl font-bold mb-2">Evento não encontrado</h2>
-        <Button onClick={() => navigate("/events")}>Voltar para a lista</Button>
+        <h2 className="text-xl font-bold mb-2">{t("events.eventNotFound")}</h2>
+        <Button onClick={() => navigate("/events")}>
+          {t("events.backToList")}
+        </Button>
       </div>
     )
   }
@@ -338,10 +342,10 @@ export default function EventDetails() {
             variant="secondary"
             className="rounded-full bg-background/90 backdrop-blur-md hover:bg-background text-foreground font-semibold text-xs px-3.5 py-1.5 h-9 shadow-md flex items-center gap-1.5 border border-border/50"
             onClick={() => setIsShareOpen(true)}
-            aria-label="Compartilhar evento"
+            aria-label={t("events.shareEvent")}
           >
             <Share2 className="w-4 h-4 text-primary" />
-            <span>Compartilhar</span>
+            <span>{t("events.shareEvent")}</span>
           </Button>
         </div>
 
@@ -363,7 +367,7 @@ export default function EventDetails() {
           )}
           {isRegistered && (
             <Badge className="bg-emerald-600 text-white font-bold">
-              ✓ Sua Vaga Está Garantida
+              {t("events.guaranteedSpot")}
             </Badge>
           )}
         </div>
@@ -400,7 +404,7 @@ export default function EventDetails() {
               </div>
               <div className="min-w-0">
                 <span className="text-[10px] text-muted-foreground uppercase font-bold">
-                  Data
+                  {t("events.date")}
                 </span>
                 <p className="text-xs font-semibold capitalize truncate">
                   {event.date}
@@ -416,7 +420,7 @@ export default function EventDetails() {
               </div>
               <div className="min-w-0">
                 <span className="text-[10px] text-muted-foreground uppercase font-bold">
-                  Horário
+                  {t("events.time")}
                 </span>
                 <p className="text-xs font-semibold truncate">{event.time}</p>
               </div>
@@ -430,7 +434,7 @@ export default function EventDetails() {
               </div>
               <div className="min-w-0">
                 <span className="text-[10px] text-muted-foreground uppercase font-bold">
-                  Valor
+                  {t("events.price")}
                 </span>
                 <p className="text-xs font-semibold text-primary truncate">
                   {event.price}
@@ -446,10 +450,10 @@ export default function EventDetails() {
               </div>
               <div className="min-w-0">
                 <span className="text-[10px] text-muted-foreground uppercase font-bold">
-                  Vagas
+                  {t("events.spots")}
                 </span>
                 <p className="text-xs font-semibold truncate">
-                  {event.attendees} inscritos
+                  {t("events.attendees", { count: event.attendees })}
                 </p>
               </div>
             </CardContent>
@@ -462,7 +466,9 @@ export default function EventDetails() {
             <div className="flex items-start gap-3">
               <MapPin className="w-5 h-5 text-primary shrink-0 mt-0.5" />
               <div>
-                <h3 className="text-sm font-semibold">Local do Evento</h3>
+                <h3 className="text-sm font-semibold">
+                  {t("events.location")}
+                </h3>
                 <p className="text-xs text-muted-foreground">
                   {event.location}
                 </p>
@@ -488,10 +494,10 @@ export default function EventDetails() {
                   </div>
                   <div>
                     <h3 className="text-base font-black text-foreground flex items-center gap-2">
-                      Meu Resultado na Seletiva
+                      {t("events.myTryoutResult")}
                     </h3>
                     <p className="text-xs text-muted-foreground">
-                      Acompanhamento em tempo real da comissão técnica
+                      {t("events.tryoutRealtimeMonitoring")}
                     </p>
                   </div>
                 </div>
@@ -513,23 +519,23 @@ export default function EventDetails() {
                     }
                   >
                     {realEvent.myRegistration.athleteStatus === "aprovado"
-                      ? "⭐ Aprovado"
+                      ? t("events.statusApproved")
                       : realEvent.myRegistration.athleteStatus === "convocado"
-                        ? "🏆 Convocado"
+                        ? t("events.statusSummoned")
                         : realEvent.myRegistration.athleteStatus ===
                             "compareceu"
-                          ? "✓ Compareceu"
+                          ? t("events.statusAttended")
                           : realEvent.myRegistration.athleteStatus ===
                               "nao_selecionado"
-                            ? "Não Selecionado"
-                            : "Inscrito"}
+                            ? t("events.statusNotSelected")
+                            : t("events.statusRegistered")}
                   </Badge>
                 ) : (
                   <Badge
                     variant="outline"
                     className="border-primary/40 text-primary bg-primary/10 text-xs font-semibold"
                   >
-                    Inscrito
+                    {t("events.statusRegistered")}
                   </Badge>
                 )}
               </div>
@@ -538,28 +544,28 @@ export default function EventDetails() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-3 rounded-xl bg-background/80 border border-border/50">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block mb-1">
-                    Presença no Evento
+                    {t("events.attendanceTitle")}
                   </span>
                   <div className="flex items-center gap-1.5">
                     {realEvent.myRegistration?.attendance === "present" ? (
                       <>
                         <UserCheck className="w-4 h-4 text-emerald-500" />
                         <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                          Presença Confirmada
+                          {t("events.attendanceConfirmed")}
                         </span>
                       </>
                     ) : realEvent.myRegistration?.attendance === "absent" ? (
                       <>
                         <UserX className="w-4 h-4 text-red-500" />
                         <span className="text-xs font-bold text-red-600 dark:text-red-400">
-                          Ausente
+                          {t("events.attendanceAbsent")}
                         </span>
                       </>
                     ) : (
                       <>
                         <Clock className="w-4 h-4 text-amber-500" />
                         <span className="text-xs font-medium text-muted-foreground">
-                          Aguardando chamada
+                          {t("events.attendanceAwaiting")}
                         </span>
                       </>
                     )}
@@ -568,12 +574,12 @@ export default function EventDetails() {
 
                 <div className="p-3 rounded-xl bg-background/80 border border-border/50">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block mb-1">
-                    Status da Avaliação
+                    {t("events.evaluationStatus")}
                   </span>
                   <span className="text-xs font-bold text-foreground capitalize">
                     {realEvent.myRegistration?.athleteStatus
                       ? realEvent.myRegistration.athleteStatus.replace("_", " ")
-                      : "Aguardando seletiva"}
+                      : t("events.awaitingEvaluation")}
                   </span>
                 </div>
               </div>
@@ -583,7 +589,7 @@ export default function EventDetails() {
                 <div className="py-4 flex items-center justify-center gap-2">
                   <Loader2 className="w-4 h-4 animate-spin text-primary" />
                   <span className="text-xs text-muted-foreground">
-                    Carregando avaliação técnica...
+                    {t("common.loading")}
                   </span>
                 </div>
               ) : athleteEvaluation ? (
@@ -591,11 +597,13 @@ export default function EventDetails() {
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
                       <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
-                      Feedback do Treinador / Scout
+                      {t("events.coachFeedback")}
                     </span>
                     {athleteEvaluation.rating && (
                       <Badge className="bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30 font-black text-xs">
-                        Nota Técnica: {athleteEvaluation.rating} / 10
+                        {t("events.technicalGrade", {
+                          grade: athleteEvaluation.rating,
+                        })}
                       </Badge>
                     )}
                   </div>
@@ -604,7 +612,7 @@ export default function EventDetails() {
                     <div className="space-y-1">
                       <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                         <ThumbsUp className="w-3.5 h-3.5" />
-                        Pontos Fortes Observados:
+                        {t("events.strengthsObserved")}
                       </span>
                       <p className="text-xs text-foreground/90 whitespace-pre-line bg-background/70 p-2.5 rounded-lg border border-border/30">
                         {athleteEvaluation.strengths}
@@ -616,7 +624,7 @@ export default function EventDetails() {
                     <div className="space-y-1">
                       <span className="text-[11px] font-bold text-primary flex items-center gap-1">
                         <Sparkles className="w-3.5 h-3.5" />
-                        Recomendações e Próximos Passos:
+                        {t("events.recommendations")}
                       </span>
                       <p className="text-xs text-foreground/90 whitespace-pre-line bg-background/70 p-2.5 rounded-lg border border-border/30">
                         {athleteEvaluation.improvements}
@@ -627,12 +635,10 @@ export default function EventDetails() {
               ) : (
                 <div className="p-3.5 rounded-xl bg-secondary/30 border border-border/40 text-center space-y-1">
                   <p className="text-xs font-semibold text-foreground/80">
-                    Aguardando resultado e avaliação técnica do clube
+                    {t("events.awaitingEvaluation")}
                   </p>
                   <p className="text-[11px] text-muted-foreground max-w-md mx-auto">
-                    Assim que a comissão técnica avaliar seu desempenho na
-                    peneira e liberar o feedback, sua nota técnica e
-                    considerações aparecerão aqui.
+                    {t("events.awaitingEvaluationDesc")}
                   </p>
                 </div>
               )}
@@ -642,7 +648,7 @@ export default function EventDetails() {
 
         {/* Description */}
         <div className="space-y-2">
-          <h3 className="text-base font-bold">Sobre o Evento</h3>
+          <h3 className="text-base font-bold">{t("events.aboutEvent")}</h3>
           <p className="text-sm text-muted-foreground whitespace-pre-line leading-relaxed">
             {event.description || "Nenhuma descrição detalhada informada."}
           </p>
@@ -656,7 +662,7 @@ export default function EventDetails() {
                 <CardContent className="p-3.5 space-y-1">
                   <h4 className="text-xs font-bold text-amber-500 flex items-center gap-1.5">
                     <AlertCircle className="w-4 h-4" />
-                    Requisitos Obrigatórios para Participar
+                    {t("events.requirementsTitle")}
                   </h4>
                   <p className="text-xs text-foreground/90 whitespace-pre-line leading-relaxed">
                     {event.requirements}
@@ -670,7 +676,7 @@ export default function EventDetails() {
                 <CardContent className="p-3.5 space-y-1">
                   <h4 className="text-xs font-bold text-primary flex items-center gap-1.5">
                     <FileText className="w-4 h-4" />
-                    Instruções no Dia
+                    {t("events.dayInstructions")}
                   </h4>
                   <p className="text-xs text-foreground/90 whitespace-pre-line leading-relaxed">
                     {event.instructions}
@@ -688,10 +694,12 @@ export default function EventDetails() {
               <div>
                 <h3 className="text-sm font-bold flex items-center gap-2">
                   <Users className="w-4 h-4 text-primary" />
-                  Inscrições Recebidas ({registrations.length})
+                  {t("events.receivedRegistrations", {
+                    count: registrations.length,
+                  })}
                 </h3>
                 <p className="text-[11px] text-muted-foreground">
-                  Gerencie aprovações e recusas com notificações automáticas
+                  {t("events.manageRegistrationsDesc")}
                 </p>
               </div>
               <div className="flex items-center gap-1.5">
@@ -702,10 +710,10 @@ export default function EventDetails() {
                   onClick={() => navigate("/organizer")}
                 >
                   <ExternalLink className="w-3 h-3" />
-                  Painel Geral do Clube
+                  {t("events.organizerDashboardBtn")}
                 </Button>
                 <Badge variant="secondary" className="text-[10px]">
-                  Organizador
+                  {t("events.organizerRoleBadge")}
                 </Badge>
               </div>
             </div>
@@ -718,7 +726,7 @@ export default function EventDetails() {
                 className="h-6 text-[10px] px-2 rounded-full"
                 onClick={() => setRegFilter("all")}
               >
-                Todas ({registrations.length})
+                {t("events.filterAllRegs", { count: registrations.length })}
               </Button>
               <Button
                 size="sm"
@@ -726,8 +734,10 @@ export default function EventDetails() {
                 className="h-6 text-[10px] px-2 rounded-full border-amber-500/50 text-amber-500 hover:bg-amber-500/10"
                 onClick={() => setRegFilter("pending")}
               >
-                Pendentes (
-                {registrations.filter((r) => r.status === "pending").length})
+                {t("events.filterPendingRegs", {
+                  count: registrations.filter((r) => r.status === "pending")
+                    .length,
+                })}
               </Button>
               <Button
                 size="sm"
@@ -735,13 +745,11 @@ export default function EventDetails() {
                 className="h-6 text-[10px] px-2 rounded-full border-emerald-500/50 text-emerald-500 hover:bg-emerald-500/10"
                 onClick={() => setRegFilter("approved")}
               >
-                Aprovadas (
-                {
-                  registrations.filter(
+                {t("events.filterApprovedRegs", {
+                  count: registrations.filter(
                     (r) => r.status === "approved" || r.status === "confirmed",
-                  ).length
-                }
-                )
+                  ).length,
+                })}
               </Button>
               <Button
                 size="sm"
@@ -749,14 +757,16 @@ export default function EventDetails() {
                 className="h-6 text-[10px] px-2 rounded-full border-red-500/50 text-red-500 hover:bg-red-500/10"
                 onClick={() => setRegFilter("rejected")}
               >
-                Recusadas (
-                {registrations.filter((r) => r.status === "rejected").length})
+                {t("events.filterRejectedRegs", {
+                  count: registrations.filter((r) => r.status === "rejected")
+                    .length,
+                })}
               </Button>
             </div>
 
             {registrations.length === 0 ? (
               <p className="text-xs text-muted-foreground py-2">
-                Nenhum participante inscrito até o momento.
+                {t("events.noParticipantsYet")}
               </p>
             ) : (
               <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
@@ -820,12 +830,12 @@ export default function EventDetails() {
                           }
                         >
                           {r.status === "approved"
-                            ? "Aprovado"
+                            ? t("events.statusApproved")
                             : r.status === "confirmed"
-                              ? "Confirmado"
+                              ? t("events.confirmRegistration")
                               : r.status === "rejected"
-                                ? "Recusado"
-                                : "Pendente"}
+                                ? t("events.statusNotSelected")
+                                : t("events.statusPending")}
                         </Badge>
 
                         {/* Action buttons */}
@@ -847,7 +857,7 @@ export default function EventDetails() {
                               }
                             >
                               <Check className="w-3.5 h-3.5 mr-1" />
-                              Aprovar
+                              {t("events.approveBtn")}
                             </Button>
                             <Button
                               size="sm"
@@ -862,7 +872,7 @@ export default function EventDetails() {
                               }
                             >
                               <X className="w-3.5 h-3.5 mr-1" />
-                              Recusar
+                              {t("events.rejectBtn")}
                             </Button>
                           </div>
                         )}
@@ -884,31 +894,22 @@ export default function EventDetails() {
           <AlertDialogHeader>
             <AlertDialogTitle>
               {actionRegistration?.action === "approved"
-                ? "Confirmar Aprovação da Inscrição"
-                : "Confirmar Recusa da Inscrição"}
+                ? t("events.confirmApprovalTitle")
+                : t("events.confirmRejectionTitle")}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {actionRegistration?.action === "approved" ? (
-                <>
-                  Deseja realmente aprovar a inscrição de{" "}
-                  <strong>{actionRegistration?.item.participant?.name}</strong>?
-                  O atleta receberá uma notificação oficial de aprovação e sua
-                  vaga será confirmada.
-                </>
-              ) : (
-                <>
-                  Deseja realmente recusar a inscrição de{" "}
-                  <strong>{actionRegistration?.item.participant?.name}</strong>?
-                  O atleta será notificado de maneira respeitosa sobre o
-                  resultado da seletiva. O registro será mantido com status
-                  recusado.
-                </>
-              )}
+              {actionRegistration?.action === "approved"
+                ? t("events.confirmApprovalDesc", {
+                    name: actionRegistration?.item.participant?.name || "",
+                  })
+                : t("events.confirmRejectionDesc", {
+                    name: actionRegistration?.item.participant?.name || "",
+                  })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={actionLoading}>
-              Cancelar
+              {t("common.cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
               disabled={actionLoading}
@@ -953,8 +954,8 @@ export default function EventDetails() {
 
                 toast.success(
                   actionRegistration.action === "approved"
-                    ? "Inscrição aprovada com sucesso! O atleta foi notificado."
-                    : "Inscrição recusada com sucesso. O atleta foi notificado.",
+                    ? t("events.approvalSuccess")
+                    : t("events.rejectionSuccess"),
                 )
 
                 // Track approval/rejection metrics
@@ -978,8 +979,8 @@ export default function EventDetails() {
                 <Loader2 className="w-4 h-4 animate-spin mr-1.5" />
               ) : null}
               {actionRegistration?.action === "approved"
-                ? "Confirmar Aprovação"
-                : "Confirmar Recusa"}
+                ? t("events.approveBtn")
+                : t("events.rejectBtn")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1010,12 +1011,13 @@ export default function EventDetails() {
               {realEvent?.maxParticipants && (
                 <span className="text-[11px] text-muted-foreground hidden sm:inline">
                   •{" "}
-                  {Math.max(
-                    0,
-                    realEvent.maxParticipants -
-                      (realEvent.registrationsCount || 0),
-                  )}{" "}
-                  vagas restantes
+                  {t("events.spotsRemaining", {
+                    count: Math.max(
+                      0,
+                      realEvent.maxParticipants -
+                        (realEvent.registrationsCount || 0),
+                    ),
+                  })}
                 </span>
               )}
             </div>
@@ -1033,9 +1035,9 @@ export default function EventDetails() {
               ) : (
                 <CheckCircle2 className="w-4 h-4 mr-1.5 text-emerald-600 shrink-0" />
               )}
-              <span>Inscrição Confirmada</span>
+              <span>{t("events.confirmRegistration")}</span>
               <span className="text-[10px] opacity-75 ml-1 hidden xs:inline">
-                (Cancelar)
+                ({t("events.cancelRegistration")})
               </span>
             </Button>
           ) : isClosed ? (
@@ -1044,7 +1046,7 @@ export default function EventDetails() {
               disabled
               className="px-5 sm:px-6 h-11 font-bold text-muted-foreground border-border shrink-0 text-xs sm:text-sm"
             >
-              Inscrições Encerradas
+              {t("events.registrationsClosed")}
             </Button>
           ) : isPastDeadline ? (
             <Button
@@ -1052,7 +1054,7 @@ export default function EventDetails() {
               disabled
               className="px-5 sm:px-6 h-11 font-bold text-muted-foreground border-border shrink-0 text-xs sm:text-sm"
             >
-              Prazo Encerrado
+              {t("events.deadlinePassed")}
             </Button>
           ) : isSoldOut ? (
             <Button
@@ -1060,7 +1062,7 @@ export default function EventDetails() {
               disabled
               className="px-5 sm:px-6 h-11 font-bold text-muted-foreground border-border shrink-0 text-xs sm:text-sm"
             >
-              Sem Vagas
+              {t("events.registrationsClosed")}
             </Button>
           ) : (
             <Button
@@ -1071,10 +1073,10 @@ export default function EventDetails() {
               {submitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                  Inscrição em andamento...
+                  {t("common.loading")}
                 </>
               ) : (
-                "Inscrever-se"
+                t("events.registerNow")
               )}
             </Button>
           )}

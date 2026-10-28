@@ -10,6 +10,7 @@ import ScoutView from "./ScoutView"
 import SponsorView from "./SponsorView"
 import { BirthdayCelebration } from "./BirthdayCelebration"
 import { useAuth } from "@/hooks/use-auth"
+import { useT } from "@/context/LanguageContext"
 import { profileService, type ProfileRow } from "@/services/profiles"
 import { analyticsService } from "@/services/analytics"
 import { ShareDialog } from "@/components/ShareDialog"
@@ -19,6 +20,7 @@ import { Button } from "@/components/ui/button"
 export default function Profile() {
   const { id } = useParams()
   const { user: authUser, profile: myLiveProfile } = useAuth()
+  const t = useT()
   const isMe = !id || id === "me" || (authUser?.id && id === authUser.id)
 
   const [loading, setLoading] = useState(false)
@@ -88,10 +90,9 @@ export default function Profile() {
         <div className="p-4 rounded-full bg-secondary text-muted-foreground">
           <Loader2 className="h-8 w-8 text-muted-foreground opacity-40" />
         </div>
-        <h2 className="text-xl font-bold">Perfil Não Encontrado</h2>
+        <h2 className="text-xl font-bold">{t("profile.notFoundTitle")}</h2>
         <p className="text-sm text-muted-foreground max-w-sm">
-          O perfil solicitado não existe no Goplay App ou não está disponível
-          publicamente.
+          {t("profile.notFoundDesc")}
         </p>
       </div>
     )
@@ -168,7 +169,7 @@ export default function Profile() {
               }}
             >
               <LogIn className="w-3.5 h-3.5" />
-              Entrar
+              {t("profile.loginToView")}
             </Button>
           )}
           <Button
@@ -178,7 +179,7 @@ export default function Profile() {
             onClick={() => setIsShareOpen(true)}
           >
             <Share2 className="w-3.5 h-3.5" />
-            Compartilhar
+            {t("profile.share")}
           </Button>
         </div>
       </div>
@@ -202,8 +203,11 @@ export default function Profile() {
       <ShareDialog
         open={isShareOpen}
         onOpenChange={setIsShareOpen}
-        title={`Passaporte de ${shareProfileName}`}
-        description={`Confira o perfil esportivo de ${shareProfileName} (${shareSport}) no Goplay App!`}
+        title={t("profile.sharePassportTitle", { name: shareProfileName })}
+        description={t("profile.sharePassportDesc", {
+          name: shareProfileName,
+          sport: shareSport,
+        })}
         url={shareUrl}
         onShareAction={(platform) => {
           if (activeProfileRow?.id) {

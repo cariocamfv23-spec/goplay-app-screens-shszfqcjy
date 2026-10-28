@@ -46,10 +46,12 @@ import {
 } from "@/services/moderation"
 import { supabase } from "@/lib/supabase/client"
 import MassEmailManager from "@/components/organizer/MassEmailManager"
+import { useT } from "@/context/LanguageContext"
 import { toast } from "sonner"
 
 export default function AdminDashboard() {
   const { user: authUser, profile: authProfile } = useAuth()
+  const t = useT()
   const [periodDays, setPeriodDays] = useState<number>(30)
   const [metrics, setMetrics] = useState<any>(null)
   const [metricsLoading, setMetricsLoading] = useState(true)
@@ -204,19 +206,16 @@ export default function AdminDashboard() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-              <Shield className="h-8 w-8 text-primary" /> Painel de Métricas MVP
-              Beta
+              <Shield className="h-8 w-8 text-primary" /> {t("admin.title")}
             </h1>
             <Badge className="bg-primary/20 text-primary border-primary/30 text-xs">
               Beta Real
             </Badge>
           </div>
           <p className="text-muted-foreground mt-1 text-sm">
-            Indicadores prioritários de tração, cadastros, inscrições e
-            compartilhamentos no Supabase.
+            {t("admin.subtitle")}
           </p>
         </div>
-
         {/* Period Filter Buttons */}
         <div className="flex items-center gap-2 bg-secondary/40 p-1.5 rounded-xl border border-border/50 self-start md:self-auto">
           <span className="text-xs text-muted-foreground font-semibold px-2">
@@ -245,11 +244,11 @@ export default function AdminDashboard() {
         <TabsList className="bg-secondary/60 p-1 rounded-xl">
           <TabsTrigger value="metrics" className="gap-2 text-xs font-semibold">
             <Activity className="w-4 h-4" />
-            Métricas & Indicadores
+            {t("admin.metricsTab")}
           </TabsTrigger>
           <TabsTrigger value="reports" className="gap-2 text-xs font-semibold">
             <ShieldAlert className="w-4 h-4 text-amber-500" />
-            Denúncias & Moderação
+            {t("admin.moderationTab")}
             {reports.filter((r) => r.status === "pending").length > 0 && (
               <Badge className="ml-1 px-1.5 py-0 h-4 bg-destructive text-white text-[10px]">
                 {reports.filter((r) => r.status === "pending").length}
@@ -258,7 +257,7 @@ export default function AdminDashboard() {
           </TabsTrigger>
           <TabsTrigger value="users" className="gap-2 text-xs font-semibold">
             <Users className="w-4 h-4" />
-            Base de Usuários ({realProfiles.length})
+            {t("admin.usersTab")} ({realProfiles.length})
           </TabsTrigger>
           <TabsTrigger
             value="emails"
@@ -282,7 +281,7 @@ export default function AdminDashboard() {
             <Card className="border-border/50 shadow-sm bg-card/60 backdrop-blur-sm">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                  Total de Usuários
+                  {t("admin.totalUsers")}
                 </CardTitle>
                 <Users className="h-4 w-4 text-primary" />
               </CardHeader>
@@ -322,7 +321,7 @@ export default function AdminDashboard() {
             <Card className="border-border/50 shadow-sm bg-card/60 backdrop-blur-sm">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                  Eventos / Peneiras
+                  {t("admin.totalEvents")}
                 </CardTitle>
                 <Calendar className="h-4 w-4 text-gold" />
               </CardHeader>

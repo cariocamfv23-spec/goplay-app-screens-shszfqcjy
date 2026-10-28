@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/select"
 import { useState, useEffect, useCallback } from "react"
 import { useAuth } from "@/hooks/use-auth"
+import { useT } from "@/context/LanguageContext"
 import {
   eventsService,
   type EventItem,
@@ -59,6 +60,7 @@ import {
 export default function ChampionshipsList() {
   const { championships } = useChampionshipStore()
   const { user, profile } = useAuth()
+  const t = useT()
   const navigate = useNavigate()
   const [search, setSearch] = useState("")
   const [activeTab, setActiveTab] =
@@ -324,7 +326,7 @@ export default function ChampionshipsList() {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-2xl font-bold flex items-center gap-2">
-                  Painel do Clube & Organizador
+                  {t("organizer.title")}
                 </h1>
                 {profile?.account_type && (
                   <Badge
@@ -332,16 +334,15 @@ export default function ChampionshipsList() {
                     className="text-[10px] uppercase font-bold border-primary/30 text-primary"
                   >
                     {profile.account_type === "club"
-                      ? "Clube Oficial"
+                      ? t("profile.typeClub")
                       : profile.account_type === "coach"
-                        ? "Treinador"
-                        : "Atleta"}
+                        ? t("profile.typeCoach")
+                        : t("profile.typeAthlete")}
                   </Badge>
                 )}
               </div>
               <p className="text-xs text-muted-foreground">
-                Administre eventos, peneiras oficiais e inscrições com dados
-                reais do Supabase
+                {t("organizer.subtitle")}
               </p>
             </div>
           </div>
@@ -351,7 +352,7 @@ export default function ChampionshipsList() {
             onClick={() => navigate("/organizer/create")}
             className="gap-2 bg-primary text-white shadow-md rounded-xl h-10 px-4 text-xs font-semibold"
           >
-            <Plus className="h-4 w-4" /> Criar Evento / Peneira
+            <Plus className="h-4 w-4" /> {t("organizer.createAction")}
           </Button>
         </div>
       </div>
@@ -360,10 +361,7 @@ export default function ChampionshipsList() {
       {user && profile && profile.account_type === "athlete" && (
         <div className="mb-6 p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="text-xs text-amber-800 dark:text-amber-200">
-            Você está conectado com o perfil de{" "}
-            <strong>{profile.full_name}</strong> (Atleta). Para gerenciar
-            seletivas oficiais completas como Clube ou Treinador, você pode
-            alterar seu tipo no perfil ou usar uma das contas demo oficiais.
+            {t("organizer.athleteWarning", { name: profile.full_name || "" })}
           </div>
           <Button
             size="sm"
@@ -371,7 +369,7 @@ export default function ChampionshipsList() {
             className="text-xs border-amber-500/40 text-amber-600 hover:bg-amber-500/10 shrink-0 self-start sm:self-auto"
             onClick={() => navigate("/profile/me")}
           >
-            Editar Perfil
+            {t("profile.editProfile")}
           </Button>
         </div>
       )}
@@ -382,7 +380,7 @@ export default function ChampionshipsList() {
           <CardContent className="p-3.5 flex items-center justify-between">
             <div>
               <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider block">
-                Meus Eventos
+                {t("organizer.myEventsCount")}
               </span>
               <span className="text-2xl font-black text-foreground">
                 {totalEventsCount}
@@ -398,7 +396,7 @@ export default function ChampionshipsList() {
           <CardContent className="p-3.5 flex items-center justify-between">
             <div>
               <span className="text-[10px] text-amber-600 dark:text-amber-400 font-bold uppercase tracking-wider block">
-                Pendentes
+                {t("organizer.pendingRegistrations")}
               </span>
               <span className="text-2xl font-black text-amber-600 dark:text-amber-400">
                 {pendingCount}
@@ -414,7 +412,7 @@ export default function ChampionshipsList() {
           <CardContent className="p-3.5 flex items-center justify-between">
             <div>
               <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold uppercase tracking-wider block">
-                Aprovadas
+                {t("organizer.approvedRegistrations")}
               </span>
               <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
                 {approvedCount}
@@ -430,7 +428,7 @@ export default function ChampionshipsList() {
           <CardContent className="p-3.5 flex items-center justify-between">
             <div>
               <span className="text-[10px] text-red-600 dark:text-red-400 font-bold uppercase tracking-wider block">
-                Recusadas
+                {t("organizer.rejectedRegistrations")}
               </span>
               <span className="text-2xl font-black text-red-600 dark:text-red-400">
                 {rejectedCount}
@@ -454,19 +452,21 @@ export default function ChampionshipsList() {
             value="peneiras"
             className="rounded-lg text-xs font-semibold py-2 data-[state=active]:bg-background data-[state=active]:shadow-xs text-amber-500 font-bold"
           >
-            ⭐ Peneiras
+            {t("organizer.tabTryouts")}
           </TabsTrigger>
           <TabsTrigger
             value="events"
             className="rounded-lg text-xs font-semibold py-2 data-[state=active]:bg-background data-[state=active]:shadow-xs"
           >
-            Eventos ({realEvents.length})
+            {t("organizer.tabEvents", { count: realEvents.length })}
           </TabsTrigger>
           <TabsTrigger
             value="registrations"
             className="rounded-lg text-xs font-semibold py-2 data-[state=active]:bg-background data-[state=active]:shadow-xs"
           >
-            Inscrições ({realRegistrations.length})
+            {t("organizer.tabRegistrations", {
+              count: realRegistrations.length,
+            })}
           </TabsTrigger>
           <TabsTrigger
             value="emails"

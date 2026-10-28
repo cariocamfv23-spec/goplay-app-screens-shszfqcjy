@@ -9,11 +9,13 @@ import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { CallHistory } from "@/pages/messages/CallHistory"
 import { useAuth } from "@/hooks/use-auth"
+import { useT } from "@/context/LanguageContext"
 import { chatService, ConversationSummary } from "@/services/chat"
 
 export default function MessagesList() {
   const navigate = useNavigate()
   const { user } = useAuth()
+  const t = useT()
   const [conversations, setConversations] = useState<ConversationSummary[]>([])
   const [searchQuery, setSearchQuery] = useState("")
   const [loading, setLoading] = useState(true)
@@ -78,7 +80,9 @@ export default function MessagesList() {
           <div className="p-4 pb-0">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-bold tracking-tight">Mensagens</h1>
+                <h1 className="text-2xl font-bold tracking-tight">
+                  {t("chat.title")}
+                </h1>
                 {refreshing && (
                   <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
                 )}
@@ -108,7 +112,7 @@ export default function MessagesList() {
             <div className="relative mb-4">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Buscar por nome, esporte ou mensagem..."
+                placeholder={t("chat.searchPlaceholder")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-9 bg-secondary border-none rounded-xl"

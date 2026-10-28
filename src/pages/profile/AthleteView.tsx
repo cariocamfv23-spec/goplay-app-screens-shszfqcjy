@@ -97,6 +97,7 @@ import { EditProfileDialog } from "@/components/profile/EditProfileDialog"
 import { connectionService } from "@/services/connections"
 import { ConnectionsListDialog } from "@/components/profile/ConnectionsListDialog"
 import { useAuth } from "@/hooks/use-auth"
+import { useT } from "@/context/LanguageContext"
 import { UserCheck, Loader2 } from "lucide-react"
 
 export default function AthleteView({
@@ -108,6 +109,7 @@ export default function AthleteView({
 }) {
   const navigate = useNavigate()
   const { user: authUser } = useAuth()
+  const t = useT()
   const [activeTab, setActiveTab] = useState("posts")
   const [user, setUser] = useState(initialUser)
   const [isMusicSelectorOpen, setIsMusicSelectorOpen] = useState(false)
@@ -336,7 +338,7 @@ export default function AthleteView({
             onClick={() => setIsEditCoverOpen(true)}
           >
             <Camera className="w-3.5 h-3.5 text-gold" />
-            <span>Editar Capa</span>
+            <span>{t("profile.editCover")}</span>
           </Button>
         )}
       </div>
@@ -365,7 +367,7 @@ export default function AthleteView({
                 onClick={() => setIsEditDialogOpen(true)}
               >
                 <Edit2 className="h-4 w-4 mr-2" />
-                Editar Perfil
+                {t("profile.editProfile")}
               </Button>
             ) : (
               <div className="flex items-center gap-2">
@@ -377,14 +379,14 @@ export default function AthleteView({
                     onClick={() => setBlockOpen(true)}
                   >
                     <UserX className="h-4 w-4 mr-1.5" />
-                    Bloqueado (Desbloquear)
+                    {t("profile.blocked")}
                   </Button>
                 ) : isBlockingMe ? (
                   <Badge
                     variant="secondary"
                     className="text-xs text-muted-foreground"
                   >
-                    Perfil indisponível
+                    {t("profile.profileUnavailable")}
                   </Badge>
                 ) : (
                   <>
@@ -407,7 +409,9 @@ export default function AthleteView({
                       ) : (
                         <UserPlus className="h-4 w-4 mr-1.5" />
                       )}
-                      {isFollowing ? "Seguindo" : "Seguir"}
+                      {isFollowing
+                        ? t("profile.following")
+                        : t("profile.follow")}
                     </Button>
                     <Button
                       size="sm"
@@ -416,7 +420,7 @@ export default function AthleteView({
                       onClick={() => navigate(`/messages/user-${user.id}`)}
                     >
                       <MessageCircle className="h-4 w-4 mr-2" />
-                      Mensagem
+                      {t("profile.message")}
                     </Button>
                   </>
                 )}
@@ -436,7 +440,7 @@ export default function AthleteView({
                       onClick={() => setIsShareDialogOpen(true)}
                       className="cursor-pointer"
                     >
-                      Compartilhar perfil
+                      {t("profile.shareProfile")}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
@@ -444,14 +448,16 @@ export default function AthleteView({
                       className="text-destructive focus:text-destructive gap-2 cursor-pointer"
                     >
                       <ShieldAlert className="h-4 w-4" />
-                      Denunciar atleta
+                      {t("profile.reportAthlete")}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => setBlockOpen(true)}
                       className="text-destructive focus:text-destructive gap-2 cursor-pointer"
                     >
                       <UserX className="h-4 w-4" />
-                      {isBlockedByMe ? "Desbloquear perfil" : "Bloquear perfil"}
+                      {isBlockedByMe
+                        ? t("profile.unblockProfile")
+                        : t("profile.blockProfile")}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -510,7 +516,7 @@ export default function AthleteView({
                 {isSupabaseProfile ? realFollowersCount : user.followers || 0}
               </span>
               <span className="text-muted-foreground text-[10px] uppercase tracking-wider mt-1 flex items-center gap-0.5">
-                Seguidores
+                {t("profile.followersCount")}
               </span>
             </div>
             <div
@@ -525,7 +531,7 @@ export default function AthleteView({
                 {isSupabaseProfile ? realFollowingCount : user.following || 0}
               </span>
               <span className="text-muted-foreground text-[10px] uppercase tracking-wider mt-1 flex items-center gap-0.5">
-                Seguindo
+                {t("profile.followingCount")}
               </span>
             </div>
             {user.stats && (
@@ -535,7 +541,7 @@ export default function AthleteView({
                     {user.stats.matches || 0}
                   </span>
                   <span className="text-muted-foreground text-[10px] uppercase tracking-wider mt-1">
-                    Jogos
+                    {t("profile.matchesCount")}
                   </span>
                 </div>
                 <div className="flex flex-col items-center flex-1">
@@ -543,7 +549,7 @@ export default function AthleteView({
                     {user.stats.mvp || 0}
                   </span>
                   <span className="text-muted-foreground text-[10px] uppercase tracking-wider mt-1 text-gold/80">
-                    MVPs
+                    {t("profile.mvpsCount")}
                   </span>
                 </div>
               </>
@@ -564,7 +570,7 @@ export default function AthleteView({
                   <Award className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
                   <div>
                     <span className="font-semibold text-muted-foreground uppercase text-[10px] block">
-                      Clubes Anteriores
+                      {t("profile.previousClubs")}
                     </span>
                     <span className="text-foreground">
                       {user.rawProfile.previous_clubs}
@@ -577,7 +583,7 @@ export default function AthleteView({
                   <Target className="w-3.5 h-3.5 text-gold shrink-0 mt-0.5" />
                   <div>
                     <span className="font-semibold text-muted-foreground uppercase text-[10px] block">
-                      Objetivos Esportivos
+                      {t("profile.sportsGoals")}
                     </span>
                     <span className="text-foreground">
                       {user.rawProfile.sports_goals}
@@ -590,7 +596,7 @@ export default function AthleteView({
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
                   <div>
                     <span className="font-semibold text-muted-foreground uppercase text-[10px] block">
-                      Experiência
+                      {t("profile.experience")}
                     </span>
                     <span className="text-foreground">
                       {user.rawProfile.experience}
@@ -620,7 +626,7 @@ export default function AthleteView({
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider mb-0.5 flex items-center gap-1">
-                    Música do Atleta
+                    {t("profile.athleteSong")}
                   </p>
                   <div className="flex items-center gap-1">
                     <p className="text-sm font-semibold truncate">
@@ -650,7 +656,8 @@ export default function AthleteView({
                   className="w-full border-dashed text-muted-foreground hover:text-primary"
                   onClick={() => setIsMusicSelectorOpen(true)}
                 >
-                  <Music className="h-4 w-4 mr-2" /> Adicionar Música do Atleta
+                  <Music className="h-4 w-4 mr-2" />{" "}
+                  {t("profile.addAthleteSong")}
                 </Button>
               )
             )}
@@ -763,7 +770,7 @@ export default function AthleteView({
               <div className="flex items-center gap-2 px-1">
                 <Trophy className="h-4 w-4 text-gold" />
                 <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                  Performance & Carreira
+                  {t("profile.performanceCareer")}
                 </h3>
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -773,9 +780,11 @@ export default function AthleteView({
                 >
                   <BarChart2 className="mr-3 h-5 w-5 text-primary" />
                   <div className="flex flex-col items-start">
-                    <span className="font-semibold text-sm">Estatísticas</span>
+                    <span className="font-semibold text-sm">
+                      {t("profile.stats")}
+                    </span>
                     <span className="text-[10px] text-muted-foreground font-normal">
-                      Ver números
+                      {t("profile.statsDesc")}
                     </span>
                   </div>
                 </Button>
@@ -785,9 +794,11 @@ export default function AthleteView({
                 >
                   <Trophy className="mr-3 h-5 w-5 text-gold" />
                   <div className="flex flex-col items-start">
-                    <span className="font-semibold text-sm">Ranking</span>
+                    <span className="font-semibold text-sm">
+                      {t("profile.ranking")}
+                    </span>
                     <span className="text-[10px] text-muted-foreground font-normal">
-                      Sua posição
+                      {t("profile.rankingDesc")}
                     </span>
                   </div>
                 </Button>
@@ -797,9 +808,11 @@ export default function AthleteView({
                 >
                   <IdCard className="mr-3 h-5 w-5 text-blue-500" />
                   <div className="flex flex-col items-start">
-                    <span className="font-semibold text-sm">Passaporte</span>
+                    <span className="font-semibold text-sm">
+                      {t("profile.passport")}
+                    </span>
                     <span className="text-[10px] text-muted-foreground font-normal">
-                      Dados oficiais
+                      {t("profile.passportDesc")}
                     </span>
                   </div>
                 </Button>
@@ -809,9 +822,11 @@ export default function AthleteView({
                 >
                   <TrendingUp className="mr-3 h-5 w-5 text-green-500" />
                   <div className="flex flex-col items-start">
-                    <span className="font-semibold text-sm">Modo Evolução</span>
+                    <span className="font-semibold text-sm">
+                      {t("profile.evolutionMode")}
+                    </span>
                     <span className="text-[10px] text-muted-foreground font-normal">
-                      Seu progresso
+                      {t("profile.evolutionDesc")}
                     </span>
                   </div>
                 </Button>
@@ -823,7 +838,7 @@ export default function AthleteView({
               >
                 <span className="flex items-center text-base text-foreground">
                   <Lock className="mr-3 h-5 w-5 text-gold" />
-                  Goplay Time Capsule™
+                  {t("profile.timeCapsule")}
                 </span>
                 <Badge
                   variant="secondary"
@@ -840,7 +855,7 @@ export default function AthleteView({
               >
                 <span className="flex items-center">
                   <History className="mr-3 h-4 w-4" />
-                  Linha do Tempo
+                  {t("profile.timeline")}
                 </span>
                 <ChevronRight className="h-4 w-4 opacity-50" />
               </Button>
@@ -852,7 +867,7 @@ export default function AthleteView({
               <div className="flex items-center gap-2 px-1">
                 <Zap className="h-4 w-4 text-purple-500" />
                 <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                  Inteligência Artificial
+                  {t("profile.aiSection")}
                 </h3>
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -862,9 +877,11 @@ export default function AthleteView({
                 >
                   <Bot className="mr-3 h-5 w-5" />
                   <div className="flex flex-col items-start">
-                    <span className="font-bold text-sm">Bot da Verdade</span>
+                    <span className="font-bold text-sm">
+                      {t("profile.botTruth")}
+                    </span>
                     <span className="text-[10px] opacity-80 font-normal">
-                      Análise direta
+                      {t("profile.botTruthDesc")}
                     </span>
                   </div>
                 </Button>
@@ -874,9 +891,11 @@ export default function AthleteView({
                 >
                   <Sparkles className="mr-3 h-5 w-5 text-primary" />
                   <div className="flex flex-col items-start">
-                    <span className="font-bold text-sm">AI Avatar</span>
+                    <span className="font-bold text-sm">
+                      {t("profile.aiAvatar")}
+                    </span>
                     <span className="text-[10px] opacity-80 font-normal">
-                      Criar versão 3D
+                      {t("profile.aiAvatarDesc")}
                     </span>
                   </div>
                 </Button>
@@ -889,7 +908,7 @@ export default function AthleteView({
               <div className="flex items-center gap-2 px-1">
                 <Store className="h-4 w-4 text-emerald-500" />
                 <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                  Loja & Benefícios
+                  {t("profile.storeBenefits")}
                 </h3>
               </div>
               <Button
@@ -898,7 +917,7 @@ export default function AthleteView({
               >
                 <span className="flex items-center">
                   <Gift className="mr-3 h-5 w-5" />
-                  Indicar Amigos
+                  {t("profile.referFriends")}
                 </span>
                 <Badge
                   variant="secondary"
@@ -915,7 +934,7 @@ export default function AthleteView({
                   onClick={() => navigate("/marketplace")}
                 >
                   <ShoppingBag className="mr-2 h-4 w-4 text-muted-foreground" />
-                  Loja Goplay
+                  {t("profile.goplayStore")}
                 </Button>
                 <Button
                   variant="outline"
@@ -923,7 +942,7 @@ export default function AthleteView({
                   onClick={() => navigate("/marketplace/orders")}
                 >
                   <Package className="mr-2 h-4 w-4 text-muted-foreground" />
-                  Meus Pedidos
+                  {t("profile.myOrders")}
                 </Button>
               </div>
 
@@ -934,7 +953,7 @@ export default function AthleteView({
               >
                 <span className="flex items-center">
                   <FileText className="mr-3 h-4 w-4" />
-                  Extrato Financeiro
+                  {t("profile.financialStatement")}
                 </span>
                 <ChevronRight className="h-4 w-4 opacity-50" />
               </Button>
@@ -946,13 +965,13 @@ export default function AthleteView({
               className="bg-secondary text-foreground hover:bg-secondary/80 justify-start shadow-sm"
               onClick={() => navigate("/profile/stats")}
             >
-              <BarChart2 className="mr-2 h-4 w-4" /> Estatísticas
+              <BarChart2 className="mr-2 h-4 w-4" /> {t("profile.stats")}
             </Button>
             <Button
               className="bg-secondary text-foreground hover:bg-secondary/80 justify-start shadow-sm"
               onClick={() => navigate("/ranking")}
             >
-              <Trophy className="mr-2 h-4 w-4" /> Ranking
+              <Trophy className="mr-2 h-4 w-4" /> {t("profile.ranking")}
             </Button>
           </div>
         )}
@@ -967,25 +986,25 @@ export default function AthleteView({
               value="posts"
               className="flex-1 min-w-max px-4 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent"
             >
-              <Grid className="h-4 w-4 mr-2" /> Posts
+              <Grid className="h-4 w-4 mr-2" /> {t("profile.tabsPosts")}
             </TabsTrigger>
             <TabsTrigger
               value="media"
               className="flex-1 min-w-max px-4 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent"
             >
-              <Video className="h-4 w-4 mr-2" /> Media
+              <Video className="h-4 w-4 mr-2" /> {t("profile.tabsMedia")}
             </TabsTrigger>
             <TabsTrigger
               value="replays"
               className="flex-1 min-w-max px-4 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent"
             >
-              <PlayCircle className="h-4 w-4 mr-2" /> Replays
+              <PlayCircle className="h-4 w-4 mr-2" /> {t("profile.tabsReplays")}
             </TabsTrigger>
             <TabsTrigger
               value="tagged"
               className="flex-1 min-w-max px-4 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent"
             >
-              <Users className="h-4 w-4 mr-2" /> Marcados
+              <Users className="h-4 w-4 mr-2" /> {t("profile.tabsTagged")}
             </TabsTrigger>
           </TabsList>
 

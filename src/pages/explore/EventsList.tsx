@@ -7,10 +7,12 @@ import { useNavigate } from "react-router-dom"
 import { useState, useEffect } from "react"
 import { eventsService, type EventItem } from "@/services/events"
 import { useAuth } from "@/hooks/use-auth"
+import { useT } from "@/context/LanguageContext"
 
 export default function EventsList() {
   const navigate = useNavigate()
   const { user } = useAuth()
+  const t = useT()
   const [search, setSearch] = useState("")
   const [selectedType, setSelectedType] = useState<"all" | "tryout" | "event">(
     "all",
@@ -79,10 +81,10 @@ export default function EventsList() {
         <div className="flex items-center justify-between mb-3">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">
-              Eventos & Peneiras
+              {t("events.title")}
             </h1>
             <p className="text-xs text-muted-foreground">
-              Inscrições reais e seletivas oficiais
+              {t("events.subtitle")}
             </p>
           </div>
           <Button
@@ -91,7 +93,7 @@ export default function EventsList() {
             onClick={() => navigate("/organizer/create")}
           >
             <PlusCircle className="w-4 h-4" />
-            Criar Evento
+            {t("events.createEvent")}
           </Button>
         </div>
 
@@ -103,7 +105,7 @@ export default function EventsList() {
             className="h-7 text-xs rounded-full"
             onClick={() => setSelectedType("all")}
           >
-            Todos
+            {t("events.all")}
           </Button>
           <Button
             size="sm"
@@ -111,7 +113,7 @@ export default function EventsList() {
             className="h-7 text-xs rounded-full border-amber-500/50 text-amber-500 hover:bg-amber-500/10"
             onClick={() => setSelectedType("tryout")}
           >
-            ⭐ Peneiras Oficiais
+            {t("events.officialTryouts")}
           </Button>
           <Button
             size="sm"
@@ -119,7 +121,7 @@ export default function EventsList() {
             className="h-7 text-xs rounded-full"
             onClick={() => setSelectedType("event")}
           >
-            Torneios
+            {t("events.tournaments")}
           </Button>
         </div>
 
@@ -127,7 +129,7 @@ export default function EventsList() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
             type="text"
-            placeholder="Buscar campeonatos, peneiras, treinos..."
+            placeholder={t("events.searchPlaceholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full bg-secondary/50 rounded-xl pl-9 pr-8 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 border border-border/40"
@@ -148,7 +150,7 @@ export default function EventsList() {
           <div className="flex flex-col items-center justify-center py-16 gap-2">
             <Loader2 className="w-6 h-6 animate-spin text-primary" />
             <span className="text-xs text-muted-foreground">
-              Buscando eventos e seletivas...
+              {t("events.loadingEvents")}
             </span>
           </div>
         ) : filtered.length > 0 ? (
@@ -191,12 +193,12 @@ export default function EventsList() {
                   )}
                   {event.isReal && (
                     <Badge className="bg-primary/90 text-white font-semibold text-[10px]">
-                      Oficial Goplay
+                      {t("events.officialBadge")}
                     </Badge>
                   )}
                   {event.isRegistered && (
                     <Badge className="bg-emerald-600 text-white font-bold">
-                      Inscrito ✓
+                      {t("events.registeredBadge")}
                     </Badge>
                   )}
                 </div>
@@ -217,10 +219,10 @@ export default function EventsList() {
                 </div>
                 <div className="mt-4 flex items-center justify-between pt-3 border-t border-border/40">
                   <span className="text-xs text-muted-foreground">
-                    {event.attendees || 0} inscritos
+                    {t("events.attendees", { count: event.attendees || 0 })}
                   </span>
                   <span className="font-semibold text-primary">
-                    {event.price || "Gratuito"}
+                    {event.price || t("events.free")}
                   </span>
                 </div>
               </CardContent>
@@ -228,7 +230,7 @@ export default function EventsList() {
           ))
         ) : (
           <div className="text-center py-12 text-muted-foreground">
-            Nenhum evento encontrado.
+            {t("events.noEventsFound")}
           </div>
         )}
       </div>

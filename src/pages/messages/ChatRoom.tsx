@@ -275,9 +275,11 @@ export default function ChatRoom() {
               <span className="text-xs text-muted-foreground block">
                 {isBlocked
                   ? "Usuário bloqueado"
-                  : otherUser?.sport
-                    ? `${otherUser.sport} • Ativo`
-                    : "Online no Goplay"}
+                  : otherUser?.online
+                    ? t("chat.online")
+                    : otherUser?.sport
+                      ? `${otherUser.sport} • Ativo`
+                      : "Online no Goplay"}
               </span>
             </div>
           </div>
