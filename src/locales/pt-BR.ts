@@ -115,6 +115,9 @@ export const ptBR = {
     },
     viewFullCategory: "Ver categoria completa",
     exploreAllPrompt: "Não encontrou o que procura? Explorar tudo",
+    universeTitle: "Seu universo GoPlay",
+    universeSubtitle:
+      "Atalhos rápidos, resumo da rotina e ferramentas de evolução",
   },
   feed: {
     tabs: {

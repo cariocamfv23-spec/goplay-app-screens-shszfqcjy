@@ -113,6 +113,8 @@ export const de: TranslationSchema = {
     },
     viewFullCategory: "Ganze Kategorie ansehen",
     exploreAllPrompt: "Nicht gefunden, was du suchst? Alles entdecken",
+    universeTitle: "Dein GoPlay-Universum",
+    universeSubtitle: "Schnellzugriffe, Alltagsübersicht und Entwicklungstools",
   },
   feed: {
     tabs: {

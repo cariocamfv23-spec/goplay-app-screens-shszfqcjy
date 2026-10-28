@@ -114,6 +114,9 @@ export const es: TranslationSchema = {
     },
     viewFullCategory: "Ver categoría completa",
     exploreAllPrompt: "¿No encuentras lo que buscas? Explorar todo",
+    universeTitle: "Tu universo GoPlay",
+    universeSubtitle:
+      "Accesos directos, resumen de rutina y herramientas de evolución",
   },
   feed: {
     tabs: {

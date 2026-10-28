@@ -1,7 +1,6 @@
 import type { LucideIcon } from "lucide-react"
 import {
   Home,
-  LayoutList,
   Zap,
   Search,
   Orbit,
@@ -27,17 +26,16 @@ export interface ConfigurableNavItem extends NavItem {
 
 /**
  * Lista COMPLETA de todas as abas potenciais de navegação do GoPlay.
- * Ordem canônica do produto:
- * 1. Home (/home) — área própria restaurada como ponto de partida
- * 2. Feed (/feed)
- * 3. MOVE (/move)
- * 4. Explorar (/explore)
- * 5. Nexus (/nexus)
- * 6. Painel Clube (/organizer)
- * 7. Perfil (/profile/me)
- * 8. Food (/food-sport)
- * 9. Arena Go (/arena)
- * 10. Copa 26 (/album) — mantido integralmente sob flag COPA_2026_ENABLED
+ * Ordem canônica do produto (Feed unificado dentro da Home):
+ * 1. Home (/home) — experiência unificada com Stories, Feed e universo de serviços
+ * 2. MOVE (/move)
+ * 3. Explorar (/explore)
+ * 4. Nexus (/nexus)
+ * 5. Painel Clube (/organizer)
+ * 6. Perfil (/profile/me)
+ * 7. Food (/food-sport)
+ * 8. Arena Go (/arena)
+ * 9. Copa 26 (/album) — mantido integralmente sob flag COPA_2026_ENABLED
  */
 const ALL_GOPLAY_NAV_ITEMS: readonly ConfigurableNavItem[] = [
   {
@@ -45,12 +43,6 @@ const ALL_GOPLAY_NAV_ITEMS: readonly ConfigurableNavItem[] = [
     label: "Home",
     translationKey: "nav.home",
     path: "/home",
-  },
-  {
-    icon: LayoutList,
-    label: "Feed",
-    translationKey: "nav.feed",
-    path: "/feed",
   },
   {
     icon: Zap,
