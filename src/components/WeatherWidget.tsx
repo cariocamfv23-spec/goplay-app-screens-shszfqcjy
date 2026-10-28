@@ -7,14 +7,14 @@ export function WeatherWidget() {
 
   return (
     <Card className="relative overflow-hidden border-0 bg-transparent shadow-none group h-full cursor-pointer">
-      {/* Futuristic Glassmorphism Background Base */}
-      <div className="absolute inset-0 bg-gradient-to-br from-background/80 via-background/40 to-background/60 backdrop-blur-xl border border-white/20 dark:border-white/10 rounded-2xl transition-all duration-500 group-hover:shadow-[0_0_30px_-5px_rgba(var(--primary),0.3)] group-hover:border-primary/30" />
+      {/* Futuristic Glassmorphism Background Base — Padrão MOVE Premium */}
+      <div className="absolute inset-0 bg-gradient-to-br from-card/80 via-card/50 to-primary/5 backdrop-blur-xl border border-white/20 dark:border-white/10 rounded-2xl transition-all duration-500 shadow-md group-hover:shadow-2xl group-hover:border-primary/40" />
 
-      {/* Subtle Neon Glow Orb */}
-      <div className="absolute -top-12 -right-12 w-32 h-32 bg-primary/20 rounded-full blur-[40px] group-hover:bg-primary/30 transition-colors duration-700 pointer-events-none" />
+      {/* Subtle Neon Glow Orb — Roxo Serenity & Dourado Soft */}
+      <div className="absolute -top-12 -right-12 w-32 h-32 bg-gradient-to-br from-primary/25 to-gold/20 rounded-full blur-[40px] group-hover:scale-125 transition-transform duration-700 pointer-events-none" />
 
       {/* Optimal Weather Indicator Line */}
-      <div className="absolute left-0 top-1/4 bottom-1/4 w-[3px] bg-gradient-to-b from-transparent via-emerald-400 to-transparent opacity-70 group-hover:opacity-100 group-hover:shadow-[0_0_12px_rgba(52,211,153,0.6)] transition-all duration-500" />
+      <div className="absolute left-0 top-1/4 bottom-1/4 w-[3px] bg-gradient-to-b from-transparent via-gold to-transparent opacity-80 group-hover:opacity-100 group-hover:shadow-[0_0_12px_rgba(234,179,8,0.6)] transition-all duration-500" />
 
       <CardContent className="p-4 relative z-10 flex flex-col justify-between h-full">
         {/* Header: Location & Icon */}
@@ -36,8 +36,8 @@ export function WeatherWidget() {
             </div>
           </div>
           <div className="relative shrink-0">
-            <div className="absolute inset-0 bg-yellow-400/20 blur-xl rounded-full" />
-            <CloudSun className="w-9 h-9 text-yellow-400 relative z-10 animate-float-slow drop-shadow-[0_0_12px_rgba(250,204,21,0.5)]" />
+            <div className="absolute inset-0 bg-gold/25 blur-xl rounded-full" />
+            <CloudSun className="w-9 h-9 text-gold relative z-10 animate-float-slow drop-shadow-[0_0_14px_rgba(234,179,8,0.55)]" />
           </div>
         </div>
 
@@ -65,14 +65,12 @@ export function WeatherWidget() {
           <div className="absolute top-0 right-0 w-[1px] h-1 bg-primary/40" />
 
           <div className="flex items-start gap-1.5">
-            <div className="p-1 rounded-md bg-emerald-500/10 shrink-0 mt-0.5">
-              <Sparkles className="w-3 h-3 text-emerald-500" />
+            <div className="p-1 rounded-md bg-gold/15 border border-gold/30 shrink-0 mt-0.5">
+              <Sparkles className="w-3 h-3 text-gold" />
             </div>
             <p className="text-[9px] leading-snug text-muted-foreground group-hover:text-foreground/90 transition-colors">
-              <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                Dica AI:
-              </span>{" "}
-              Clima perfeito para HIIT ao ar livre. Mantenha-se hidratado.
+              <span className="font-bold text-gold">Dica AI:</span> Clima
+              perfeito para atividade ao ar livre. Hidratação em dia.
             </p>
           </div>
         </div>

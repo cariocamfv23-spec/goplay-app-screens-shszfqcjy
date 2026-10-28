@@ -175,98 +175,124 @@ export default function Home() {
   const displayInitials =
     displayName.length >= 2 ? displayName.substring(0, 2).toUpperCase() : "GP"
 
-  // Priority Shortcuts Configuration (reused as-is)
+  // Priority Shortcuts Configuration — Padrão visual premium aprovado da aba MOVE
+  // Roxo Serenity, Dourado Soft, branco e cinza premium; fundos 10-20% opacidade, cantos generosos, elevação
   const shortcuts = [
     {
       label: t("home.shortcuts.checkin"),
       icon: MapPin,
       path: "/check-in",
-      color: "text-primary",
-      bg: "bg-primary/10",
+      iconColor: "text-primary",
+      glowColor: "shadow-purple-950/25",
+      containerBg:
+        "bg-gradient-to-br from-primary/15 via-primary/10 to-transparent border border-primary/25",
+      ringColor: "ring-primary/20",
     },
     {
       label: t("home.shortcuts.wallet"),
       icon: Wallet,
       path: "/wallet",
-      color: "text-emerald-600",
-      bg: "bg-emerald-500/10",
+      iconColor: "text-gold",
+      glowColor: "shadow-amber-950/25",
+      containerBg:
+        "bg-gradient-to-br from-gold/20 via-gold/10 to-transparent border border-gold/30",
+      ringColor: "ring-gold/20",
     },
     {
       label: t("home.shortcuts.messages"),
       icon: MessageSquare,
       path: "/messages",
-      color: "text-blue-600",
-      bg: "bg-blue-500/10",
+      iconColor: "text-foreground",
+      glowColor: "shadow-primary/15",
+      containerBg:
+        "bg-gradient-to-br from-secondary/80 via-primary/10 to-transparent border border-white/10 dark:border-white/10",
+      ringColor: "ring-white/15",
     },
     {
       label: t("home.shortcuts.ranking"),
       icon: Trophy,
       path: "/ranking",
-      color: "text-gold",
-      bg: "bg-[hsl(var(--gold)/0.1)]",
+      iconColor: "text-gold",
+      glowColor: "shadow-amber-950/30",
+      containerBg:
+        "bg-gradient-to-br from-gold/25 via-gold/15 to-primary/10 border border-gold/40",
+      ringColor: "ring-gold/30",
     },
     {
       label: t("home.shortcuts.store"),
       icon: ShoppingBag,
       path: "/marketplace",
-      color: "text-purple-600",
-      bg: "bg-purple-500/10",
+      iconColor: "text-primary",
+      glowColor: "shadow-purple-950/25",
+      containerBg:
+        "bg-gradient-to-br from-primary/20 via-primary/10 to-purple-900/10 border border-primary/30",
+      ringColor: "ring-primary/20",
     },
     {
       label: t("home.shortcuts.replay3d"),
       icon: Replay3DIcon,
       path: "#",
       action: () => setWizardOpen(true),
-      color: "text-primary",
-      bg: "bg-gradient-to-tr from-primary/20 to-gold/20 border border-primary/20",
+      iconColor: "text-white",
+      glowColor: "shadow-purple-950/40",
+      containerBg:
+        "bg-gradient-to-tr from-primary via-purple-700 to-gold/90 text-white border border-gold/40 shadow-md",
+      ringColor: "ring-gold/40",
       isNew: true,
+      badgeText: "3D",
     },
     {
       label: t("home.shortcuts.bookGame"),
       icon: Trophy,
       path: "/matchmaking",
-      color: "text-primary",
-      bg: "bg-gradient-to-tr from-primary/10 to-purple-500/10 border border-primary/10",
+      iconColor: "text-gold",
+      glowColor: "shadow-purple-950/30",
+      containerBg:
+        "bg-gradient-to-br from-primary/20 via-purple-950/20 to-gold/20 border border-primary/30",
+      ringColor: "ring-gold/30",
       isNew: true,
       badgeText: t("home.shortcuts.newBadge"),
     },
   ]
 
-  // Grouped Features Configuration (reused as-is)
+  // Grouped Features Configuration — Padrão visual premium MOVE com Roxo Serenity, Dourado Soft e Cinza Premium
   const featureGroups = [
     {
       title: t("home.featureGroups.careerTitle"),
       description: t("home.featureGroups.careerDesc"),
       icon: TrendingUp,
-      color: "text-amber-600",
+      accentGlow: "from-gold/20 via-gold/5 to-transparent",
+      badgeBorder: "border-gold/30",
+      iconBg:
+        "bg-gradient-to-br from-gold/25 via-gold/15 to-transparent border border-gold/30 text-gold shadow-sm",
       items: [
         {
           label: t("home.featureGroups.scholarships"),
           icon: GraduationCap,
           path: "/explore/scholarships",
-          iconColor: "text-emerald-600",
-          bg: "bg-emerald-100 dark:bg-emerald-900/20",
+          iconColor: "text-gold",
+          bg: "bg-gradient-to-br from-gold/15 via-gold/10 to-transparent border border-gold/25",
         },
         {
           label: t("home.featureGroups.agencies"),
           icon: Plane,
           path: "/explore/agencies",
-          iconColor: "text-sky-600",
-          bg: "bg-sky-100 dark:bg-sky-900/20",
+          iconColor: "text-foreground",
+          bg: "bg-gradient-to-br from-secondary/80 via-secondary/40 to-transparent border border-border/60",
         },
         {
           label: t("home.featureGroups.worldwide"),
           icon: Globe,
           path: "/explore/international",
-          iconColor: "text-indigo-600",
-          bg: "bg-indigo-100 dark:bg-indigo-900/20",
+          iconColor: "text-primary",
+          bg: "bg-gradient-to-br from-primary/15 via-primary/10 to-transparent border border-primary/25",
         },
         {
           label: t("home.featureGroups.jobs"),
           icon: Ticket,
           path: "/explore/jobs",
-          iconColor: "text-pink-600",
-          bg: "bg-pink-100 dark:bg-pink-900/20",
+          iconColor: "text-gold",
+          bg: "bg-gradient-to-br from-gold/15 via-primary/10 to-transparent border border-gold/20",
         },
       ],
     },
@@ -274,28 +300,31 @@ export default function Home() {
       title: t("home.featureGroups.healthTitle"),
       description: t("home.featureGroups.healthDesc"),
       icon: Activity,
-      color: "text-rose-600",
+      accentGlow: "from-primary/20 via-primary/5 to-transparent",
+      badgeBorder: "border-primary/30",
+      iconBg:
+        "bg-gradient-to-br from-primary/25 via-primary/15 to-transparent border border-primary/30 text-primary shadow-sm",
       items: [
         {
           label: t("home.featureGroups.nutrition"),
           icon: Apple,
           path: "/explore/nutrition",
-          iconColor: "text-lime-600",
-          bg: "bg-lime-100 dark:bg-lime-900/20",
+          iconColor: "text-gold",
+          bg: "bg-gradient-to-br from-gold/15 via-gold/10 to-transparent border border-gold/25",
         },
         {
           label: t("home.featureGroups.clinics"),
           icon: Stethoscope,
           path: "/explore/clinics",
-          iconColor: "text-teal-600",
-          bg: "bg-teal-100 dark:bg-teal-900/20",
+          iconColor: "text-primary",
+          bg: "bg-gradient-to-br from-primary/15 via-primary/10 to-transparent border border-primary/25",
         },
         {
           label: t("home.featureGroups.gyms"),
           icon: Dumbbell,
           path: "/explore/gyms",
-          iconColor: "text-red-600",
-          bg: "bg-red-100 dark:bg-red-900/20",
+          iconColor: "text-foreground",
+          bg: "bg-gradient-to-br from-secondary/80 via-secondary/40 to-transparent border border-border/60",
         },
       ],
     },
@@ -303,35 +332,38 @@ export default function Home() {
       title: t("home.featureGroups.servicesTitle"),
       description: t("home.featureGroups.servicesDesc"),
       icon: Star,
-      color: "text-primary",
+      accentGlow: "from-primary/15 via-gold/10 to-transparent",
+      badgeBorder: "border-primary/30",
+      iconBg:
+        "bg-gradient-to-br from-primary/25 via-gold/15 to-transparent border border-primary/30 text-primary shadow-sm",
       items: [
         {
           label: t("home.featureGroups.photos"),
           icon: Camera,
           path: "/explore/photographers",
-          iconColor: "text-purple-600",
-          bg: "bg-purple-100 dark:bg-purple-900/20",
+          iconColor: "text-primary",
+          bg: "bg-gradient-to-br from-primary/15 via-primary/10 to-transparent border border-primary/25",
         },
         {
           label: t("home.featureGroups.driver"),
           icon: Car,
           path: "/explore/drivers",
-          iconColor: "text-green-600",
-          bg: "bg-green-100 dark:bg-green-900/20",
+          iconColor: "text-gold",
+          bg: "bg-gradient-to-br from-gold/15 via-gold/10 to-transparent border border-gold/25",
         },
         {
           label: t("home.featureGroups.kids"),
           icon: Baby,
           path: "/explore/kids",
-          iconColor: "text-pink-600",
-          bg: "bg-pink-100 dark:bg-pink-900/20",
+          iconColor: "text-foreground",
+          bg: "bg-gradient-to-br from-secondary/80 via-secondary/40 to-transparent border border-border/60",
         },
         {
           label: t("home.featureGroups.events"),
           icon: Calendar,
           path: "/explore/events",
-          iconColor: "text-orange-600",
-          bg: "bg-orange-100 dark:bg-orange-900/20",
+          iconColor: "text-gold",
+          bg: "bg-gradient-to-br from-gold/15 via-primary/10 to-transparent border border-gold/20",
         },
       ],
     },
@@ -506,14 +538,17 @@ export default function Home() {
       >
         <div className="px-5">
           {/* Section Header */}
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-primary to-purple-600 flex items-center justify-center text-white shadow-sm">
-                <Compass className="w-4 h-4" />
+          <div className="flex items-center justify-between mb-5">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-purple-600 via-primary to-gold flex items-center justify-center text-white shadow-lg shadow-purple-950/40 border border-gold/40">
+                <Compass className="w-4.5 h-4.5 text-amber-200" />
               </div>
               <div>
-                <h2 className="text-base sm:text-lg font-bold tracking-tight text-foreground">
-                  {t("home.universeTitle")}
+                <h2 className="text-base sm:text-lg font-bold tracking-tight text-foreground flex items-center gap-1.5">
+                  <span>{t("home.universeTitle")}</span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gold/15 text-gold border border-gold/30">
+                    MOVE
+                  </span>
                 </h2>
                 <p className="text-xs text-muted-foreground">
                   {t("home.universeSubtitle")}
@@ -525,22 +560,22 @@ export default function Home() {
           {/* Tabs Dashboard / Nostalgia da Home Original — Preservadas Integralmente */}
           <Tabs defaultValue="dashboard" className="w-full">
             <div className="flex justify-center mb-6">
-              <TabsList className="grid w-full grid-cols-2 bg-secondary/40 border border-border/50 h-11 p-1 shadow-sm rounded-xl">
+              <TabsList className="grid w-full grid-cols-2 bg-secondary/50 border border-border/60 h-11 p-1 shadow-md rounded-2xl backdrop-blur-md">
                 <TabsTrigger
                   value="dashboard"
-                  className="font-semibold text-xs h-full rounded-lg"
+                  className="font-bold text-xs h-full rounded-xl transition-all data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary/20 data-[state=active]:via-primary/10 data-[state=active]:to-gold/15 data-[state=active]:text-foreground data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-primary/20"
                 >
                   {t("home.tabs.dashboard")}
                 </TabsTrigger>
                 <TabsTrigger
                   value="nostalgia"
-                  className="font-bold text-xs h-full rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary/10 data-[state=active]:to-gold/10 data-[state=active]:text-foreground relative overflow-hidden group"
+                  className="font-bold text-xs h-full rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary/20 data-[state=active]:via-purple-600/15 data-[state=active]:to-gold/20 data-[state=active]:text-foreground data-[state=active]:border data-[state=active]:border-gold/30 relative overflow-hidden group transition-all"
                 >
-                  <span className="relative z-10 flex items-center gap-1.5 bg-clip-text text-transparent bg-gradient-to-r from-primary to-gold group-data-[state=active]:text-foreground">
-                    <Sparkles className="w-3.5 h-3.5 text-gold" />
+                  <span className="relative z-10 flex items-center gap-1.5 bg-clip-text text-transparent bg-gradient-to-r from-primary via-purple-500 to-gold group-data-[state=active]:text-foreground">
+                    <Sparkles className="w-3.5 h-3.5 text-gold animate-pulse" />
                     {t("home.tabs.nostalgia")}
                   </span>
-                  <div className="absolute inset-0 bg-gradient-to-r from-primary/5 to-gold/5 opacity-0 group-data-[state=active]:opacity-100 transition-opacity" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-primary/10 to-gold/10 opacity-0 group-data-[state=active]:opacity-100 transition-opacity" />
                 </TabsTrigger>
               </TabsList>
             </div>
@@ -571,26 +606,33 @@ export default function Home() {
                 </Button>
               </div>
 
-              {/* Priority Shortcuts */}
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-6 mt-2">
+              {/* Priority Shortcuts — Padrão visual premium da aba MOVE */}
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 mb-6 mt-2">
                 {shortcuts.map((shortcut, idx) => (
                   <button
                     key={idx}
+                    type="button"
                     onClick={() =>
                       shortcut.action
                         ? shortcut.action()
                         : navigate(shortcut.path)
                     }
-                    className="flex flex-col items-center gap-1.5 group relative p-1 rounded-xl hover:bg-secondary/30 transition-colors"
+                    className="flex flex-col items-center gap-2 group relative p-2 rounded-2xl hover:bg-secondary/40 active:scale-95 transition-all duration-200"
                   >
                     <div
                       className={cn(
-                        "w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-300 shadow-sm group-hover:shadow-md group-hover:-translate-y-1 relative",
-                        shortcut.bg,
-                        shortcut.color,
+                        "w-13 h-13 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center relative backdrop-blur-md transition-all duration-300 shadow-lg group-hover:shadow-xl group-hover:-translate-y-1 group-active:scale-95 group-hover:ring-2",
+                        shortcut.containerBg,
+                        shortcut.glowColor,
+                        shortcut.ringColor,
                       )}
                     >
-                      <shortcut.icon className="w-5 h-5" />
+                      <shortcut.icon
+                        className={cn(
+                          "w-6 h-6 transition-transform duration-300 group-hover:scale-110 drop-shadow-sm",
+                          shortcut.iconColor,
+                        )}
+                      />
                       {shortcut.isNew && !shortcut.badgeText && (
                         <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
                           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
@@ -598,12 +640,12 @@ export default function Home() {
                         </span>
                       )}
                       {shortcut.badgeText && (
-                        <span className="absolute -top-2 -right-2 bg-gradient-to-r from-primary to-purple-600 text-white text-[8px] font-black uppercase px-1.5 py-0.5 rounded-full shadow-md border border-background whitespace-nowrap">
+                        <span className="absolute -top-2 -right-1.5 bg-gradient-to-r from-purple-600 via-primary to-gold text-white text-[8px] font-black uppercase px-1.5 py-0.5 rounded-full shadow-lg shadow-purple-950/60 border border-gold/40 whitespace-nowrap animate-in fade-in">
                           {shortcut.badgeText}
                         </span>
                       )}
                     </div>
-                    <span className="text-[10px] font-medium text-muted-foreground group-hover:text-foreground transition-colors truncate w-full text-center">
+                    <span className="text-[11px] font-semibold text-muted-foreground group-hover:text-foreground transition-colors truncate w-full text-center tracking-tight">
                       {shortcut.label}
                     </span>
                   </button>
@@ -697,43 +739,51 @@ export default function Home() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {featureGroups.map((group, groupIdx) => (
                     <DepthContainer key={groupIdx} maxRotation={2}>
-                      <Card className="border-border/50 shadow-sm hover:shadow-md transition-all duration-300 h-full">
-                        <CardHeader className="pb-3">
-                          <div className="flex items-center gap-2 mb-1">
+                      <Card className="relative overflow-hidden border border-border/50 bg-card/60 backdrop-blur-md rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 h-full group/card">
+                        {/* Background glow inspirado no MOVE */}
+                        <div
+                          className={cn(
+                            "absolute -top-12 -right-12 w-32 h-32 rounded-full blur-3xl opacity-60 pointer-events-none transition-opacity duration-500 bg-gradient-to-br",
+                            group.accentGlow,
+                          )}
+                        />
+                        <CardHeader className="pb-3 relative z-10">
+                          <div className="flex items-center gap-2.5 mb-1">
                             <div
                               className={cn(
-                                "p-2 rounded-lg bg-secondary shadow-inner",
-                                group.color,
+                                "w-9 h-9 rounded-xl flex items-center justify-center transition-transform duration-300 group-hover/card:scale-105",
+                                group.iconBg,
                               )}
                             >
-                              <group.icon className="w-4 h-4" />
+                              <group.icon className="w-4.5 h-4.5" />
                             </div>
-                            <CardTitle className="text-base font-bold">
+                            <CardTitle className="text-base font-bold tracking-tight">
                               {group.title}
                             </CardTitle>
                           </div>
-                          <CardDescription className="text-xs">
+                          <CardDescription className="text-xs text-muted-foreground">
                             {group.description}
                           </CardDescription>
                         </CardHeader>
-                        <CardContent>
-                          <div className="grid grid-cols-3 gap-2">
+                        <CardContent className="relative z-10">
+                          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                             {group.items.map((item, idx) => (
                               <button
                                 key={idx}
+                                type="button"
                                 onClick={() => navigate(item.path)}
-                                className="flex flex-col items-center gap-2 p-2 rounded-xl hover:bg-secondary/50 transition-colors group/item"
+                                className="flex flex-col items-center gap-1.5 p-2 rounded-xl hover:bg-secondary/50 active:scale-95 transition-all duration-200 group/item"
                               >
                                 <div
                                   className={cn(
-                                    "w-10 h-10 rounded-full flex items-center justify-center transition-transform group-hover/item:scale-110 shadow-sm",
+                                    "w-11 h-11 rounded-2xl flex items-center justify-center backdrop-blur-sm transition-all duration-300 shadow-sm group-hover/item:shadow-md group-hover/item:scale-110 group-hover/item:-translate-y-0.5",
                                     item.bg,
                                     item.iconColor,
                                   )}
                                 >
-                                  <item.icon className="w-5 h-5" />
+                                  <item.icon className="w-5 h-5 drop-shadow-sm" />
                                 </div>
-                                <span className="text-[10px] font-medium text-center leading-tight">
+                                <span className="text-[10px] font-semibold text-center leading-tight text-muted-foreground group-hover/item:text-foreground transition-colors truncate w-full">
                                   {item.label}
                                 </span>
                               </button>
@@ -741,11 +791,11 @@ export default function Home() {
                           </div>
                           <Button
                             variant="ghost"
-                            className="w-full mt-2 text-xs h-8 text-muted-foreground hover:text-primary"
+                            className="w-full mt-3 text-xs h-8 text-muted-foreground hover:text-foreground hover:bg-secondary/60 rounded-xl transition-colors font-medium"
                             onClick={() => navigate("/explore")}
                           >
                             {t("home.viewFullCategory")}
-                            <ChevronRight className="w-3 h-3 ml-1" />
+                            <ChevronRight className="w-3.5 h-3.5 ml-1 text-gold" />
                           </Button>
                         </CardContent>
                       </Card>
@@ -753,17 +803,20 @@ export default function Home() {
                   ))}
                 </div>
 
-                {/* Quick Access to Full Explore */}
+                {/* Quick Access to Full Explore — Padrão MOVE Premium */}
                 <div className="pt-2">
                   <Button
                     variant="outline"
-                    className="w-full h-12 rounded-xl border-dashed border-2 hover:bg-secondary/50 hover:border-primary/50 group shadow-sm hover:shadow-md transition-all"
+                    className="w-full h-12 rounded-2xl border-2 border-dashed border-primary/30 hover:border-gold/50 bg-gradient-to-r from-primary/5 via-secondary/30 to-gold/5 hover:from-primary/10 hover:to-gold/10 group shadow-sm hover:shadow-lg transition-all duration-300 active:scale-[0.99]"
                     onClick={() => navigate("/explore")}
                   >
-                    <Search className="w-4 h-4 mr-2 group-hover:text-primary transition-colors" />
-                    <span className="font-semibold text-muted-foreground group-hover:text-foreground transition-colors">
+                    <div className="w-7 h-7 rounded-xl bg-gradient-to-tr from-primary to-gold/80 flex items-center justify-center text-white shadow-sm mr-2 group-hover:scale-105 transition-transform">
+                      <Search className="w-3.5 h-3.5" />
+                    </div>
+                    <span className="font-semibold text-xs sm:text-sm text-foreground/90 group-hover:text-foreground transition-colors">
                       {t("home.exploreAllPrompt")}
                     </span>
+                    <ArrowRight className="w-4 h-4 ml-auto text-gold group-hover:translate-x-1 transition-transform" />
                   </Button>
                 </div>
               </div>
