@@ -550,7 +550,7 @@ export const eventsService = {
       try {
         const { data: athleteProf } = await supabase
           .from("profiles")
-          .select("full_name")
+          .select("full_name, avatar_url")
           .eq("id", userId)
           .maybeSingle()
 
@@ -911,7 +911,7 @@ export const eventsService = {
           // Get organizer profile name
           const { data: orgProfile } = await supabase
             .from("profiles")
-            .select("full_name, club_name")
+            .select("full_name, club_name, avatar_url")
             .eq("id", organizerId)
             .maybeSingle()
 
@@ -1062,7 +1062,7 @@ export const eventsService = {
         try {
           const { data: orgProfile } = await supabase
             .from("profiles")
-            .select("full_name, club_name")
+            .select("full_name, club_name, avatar_url")
             .eq("id", organizerId)
             .maybeSingle()
 

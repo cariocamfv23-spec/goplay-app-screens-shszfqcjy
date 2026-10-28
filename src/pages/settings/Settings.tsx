@@ -403,6 +403,29 @@ export default function Settings() {
           >
             <Lock className="h-5 w-5" /> Privacidade, Segurança e Biometria
           </Button>
+          <Button
+            variant="ghost"
+            className="w-full justify-between h-12 px-4 text-base font-normal"
+            onClick={() => navigate("/goplay-id")}
+          >
+            <div className="flex items-center gap-3">
+              <Camera className="h-5 w-5 text-primary" />
+              <div className="flex flex-col items-start text-left">
+                <span className="font-medium text-sm">
+                  Goplay ID (Captura Facial)
+                </span>
+                <span className="text-[11px] text-muted-foreground">
+                  Validação visual de câmera frontal
+                </span>
+              </div>
+            </div>
+            <Badge
+              variant="outline"
+              className="text-[10px] font-semibold border-gold/40 text-gold bg-gold/10"
+            >
+              PROTÓTIPO
+            </Badge>
+          </Button>
         </div>
 
         <Separator />

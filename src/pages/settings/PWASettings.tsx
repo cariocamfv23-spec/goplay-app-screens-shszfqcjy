@@ -17,7 +17,9 @@ import {
   Server,
   Radio,
   Check,
+  Camera,
 } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 import { Switch } from "@/components/ui/switch"
@@ -641,6 +643,44 @@ function PWASettingsContent() {
                 </p>
               </div>
             )}
+          </div>
+        </div>
+
+        {/* Goplay ID Facial Capture Prototype */}
+        <div className="space-y-3">
+          <h3 className="text-xs font-bold text-muted-foreground uppercase px-1 tracking-wider">
+            Identidade & Biometria PWA
+          </h3>
+
+          <div className="bg-card rounded-2xl border border-border/60 overflow-hidden shadow-sm">
+            <Button
+              variant="ghost"
+              className="w-full justify-between h-auto p-4 rounded-none hover:bg-muted/50 transition-colors"
+              onClick={() => navigate("/goplay-id")}
+            >
+              <div className="flex items-center gap-3 text-left">
+                <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                  <Camera className="h-5 w-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-semibold">
+                      Goplay ID (Captura Facial)
+                    </p>
+                    <Badge
+                      variant="outline"
+                      className="text-[9px] px-1.5 py-0 h-4 uppercase font-bold border-gold/40 text-gold bg-gold/10"
+                    >
+                      Protótipo
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Experiência visual estilo banco digital com câmera frontal
+                  </p>
+                </div>
+              </div>
+              <Check className="h-4 w-4 text-muted-foreground shrink-0 ml-2" />
+            </Button>
           </div>
         </div>
 

@@ -13,6 +13,7 @@ import {
   Trash2,
   Loader2,
   Info,
+  Camera,
 } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { usePrivacyStore } from "@/stores/usePrivacyStore"
@@ -407,6 +408,29 @@ export default function PrivacySettings() {
             Geral
           </h3>
           <div className="bg-card border rounded-xl overflow-hidden divide-y">
+            <Button
+              variant="ghost"
+              className="w-full justify-start h-14 rounded-none px-4 gap-3"
+              onClick={() => navigate("/goplay-id")}
+            >
+              <Camera className="w-5 h-5 text-primary" />
+              <div className="flex flex-col items-start text-left flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="font-medium">
+                    Goplay ID (Captura Facial)
+                  </span>
+                  <Badge
+                    variant="outline"
+                    className="text-[9px] px-1.5 py-0 h-4 uppercase font-semibold border-gold/40 text-gold bg-gold/10"
+                  >
+                    Protótipo
+                  </Badge>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  Visualização local e orientada da câmera frontal
+                </span>
+              </div>
+            </Button>
             <Button
               variant="ghost"
               className="w-full justify-start h-14 rounded-none px-4 gap-3"

@@ -181,6 +181,7 @@ const DriverSettings = lazy(() => import("./pages/driver/DriverSettings"))
 const Settings = lazy(() => import("./pages/settings/Settings"))
 const PrivacySettings = lazy(() => import("./pages/settings/Privacy"))
 const PWASettings = lazy(() => import("./pages/settings/PWASettings"))
+const GoplayIdCapture = lazy(() => import("./pages/settings/GoplayIdCapture"))
 const NotFound = lazy(() => import("./pages/NotFound"))
 const Ranking = lazy(() => import("./pages/gamification/Ranking"))
 const Notifications = lazy(() => import("./pages/notifications/Notifications"))
@@ -312,6 +313,10 @@ const App = () => {
                         />
                         <Route path="/memory/:id" element={<MemoryViewer />} />
                         <Route path="/timeshift" element={<TimeShift />} />
+                        <Route
+                          path="/goplay-id"
+                          element={<GoplayIdCapture />}
+                        />
                       </Route>
 
                       {/* Layout Routes */}
