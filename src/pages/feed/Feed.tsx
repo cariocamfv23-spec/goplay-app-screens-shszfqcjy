@@ -12,6 +12,7 @@ import { useRealtimeFeed } from "@/hooks/useRealtimeFeed"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import { useLanguage } from "@/context/LanguageContext"
 
 function PostCardSkeleton() {
   return (
@@ -43,6 +44,7 @@ export default function Feed() {
   const { user } = useAuth()
   const [searchParams] = useSearchParams()
   const targetPostId = searchParams.get("post")
+  const { t } = useLanguage()
 
   const {
     posts: realPosts,
@@ -122,13 +124,13 @@ export default function Feed() {
             <div className="flex items-center justify-between gap-2 mb-2">
               <TabsList className="flex-1 grid grid-cols-3 h-9">
                 <TabsTrigger value="all" className="text-xs">
-                  Todos
+                  {t("feed.tabs.all")}
                 </TabsTrigger>
                 <TabsTrigger value="social" className="text-xs">
-                  Social
+                  {t("feed.tabs.social")}
                 </TabsTrigger>
                 <TabsTrigger value="events" className="text-xs">
-                  Eventos
+                  {t("feed.tabs.events")}
                 </TabsTrigger>
               </TabsList>
 
@@ -136,17 +138,17 @@ export default function Feed() {
                 {isSyncing && realPosts.length > 0 && (
                   <span
                     className="h-1.5 w-1.5 rounded-full bg-primary animate-ping"
-                    title="Atualizando em segundo plano"
+                    title={t("feed.syncingBackground")}
                   />
                 )}
                 {isLiveConnected && (
                   <Badge
                     variant="outline"
                     className="h-7 px-2.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-[10px] font-bold flex items-center gap-1.5 shrink-0 animate-in fade-in"
-                    title="Conectado ao Supabase Realtime (atualizações ao vivo)"
+                    title={t("feed.liveConnectedTitle")}
                   >
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    <span>AO VIVO</span>
+                    <span>{t("feed.liveBadge")}</span>
                   </Badge>
                 )}
               </div>
@@ -216,7 +218,7 @@ export default function Feed() {
                   ))
                 ) : (
                   <div className="text-center py-10 text-muted-foreground text-sm">
-                    Nenhum evento no momento.
+                    {t("feed.noEvents")}
                   </div>
                 )}
               </TabsContent>

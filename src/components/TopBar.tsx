@@ -53,6 +53,8 @@ import { usePrivacyStore } from "@/stores/usePrivacyStore"
 import { useAuthStore } from "@/stores/useAuthStore"
 import { useAuth } from "@/hooks/use-auth"
 import { COPA_2026_ENABLED } from "@/lib/features"
+import { LanguageSelector } from "@/components/LanguageSelector"
+import { useLanguage } from "@/context/LanguageContext"
 
 export function TopBar() {
   const navigate = useNavigate()
@@ -63,6 +65,7 @@ export function TopBar() {
   const { isPreviewLocked, setIsPreviewLocked } = usePrivacyStore()
   const { user, profile, signOut } = useAuth()
   const { logout } = useAuthStore()
+  const { t } = useLanguage()
 
   const isMarket = location.pathname.includes("/marketplace")
   const isMove = location.pathname === "/move"
@@ -84,16 +87,18 @@ export function TopBar() {
     if (!isEnabled) {
       toggle(true)
     }
-    toast.success("Modo Nostalgia Aplicado", {
-      description: `Filtro ${newPreset.toUpperCase()} ativo.`,
+    toast.success(t("topbar.nostalgiaApplied"), {
+      description: t("topbar.nostalgiaFilterActive", {
+        preset: newPreset.toUpperCase(),
+      }),
       icon: <Sparkles className="w-4 h-4 text-gold" />,
     })
   }
 
   const handleDisable = () => {
     toggle(false)
-    toast.info("Modo Nostalgia Desativado", {
-      description: "Retornando ao estilo moderno.",
+    toast.info(t("topbar.nostalgiaDisabled"), {
+      description: t("topbar.nostalgiaReturningModern"),
     })
   }
 
@@ -104,7 +109,7 @@ export function TopBar() {
       logout()
     }
     navigate("/login", { replace: true })
-    toast.success("Você saiu da sua conta.")
+    toast.success(t("topbar.loggedOutSuccess"))
   }
 
   const displayName =
@@ -141,6 +146,9 @@ export function TopBar() {
       </div>
 
       <div className="flex items-center gap-1">
+        {/* Seletor Global Premium de Idiomas GoPlay (Roxo Serenity + Dourado Soft) */}
+        <LanguageSelector variant="icon" isMoveTheme={isMove} align="end" />
+
         {isMarket && (
           <Button
             variant="ghost"
@@ -179,7 +187,7 @@ export function TopBar() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel>Estúdio Nostalgia</DropdownMenuLabel>
+            <DropdownMenuLabel>{t("topbar.nostalgiaStudio")}</DropdownMenuLabel>
             <DropdownMenuSeparator />
 
             {isEnabled && (
@@ -189,7 +197,7 @@ export function TopBar() {
                   className="text-red-500 focus:text-red-600 focus:bg-red-50 dark:focus:bg-red-950/30 font-medium"
                 >
                   <LogOut className="mr-2 h-4 w-4" />
-                  <span>Desativar Efeitos</span>
+                  <span>{t("topbar.disableEffects")}</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
               </>
@@ -197,7 +205,7 @@ export function TopBar() {
 
             <DropdownMenuItem onClick={() => handleSelectPreset("cassette")}>
               <CassetteTape className="mr-2 h-4 w-4" />
-              <span>Fita K7</span>
+              <span>{t("topbar.cassette")}</span>
               {preset === "cassette" && isEnabled && (
                 <Check className="ml-auto h-4 w-4" />
               )}
@@ -205,7 +213,7 @@ export function TopBar() {
 
             <DropdownMenuItem onClick={() => handleSelectPreset("vhs")}>
               <Tv className="mr-2 h-4 w-4" />
-              <span>VHS Aesthetic</span>
+              <span>{t("topbar.vhs")}</span>
               {preset === "vhs" && isEnabled && (
                 <Check className="ml-auto h-4 w-4" />
               )}
@@ -213,7 +221,7 @@ export function TopBar() {
 
             <DropdownMenuItem onClick={() => handleSelectPreset("90s")}>
               <Sparkles className="mr-2 h-4 w-4" />
-              <span>90s Pop</span>
+              <span>{t("topbar.pop90s")}</span>
               {preset === "90s" && isEnabled && (
                 <Check className="ml-auto h-4 w-4" />
               )}
@@ -221,7 +229,7 @@ export function TopBar() {
 
             <DropdownMenuItem onClick={() => handleSelectPreset("retro")}>
               <Film className="mr-2 h-4 w-4" />
-              <span>Câmera Clássica</span>
+              <span>{t("topbar.classicCamera")}</span>
               {preset === "retro" && isEnabled && (
                 <Check className="ml-auto h-4 w-4" />
               )}
@@ -229,7 +237,7 @@ export function TopBar() {
 
             <DropdownMenuItem onClick={() => handleSelectPreset("digital")}>
               <Terminal className="mr-2 h-4 w-4" />
-              <span>Retro Digital</span>
+              <span>{t("topbar.retroDigital")}</span>
               {preset === "digital" && isEnabled && (
                 <Check className="ml-auto h-4 w-4" />
               )}
@@ -237,12 +245,12 @@ export function TopBar() {
 
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="text-xs">
-              Temas Especiais
+              {t("topbar.specialThemes")}
             </DropdownMenuLabel>
 
             <DropdownMenuItem onClick={() => handleSelectPreset("pele")}>
               <Trophy className="mr-2 h-4 w-4 text-yellow-500" />
-              <span>Futebol 80s (Pelé)</span>
+              <span>{t("topbar.soccer80s")}</span>
               {preset === "pele" && isEnabled && (
                 <Check className="ml-auto h-4 w-4" />
               )}
@@ -250,7 +258,7 @@ export function TopBar() {
 
             <DropdownMenuItem onClick={() => handleSelectPreset("ali")}>
               <Swords className="mr-2 h-4 w-4 text-zinc-500" />
-              <span>Boxe Vintage (Ali)</span>
+              <span>{t("topbar.boxingVintage")}</span>
               {preset === "ali" && isEnabled && (
                 <Check className="ml-auto h-4 w-4" />
               )}
@@ -267,59 +275,59 @@ export function TopBar() {
                 "rounded-full hover:bg-secondary/50",
                 isMove && "hover:bg-white/10",
               )}
-              title="Aparência"
+              title={t("topbar.appearance")}
             >
               <Palette className="h-5 w-5" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel>Aparência</DropdownMenuLabel>
+            <DropdownMenuLabel>{t("topbar.appearance")}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => setTheme("light")}>
               <Sun className="mr-2 h-4 w-4" />
-              <span>Claro</span>
+              <span>{t("topbar.light")}</span>
               {theme === "light" && <Check className="ml-auto h-4 w-4" />}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setTheme("dark")}>
               <Moon className="mr-2 h-4 w-4" />
-              <span>Escuro</span>
+              <span>{t("topbar.dark")}</span>
               {theme === "dark" && <Check className="ml-auto h-4 w-4" />}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
                 <Palette className="mr-2 h-4 w-4" />
-                <span>Mais cores disponíveis</span>
+                <span>{t("topbar.moreColors")}</span>
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
                 <DropdownMenuItem onClick={() => setColor("default")}>
                   <div className="mr-2 h-4 w-4 rounded-full bg-[hsl(263.4,70%,50.4%)]" />
-                  <span>Roxo Serenity</span>
+                  <span>{t("topbar.colorPurple")}</span>
                   {color === "default" && <Check className="ml-auto h-4 w-4" />}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setColor("blue")}>
                   <div className="mr-2 h-4 w-4 rounded-full bg-blue-600" />
-                  <span>Azul</span>
+                  <span>{t("topbar.colorBlue")}</span>
                   {color === "blue" && <Check className="ml-auto h-4 w-4" />}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setColor("green")}>
                   <div className="mr-2 h-4 w-4 rounded-full bg-green-600" />
-                  <span>Verde</span>
+                  <span>{t("topbar.colorGreen")}</span>
                   {color === "green" && <Check className="ml-auto h-4 w-4" />}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setColor("orange")}>
                   <div className="mr-2 h-4 w-4 rounded-full bg-orange-600" />
-                  <span>Laranja</span>
+                  <span>{t("topbar.colorOrange")}</span>
                   {color === "orange" && <Check className="ml-auto h-4 w-4" />}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setColor("red")}>
                   <div className="mr-2 h-4 w-4 rounded-full bg-red-600" />
-                  <span>Vermelho</span>
+                  <span>{t("topbar.colorRed")}</span>
                   {color === "red" && <Check className="ml-auto h-4 w-4" />}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setColor("rose")}>
                   <div className="mr-2 h-4 w-4 rounded-full bg-rose-600" />
-                  <span>Rosa</span>
+                  <span>{t("topbar.colorRose")}</span>
                   {color === "rose" && <Check className="ml-auto h-4 w-4" />}
                 </DropdownMenuItem>
               </DropdownMenuSubContent>
@@ -387,14 +395,14 @@ export function TopBar() {
             >
               <div className="flex items-center">
                 <Eye className="mr-2 h-4 w-4" />
-                <span>Views do Perfil</span>
+                <span>{t("topbar.profileViews")}</span>
               </div>
               <div
                 className="admin-switch-container flex items-center gap-1.5"
                 onClick={(e) => e.stopPropagation()}
               >
                 <span className="text-[8px] font-bold text-muted-foreground uppercase tracking-wider opacity-0 group-hover:opacity-100 transition-opacity">
-                  Admin
+                  {t("topbar.admin")}
                 </span>
                 <Switch
                   checked={isPreviewLocked}
@@ -406,84 +414,88 @@ export function TopBar() {
 
             <DropdownMenuItem onClick={() => navigate("/profile/me")}>
               <User className="mr-2 h-4 w-4" />
-              <span>Meu Perfil</span>
+              <span>{t("topbar.myProfile")}</span>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => navigate("/messages")}>
               <MessageSquare className="mr-2 h-4 w-4" />
-              <span>Mensagens</span>
+              <span>{t("topbar.messages")}</span>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => navigate("/wallet")}>
               <CreditCard className="mr-2 h-4 w-4" />
-              <span>Carteira</span>
+              <span>{t("topbar.wallet")}</span>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => navigate("/timecapsule")}>
               <Lock className="mr-2 h-4 w-4 text-gold" />
-              <span className="font-bold text-foreground">Time Capsule</span>
+              <span className="font-bold text-foreground">
+                {t("topbar.timeCapsule")}
+              </span>
               <Badge
                 variant="secondary"
                 className="ml-auto text-[8px] bg-gold/20 text-gold border-none px-1 py-0 h-4"
               >
-                PRO
+                {t("topbar.badgePro")}
               </Badge>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => navigate("/organizer")}>
               <Trophy className="mr-2 h-4 w-4 text-amber-500" />
               <span className="font-bold text-foreground">
-                Painel do Clube / Seletivas
+                {t("topbar.clubSelectives")}
               </span>
               <Badge
                 variant="secondary"
                 className="ml-auto text-[8px] bg-amber-500/20 text-amber-600 border-none px-1 py-0 h-4 font-bold"
               >
-                CLUBE
+                {t("topbar.badgeClub")}
               </Badge>
             </DropdownMenuItem>
             {COPA_2026_ENABLED && (
               <DropdownMenuItem onClick={() => navigate("/album")}>
                 <Trophy className="mr-2 h-4 w-4 text-green-500" />
                 <span className="font-bold text-foreground">
-                  Álbum Copa 2026
+                  {t("topbar.albumCopa")}
                 </span>
                 <Badge
                   variant="secondary"
                   className="ml-auto text-[8px] bg-green-500/20 text-green-600 border-none px-1 py-0 h-4"
                 >
-                  NOVO
+                  {t("topbar.badgeNew")}
                 </Badge>
               </DropdownMenuItem>
             )}
             <DropdownMenuItem onClick={() => navigate("/app-map")}>
               <Map className="mr-2 h-4 w-4" />
-              <span>Mapa do App</span>
+              <span>{t("topbar.appMap")}</span>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => navigate("/settings")}>
               <Settings className="mr-2 h-4 w-4" />
-              <span>Configurações</span>
+              <span>{t("topbar.settings")}</span>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => navigate("/terms")}>
               <FileText className="mr-2 h-4 w-4 text-muted-foreground" />
-              <span>Termos de Uso</span>
+              <span>{t("topbar.termsOfUse")}</span>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => navigate("/privacy")}>
               <ShieldCheck className="mr-2 h-4 w-4 text-emerald-500" />
-              <span>Privacidade (LGPD)</span>
+              <span>{t("topbar.privacyLgpd")}</span>
             </DropdownMenuItem>
             {profile?.is_admin && (
               <DropdownMenuItem onClick={() => navigate("/admin")}>
                 <Shield className="mr-2 h-4 w-4 text-primary" />
-                <span className="font-bold text-foreground">Painel Admin</span>
+                <span className="font-bold text-foreground">
+                  {t("topbar.adminPanel")}
+                </span>
                 <Badge
                   variant="secondary"
                   className="ml-auto text-[8px] bg-primary/20 text-primary border-none px-1 py-0 h-4 font-bold"
                 >
-                  BETA
+                  {t("topbar.badgeBeta")}
                 </Badge>
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleLogout}>
               <LogOut className="mr-2 h-4 w-4" />
-              <span>Sair</span>
+              <span>{t("topbar.logout")}</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

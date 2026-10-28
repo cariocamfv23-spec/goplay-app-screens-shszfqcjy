@@ -7,10 +7,12 @@ import {
 import { COPA_2026_ENABLED } from "@/lib/features"
 import { cn } from "@/lib/utils"
 import { Trophy } from "lucide-react"
+import { useLanguage } from "@/context/LanguageContext"
 
 export function BottomNav() {
   const location = useLocation()
   const pathname = location?.pathname || ""
+  const { t } = useLanguage()
 
   return (
     <>
@@ -21,7 +23,7 @@ export function BottomNav() {
             className="flex items-center gap-2 bg-gradient-to-r from-amber-400 to-amber-600 text-black px-6 py-3 rounded-full font-bold shadow-lg shadow-amber-500/30 hover:scale-105 active:scale-95 transition-all whitespace-nowrap"
           >
             <Trophy className="w-5 h-5" />
-            Hub Copa 26
+            {t("nav.copaHub")}
           </Link>
         </div>
       )}
@@ -64,7 +66,9 @@ export function BottomNav() {
                   isActive ? "font-bold" : "",
                 )}
               >
-                {item.label || ""}
+                {item.translationKey
+                  ? t(item.translationKey)
+                  : item.label || ""}
               </span>
             </Link>
           )

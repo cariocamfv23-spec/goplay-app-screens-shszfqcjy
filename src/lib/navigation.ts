@@ -15,6 +15,7 @@ import { COPA_2026_ENABLED } from "@/lib/features"
 export interface NavItem {
   icon: LucideIcon
   label: string
+  translationKey: string
   path: string
   highlight?: boolean
   badge?: string
@@ -42,51 +43,61 @@ const ALL_GOPLAY_NAV_ITEMS: readonly ConfigurableNavItem[] = [
   {
     icon: Home,
     label: "Home",
+    translationKey: "nav.home",
     path: "/home",
   },
   {
     icon: LayoutList,
     label: "Feed",
+    translationKey: "nav.feed",
     path: "/feed",
   },
   {
     icon: Zap,
     label: "MOVE",
+    translationKey: "nav.move",
     path: "/move",
   },
   {
     icon: Search,
     label: "Explorar",
+    translationKey: "nav.explore",
     path: "/explore",
   },
   {
     icon: Orbit,
     label: "Nexus",
+    translationKey: "nav.nexus",
     path: "/nexus",
   },
   {
     icon: Trophy,
     label: "Painel Clube",
+    translationKey: "nav.clubPanel",
     path: "/organizer",
   },
   {
     icon: User,
     label: "Perfil",
+    translationKey: "nav.profile",
     path: "/profile/me",
   },
   {
     icon: Utensils,
     label: "Food",
+    translationKey: "nav.food",
     path: "/food-sport",
   },
   {
     icon: Flame,
     label: "Arena Go",
+    translationKey: "nav.arenaGo",
     path: "/arena",
   },
   {
     icon: Trophy,
     label: "Copa 26",
+    translationKey: "nav.copa26",
     path: "/album",
     highlight: true,
     featureFlag: COPA_2026_ENABLED,
@@ -103,6 +114,7 @@ export const GOPLAY_NAV_ITEMS: readonly NavItem[] = ALL_GOPLAY_NAV_ITEMS.filter(
 ).map((item) => ({
   icon: item.icon,
   label: item.label,
+  translationKey: item.translationKey,
   path: item.path,
   highlight: item.highlight,
   badge: item.badge,

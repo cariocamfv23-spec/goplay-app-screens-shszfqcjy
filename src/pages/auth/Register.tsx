@@ -25,11 +25,14 @@ import { toast } from "sonner"
 import { SportsWallpaper } from "@/components/SportsWallpaper"
 import { useAuth } from "@/hooks/use-auth"
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton"
+import { useLanguage } from "@/context/LanguageContext"
+import { LanguageSelector } from "@/components/LanguageSelector"
 
 export default function Register() {
   const navigate = useNavigate()
   const location = useLocation()
   const { signUp, signInWithGoogle } = useAuth()
+  const { t } = useLanguage()
   const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [name, setName] = useState("")
@@ -81,12 +84,12 @@ export default function Register() {
     const cleanPassword = password.trim()
 
     if (!cleanName || !cleanEmail || !cleanPassword) {
-      toast.error("Preencha todos os campos")
+      toast.error(t("auth.register.fillAllFields"))
       return
     }
 
     if (cleanPassword.length < 6) {
-      toast.error("A senha deve ter pelo menos 6 caracteres")
+      toast.error(t("auth.register.passwordMinError"))
       return
     }
 
@@ -103,9 +106,9 @@ export default function Register() {
           error.message?.includes("User already registered") ||
           error.message?.includes("already registered")
         ) {
-          toast.error("Este e-mail já está cadastrado. Tente entrar.")
+          toast.error(t("auth.register.alreadyRegistered"))
         } else {
-          toast.error(error.message || "Erro ao criar conta. Tente novamente.")
+          toast.error(error.message || t("common.error"))
         }
         return
       }
@@ -125,7 +128,7 @@ export default function Register() {
 
       // If user session is created immediately (e-mail confirmation disabled or confirmed)
       if (data?.session) {
-        toast.success("Conta criada com sucesso!")
+        toast.success(t("auth.register.accountCreatedSuccess"))
         if (redirectUrl && redirectUrl.startsWith("/")) {
           navigate(redirectUrl, { replace: true })
         } else {
@@ -134,11 +137,11 @@ export default function Register() {
       } else if (data?.user && !data?.session) {
         // Confirmation email required
         setAwaitingEmailConfirmation(true)
-        toast.success("Cadastro realizado!", {
-          description: "Enviamos um link de confirmação para o seu e-mail.",
+        toast.success(t("auth.register.registrationCompletedEmail"), {
+          description: t("auth.register.confirmationLinkSent"),
         })
       } else {
-        toast.success("Conta criada com sucesso!")
+        toast.success(t("auth.register.accountCreatedSuccess"))
         if (redirectUrl && redirectUrl.startsWith("/")) {
           navigate(redirectUrl, { replace: true })
         } else {
@@ -157,6 +160,11 @@ export default function Register() {
       {/* Global Background Pattern */}
       <SportsWallpaper />
 
+      {/* Seletor Compacto no canto superior direito */}
+      <div className="absolute top-4 right-4 z-20">
+        <LanguageSelector variant="compact" align="end" />
+      </div>
+
       <div className="relative z-10 w-full max-w-md animate-in fade-in slide-in-from-bottom-4 duration-700">
         <div className="flex justify-center mb-8">
           <Logo variant="full" className="scale-125" />
@@ -166,13 +174,13 @@ export default function Register() {
           <CardHeader className="space-y-1">
             <CardTitle className="text-2xl font-bold text-center">
               {awaitingEmailConfirmation
-                ? "Confirme seu e-mail"
-                : "Crie sua conta"}
+                ? t("auth.register.confirmEmailTitle")
+                : t("auth.register.createAccount")}
             </CardTitle>
             <CardDescription className="text-center">
               {awaitingEmailConfirmation
-                ? `Enviamos uma mensagem para ${email}. Verifique sua caixa de entrada e clique no link de ativação.`
-                : "Comece sua jornada no maior ecossistema esportivo"}
+                ? t("auth.register.confirmSubtitle", { email })
+                : t("auth.register.createSubtitle")}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -182,25 +190,26 @@ export default function Register() {
                   <CheckCircle2 className="w-8 h-8" />
                 </div>
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  Após confirmar seu e-mail, volte aqui para acessar sua conta
-                  com sua senha criada.
+                  {t("auth.register.confirmInstructions")}
                 </p>
                 <Button
                   onClick={() => navigate("/login")}
                   className="w-full mt-2 font-semibold"
                 >
-                  Ir para Login
+                  {t("auth.register.goToLogin")}
                 </Button>
               </div>
             ) : (
               <form onSubmit={handleRegister} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="name">Nome Completo</Label>
+                  <Label htmlFor="name">
+                    {t("auth.register.fullNameLabel")}
+                  </Label>
                   <div className="relative">
                     <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                     <Input
                       id="name"
-                      placeholder="Seu nome"
+                      placeholder={t("auth.register.fullNamePlaceholder")}
                       className="pl-9"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
@@ -209,12 +218,12 @@ export default function Register() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
+                  <Label htmlFor="email">{t("auth.register.emailLabel")}</Label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                     <Input
                       id="email"
-                      placeholder="seu@email.com"
+                      placeholder={t("auth.register.emailPlaceholder")}
                       type="email"
                       className="pl-9"
                       value={email}
@@ -224,7 +233,9 @@ export default function Register() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="password">Senha</Label>
+                  <Label htmlFor="password">
+                    {t("auth.register.passwordLabel")}
+                  </Label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                     <Input
@@ -245,11 +256,11 @@ export default function Register() {
                   {loading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Criando conta...
+                      {t("auth.register.submittingButton")}
                     </>
                   ) : (
                     <>
-                      Criar Conta com E-mail
+                      {t("auth.register.submitButton")}
                       <ArrowRight className="ml-2 h-4 w-4" />
                     </>
                   )}
@@ -262,7 +273,7 @@ export default function Register() {
                   </div>
                   <div className="relative flex justify-center text-xs uppercase">
                     <span className="bg-background px-3 text-muted-foreground font-medium">
-                      Ou cadastre-se com
+                      {t("auth.register.orSignUpWith")}
                     </span>
                   </div>
                 </div>
@@ -301,13 +312,13 @@ export default function Register() {
             </p>
 
             <p className="text-sm text-muted-foreground">
-              Já tem uma conta?{" "}
+              {t("auth.register.alreadyHaveAccount")}{" "}
               <Button
                 variant="link"
                 className="px-0 text-primary"
                 onClick={() => navigate("/login")}
               >
-                Entrar
+                {t("auth.register.enterLink")}
               </Button>
             </p>
           </CardFooter>

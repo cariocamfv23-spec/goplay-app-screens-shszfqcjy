@@ -33,6 +33,8 @@ import {
 } from "@/services/biometrics"
 import { AlertCircle, CheckCircle2, RefreshCw } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useLanguage } from "@/context/LanguageContext"
+import { LanguageSelector } from "@/components/LanguageSelector"
 
 export default function Login() {
   const navigate = useNavigate()
@@ -53,6 +55,7 @@ export default function Login() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [rememberMe, setRememberMe] = useState(false)
+  const { t } = useLanguage()
 
   // Redirect to home or redirect target if already authenticated, preventing the display of the guest UI
   const hasRedirectedRef = useRef(false)
@@ -83,8 +86,8 @@ export default function Login() {
   const handleDemoLogin = (demoEmail: string) => {
     setEmail(demoEmail)
     setPassword("Skip@Pass")
-    toast.info(`Credenciais da conta de demonstração preenchidas.`, {
-      description: 'Clique em "Entrar com E-mail" para acessar.',
+    toast.info(t("auth.login.demoFilledSuccess"), {
+      description: t("auth.login.demoFilledDesc"),
     })
   }
 
@@ -118,12 +121,12 @@ export default function Login() {
     const cleanPassword = password.trim()
 
     if (!cleanEmail || !cleanPassword) {
-      toast.error("Preencha e-mail e senha para continuar")
+      toast.error(t("auth.login.fillFieldsError"))
       return
     }
 
     if (cleanPassword.length < 6) {
-      toast.error("A senha deve ter pelo menos 6 caracteres.")
+      toast.error(t("auth.login.passwordMinError"))
       return
     }
 
@@ -137,15 +140,11 @@ export default function Login() {
           error.message?.includes("Invalid login credentials") ||
           error.message?.includes("invalid_grant")
         ) {
-          toast.error("Credenciais inválidas. Verifique seu e-mail e senha.")
+          toast.error(t("auth.login.invalidCredentials"))
         } else if (error.message?.includes("Email not confirmed")) {
-          toast.error(
-            "E-mail ainda não confirmado. Verifique sua caixa de entrada.",
-          )
+          toast.error(t("auth.login.emailNotConfirmed"))
         } else {
-          toast.error(
-            error.message || "Erro ao realizar login. Tente novamente.",
-          )
+          toast.error(error.message || t("auth.login.invalidCredentials"))
         }
         return
       }
@@ -174,7 +173,7 @@ export default function Login() {
         localStorage.removeItem("goplay_remember")
       }
 
-      toast.success("Login realizado com sucesso!")
+      toast.success(t("auth.login.loginSuccess"))
       const params = new URLSearchParams(window.location.search)
       const redirectParam = params.get("redirect")
       let target = "/home"
@@ -362,6 +361,11 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
       <SportsWallpaper />
 
+      {/* Seletor Global de Idioma para a Tela de Autenticação */}
+      <div className="absolute top-4 right-4 z-20">
+        <LanguageSelector variant="compact" align="end" />
+      </div>
+
       <div className="relative z-10 w-full max-w-md animate-in fade-in slide-in-from-bottom-4 duration-700">
         <div className="flex justify-center mb-8">
           <Logo variant="full" className="scale-125" />
@@ -370,21 +374,21 @@ export default function Login() {
         <Card className="border-border/50 shadow-2xl bg-background/95 backdrop-blur-xl">
           <CardHeader className="space-y-1">
             <CardTitle className="text-2xl font-bold text-center">
-              Bem-vindo de volta
+              {t("auth.login.welcomeBack")}
             </CardTitle>
             <CardDescription className="text-center">
-              Entre para continuar sua jornada esportiva
+              {t("auth.login.welcomeSubtitle")}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email">E-mail</Label>
+                <Label htmlFor="email">{t("auth.login.emailLabel")}</Label>
                 <div className="relative">
                   <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="email"
-                    placeholder="seu@email.com"
+                    placeholder={t("auth.login.emailPlaceholder")}
                     type="email"
                     className="pl-9"
                     value={email}
@@ -395,14 +399,16 @@ export default function Login() {
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="password">Senha</Label>
+                  <Label htmlFor="password">
+                    {t("auth.login.passwordLabel")}
+                  </Label>
                   <Button
                     variant="link"
                     type="button"
                     onClick={handleForgotPassword}
                     className="px-0 h-auto text-xs text-muted-foreground hover:text-primary transition-colors"
                   >
-                    Esqueceu a senha?
+                    {t("auth.login.forgotPasswordLink")}
                   </Button>
                 </div>
                 <div className="relative">
@@ -430,7 +436,7 @@ export default function Login() {
                   htmlFor="remember"
                   className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
                 >
-                  Lembrar-me
+                  {t("auth.login.rememberMe")}
                 </Label>
               </div>
 
@@ -447,11 +453,11 @@ export default function Login() {
                 {loading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Entrando...
+                    {t("auth.login.submittingButton")}
                   </>
                 ) : (
                   <>
-                    Entrar com E-mail
+                    {t("auth.login.submitButton")}
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </>
                 )}
@@ -461,7 +467,7 @@ export default function Login() {
             {/* Quick Demo Access Bar */}
             <div className="mt-4 pt-3 border-t border-border/40 text-center">
               <span className="text-[11px] font-semibold text-muted-foreground block mb-2">
-                Acesso Rápido para Testes & Demonstração:
+                {t("auth.login.demoTitle")}
               </span>
               <div className="flex flex-wrap gap-1.5 justify-center">
                 <Button
@@ -472,7 +478,7 @@ export default function Login() {
                   onClick={() => handleDemoLogin("demo.clube@goplay.test")}
                   title="Clube Atlético Paulista (Admin / Organizador de Peneiras)"
                 >
-                  🏢 Clube Atlético (Admin)
+                  {t("auth.login.demoClub")}
                 </Button>
                 <Button
                   type="button"
@@ -482,7 +488,7 @@ export default function Login() {
                   onClick={() => handleDemoLogin("cariocamfv23@gmail.com")}
                   title="Administrador Principal do Goplay Beta"
                 >
-                  🛡️ Admin Principal
+                  {t("auth.login.demoAdmin")}
                 </Button>
                 <Button
                   type="button"
@@ -492,7 +498,7 @@ export default function Login() {
                   onClick={() => handleDemoLogin("demo.futebol@goplay.test")}
                   title="Atleta Lucas Silva (Inscrições e Feed)"
                 >
-                  ⚽ Atleta Lucas
+                  {t("auth.login.demoAthlete")}
                 </Button>
               </div>
             </div>
@@ -504,7 +510,7 @@ export default function Login() {
               </div>
               <div className="relative flex justify-center text-xs uppercase">
                 <span className="bg-background px-3 text-muted-foreground font-medium">
-                  Ou continue com
+                  {t("auth.login.orContinueWith")}
                 </span>
               </div>
             </div>
@@ -553,8 +559,8 @@ export default function Login() {
                   )}
                   <span className="font-semibold">
                     {enrolledBiometric
-                      ? "Entrar com Biometria (Touch ID / Face ID)"
-                      : "Entrar com Biometria"}
+                      ? t("auth.login.enterWithBiometricsFull")
+                      : t("auth.login.enterWithBiometrics")}
                   </span>
                 </Button>
 
@@ -590,25 +596,25 @@ export default function Login() {
           </CardContent>
           <CardFooter className="flex flex-col items-center gap-3">
             <p className="text-sm text-muted-foreground">
-              Não tem uma conta?{" "}
+              {t("auth.login.noAccountPrompt")}{" "}
               <Button
                 variant="link"
                 className="px-0 text-primary font-semibold"
                 onClick={() => navigate("/register")}
               >
-                Criar conta
+                {t("auth.login.createAccountLink")}
               </Button>
             </p>
             <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
               <Link to="/terms" className="hover:text-primary hover:underline">
-                Termos de Uso
+                {t("auth.login.termsOfUse")}
               </Link>
               <span>•</span>
               <Link
                 to="/privacy"
                 className="hover:text-primary hover:underline"
               >
-                Política de Privacidade
+                {t("auth.login.privacyPolicy")}
               </Link>
             </div>
           </CardFooter>

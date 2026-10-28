@@ -31,6 +31,7 @@ import { moderationService } from "@/services/moderation"
 import { connectionService } from "@/services/connections"
 import { useAuth } from "@/hooks/use-auth"
 import { supabase } from "@/lib/supabase/client"
+import { useLanguage } from "@/context/LanguageContext"
 
 /**
  * ErrorBoundary local para isolar a falha de renderização de um card individual do MOVE,
@@ -211,6 +212,7 @@ function postItemToVideoData(
 export default function Move() {
   const navigate = useNavigate()
   const { user, profile } = useAuth()
+  const { t } = useLanguage()
 
   const [searchParams, setSearchParams] = useSearchParams()
   const targetPostId = searchParams.get("post")
@@ -947,7 +949,7 @@ export default function Move() {
               )}
               aria-pressed={feedType === "foryou"}
             >
-              Para você
+              {t("move.tabs.forYou")}
             </button>
             <button
               type="button"
@@ -960,7 +962,7 @@ export default function Move() {
               )}
               aria-pressed={feedType === "following"}
             >
-              Seguindo
+              {t("move.tabs.following")}
             </button>
           </div>
           {/* Ações do Topo Direito (Publicar Vídeo e Mapa Kids) */}
@@ -969,11 +971,15 @@ export default function Move() {
               size="sm"
               onClick={() => setIsCreateModalOpen(true)}
               className="w-auto h-8 rounded-full bg-gradient-to-r from-purple-600 via-indigo-600 to-amber-500 hover:from-purple-500 hover:to-amber-400 text-white font-bold text-[10px] px-3 gap-1 shadow-lg shadow-purple-950/60 border border-amber-400/40 animate-in fade-in transition-all active:scale-95"
-              title="Publicar novo vídeo no MOVE"
+              title={t("move.publishTooltip")}
             >
               <Plus className="h-3.5 w-3.5 text-amber-300 stroke-[3]" />
-              <span className="hidden xs:inline">Publicar</span>
-              <span className="text-amber-200">Vídeo</span>
+              <span className="hidden xs:inline">
+                {t("move.publishVideo").split(" ")[0]}
+              </span>
+              <span className="text-amber-200">
+                {t("move.publishVideo").split(" ")[1] || "Vídeo"}
+              </span>
             </Button>
 
             {/* Kids Map Integration */}
@@ -981,10 +987,10 @@ export default function Move() {
               size="sm"
               onClick={() => navigate("/move/kids-map")}
               className="w-auto h-8 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 border border-white/20 hover:opacity-90 text-white shadow-lg text-[10px] font-bold px-2.5 gap-1"
-              title="Mapeamento para recreação de crianças"
+              title={t("move.kidsMapTooltip")}
             >
               <MapIcon className="h-3 w-3" />
-              <span className="hidden sm:inline">Mapa</span> Kids
+              {t("move.kidsMapLabel")}
             </Button>
           </div>
         </div>
@@ -1063,7 +1069,9 @@ export default function Move() {
             <div className="bg-red-500/10 p-4 rounded-full mb-4 border border-red-500/20">
               <AlertCircle className="h-8 w-8 text-red-400" />
             </div>
-            <h3 className="text-xl font-bold mb-2">Erro ao carregar</h3>
+            <h3 className="text-xl font-bold mb-2">
+              {t("move.errorLoadingTitle")}
+            </h3>
             <p className="text-zinc-400 text-sm max-w-xs mx-auto mb-6">
               {error}
             </p>
@@ -1073,7 +1081,7 @@ export default function Move() {
               onClick={() => fetchVideos(false)}
             >
               <RefreshCw className="h-4 w-4" />
-              Tentar novamente
+              {t("move.tryAgain")}
             </Button>
           </div>
         ) : videos.length > 0 ? (
@@ -1114,11 +1122,10 @@ export default function Move() {
                   <div className="absolute -top-1 -right-1 h-3.5 w-3.5 rounded-full bg-purple-500 border-2 border-zinc-950 animate-pulse" />
                 </div>
                 <h3 className="text-xl font-bold mb-2 text-white">
-                  Você ainda não segue ninguém
+                  {t("move.emptyFollowingTitle")}
                 </h3>
                 <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed mb-6">
-                  Siga atletas, clubes e perfis esportivos para acompanhar os
-                  lances em vídeo de quem você escolher na aba Seguindo.
+                  {t("move.emptyFollowingDesc")}
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3 w-full justify-center">
                   <Button
@@ -1126,14 +1133,14 @@ export default function Move() {
                     className="bg-gradient-to-r from-purple-600 via-indigo-600 to-amber-500 hover:from-purple-500 hover:to-amber-400 text-white font-bold text-xs px-5 shadow-lg shadow-purple-950/60 border border-amber-300/40 gap-2"
                   >
                     <Compass className="h-4 w-4 text-amber-200" />
-                    Explorar atletas
+                    {t("move.exploreAthletes")}
                   </Button>
                   <Button
                     variant="outline"
                     onClick={() => handleFeedTypeChange("foryou")}
                     className="border-white/20 text-white hover:bg-white/10 text-xs px-5"
                   >
-                    Ver Para Você
+                    {t("move.seeForYou")}
                   </Button>
                 </div>
               </div>
@@ -1144,19 +1151,17 @@ export default function Move() {
                   <Film className="h-10 w-10 text-purple-400" />
                 </div>
                 <h3 className="text-xl font-bold mb-2 text-white">
-                  Nenhum vídeo novo dos seus seguidos
+                  {t("move.emptyFollowingNoPostsTitle")}
                 </h3>
                 <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed mb-6">
-                  Os perfis que você segue ainda não publicaram lances no MOVE.
-                  Descubra novos talentos no feed geral ou explore novos
-                  atletas!
+                  {t("move.emptyFollowingNoPostsDesc")}
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3 w-full justify-center">
                   <Button
                     onClick={() => handleFeedTypeChange("foryou")}
                     className="bg-gradient-to-r from-purple-600 via-indigo-600 to-amber-500 hover:from-purple-500 hover:to-amber-400 text-white font-bold text-xs px-5 shadow-lg shadow-purple-950/60 border border-amber-300/40"
                   >
-                    Voltar para "Para Você"
+                    {t("move.backToForYou")}
                   </Button>
                   <Button
                     variant="outline"
@@ -1164,7 +1169,7 @@ export default function Move() {
                     className="border-white/20 text-white hover:bg-white/10 text-xs px-5 gap-1.5"
                   >
                     <Compass className="h-3.5 w-3.5 text-zinc-300" />
-                    Explorar mais perfis
+                    {t("move.exploreMoreProfiles")}
                   </Button>
                 </div>
               </div>
@@ -1175,12 +1180,12 @@ export default function Move() {
                   <Zap className="h-10 w-10 text-primary" />
                 </div>
                 <h3 className="text-xl font-bold mb-2 text-white">
-                  Sem vídeos no momento
+                  {t("move.emptyForYouTitle")}
                 </h3>
                 <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed mb-6">
                   {activeTribe !== "all"
-                    ? "Nenhum vídeo encontrado para a modalidade selecionada. Tente outro esporte ou veja todos os lances!"
-                    : "Ainda não existem vídeos publicados no GoPlay. Seja o primeiro a publicar um lance no feed!"}
+                    ? t("move.emptyForYouTribeDesc")
+                    : t("move.emptyForYouGlobalDesc")}
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3 w-full justify-center">
                   {activeTribe !== "all" && (
@@ -1189,7 +1194,7 @@ export default function Move() {
                       className="border-white/20 text-white hover:bg-white/10 text-xs px-5"
                       onClick={() => handleTribeChange("all")}
                     >
-                      Ver todos os esportes
+                      {t("move.seeAllSports")}
                     </Button>
                   )}
                   <Button
@@ -1197,7 +1202,7 @@ export default function Move() {
                     className="bg-gradient-to-r from-purple-600 via-indigo-600 to-amber-500 hover:from-purple-500 hover:to-amber-400 text-white font-bold text-xs px-5 shadow-lg shadow-purple-950/60 border border-amber-300/40 gap-1.5"
                   >
                     <Plus className="h-4 w-4 text-amber-200" />
-                    Publicar vídeo
+                    {t("move.publishAction")}
                   </Button>
                 </div>
               </div>
@@ -1212,8 +1217,8 @@ export default function Move() {
           size="icon"
           onClick={() => setIsCreateModalOpen(true)}
           className="h-14 w-14 rounded-full shadow-2xl bg-gradient-to-tr from-purple-600 via-purple-700 to-amber-500 hover:from-purple-500 hover:to-amber-400 text-white border-2 border-amber-300/60 shadow-[0_0_20px_rgba(168,85,247,0.5)] transition-all duration-300 hover:scale-105 active:scale-95 group"
-          title="Gravar ou selecionar vídeo para o MOVE"
-          aria-label="Publicar vídeo no MOVE"
+          title={t("move.fabTitle")}
+          aria-label={t("move.fabAria")}
         >
           <div className="relative flex items-center justify-center">
             <Plus className="h-7 w-7 text-white stroke-[2.5] transition-transform duration-300 group-hover:rotate-90" />

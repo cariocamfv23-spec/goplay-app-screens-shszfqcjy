@@ -16,10 +16,13 @@ import { Loader2, Mail, ArrowLeft, CheckCircle2, Send } from "lucide-react"
 import { toast } from "sonner"
 import { SportsWallpaper } from "@/components/SportsWallpaper"
 import { useAuth } from "@/hooks/use-auth"
+import { useLanguage } from "@/context/LanguageContext"
+import { LanguageSelector } from "@/components/LanguageSelector"
 
 export default function ForgotPassword() {
   const navigate = useNavigate()
   const { resetPasswordForEmail } = useAuth()
+  const { t } = useLanguage()
   const [email, setEmail] = useState("")
   const [loading, setLoading] = useState(false)
   const [submitted, setSubmitted] = useState(false)
@@ -29,14 +32,14 @@ export default function ForgotPassword() {
     const cleanEmail = email.trim().toLowerCase()
 
     if (!cleanEmail) {
-      toast.error("Informe seu e-mail cadastrado.")
+      toast.error(t("auth.forgotPassword.fillEmailError"))
       return
     }
 
     // Basic email format validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     if (!emailRegex.test(cleanEmail)) {
-      toast.error("Informe um endereço de e-mail válido.")
+      toast.error(t("auth.forgotPassword.invalidEmailError"))
       return
     }
 
@@ -52,7 +55,7 @@ export default function ForgotPassword() {
 
       // Always show positive neutral message for security & privacy
       setSubmitted(true)
-      toast.success("Solicitação processada com sucesso!")
+      toast.success(t("auth.forgotPassword.requestProcessedSuccess"))
     } catch (err: any) {
       console.error("Unexpected error during password reset:", err)
       setSubmitted(true)
@@ -65,6 +68,11 @@ export default function ForgotPassword() {
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-background">
       <SportsWallpaper />
 
+      {/* Seletor Compacto no canto superior direito */}
+      <div className="absolute top-4 right-4 z-20">
+        <LanguageSelector variant="compact" align="end" />
+      </div>
+
       <div className="relative z-10 w-full max-w-md animate-in fade-in slide-in-from-bottom-4 duration-700">
         <div className="flex justify-center mb-6">
           <Logo variant="full" className="scale-125" />
@@ -73,12 +81,12 @@ export default function ForgotPassword() {
         <Card className="border-border/50 shadow-2xl bg-background/95 backdrop-blur-xl">
           <CardHeader className="space-y-1">
             <CardTitle className="text-2xl font-bold text-center">
-              Recuperar Senha
+              {t("auth.forgotPassword.title")}
             </CardTitle>
             <CardDescription className="text-center text-xs leading-relaxed">
               {submitted
-                ? "Verifique as instruções enviadas para a sua caixa de entrada"
-                : "Digite seu e-mail cadastrado para receber o link oficial de redefinição de senha."}
+                ? t("auth.forgotPassword.instructionsSent")
+                : t("auth.forgotPassword.subtitle")}
             </CardDescription>
           </CardHeader>
 
@@ -90,24 +98,17 @@ export default function ForgotPassword() {
                 </div>
                 <div className="space-y-2">
                   <p className="text-sm font-semibold text-foreground">
-                    Link enviado com sucesso!
+                    {t("auth.forgotPassword.linkSentSuccess")}
                   </p>
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    Se o e-mail{" "}
-                    <strong className="text-foreground">{email}</strong> estiver
-                    cadastrado no Goplay App, você receberá um link seguro para
-                    redefinir sua senha em instantes.
+                    {t("auth.forgotPassword.sentDescription", { email })}
                   </p>
                   <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-700 dark:text-amber-300 text-left space-y-1">
                     <p className="font-semibold flex items-center gap-1">
-                      📬 Dica sobre a entrega do e-mail:
+                      {t("auth.forgotPassword.tipTitle")}
                     </p>
                     <p className="leading-relaxed">
-                      Caso o e-mail demore alguns minutos, verifique sua caixa
-                      de entrada e a pasta de{" "}
-                      <strong>Spam / Lixo Eletrônico</strong>. Se você utiliza
-                      provedores corporativos ou filtros rígidos, adicione o
-                      domínio do Goplay aos remetentes confiáveis.
+                      {t("auth.forgotPassword.tipBody")}
                     </p>
                   </div>
                 </div>
@@ -118,13 +119,13 @@ export default function ForgotPassword() {
                     className="w-full text-xs"
                     onClick={() => setSubmitted(false)}
                   >
-                    Tentar outro e-mail
+                    {t("auth.forgotPassword.tryAnotherEmail")}
                   </Button>
                   <Button
                     className="w-full font-bold bg-primary text-white"
                     onClick={() => navigate("/login")}
                   >
-                    Voltar ao Login
+                    {t("auth.forgotPassword.backToLogin")}
                   </Button>
                 </div>
               </div>
@@ -135,14 +136,14 @@ export default function ForgotPassword() {
                     htmlFor="reset-email"
                     className="text-xs font-semibold"
                   >
-                    Seu E-mail
+                    {t("auth.forgotPassword.emailLabel")}
                   </Label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                     <Input
                       id="reset-email"
                       type="email"
-                      placeholder="seu@email.com"
+                      placeholder={t("auth.forgotPassword.emailPlaceholder")}
                       className="pl-9"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -160,12 +161,12 @@ export default function ForgotPassword() {
                   {loading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Enviando instruções...
+                      {t("auth.forgotPassword.submittingButton")}
                     </>
                   ) : (
                     <>
                       <Send className="mr-2 h-4 w-4" />
-                      Enviar Link de Recuperação
+                      {t("auth.forgotPassword.submitButton")}
                     </>
                   )}
                 </Button>
@@ -179,7 +180,7 @@ export default function ForgotPassword() {
               className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors font-medium"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              Lembrou a senha? Voltar ao Login
+              {t("auth.forgotPassword.rememberedPassword")}
             </Link>
           </CardFooter>
         </Card>

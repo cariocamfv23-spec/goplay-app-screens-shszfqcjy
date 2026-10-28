@@ -46,12 +46,15 @@ import useSoundStore from "@/stores/useSoundStore"
 import { useAuth } from "@/hooks/use-auth"
 import { useAuthStore } from "@/stores/useAuthStore"
 import { toast } from "sonner"
+import { useLanguage } from "@/context/LanguageContext"
+import { LanguageSelector } from "@/components/LanguageSelector"
 
 export default function Settings() {
   const navigate = useNavigate()
   const { setTheme, theme } = useTheme()
   const { user, signOut } = useAuth()
   const { logout } = useAuthStore()
+  const { t } = useLanguage()
 
   const [isLoading, setIsLoading] = useState(true)
   const weatherStore = useWeatherStore()
@@ -116,17 +119,32 @@ export default function Settings() {
 
   return (
     <div className="min-h-screen bg-background pb-20 animate-fade-in">
-      <div className="sticky top-0 bg-background z-20 p-4 border-b border-border/50 flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-          <ArrowLeft className="h-5 w-5" />
-        </Button>
-        <h1 className="text-xl font-bold">Configurações</h1>
+      <div className="sticky top-0 bg-background z-20 p-4 border-b border-border/50 flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <h1 className="text-xl font-bold">{t("settings.title")}</h1>
+        </div>
+        <LanguageSelector variant="compact" align="end" />
       </div>
 
       <div className="p-4 space-y-6">
+        {/* Seção Nova Dedicada: Idioma da Interface */}
+        <div className="space-y-2">
+          <h3 className="text-sm font-bold text-muted-foreground uppercase px-2">
+            {t("settings.languageSection")}
+          </h3>
+          <div className="px-2">
+            <LanguageSelector variant="full" align="end" />
+          </div>
+        </div>
+
+        <Separator />
+
         <div className="space-y-1">
           <h3 className="text-sm font-bold text-muted-foreground uppercase px-2">
-            Aparência
+            {t("settings.appearance")}
           </h3>
           <div className="px-2 py-2">
             <DropdownMenu>
@@ -136,29 +154,29 @@ export default function Settings() {
                     {theme === "light" && <Sun className="h-4 w-4" />}
                     {theme === "dark" && <Moon className="h-4 w-4" />}
                     {theme === "system" && <Laptop className="h-4 w-4" />}
-                    Tema
+                    {t("settings.theme")}
                   </span>
                   <span className="capitalize text-muted-foreground">
                     {theme === "system"
-                      ? "Automático"
+                      ? t("settings.themeSystem")
                       : theme === "dark"
-                        ? "Escuro"
-                        : "Claro"}
+                        ? t("settings.themeDark")
+                        : t("settings.themeLight")}
                   </span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuItem onClick={() => setTheme("light")}>
                   <Sun className="mr-2 h-4 w-4" />
-                  Claro
+                  {t("settings.themeLight")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setTheme("dark")}>
                   <Moon className="mr-2 h-4 w-4" />
-                  Escuro
+                  {t("settings.themeDark")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setTheme("system")}>
                   <Laptop className="mr-2 h-4 w-4" />
-                  Automático (Sistema)
+                  {t("settings.themeSystem")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -170,17 +188,17 @@ export default function Settings() {
         {/* 3D Depth Settings */}
         <div className="space-y-4">
           <h3 className="text-sm font-bold text-muted-foreground uppercase px-2 flex items-center gap-2">
-            Efeitos Visuais
+            {t("settings.visualEffects")}
           </h3>
           <div className="px-2 space-y-4">
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
                   <Layers className="h-4 w-4 text-indigo-500" />
-                  <Label className="text-base">Profundidade 3D</Label>
+                  <Label className="text-base">{t("settings.depth3d")}</Label>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Habilita camadas de profundidade e paralaxe.
+                  {t("settings.depth3dDesc")}
                 </p>
               </div>
               <Switch checked={isDepthEnabled} onCheckedChange={toggleDepth} />
@@ -189,8 +207,8 @@ export default function Settings() {
             {isDepthEnabled && (
               <div className="pt-2 space-y-3 animate-fade-in px-1">
                 <div className="flex justify-between text-xs text-muted-foreground font-medium">
-                  <span>Suave</span>
-                  <span>Intenso</span>
+                  <span>{t("settings.depthSoft")}</span>
+                  <span>{t("settings.depthIntense")}</span>
                 </div>
                 <Slider
                   value={[depthIntensity]}
@@ -210,15 +228,18 @@ export default function Settings() {
         {/* Nostalgia Mode */}
         <div className="space-y-4">
           <h3 className="text-sm font-bold text-muted-foreground uppercase px-2 flex items-center gap-2">
-            Modo Nostalgia <Badge variant="secondary">Novo</Badge>
+            {t("settings.nostalgiaMode")}{" "}
+            <Badge variant="secondary">{t("settings.nostalgiaBadge")}</Badge>
           </h3>
 
           <div className="px-2 space-y-4">
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
-                <Label className="text-base">Ativar Filtros Retro</Label>
+                <Label className="text-base">
+                  {t("settings.activateRetroFilters")}
+                </Label>
                 <p className="text-xs text-muted-foreground">
-                  Aplica visual nostálgico em fotos e vídeos.
+                  {t("settings.retroFiltersDesc")}
                 </p>
               </div>
               <Switch
@@ -254,17 +275,19 @@ export default function Settings() {
         {/* Sound Settings */}
         <div className="space-y-4">
           <h3 className="text-sm font-bold text-muted-foreground uppercase px-2 flex items-center gap-2">
-            Sons e Alertas
+            {t("settings.soundsAlerts")}
           </h3>
           <div className="px-2 space-y-4">
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
                   <Bell className="h-4 w-4 text-primary" />
-                  <Label className="text-base">Sons de Notificação</Label>
+                  <Label className="text-base">
+                    {t("settings.notificationSounds")}
+                  </Label>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Alertas sonoros para mensagens e avisos.
+                  {t("settings.notificationSoundsDesc")}
                 </p>
               </div>
               <Switch
@@ -280,7 +303,7 @@ export default function Settings() {
         {/* Scholarships Alerts Section */}
         <div className="space-y-4">
           <h3 className="text-sm font-bold text-muted-foreground uppercase px-2">
-            Oportunidades
+            {t("settings.opportunities")}
           </h3>
 
           <div className="px-2 space-y-4">
@@ -288,10 +311,12 @@ export default function Settings() {
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
                   <GraduationCap className="h-4 w-4 text-emerald-500" />
-                  <Label className="text-base">Novas Bolsas Compatíveis</Label>
+                  <Label className="text-base">
+                    {t("settings.newScholarships")}
+                  </Label>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Receba alertas quando surgirem bolsas para seu perfil.
+                  {t("settings.newScholarshipsDesc")}
                 </p>
               </div>
               <Switch
@@ -306,15 +331,17 @@ export default function Settings() {
 
         <div className="space-y-4">
           <h3 className="text-sm font-bold text-muted-foreground uppercase px-2">
-            Alertas Climáticos
+            {t("settings.weatherAlerts")}
           </h3>
 
           <div className="px-2 space-y-4">
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
-                <Label className="text-base">Notificações Climáticas</Label>
+                <Label className="text-base">
+                  {t("settings.weatherNotifs")}
+                </Label>
                 <p className="text-xs text-muted-foreground">
-                  Receba alertas preventivos sobre o clima.
+                  {t("settings.weatherNotifsDesc")}
                 </p>
               </div>
               <Switch
@@ -328,7 +355,9 @@ export default function Settings() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Zap className="h-4 w-4 text-yellow-500" />
-                    <Label className="font-normal">Temporais e Raios</Label>
+                    <Label className="font-normal">
+                      {t("settings.weatherStorm")}
+                    </Label>
                   </div>
                   <Switch
                     checked={preferences.storm}
@@ -339,7 +368,9 @@ export default function Settings() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <CloudRain className="h-4 w-4 text-blue-500" />
-                    <Label className="font-normal">Chuvas Fortes</Label>
+                    <Label className="font-normal">
+                      {t("settings.weatherHeavyRain")}
+                    </Label>
                   </div>
                   <Switch
                     checked={preferences.heavyRain}
@@ -350,7 +381,9 @@ export default function Settings() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Thermometer className="h-4 w-4 text-cyan-500" />
-                    <Label className="font-normal">Frio Intenso</Label>
+                    <Label className="font-normal">
+                      {t("settings.weatherIntenseCold")}
+                    </Label>
                   </div>
                   <Switch
                     checked={preferences.intenseCold}
@@ -366,14 +399,14 @@ export default function Settings() {
 
         <div className="space-y-1">
           <h3 className="text-sm font-bold text-muted-foreground uppercase px-2">
-            Sistema
+            {t("settings.system")}
           </h3>
           <Button
             variant="ghost"
             className="w-full justify-start h-12 gap-3 text-base font-normal"
             onClick={() => navigate("/settings/pwa")}
           >
-            <Smartphone className="h-5 w-5" /> Configurações do PWA
+            <Smartphone className="h-5 w-5" /> {t("settings.pwaSettings")}
           </Button>
         </div>
 
@@ -381,27 +414,28 @@ export default function Settings() {
 
         <div className="space-y-1">
           <h3 className="text-sm font-bold text-muted-foreground uppercase px-2">
-            Conta
+            {t("settings.account")}
           </h3>
           <Button
             variant="ghost"
             className="w-full justify-start h-12 gap-3 text-base font-normal"
             onClick={() => navigate("/profile/me")}
           >
-            <User className="h-5 w-5" /> Editar Meu Perfil & Dados
+            <User className="h-5 w-5" /> {t("settings.editProfile")}
           </Button>
           <Button
             variant="ghost"
             className="w-full justify-start h-12 gap-3 text-base font-normal"
           >
-            <Bell className="h-5 w-5" /> Notificações Gerais
+            <Bell className="h-5 w-5" /> {t("settings.generalNotifs")}
           </Button>
           <Button
             variant="ghost"
             className="w-full justify-start h-12 gap-3 text-base font-normal"
             onClick={() => navigate("/settings/privacy")}
           >
-            <Lock className="h-5 w-5" /> Privacidade, Segurança e Biometria
+            <Lock className="h-5 w-5" />{" "}
+            {t("settings.privacySecurityBiometrics")}
           </Button>
           <Button
             variant="ghost"
@@ -412,10 +446,10 @@ export default function Settings() {
               <Camera className="h-5 w-5 text-primary" />
               <div className="flex flex-col items-start text-left">
                 <span className="font-medium text-sm">
-                  Goplay ID (Captura Facial)
+                  {t("settings.goplayIdCapture")}
                 </span>
                 <span className="text-[11px] text-muted-foreground">
-                  Validação visual de câmera frontal
+                  {t("settings.facialCaptureDesc")}
                 </span>
               </div>
             </div>
@@ -423,7 +457,7 @@ export default function Settings() {
               variant="outline"
               className="text-[10px] font-semibold border-gold/40 text-gold bg-gold/10"
             >
-              PROTÓTIPO
+              {t("settings.prototypeBadge")}
             </Badge>
           </Button>
         </div>
@@ -432,28 +466,29 @@ export default function Settings() {
 
         <div className="space-y-1">
           <h3 className="text-sm font-bold text-muted-foreground uppercase px-2">
-            Suporte e Jurídico
+            {t("settings.supportLegal")}
           </h3>
           <Button
             variant="ghost"
             className="w-full justify-start h-12 gap-3 text-base font-normal"
             onClick={() => navigate("/terms")}
           >
-            <FileText className="h-5 w-5 text-primary" /> Termos de Uso
+            <FileText className="h-5 w-5 text-primary" />{" "}
+            {t("settings.termsOfUse")}
           </Button>
           <Button
             variant="ghost"
             className="w-full justify-start h-12 gap-3 text-base font-normal"
             onClick={() => navigate("/privacy")}
           >
-            <ShieldCheck className="h-5 w-5 text-emerald-500" /> Política de
-            Privacidade (LGPD)
+            <ShieldCheck className="h-5 w-5 text-emerald-500" />{" "}
+            {t("settings.privacyPolicyLgpd")}
           </Button>
           <Button
             variant="ghost"
             className="w-full justify-start h-12 gap-3 text-base font-normal"
           >
-            <HelpCircle className="h-5 w-5" /> Ajuda e Dúvidas
+            <HelpCircle className="h-5 w-5" /> {t("settings.helpFaq")}
           </Button>
         </div>
 
@@ -477,11 +512,11 @@ export default function Settings() {
             } catch {
               logout()
             }
-            toast.success("Você saiu da sua conta.")
+            toast.success(t("topbar.loggedOutSuccess"))
             navigate("/login", { replace: true })
           }}
         >
-          <LogOut className="h-5 w-5" /> Sair da Conta
+          <LogOut className="h-5 w-5" /> {t("settings.signOut")}
         </Button>
       </div>
     </div>

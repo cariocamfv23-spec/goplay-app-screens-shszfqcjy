@@ -25,10 +25,13 @@ import { toast } from "sonner"
 import { SportsWallpaper } from "@/components/SportsWallpaper"
 import { useAuth } from "@/hooks/use-auth"
 import { supabase } from "@/lib/supabase/client"
+import { useLanguage } from "@/context/LanguageContext"
+import { LanguageSelector } from "@/components/LanguageSelector"
 
 export default function ResetPassword() {
   const navigate = useNavigate()
   const { updateUserPassword } = useAuth()
+  const { t } = useLanguage()
 
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
@@ -110,19 +113,17 @@ export default function ResetPassword() {
     const cleanConfirm = confirmPassword.trim()
 
     if (!cleanPass || !cleanConfirm) {
-      toast.error("Preencha os dois campos de senha.")
+      toast.error(t("auth.resetPassword.fillBothFields"))
       return
     }
 
     if (cleanPass.length < 6) {
-      toast.error("A nova senha deve ter no mínimo 6 caracteres.")
+      toast.error(t("auth.resetPassword.passwordMinError"))
       return
     }
 
     if (cleanPass !== cleanConfirm) {
-      toast.error(
-        "As senhas não coincidem. Digite a mesma senha em ambos os campos.",
-      )
+      toast.error(t("auth.resetPassword.passwordsDoNotMatch"))
       return
     }
 
@@ -137,20 +138,18 @@ export default function ResetPassword() {
           error.message?.includes("invalid") ||
           error.message?.includes("session")
         ) {
-          toast.error(
-            "Sessão de recuperação expirada. Solicite um novo link de redefinição.",
-          )
-          setSessionError("Link de recuperação expirado.")
+          toast.error(t("auth.resetPassword.sessionExpired"))
+          setSessionError(t("auth.resetPassword.sessionExpired"))
           setHasValidSession(false)
         } else {
-          toast.error(error.message || "Erro ao redefinir senha.")
+          toast.error(error.message || t("common.error"))
         }
         return
       }
 
       setSuccess(true)
-      toast.success("Senha atualizada com sucesso!", {
-        description: "Você já pode entrar na sua conta com a nova senha.",
+      toast.success(t("auth.resetPassword.successToast"), {
+        description: t("auth.resetPassword.successToastDesc"),
       })
     } catch (err: any) {
       toast.error(err?.message || "Erro inesperado ao salvar nova senha.")
@@ -163,6 +162,11 @@ export default function ResetPassword() {
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-background">
       <SportsWallpaper />
 
+      {/* Seletor Compacto no canto superior direito */}
+      <div className="absolute top-4 right-4 z-20">
+        <LanguageSelector variant="compact" align="end" />
+      </div>
+
       <div className="relative z-10 w-full max-w-md animate-in fade-in slide-in-from-bottom-4 duration-700">
         <div className="flex justify-center mb-6">
           <Logo variant="full" className="scale-125" />
@@ -171,12 +175,12 @@ export default function ResetPassword() {
         <Card className="border-border/50 shadow-2xl bg-background/95 backdrop-blur-xl">
           <CardHeader className="space-y-1">
             <CardTitle className="text-2xl font-bold text-center">
-              Criar Nova Senha
+              {t("auth.resetPassword.title")}
             </CardTitle>
             <CardDescription className="text-center text-xs">
               {success
-                ? "Sua senha foi redefinida com sucesso"
-                : "Defina e confirme sua nova senha de acesso"}
+                ? t("auth.resetPassword.successSubtitle")
+                : t("auth.resetPassword.subtitle")}
             </CardDescription>
           </CardHeader>
 
@@ -185,7 +189,7 @@ export default function ResetPassword() {
               <div className="flex flex-col items-center justify-center py-10 gap-3">
                 <Loader2 className="w-8 h-8 animate-spin text-primary" />
                 <span className="text-xs text-muted-foreground">
-                  Validando link de recuperação seguro...
+                  {t("auth.resetPassword.validatingLink")}
                 </span>
               </div>
             ) : success ? (
@@ -195,18 +199,17 @@ export default function ResetPassword() {
                 </div>
                 <div className="space-y-1.5">
                   <h3 className="font-bold text-base text-foreground">
-                    Senha Alterada!
+                    {t("auth.resetPassword.successTitle")}
                   </h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    Sua nova senha de acesso foi salva com segurança no Goplay
-                    App.
+                    {t("auth.resetPassword.successDesc")}
                   </p>
                 </div>
                 <Button
                   className="w-full font-bold bg-primary text-white h-11"
                   onClick={() => navigate("/login", { replace: true })}
                 >
-                  Ir para Login
+                  {t("auth.register.goToLogin")}
                   <ArrowRight className="w-4 h-4 ml-1.5" />
                 </Button>
               </div>
@@ -217,11 +220,10 @@ export default function ResetPassword() {
                 </div>
                 <div className="space-y-1.5">
                   <h3 className="font-bold text-sm text-foreground">
-                    Link Inválido ou Expirado
+                    {t("auth.resetPassword.invalidLinkTitle")}
                   </h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    {sessionError ||
-                      "O token de recuperação desta sessão já foi utilizado ou ultrapassou o tempo limite de segurança."}
+                    {sessionError || t("auth.resetPassword.invalidLinkDesc")}
                   </p>
                 </div>
                 <div className="pt-2 flex flex-col gap-2">
@@ -229,14 +231,14 @@ export default function ResetPassword() {
                     className="w-full font-bold bg-primary text-white"
                     onClick={() => navigate("/forgot-password")}
                   >
-                    Solicitar Novo Link
+                    {t("auth.resetPassword.requestNewLink")}
                   </Button>
                   <Button
                     variant="outline"
                     className="w-full text-xs"
                     onClick={() => navigate("/login")}
                   >
-                    Voltar ao Login
+                    {t("auth.resetPassword.backToLogin")}
                   </Button>
                 </div>
               </div>
@@ -247,14 +249,14 @@ export default function ResetPassword() {
                     htmlFor="new-password"
                     className="text-xs font-semibold"
                   >
-                    Nova Senha
+                    {t("auth.resetPassword.newPasswordLabel")}
                   </Label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                     <Input
                       id="new-password"
                       type={showPassword ? "text" : "password"}
-                      placeholder="Mínimo 6 caracteres"
+                      placeholder={t("auth.resetPassword.passwordPlaceholder")}
                       className="pl-9 pr-10"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -280,14 +282,14 @@ export default function ResetPassword() {
                     htmlFor="confirm-password"
                     className="text-xs font-semibold"
                   >
-                    Confirmar Nova Senha
+                    {t("auth.resetPassword.confirmPasswordLabel")}
                   </Label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                     <Input
                       id="confirm-password"
                       type={showPassword ? "text" : "password"}
-                      placeholder="Repita a nova senha"
+                      placeholder={t("auth.resetPassword.confirmPlaceholder")}
                       className="pl-9 pr-10"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
@@ -304,10 +306,10 @@ export default function ResetPassword() {
                   {loading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Atualizando senha...
+                      {t("auth.resetPassword.submittingButton")}
                     </>
                   ) : (
-                    "Salvar Nova Senha"
+                    t("auth.resetPassword.submitButton")
                   )}
                 </Button>
               </form>
@@ -319,7 +321,7 @@ export default function ResetPassword() {
               to="/login"
               className="text-xs text-muted-foreground hover:text-primary transition-colors font-medium"
             >
-              Voltar ao Login
+              {t("auth.resetPassword.backToLogin")}
             </Link>
           </CardFooter>
         </Card>

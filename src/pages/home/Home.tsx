@@ -52,12 +52,14 @@ import { Replay3DIcon } from "@/components/icons/Replay3DIcon"
 import { DepthContainer } from "@/components/DepthContainer"
 
 import { BiometricEnrollModal } from "@/components/BiometricEnrollModal"
+import { useLanguage } from "@/context/LanguageContext"
 
 export default function Home() {
   const navigate = useNavigate()
   const { user, profile } = useAuth()
   const nextMatch = mockMatches[0]
   const [wizardOpen, setWizardOpen] = useState(false)
+  const { t } = useLanguage()
 
   // Real user display data with fallback to guest/mock
   const displayName =
@@ -76,42 +78,42 @@ export default function Home() {
   // Priority Shortcuts Configuration
   const shortcuts = [
     {
-      label: "Check-in",
+      label: t("home.shortcuts.checkin"),
       icon: MapPin,
       path: "/check-in",
       color: "text-primary",
       bg: "bg-primary/10",
     },
     {
-      label: "Carteira",
+      label: t("home.shortcuts.wallet"),
       icon: Wallet,
       path: "/wallet",
       color: "text-emerald-600",
       bg: "bg-emerald-500/10",
     },
     {
-      label: "Mensagens",
+      label: t("home.shortcuts.messages"),
       icon: MessageSquare,
       path: "/messages",
       color: "text-blue-600",
       bg: "bg-blue-500/10",
     },
     {
-      label: "Ranking",
+      label: t("home.shortcuts.ranking"),
       icon: Trophy,
       path: "/ranking",
       color: "text-gold",
       bg: "bg-[hsl(var(--gold)/0.1)]",
     },
     {
-      label: "Loja",
+      label: t("home.shortcuts.store"),
       icon: ShoppingBag,
       path: "/marketplace",
       color: "text-purple-600",
       bg: "bg-purple-500/10",
     },
     {
-      label: "Replay 3D",
+      label: t("home.shortcuts.replay3d"),
       icon: Replay3DIcon,
       path: "#",
       action: () => setWizardOpen(true),
@@ -120,47 +122,47 @@ export default function Home() {
       isNew: true,
     },
     {
-      label: "Marcar Jogo",
+      label: t("home.shortcuts.bookGame"),
       icon: Trophy,
       path: "/matchmaking",
       color: "text-primary",
       bg: "bg-gradient-to-tr from-primary/10 to-purple-500/10 border border-primary/10",
       isNew: true,
-      badgeText: "NOVO",
+      badgeText: t("home.shortcuts.newBadge"),
     },
   ]
 
   // Grouped Features Configuration
   const featureGroups = [
     {
-      title: "Carreira & Oportunidades",
-      description: "Evolua sua carreira no esporte",
+      title: t("home.featureGroups.careerTitle"),
+      description: t("home.featureGroups.careerDesc"),
       icon: TrendingUp,
       color: "text-amber-600",
       items: [
         {
-          label: "Bolsas",
+          label: t("home.featureGroups.scholarships"),
           icon: GraduationCap,
           path: "/explore/scholarships",
           iconColor: "text-emerald-600",
           bg: "bg-emerald-100 dark:bg-emerald-900/20",
         },
         {
-          label: "Agências",
+          label: t("home.featureGroups.agencies"),
           icon: Plane,
           path: "/explore/agencies",
           iconColor: "text-sky-600",
           bg: "bg-sky-100 dark:bg-sky-900/20",
         },
         {
-          label: "Mundial",
+          label: t("home.featureGroups.worldwide"),
           icon: Globe,
           path: "/explore/international",
           iconColor: "text-indigo-600",
           bg: "bg-indigo-100 dark:bg-indigo-900/20",
         },
         {
-          label: "Jobs",
+          label: t("home.featureGroups.jobs"),
           icon: Ticket,
           path: "/explore/jobs",
           iconColor: "text-pink-600",
@@ -169,27 +171,27 @@ export default function Home() {
       ],
     },
     {
-      title: "Saúde & Performance",
-      description: "Cuide do seu corpo e mente",
+      title: t("home.featureGroups.healthTitle"),
+      description: t("home.featureGroups.healthDesc"),
       icon: Activity,
       color: "text-rose-600",
       items: [
         {
-          label: "Nutrição",
+          label: t("home.featureGroups.nutrition"),
           icon: Apple,
           path: "/explore/nutrition",
           iconColor: "text-lime-600",
           bg: "bg-lime-100 dark:bg-lime-900/20",
         },
         {
-          label: "Clínicas",
+          label: t("home.featureGroups.clinics"),
           icon: Stethoscope,
           path: "/explore/clinics",
           iconColor: "text-teal-600",
           bg: "bg-teal-100 dark:bg-teal-900/20",
         },
         {
-          label: "Academias",
+          label: t("home.featureGroups.gyms"),
           icon: Dumbbell,
           path: "/explore/gyms",
           iconColor: "text-red-600",
@@ -198,34 +200,34 @@ export default function Home() {
       ],
     },
     {
-      title: "Serviços & Lazer",
-      description: "Facilidades para o seu dia a dia",
+      title: t("home.featureGroups.servicesTitle"),
+      description: t("home.featureGroups.servicesDesc"),
       icon: Star,
       color: "text-primary",
       items: [
         {
-          label: "Fotos",
+          label: t("home.featureGroups.photos"),
           icon: Camera,
           path: "/explore/photographers",
           iconColor: "text-purple-600",
           bg: "bg-purple-100 dark:bg-purple-900/20",
         },
         {
-          label: "Uber",
+          label: t("home.featureGroups.driver"),
           icon: Car,
           path: "/explore/drivers",
           iconColor: "text-green-600",
           bg: "bg-green-100 dark:bg-green-900/20",
         },
         {
-          label: "Kids",
+          label: t("home.featureGroups.kids"),
           icon: Baby,
           path: "/explore/kids",
           iconColor: "text-pink-600",
           bg: "bg-pink-100 dark:bg-pink-900/20",
         },
         {
-          label: "Eventos",
+          label: t("home.featureGroups.events"),
           icon: Calendar,
           path: "/explore/events",
           iconColor: "text-orange-600",
@@ -245,16 +247,12 @@ export default function Home() {
         <div className="flex justify-between items-start mb-4">
           <div className="space-y-1">
             <h1 className="text-2xl font-bold tracking-tight">
-              Olá,{" "}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-purple-600">
-                {firstName}
-              </span>{" "}
-              👋
+              {t("home.greeting", { name: firstName })}
             </h1>
             <p className="text-sm text-muted-foreground">
               {profile?.sport
-                ? `Pronto para os treinos de ${profile.sport}?`
-                : "Pronto para o jogo de hoje?"}
+                ? t("home.sportReady", { sport: profile.sport })
+                : t("home.gameReady")}
             </p>
           </div>
           <div
@@ -270,7 +268,7 @@ export default function Home() {
                 className="absolute -bottom-2 -right-1 bg-gradient-to-r from-gold to-amber-600 border-2 border-background px-1.5 py-0 text-[10px] font-bold shadow-sm"
                 variant="secondary"
               >
-                Lv. {mockCurrentUser.level || 1}
+                {t("home.level", { level: mockCurrentUser.level || 1 })}
               </Badge>
             </div>
           </div>
@@ -283,7 +281,7 @@ export default function Home() {
                 value="dashboard"
                 className="font-semibold text-xs h-full"
               >
-                Dashboard
+                {t("home.tabs.dashboard")}
               </TabsTrigger>
               <TabsTrigger
                 value="nostalgia"
@@ -291,7 +289,7 @@ export default function Home() {
               >
                 <span className="relative z-10 flex items-center gap-1.5 bg-clip-text text-transparent bg-gradient-to-r from-primary to-gold group-data-[state=active]:text-foreground">
                   <Sparkles className="w-3.5 h-3.5 text-gold" />
-                  Modo Nostalgia
+                  {t("home.tabs.nostalgia")}
                 </span>
                 <div className="absolute inset-0 bg-gradient-to-r from-primary/5 to-gold/5 opacity-0 group-data-[state=active]:opacity-100 transition-opacity" />
               </TabsTrigger>
@@ -307,7 +305,7 @@ export default function Home() {
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Buscar no Goplay..."
+                  placeholder={t("home.searchPlaceholder")}
                   className="pl-9 bg-secondary border-none rounded-xl shadow-inner"
                   onClick={() => navigate("/explore")}
                   readOnly
@@ -378,7 +376,7 @@ export default function Home() {
             <div className="mb-8">
               <div className="flex items-center justify-between px-1 mb-2">
                 <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
-                  Próxima Atividade
+                  {t("home.nextActivity")}
                 </h2>
                 <Button
                   variant="link"
@@ -386,7 +384,7 @@ export default function Home() {
                   className="h-auto p-0 text-xs"
                   onClick={() => navigate("/profile/passport")}
                 >
-                  Ver agenda
+                  {t("home.viewSchedule")}
                 </Button>
               </div>
               <DepthContainer maxRotation={3}>
@@ -401,12 +399,14 @@ export default function Home() {
                   <CardHeader className="pb-2 relative z-10 translate-z-10">
                     <div className="flex justify-between items-center">
                       <Badge className="bg-white/20 hover:bg-white/30 text-white border-none backdrop-blur-sm shadow-md">
-                        Confirmado
+                        {t("home.confirmed")}
                       </Badge>
                       <ArrowRight className="w-5 h-5 text-white/70 group-hover:translate-x-1 transition-transform" />
                     </div>
                     <CardTitle className="text-xl mt-2 flex items-center gap-2 drop-shadow-md">
-                      {nextMatch ? nextMatch.teamName : "Sem jogos agendados"}
+                      {nextMatch
+                        ? nextMatch.teamName
+                        : t("home.noMatchesScheduled")}
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="relative z-10 translate-z-10">
@@ -425,7 +425,7 @@ export default function Home() {
                       </div>
                     ) : (
                       <p className="text-sm text-white/80">
-                        Agende sua próxima partida e comece a pontuar.
+                        {t("home.scheduleNextMatchDesc")}
                       </p>
                     )}
                   </CardContent>
@@ -497,7 +497,7 @@ export default function Home() {
                           className="w-full mt-2 text-xs h-8 text-muted-foreground hover:text-primary"
                           onClick={() => navigate("/explore")}
                         >
-                          Ver categoria completa
+                          {t("home.viewFullCategory")}
                           <ChevronRight className="w-3 h-3 ml-1" />
                         </Button>
                       </CardContent>
@@ -515,7 +515,7 @@ export default function Home() {
                 >
                   <Search className="w-4 h-4 mr-2 group-hover:text-primary transition-colors" />
                   <span className="font-semibold text-muted-foreground group-hover:text-foreground transition-colors">
-                    Não encontrou o que procura? Explorar tudo
+                    {t("home.exploreAllPrompt")}
                   </span>
                 </Button>
               </div>

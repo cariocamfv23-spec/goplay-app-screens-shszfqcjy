@@ -6,6 +6,8 @@ import {
 } from "@/lib/navigation"
 import { COPA_2026_ENABLED } from "@/lib/features"
 import { cn } from "@/lib/utils"
+import { useLanguage } from "@/context/LanguageContext"
+
 interface DesktopSidebarProps {
   className?: string
 }
@@ -13,6 +15,7 @@ interface DesktopSidebarProps {
 export function DesktopSidebar({ className }: DesktopSidebarProps) {
   const location = useLocation()
   const pathname = location?.pathname || ""
+  const { t } = useLanguage()
 
   return (
     <aside
@@ -27,11 +30,11 @@ export function DesktopSidebar({ className }: DesktopSidebarProps) {
         <div className="flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
           <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-            Navegação
+            {t("nav.navigation")}
           </span>
         </div>
         <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
-          {GOPLAY_NAV_ITEMS.length} abas
+          {t("nav.tabsCount", { count: GOPLAY_NAV_ITEMS.length })}
         </span>
       </div>
 
@@ -98,7 +101,9 @@ export function DesktopSidebar({ className }: DesktopSidebarProps) {
 
               {/* Rótulo da aba */}
               <span className="flex-1 truncate tracking-tight">
-                {item.label || ""}
+                {item.translationKey
+                  ? t(item.translationKey)
+                  : item.label || ""}
               </span>
 
               {/* Badge ou indicador de destaque para Copa 26 */}
@@ -129,10 +134,10 @@ export function DesktopSidebar({ className }: DesktopSidebarProps) {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-bold text-foreground truncate">
-                Hub Copa 26
+                {t("nav.copaHub")}
               </p>
               <p className="text-[10px] text-muted-foreground truncate">
-                Tabelas & Estatísticas
+                {t("nav.copaTablesStats")}
               </p>
             </div>
           </Link>
