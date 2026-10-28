@@ -900,20 +900,22 @@ export type Tables<
     ? keyof (Database["public"]["Tables"] & Database["public"]["Views"])
     : never = never,
 > = PublicTableNameOrOptions extends { schema: "public" }
-  ? (Database["public"]["Tables"] & Database["public"]["Views"])[TableName] extends {
+  ? (Database["public"]["Tables"] &
+      Database["public"]["Views"])[TableName &
+      keyof (Database["public"]["Tables"] & Database["public"]["Views"])] extends {
       Row: infer R
     }
     ? R
     : never
   : PublicTableNameOrOptions extends keyof (Database["public"]["Tables"] &
       Database["public"]["Views"])
-  ? (Database["public"]["Tables"] &
-      Database["public"]["Views"])[PublicTableNameOrOptions] extends {
-      Row: infer R
-    }
-    ? R
+    ? (Database["public"]["Tables"] &
+        Database["public"]["Views"])[PublicTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
     : never
-  : never
 
 export type TablesInsert<
   PublicTableNameOrOptions extends
@@ -923,18 +925,19 @@ export type TablesInsert<
     ? keyof Database["public"]["Tables"]
     : never = never,
 > = PublicTableNameOrOptions extends { schema: "public" }
-  ? Database["public"]["Tables"][TableName] extends {
+  ? Database["public"]["Tables"][TableName &
+      keyof Database["public"]["Tables"]] extends {
       Insert: infer I
     }
     ? I
     : never
   : PublicTableNameOrOptions extends keyof Database["public"]["Tables"]
-  ? Database["public"]["Tables"][PublicTableNameOrOptions] extends {
-      Insert: infer I
-    }
-    ? I
+    ? Database["public"]["Tables"][PublicTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
     : never
-  : never
 
 export type TablesUpdate<
   PublicTableNameOrOptions extends
@@ -944,18 +947,19 @@ export type TablesUpdate<
     ? keyof Database["public"]["Tables"]
     : never = never,
 > = PublicTableNameOrOptions extends { schema: "public" }
-  ? Database["public"]["Tables"][TableName] extends {
+  ? Database["public"]["Tables"][TableName &
+      keyof Database["public"]["Tables"]] extends {
       Update: infer U
     }
     ? U
     : never
   : PublicTableNameOrOptions extends keyof Database["public"]["Tables"]
-  ? Database["public"]["Tables"][PublicTableNameOrOptions] extends {
-      Update: infer U
-    }
-    ? U
+    ? Database["public"]["Tables"][PublicTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
     : never
-  : never
 
 export type Enums<
   PublicEnumNameOrOptions extends
@@ -965,10 +969,11 @@ export type Enums<
     ? keyof Database["public"]["Enums"]
     : never = never,
 > = PublicEnumNameOrOptions extends { schema: "public" }
-  ? Database["public"]["Enums"][EnumName]
+  ? Database["public"]["Enums"][EnumName &
+      keyof Database["public"]["Enums"]]
   : PublicEnumNameOrOptions extends keyof Database["public"]["Enums"]
-  ? Database["public"]["Enums"][PublicEnumNameOrOptions]
-  : never
+    ? Database["public"]["Enums"][PublicEnumNameOrOptions]
+    : never
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
@@ -980,10 +985,11 @@ export type CompositeTypes<
     ? keyof Database["public"]["CompositeTypes"]
     : never = never,
 > = PublicCompositeTypeNameOrOptions extends { schema: "public" }
-  ? Database["public"]["CompositeTypes"][CompositeTypeName]
+  ? Database["public"]["CompositeTypes"][CompositeTypeName &
+      keyof Database["public"]["CompositeTypes"]]
   : PublicCompositeTypeNameOrOptions extends keyof Database["public"]["CompositeTypes"]
-  ? Database["public"]["CompositeTypes"][PublicCompositeTypeNameOrOptions]
-  : never
+    ? Database["public"]["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
 
 export const Constants = {
   public: {
