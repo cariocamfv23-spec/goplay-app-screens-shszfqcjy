@@ -38,7 +38,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { mockCurrentUser, mockMatches } from "@/lib/data"
+import { mockMatches } from "@/lib/data"
 import { cn } from "@/lib/utils"
 import { WeatherWidget } from "@/components/WeatherWidget"
 import { GoalCard } from "@/components/GoalCard"

@@ -1,10 +1,47 @@
-import { useEffect } from "react"
+import { useState, useEffect } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
-import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import {
+  MapPin,
+  Wallet,
+  MessageSquare,
+  Trophy,
+  GraduationCap,
+  Plane,
+  Globe,
+  Apple,
+  Stethoscope,
+  Dumbbell,
+  Camera,
+  Car,
+  Baby,
+  Calendar,
+  ArrowRight,
+  Search,
+  Activity,
+  Star,
+  ChevronRight,
+  TrendingUp,
+  LayoutGrid,
+  Scan,
+  ShoppingBag,
+  Ticket,
+  Compass,
+  Sparkles,
+} from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Skeleton } from "@/components/ui/skeleton"
-import { mockCurrentUser, mockPosts } from "@/lib/data"
+import { mockCurrentUser, mockPosts, mockMatches } from "@/lib/data"
+import { cn } from "@/lib/utils"
 import { StoriesRail } from "@/components/StoriesRail"
 import { useAuth } from "@/hooks/use-auth"
 import { useRealtimeFeed } from "@/hooks/useRealtimeFeed"
@@ -17,6 +54,13 @@ import { LanguageSelector } from "@/components/LanguageSelector"
 import { NotificationMenu } from "@/components/NotificationMenu"
 import { GoplayUniverseButton } from "@/components/GoplayPlanetIcon"
 import { useLanguage } from "@/context/LanguageContext"
+import { WeatherWidget } from "@/components/WeatherWidget"
+import { GoalCard } from "@/components/GoalCard"
+import { AiToolsRail } from "@/components/AiToolsRail"
+import { NostalgiaStudio } from "@/components/NostalgiaStudio"
+import { Replay3DWizardDialog } from "@/components/Replay3DWizardDialog"
+import { Replay3DIcon } from "@/components/icons/Replay3DIcon"
+import { DepthContainer } from "@/components/DepthContainer"
 
 function PostCardSkeleton() {
   return (
@@ -50,6 +94,201 @@ export default function Home() {
   const targetPostId = searchParams.get("post")
   const { user, profile } = useAuth()
   const { t } = useLanguage()
+  const nextMatch = mockMatches[0]
+  const [wizardOpen, setWizardOpen] = useState(false)
+
+  // Priority Shortcuts Configuration — Padrão visual premium aprovado da aba MOVE
+  const shortcuts = [
+    {
+      label: t("home.shortcuts.checkin"),
+      icon: MapPin,
+      path: "/check-in",
+      iconColor: "text-primary",
+      glowColor: "shadow-purple-950/25",
+      containerBg:
+        "bg-gradient-to-br from-primary/15 via-primary/10 to-transparent border border-primary/25",
+      ringColor: "ring-primary/20",
+    },
+    {
+      label: t("home.shortcuts.wallet"),
+      icon: Wallet,
+      path: "/wallet",
+      iconColor: "text-gold",
+      glowColor: "shadow-amber-950/25",
+      containerBg:
+        "bg-gradient-to-br from-gold/20 via-gold/10 to-transparent border border-gold/30",
+      ringColor: "ring-gold/20",
+    },
+    {
+      label: t("home.shortcuts.messages"),
+      icon: MessageSquare,
+      path: "/messages",
+      iconColor: "text-foreground",
+      glowColor: "shadow-primary/15",
+      containerBg:
+        "bg-gradient-to-br from-secondary/80 via-primary/10 to-transparent border border-white/10 dark:border-white/10",
+      ringColor: "ring-white/15",
+    },
+    {
+      label: t("home.shortcuts.ranking"),
+      icon: Trophy,
+      path: "/ranking",
+      iconColor: "text-gold",
+      glowColor: "shadow-amber-950/30",
+      containerBg:
+        "bg-gradient-to-br from-gold/25 via-gold/15 to-primary/10 border border-gold/40",
+      ringColor: "ring-gold/30",
+    },
+    {
+      label: t("home.shortcuts.store"),
+      icon: ShoppingBag,
+      path: "/marketplace",
+      iconColor: "text-primary",
+      glowColor: "shadow-purple-950/25",
+      containerBg:
+        "bg-gradient-to-br from-primary/20 via-primary/10 to-purple-900/10 border border-primary/30",
+      ringColor: "ring-primary/20",
+    },
+    {
+      label: t("home.shortcuts.replay3d"),
+      icon: Replay3DIcon,
+      path: "#",
+      action: () => setWizardOpen(true),
+      iconColor: "text-white",
+      glowColor: "shadow-purple-950/40",
+      containerBg:
+        "bg-gradient-to-tr from-primary via-purple-700 to-gold/90 text-white border border-gold/40 shadow-md",
+      ringColor: "ring-gold/40",
+      isNew: true,
+      badgeText: "3D",
+    },
+    {
+      label: t("home.shortcuts.bookGame"),
+      icon: Trophy,
+      path: "/matchmaking",
+      iconColor: "text-gold",
+      glowColor: "shadow-purple-950/30",
+      containerBg:
+        "bg-gradient-to-br from-primary/20 via-purple-950/20 to-gold/20 border border-primary/30",
+      ringColor: "ring-gold/30",
+      isNew: true,
+      badgeText: t("home.shortcuts.newBadge"),
+    },
+  ]
+
+  // Grouped Features Configuration — Padrão visual premium MOVE com Roxo Serenity, Dourado Soft e Cinza Premium
+  const featureGroups = [
+    {
+      title: t("home.featureGroups.careerTitle"),
+      description: t("home.featureGroups.careerDesc"),
+      icon: TrendingUp,
+      accentGlow: "from-gold/20 via-gold/5 to-transparent",
+      badgeBorder: "border-gold/30",
+      iconBg:
+        "bg-gradient-to-br from-gold/25 via-gold/15 to-transparent border border-gold/30 text-gold shadow-sm",
+      items: [
+        {
+          label: t("home.featureGroups.scholarships"),
+          icon: GraduationCap,
+          path: "/explore/scholarships",
+          iconColor: "text-gold",
+          bg: "bg-gradient-to-br from-gold/15 via-gold/10 to-transparent border border-gold/25",
+        },
+        {
+          label: t("home.featureGroups.agencies"),
+          icon: Plane,
+          path: "/explore/agencies",
+          iconColor: "text-foreground",
+          bg: "bg-gradient-to-br from-secondary/80 via-secondary/40 to-transparent border border-border/60",
+        },
+        {
+          label: t("home.featureGroups.worldwide"),
+          icon: Globe,
+          path: "/explore/international",
+          iconColor: "text-primary",
+          bg: "bg-gradient-to-br from-primary/15 via-primary/10 to-transparent border border-primary/25",
+        },
+        {
+          label: t("home.featureGroups.jobs"),
+          icon: Ticket,
+          path: "/explore/jobs",
+          iconColor: "text-gold",
+          bg: "bg-gradient-to-br from-gold/15 via-primary/10 to-transparent border border-gold/20",
+        },
+      ],
+    },
+    {
+      title: t("home.featureGroups.healthTitle"),
+      description: t("home.featureGroups.healthDesc"),
+      icon: Activity,
+      accentGlow: "from-primary/20 via-primary/5 to-transparent",
+      badgeBorder: "border-primary/30",
+      iconBg:
+        "bg-gradient-to-br from-primary/25 via-primary/15 to-transparent border border-primary/30 text-primary shadow-sm",
+      items: [
+        {
+          label: t("home.featureGroups.nutrition"),
+          icon: Apple,
+          path: "/explore/nutrition",
+          iconColor: "text-gold",
+          bg: "bg-gradient-to-br from-gold/15 via-gold/10 to-transparent border border-gold/25",
+        },
+        {
+          label: t("home.featureGroups.clinics"),
+          icon: Stethoscope,
+          path: "/explore/clinics",
+          iconColor: "text-primary",
+          bg: "bg-gradient-to-br from-primary/15 via-primary/10 to-transparent border border-primary/25",
+        },
+        {
+          label: t("home.featureGroups.gyms"),
+          icon: Dumbbell,
+          path: "/explore/gyms",
+          iconColor: "text-foreground",
+          bg: "bg-gradient-to-br from-secondary/80 via-secondary/40 to-transparent border border-border/60",
+        },
+      ],
+    },
+    {
+      title: t("home.featureGroups.servicesTitle"),
+      description: t("home.featureGroups.servicesDesc"),
+      icon: Star,
+      accentGlow: "from-primary/15 via-gold/10 to-transparent",
+      badgeBorder: "border-primary/30",
+      iconBg:
+        "bg-gradient-to-br from-primary/25 via-gold/15 to-transparent border border-primary/30 text-primary shadow-sm",
+      items: [
+        {
+          label: t("home.featureGroups.photos"),
+          icon: Camera,
+          path: "/explore/photographers",
+          iconColor: "text-primary",
+          bg: "bg-gradient-to-br from-primary/15 via-primary/10 to-transparent border border-primary/25",
+        },
+        {
+          label: t("home.featureGroups.driver"),
+          icon: Car,
+          path: "/explore/drivers",
+          iconColor: "text-gold",
+          bg: "bg-gradient-to-br from-gold/15 via-gold/10 to-transparent border border-gold/25",
+        },
+        {
+          label: t("home.featureGroups.kids"),
+          icon: Baby,
+          path: "/explore/kids",
+          iconColor: "text-foreground",
+          bg: "bg-gradient-to-br from-secondary/80 via-secondary/40 to-transparent border border-border/60",
+        },
+        {
+          label: t("home.featureGroups.events"),
+          icon: Calendar,
+          path: "/explore/events",
+          iconColor: "text-gold",
+          bg: "bg-gradient-to-br from-gold/15 via-primary/10 to-transparent border border-gold/20",
+        },
+      ],
+    },
+  ]
 
   // Realtime Feed State
   const {
@@ -133,6 +372,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-background pb-28 animate-in fade-in duration-500 relative">
       <BiometricEnrollModal />
+      <Replay3DWizardDialog open={wizardOpen} onOpenChange={setWizardOpen} />
 
       {/* 1. Compact Header: Greeting + Avatar + Level + Global Controls (Language & Notifications) */}
       <div className="px-4 pt-4 pb-2 border-b border-border/30 bg-background/80 backdrop-blur-md">
