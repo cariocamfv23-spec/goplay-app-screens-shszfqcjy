@@ -39,7 +39,7 @@ export default function CapsuleDetail() {
 
   const handlePublish = () => {
     toast.success("Publicado no Feed com sucesso!")
-    navigate("/feed")
+    navigate("/home")
   }
 
   const handleHighlight = () => {

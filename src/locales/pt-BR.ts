@@ -646,6 +646,18 @@ export const ptBR = {
     capturedSuccess: "Captura realizada com sucesso!",
     readyForValidation: "Pronto para validação esportiva",
   },
+  landing: {
+    heroTitlePrefix: "O seu esporte,",
+    heroTitleHighlight: "levado a sério.",
+    heroSubtitle: "Seu talento merece um palco do tamanho do mundo.",
+    compete: "Compita",
+    connect: "Conecte",
+    evolve: "Evolua",
+    enterGoplay: "Entrar no Goplay",
+    termsOfUse: "Termos de Uso",
+    privacy: "Privacidade",
+    help: "Ajuda",
+  },
 } as const
 
 export type TranslationSchema = DeepString<typeof ptBR>

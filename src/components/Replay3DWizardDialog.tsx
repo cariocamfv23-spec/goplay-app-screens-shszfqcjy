@@ -45,7 +45,7 @@ export function Replay3DWizardDialog({
 
     onOpenChange(false)
     setVideoFile(null)
-    navigate("/feed")
+    navigate("/home")
   }
 
   const reset = () => {

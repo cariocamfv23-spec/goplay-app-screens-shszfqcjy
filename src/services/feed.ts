@@ -695,7 +695,7 @@ export const feedService = {
       if (cleanMentions.length > 0) {
         try {
           const authorName = prof?.full_name || "Alguém"
-          const postLink = `/feed?post=${inserted.id}`
+          const postLink = `/home?post=${inserted.id}`
           const snippet =
             inserted.content.length > 50
               ? `${inserted.content.substring(0, 47)}...`
@@ -851,7 +851,7 @@ export const feedService = {
 
         // Notification for post author (non-blocking)
         try {
-          const postLink = `/feed?post=${postId}`
+          const postLink = `/home?post=${postId}`
 
           // 1. Fetch post owner
           const { data: postData } = await db
@@ -1018,7 +1018,7 @@ export const feedService = {
 
       // Notification for post author (resilient and non-blocking for comment insertion)
       try {
-        const postLink = `/feed?post=${postId}`
+        const postLink = `/home?post=${postId}`
 
         // 1. Fetch post author
         const { data: postData } = await db

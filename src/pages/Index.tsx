@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, Navigate } from "react-router-dom"
 import { Logo } from "@/components/Logo"
 import { AppIcon } from "@/components/AppIcon"
 import { ArrowRight, Trophy, Users, Activity } from "lucide-react"
@@ -8,27 +8,31 @@ import { useInvisiblePresenceStore } from "@/stores/useInvisiblePresenceStore"
 import { useAuthStore } from "@/stores/useAuthStore"
 import { PageLoader } from "@/components/PageLoader"
 import { SportsWallpaper } from "@/components/SportsWallpaper"
+import { useT } from "@/context/LanguageContext"
 
 export default function Index() {
   const navigate = useNavigate()
   const { initializeSession } = useInvisiblePresenceStore()
   const { isAuthenticated, hasHydrated } = useAuthStore()
+  const { t } = useT()
 
   // Initialize invisible presence logic on landing page load
   useEffect(() => {
     initializeSession()
   }, [initializeSession])
 
-  const handleAction = () => {
-    if (isAuthenticated) {
-      navigate("/home", { replace: true })
-    } else {
-      navigate("/login", { replace: true })
-    }
-  }
-
+  // Se já hidratou o estado de autenticação e o usuário está logado,
+  // redireciona automaticamente da landing "/" para a Home unificada "/home".
   if (!hasHydrated) {
     return <PageLoader />
+  }
+
+  if (isAuthenticated) {
+    return <Navigate to="/home" replace />
+  }
+
+  const handleAction = () => {
+    navigate("/login", { replace: true })
   }
 
   return (
@@ -59,22 +63,22 @@ export default function Index() {
           <div className="space-y-4 max-w-[280px]">
             <Logo variant="text" className="text-4xl justify-center" />
             <h1 className="text-3xl font-bold tracking-tight text-foreground leading-tight">
-              O seu esporte, <br />
+              {t("landing.heroTitlePrefix")} <br />
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-gold">
-                levado a sério.
+                {t("landing.heroTitleHighlight")}
               </span>
             </h1>
             <p className="text-sm text-muted-foreground leading-relaxed font-medium">
-              Seu talento merece um palco do tamanho do mundo.
+              {t("landing.heroSubtitle")}
             </p>
           </div>
 
           {/* Value Props / Features Preview */}
           <div className="grid grid-cols-3 gap-3 w-full pt-4">
             {[
-              { icon: Trophy, label: "Compita" },
-              { icon: Users, label: "Conecte" },
-              { icon: Activity, label: "Evolua" },
+              { icon: Trophy, label: t("landing.compete") },
+              { icon: Users, label: t("landing.connect") },
+              { icon: Activity, label: t("landing.evolve") },
             ].map((item, i) => (
               <div
                 key={i}
@@ -96,21 +100,30 @@ export default function Index() {
             className="w-full h-14 text-base font-bold rounded-2xl bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-95 group"
             onClick={handleAction}
           >
-            Entrar no Goplay
+            {t("landing.enterGoplay")}
             <ArrowRight className="w-5 h-5 ml-2 opacity-80 group-hover:translate-x-1 transition-transform" />
           </Button>
 
           <div className="flex justify-center gap-4 pt-4 text-[10px] text-muted-foreground font-medium">
-            <span className="cursor-pointer hover:text-primary transition-colors">
-              Termos de Uso
+            <span
+              className="cursor-pointer hover:text-primary transition-colors"
+              onClick={() => navigate("/terms")}
+            >
+              {t("landing.termsOfUse")}
             </span>
             <span>•</span>
-            <span className="cursor-pointer hover:text-primary transition-colors">
-              Privacidade
+            <span
+              className="cursor-pointer hover:text-primary transition-colors"
+              onClick={() => navigate("/privacy")}
+            >
+              {t("landing.privacy")}
             </span>
             <span>•</span>
-            <span className="cursor-pointer hover:text-primary transition-colors">
-              Ajuda
+            <span
+              className="cursor-pointer hover:text-primary transition-colors"
+              onClick={() => navigate("/settings")}
+            >
+              {t("landing.help")}
             </span>
           </div>
         </div>

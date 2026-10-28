@@ -642,4 +642,16 @@ export const de: TranslationSchema = {
     capturedSuccess: "Erfassung erfolgreich abgeschlossen!",
     readyForValidation: "Bereit für die sportliche Verifizierung",
   },
+  landing: {
+    heroTitlePrefix: "Dein Sport,",
+    heroTitleHighlight: "ernst genommen.",
+    heroSubtitle: "Dein Talent verdient eine weltweite Bühne.",
+    compete: "Messen",
+    connect: "Vernetzen",
+    evolve: "Wachsen",
+    enterGoplay: "Goplay beitreten",
+    termsOfUse: "Nutzungsbedingungen",
+    privacy: "Datenschutz",
+    help: "Hilfe",
+  },
 }

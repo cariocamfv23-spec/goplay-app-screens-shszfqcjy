@@ -8,6 +8,10 @@ import { Navigate, useLocation } from "react-router-dom"
  */
 export default function Feed() {
   const location = useLocation()
-  const target = `/home${location.search || ""}${location.hash || ""}`
+  const target = {
+    pathname: "/home",
+    search: location.search || "",
+    hash: location.hash || "",
+  }
   return <Navigate to={target} replace />
 }

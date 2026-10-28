@@ -124,5 +124,12 @@ export function isNavItemActive(
   if (itemPath === "/") {
     return currentPath === "/"
   }
+  // Suporte a legado /feed: se o usuário estiver em /feed (durante redirect/deep-link), ativa a aba Home (/home)
+  if (
+    itemPath === "/home" &&
+    (currentPath === "/feed" || currentPath.startsWith("/feed/"))
+  ) {
+    return true
+  }
   return currentPath === itemPath || currentPath.startsWith(`${itemPath}/`)
 }

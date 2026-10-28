@@ -95,13 +95,13 @@ const MANUAL_CATEGORIES: ManualCategory[] = [
         id: "feed",
         title: "Feed Principal",
         whatItIs:
-          "A linha do tempo central do aplicativo onde aparecem postagens, fotos, vídeos, artigos e notícias da sua rede de conexões.",
+          "A linha do tempo central integrada diretamente na Home do aplicativo, onde aparecem postagens, fotos, vídeos, artigos e notícias da sua rede de conexões.",
         howToUse:
-          "Role a tela para ver atualizações. Você pode curtir, comentar e compartilhar publicações. É o melhor lugar para se manter atualizado sobre seus amigos e influenciadores.",
+          "Role a tela na Home para ver atualizações. Você pode curtir, comentar e compartilhar publicações. É o melhor lugar para se manter atualizado sobre seus amigos e influenciadores.",
         icon: LayoutList,
         color: "text-sky-500",
         bgColor: "bg-sky-500/10",
-        link: "/feed",
+        link: "/home",
       },
       {
         id: "messages",
