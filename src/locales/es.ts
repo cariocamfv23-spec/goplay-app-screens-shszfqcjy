@@ -426,6 +426,54 @@ export const es: TranslationSchema = {
     sportModalLabel: "Disciplina Deportiva",
     positionLabel: "Posición o Rol",
     saveProfileSuccess: "¡Perfil actualizado con éxito en Supabase!",
+    proUnlock: {
+      sectionTitle: "Funciones Profesionales",
+      testModeBadge: "MODO DE PRUEBA",
+      testModeNotice:
+        "Entorno de demostración y pruebas: no se cobra ni se requiere ningún pago real.",
+      lockedTitle: "Información Profesional Protegida",
+      lockedDescription:
+        "Trayectoria deportiva detallada, clubes anteriores y objetivos protegidos por el atleta. Desbloquea en modo de prueba para revisar el perfil completo.",
+      unlockBtn: "Desbloquear acceso profesional (prueba)",
+      unlocking: "Desbloqueando acceso...",
+      unlockSuccess:
+        "¡Acceso profesional desbloqueado con éxito (modo de prueba)!",
+      unlockError: "No fue posible desbloquear el perfil.",
+      unlockedTitle: "Acceso Profesional Activo",
+      waitingAuthorizationTitle: "Esperando autorización del atleta",
+      waitingAuthorizationDesc:
+        "Ya has desbloqueado este perfil, pero el atleta aún no ha habilitado la publicación de sus detalles profesionales completos para ojeadores.",
+      proDetailsTitle: "Ficha Deportiva Profesional",
+      minorBadge: "Atleta Menor de Edad (Protección Activa)",
+      minorNotice:
+        "Por normativas de protección al menor, el contacto directo requiere autorización expresa de sus tutores legales.",
+      contactBtn: "Solicitar contacto profesional",
+      contacting: "Enviando solicitud...",
+      contactSuccess:
+        "¡Solicitud de contacto profesional enviada con éxito al atleta!",
+      contactAlreadySent:
+        "Ya has solicitado contacto profesional con este atleta en las últimas 24 horas.",
+      contactMinorRefusal:
+        "Contacto directo denegado: atletas menores de 18 años requieren proceso oficial con sus tutores legales.",
+      contactError: "Error al solicitar contacto profesional.",
+      athleteSettingsTitle: "Disponibilizar información profesional",
+      athleteSettingsDesc:
+        "Permite que clubes y ojeadores autorizados accedan a tu historial deportivo, clubes anteriores y metas de carrera.",
+      athleteToggleLabel: "Mostrar ficha profesional a clubes y ojeadores",
+      proToggleSuccess: "¡Configuración de perfil profesional actualizada!",
+      proToggleError: "Error al actualizar la configuración.",
+      authorizedAccessorsTitle: "Ojeadores y Clubes Autorizados",
+      authorizedAccessorsDesc:
+        "Clubes y entrenadores que han desbloqueado tu perfil profesional.",
+      noAccessorsYet:
+        "Ningún club u ojeador ha desbloqueado tu perfil hasta el momento.",
+      revokeBtn: "Revocar Acceso",
+      revoking: "Revocando...",
+      revokeSuccess: "Acceso profesional revocado con éxito.",
+      revokeError: "Error al revocar acceso.",
+      revokedBadge: "Revocado",
+      activeBadge: "Activo",
+    },
   },
   events: {
     title: "Eventos y Pruebas",

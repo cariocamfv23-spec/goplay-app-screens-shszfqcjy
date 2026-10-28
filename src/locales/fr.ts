@@ -429,6 +429,56 @@ export const fr: TranslationSchema = {
     sportModalLabel: "Discipline sportive",
     positionLabel: "Poste ou rôle",
     saveProfileSuccess: "Profil mis à jour avec succès sur Supabase !",
+    proUnlock: {
+      sectionTitle: "Fonctionnalités Professionnelles",
+      testModeBadge: "MODE TEST",
+      testModeNotice:
+        "Environnement de test et démonstration : aucun paiement réel n'est débité ni requis.",
+      lockedTitle: "Informations Professionnelles Protégées",
+      lockedDescription:
+        "Parcours athlétique détaillé, clubs précédents et objectifs protégés par l'athlète. Débloquez en mode test pour analyser la fiche sportive complète.",
+      unlockBtn: "Débloquer l'accès professionnel (test)",
+      unlocking: "Déblocage en cours...",
+      unlockSuccess: "Accès professionnel débloqué avec succès (mode test) !",
+      unlockError: "Impossible de débloquer le profil de l'athlète.",
+      unlockedTitle: "Accès Professionnel Actif",
+      waitingAuthorizationTitle: "En attente de l'autorisation de l'athlète",
+      waitingAuthorizationDesc:
+        "Vous avez débloqué ce profil, mais l'athlète n'a pas encore activé la publication de ses informations professionnelles complètes aux recruteurs.",
+      proDetailsTitle: "Fiche Athlétique Professionnelle",
+      minorBadge: "Athlète Mineur (Protection Active)",
+      minorNotice:
+        "Conformément aux règles de protection des mineurs, toute prise de contact directe exige l'accord des représentants légaux.",
+      contactBtn: "Demander un contact professionnel",
+      contacting: "Envoi de la demande...",
+      contactSuccess:
+        "Demande de contact professionnel envoyée avec succès à l'athlète !",
+      contactAlreadySent:
+        "Vous avez déjà envoyé une demande de contact à cet athlète au cours des dernières 24 heures.",
+      contactMinorRefusal:
+        "Contact direct interdit : les athlètes de moins de 18 ans requièrent une démarche officielle avec leurs représentants légaux.",
+      contactError: "Erreur lors de la demande de contact professionnel.",
+      athleteSettingsTitle:
+        "Mettre à disposition les informations professionnelles",
+      athleteSettingsDesc:
+        "Autoriser les clubs et recruteurs vérifiés à consulter votre parcours compétitif, vos clubs passés et vos objectifs.",
+      athleteToggleLabel:
+        "Afficher ma fiche professionnelle aux clubs et recruteurs",
+      proToggleSuccess:
+        "Visibilité des informations professionnelles mise à jour !",
+      proToggleError: "Erreur lors de la mise à jour des paramètres.",
+      authorizedAccessorsTitle: "Recruteurs & Clubs Autorisés",
+      authorizedAccessorsDesc:
+        "Clubs et entraîneurs ayant débloqué votre fiche professionnelle.",
+      noAccessorsYet:
+        "Aucun club ni recruteur n'a encore débloqué votre profil.",
+      revokeBtn: "Révoquer l'accès",
+      revoking: "Révocation...",
+      revokeSuccess: "Accès professionnel révoqué avec succès.",
+      revokeError: "Erreur lors de la révocation de l'accès.",
+      revokedBadge: "Révoqué",
+      activeBadge: "Actif",
+    },
   },
   events: {
     title: "Événements & Détections",

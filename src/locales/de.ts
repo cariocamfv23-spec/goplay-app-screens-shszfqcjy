@@ -424,6 +424,53 @@ export const de: TranslationSchema = {
     sportModalLabel: "Sportart",
     positionLabel: "Position oder Funktion",
     saveProfileSuccess: "Profil erfolgreich in Supabase aktualisiert!",
+    proUnlock: {
+      sectionTitle: "Profi-Funktionen",
+      testModeBadge: "TESTMODUS",
+      testModeNotice:
+        "Demo- und Testumgebung: es werden keine echten Zahlungen verlangt oder abgebucht.",
+      lockedTitle: "Geschützte Profi-Informationen",
+      lockedDescription:
+        "Detaillierter Werdegang, bisherige Vereine und sportliche Ziele vom Sportler geschützt. Im Testmodus freischalten, um das vollständige Profil zu prüfen.",
+      unlockBtn: "Profi-Zugriff freischalten (Test)",
+      unlocking: "Zugriff wird freigeschaltet...",
+      unlockSuccess: "Profi-Zugriff erfolgreich freigeschaltet (Testmodus)!",
+      unlockError: "Sportlerprofil konnte nicht freigeschaltet werden.",
+      unlockedTitle: "Profi-Zugriff aktiv",
+      waitingAuthorizationTitle: "Warten auf Freigabe des Sportlers",
+      waitingAuthorizationDesc:
+        "Du hast dieses Profil freigeschaltet, aber der Sportler hat die Veröffentlichung seiner vollständigen Profi-Daten für Scouts noch nicht aktiviert.",
+      proDetailsTitle: "Offizieller Profi-Sportbogen",
+      minorBadge: "Minderjähriger Sportler (Jugendschutz aktiv)",
+      minorNotice:
+        "Gemäß den Jugendschutzbestimmungen erfordert die direkte Kontaktaufnahme die Zustimmung der Erziehungsberechtigten.",
+      contactBtn: "Profi-Kontakt anfragen",
+      contacting: "Anfrage wird gesendet...",
+      contactSuccess:
+        "Profi-Kontaktanfrage erfolgreich an den Sportler gesendet!",
+      contactAlreadySent:
+        "Du hast in den letzten 24 Stunden bereits Kontakt mit diesem Sportler angefragt.",
+      contactMinorRefusal:
+        "Direkter Kontakt untersagt: Bei Sportlern unter 18 Jahren ist ein offizielles Verfahren mit Erziehungsberechtigten vorgeschrieben.",
+      contactError: "Fehler beim Anfragen des Kontakts.",
+      athleteSettingsTitle: "Profi-Informationen bereitstellen",
+      athleteSettingsDesc:
+        "Autorisierten Vereinen und Scouts Zugriff auf Wettkampfhistorie, bisherige Vereine und Karriereziele gewähren.",
+      athleteToggleLabel:
+        "Profi-Bogen für autorisierte Vereine und Scouts anzeigen",
+      proToggleSuccess: "Sichtbarkeit der Profi-Daten aktualisiert!",
+      proToggleError: "Fehler beim Aktualisieren der Einstellung.",
+      authorizedAccessorsTitle: "Autorisierte Scouts & Vereine",
+      authorizedAccessorsDesc:
+        "Vereine und Trainer, die dein Profi-Profil freigeschaltet haben.",
+      noAccessorsYet: "Bisher hat noch kein Verein dein Profil freigeschaltet.",
+      revokeBtn: "Zugriff widerrufen",
+      revoking: "Widerrufen...",
+      revokeSuccess: "Profi-Zugriff erfolgreich widerrufen.",
+      revokeError: "Fehler beim Widerrufen des Zugriffs.",
+      revokedBadge: "Widerrufen",
+      activeBadge: "Aktiv",
+    },
   },
   events: {
     title: "Events & Sichtungen",

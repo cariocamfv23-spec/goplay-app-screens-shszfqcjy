@@ -418,6 +418,53 @@ export const en: TranslationSchema = {
     sportModalLabel: "Sports Discipline",
     positionLabel: "Position or Role",
     saveProfileSuccess: "Profile successfully updated in Supabase!",
+    proUnlock: {
+      sectionTitle: "Professional Features",
+      testModeBadge: "TEST MODE",
+      testModeNotice:
+        "Demonstration & testing sandbox: no real payment is charged or required.",
+      lockedTitle: "Protected Professional Information",
+      lockedDescription:
+        "Detailed athletic experience, previous clubs, and career goals protected by the athlete. Unlock in test mode to review the full sports background.",
+      unlockBtn: "Unlock professional access (test)",
+      unlocking: "Unlocking access...",
+      unlockSuccess: "Professional access unlocked successfully (test mode)!",
+      unlockError: "Unable to unlock athlete profile.",
+      unlockedTitle: "Professional Access Active",
+      waitingAuthorizationTitle: "Awaiting athlete authorization",
+      waitingAuthorizationDesc:
+        "You have unlocked this profile, but the athlete has not yet enabled publication of their full professional details to scouts.",
+      proDetailsTitle: "Professional Athletic Profile",
+      minorBadge: "Minor Athlete (Child Protection Active)",
+      minorNotice:
+        "Under child safety regulations, direct contact requires parental or legal guardian consent.",
+      contactBtn: "Request professional contact",
+      contacting: "Sending request...",
+      contactSuccess:
+        "Professional contact request successfully sent to the athlete!",
+      contactAlreadySent:
+        "You have already requested contact with this athlete in the last 24 hours.",
+      contactMinorRefusal:
+        "Direct contact is prohibited: minor athletes under 18 require an official process with legal guardians.",
+      contactError: "Error requesting professional contact.",
+      athleteSettingsTitle: "Provide professional information",
+      athleteSettingsDesc:
+        "Allow authorized clubs and scouts to view your competitive history, previous clubs, and athletic goals.",
+      athleteToggleLabel:
+        "Show professional file to authorized clubs and scouts",
+      proToggleSuccess: "Professional profile visibility updated!",
+      proToggleError: "Error updating visibility setting.",
+      authorizedAccessorsTitle: "Authorized Scouts & Clubs",
+      authorizedAccessorsDesc:
+        "Clubs and coaches who unlocked your professional profile.",
+      noAccessorsYet: "No clubs or scouts have unlocked your profile yet.",
+      revokeBtn: "Revoke Access",
+      revoking: "Revoking...",
+      revokeSuccess: "Professional access successfully revoked.",
+      revokeError: "Error revoking access.",
+      revokedBadge: "Revoked",
+      activeBadge: "Active",
+    },
   },
   events: {
     title: "Events & Tryouts",

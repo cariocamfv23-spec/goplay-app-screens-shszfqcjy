@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { Switch } from "@/components/ui/switch"
 import {
   Select,
   SelectContent,
@@ -78,6 +79,7 @@ export function EditProfileDialog({
   const [experience, setExperience] = useState("")
   const [previousClubs, setPreviousClubs] = useState("")
   const [sportsGoals, setSportsGoals] = useState("")
+  const [proInfoEnabled, setProInfoEnabled] = useState(false)
   const [clubName, setClubName] = useState("")
   const [institutionalDescription, setInstitutionalDescription] = useState("")
   const [categories, setCategories] = useState("")
@@ -102,6 +104,7 @@ export function EditProfileDialog({
       setExperience(profile.experience || "")
       setPreviousClubs(profile.previous_clubs || "")
       setSportsGoals(profile.sports_goals || "")
+      setProInfoEnabled(Boolean(profile.pro_info_enabled))
       setClubName(profile.club_name || "")
       setInstitutionalDescription(profile.institutional_description || "")
       setCategories(profile.categories || "")
@@ -217,6 +220,7 @@ export function EditProfileDialog({
         experience: experience.trim() || null,
         previous_clubs: previousClubs.trim() || null,
         sports_goals: sportsGoals.trim() || null,
+        pro_info_enabled: proInfoEnabled,
         club_name: clubName.trim() || null,
         institutional_description: institutionalDescription.trim() || null,
         categories: categories.trim() || null,
@@ -579,6 +583,29 @@ export function EditProfileDialog({
           {/* Athlete Specific Fields */}
           {accountType === "athlete" && (
             <div className="space-y-3 border-t pt-3">
+              {/* Pro Info Access Control Toggle */}
+              <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/30 border border-border/50">
+                <div className="space-y-0.5 pr-2">
+                  <Label
+                    htmlFor="pro_info_enabled_toggle"
+                    className="text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+                    Ficha Profissional para Clubes e Olheiros
+                  </Label>
+                  <p className="text-[10px] text-muted-foreground">
+                    Quando ativado, clubes e técnicos autorizados podem
+                    visualizar seu histórico detalhado, clubes anteriores e
+                    metas esportivas.
+                  </p>
+                </div>
+                <Switch
+                  id="pro_info_enabled_toggle"
+                  checked={proInfoEnabled}
+                  onCheckedChange={setProInfoEnabled}
+                />
+              </div>
+
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="birth_date" className="text-xs font-semibold">

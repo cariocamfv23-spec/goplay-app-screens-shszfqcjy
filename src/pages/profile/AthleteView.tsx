@@ -96,6 +96,8 @@ import { useMemorySimulation } from "@/hooks/useMemorySimulation"
 import { EditProfileDialog } from "@/components/profile/EditProfileDialog"
 import { connectionService } from "@/services/connections"
 import { ConnectionsListDialog } from "@/components/profile/ConnectionsListDialog"
+import { ProUnlockSection } from "@/components/profile/ProUnlockSection"
+import { AthleteProSettings } from "@/components/profile/AthleteProSettings"
 import { useAuth } from "@/hooks/use-auth"
 import { useT } from "@/context/LanguageContext"
 import { UserCheck, Loader2 } from "lucide-react"
@@ -560,51 +562,77 @@ export default function AthleteView({
             {user.bio}
           </p>
 
-          {/* Real athlete specific fields if present */}
-          {(user.rawProfile?.previous_clubs ||
-            user.rawProfile?.sports_goals ||
-            user.rawProfile?.experience) && (
-            <div className="space-y-2 mb-4 bg-secondary/10 p-3 rounded-xl border border-border/40 text-xs">
-              {user.rawProfile?.previous_clubs && (
-                <div className="flex items-start gap-2">
-                  <Award className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
-                  <div>
-                    <span className="font-semibold text-muted-foreground uppercase text-[10px] block">
-                      {t("profile.previousClubs")}
-                    </span>
-                    <span className="text-foreground">
-                      {user.rawProfile.previous_clubs}
-                    </span>
+          {/* Real athlete specific fields: only rendered directly for profile owner (isMe) */}
+          {isMe &&
+            (user.rawProfile?.previous_clubs ||
+              user.rawProfile?.sports_goals ||
+              user.rawProfile?.experience) && (
+              <div className="space-y-2 mb-4 bg-secondary/10 p-3 rounded-xl border border-border/40 text-xs">
+                {user.rawProfile?.previous_clubs && (
+                  <div className="flex items-start gap-2">
+                    <Award className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
+                    <div>
+                      <span className="font-semibold text-muted-foreground uppercase text-[10px] block">
+                        {t("profile.previousClubs")}
+                      </span>
+                      <span className="text-foreground">
+                        {user.rawProfile.previous_clubs}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              )}
-              {user.rawProfile?.sports_goals && (
-                <div className="flex items-start gap-2 pt-1 border-t border-border/30">
-                  <Target className="w-3.5 h-3.5 text-gold shrink-0 mt-0.5" />
-                  <div>
-                    <span className="font-semibold text-muted-foreground uppercase text-[10px] block">
-                      {t("profile.sportsGoals")}
-                    </span>
-                    <span className="text-foreground">
-                      {user.rawProfile.sports_goals}
-                    </span>
+                )}
+                {user.rawProfile?.sports_goals && (
+                  <div className="flex items-start gap-2 pt-1 border-t border-border/30">
+                    <Target className="w-3.5 h-3.5 text-gold shrink-0 mt-0.5" />
+                    <div>
+                      <span className="font-semibold text-muted-foreground uppercase text-[10px] block">
+                        {t("profile.sportsGoals")}
+                      </span>
+                      <span className="text-foreground">
+                        {user.rawProfile.sports_goals}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              )}
-              {user.rawProfile?.experience && (
-                <div className="flex items-start gap-2 pt-1 border-t border-border/30">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
-                  <div>
-                    <span className="font-semibold text-muted-foreground uppercase text-[10px] block">
-                      {t("profile.experience")}
-                    </span>
-                    <span className="text-foreground">
-                      {user.rawProfile.experience}
-                    </span>
+                )}
+                {user.rawProfile?.experience && (
+                  <div className="flex items-start gap-2 pt-1 border-t border-border/30">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                    <div>
+                      <span className="font-semibold text-muted-foreground uppercase text-[10px] block">
+                        {t("profile.experience")}
+                      </span>
+                      <span className="text-foreground">
+                        {user.rawProfile.experience}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
+
+          {/* Professional Features Section: for clubs/coaches viewing this athlete */}
+          {!isMe && isSupabaseProfile && (
+            <ProUnlockSection
+              athleteId={String(user.id)}
+              athleteName={user.name || "Atleta"}
+            />
+          )}
+
+          {/* Athlete Settings Section: toggle & authorized accessors (for profile owner only) */}
+          {isMe && isSupabaseProfile && (
+            <AthleteProSettings
+              athleteId={String(user.id)}
+              initialProEnabled={Boolean(user.rawProfile?.pro_info_enabled)}
+              onToggleChange={(enabled) => {
+                setUser((prev: any) => ({
+                  ...prev,
+                  rawProfile: {
+                    ...(prev.rawProfile || {}),
+                    pro_info_enabled: enabled,
+                  },
+                }))
+              }}
+            />
           )}
 
           <div className="mb-6">
