@@ -245,7 +245,7 @@ export function GoplayUniverseButton({
       <div
         className={cn(
           "relative flex items-center justify-center pointer-events-none select-none transition-transform duration-300",
-          // Giro contínuo lento e contemplativo em repouso (24s)
+          // Giro contínuo lento e contemplativo em repouso (18s)
           "animate-spin-planet",
           // Quando clicado ou com hover ativo, acelera o giro estilo disco de vinil do MOVE
           "group-hover:animate-spin-fast",

@@ -538,7 +538,7 @@ interface HomeSportSpinningIconsProps {
  *    acabamento premium Roxo Serenity + Dourado Soft com halo de glow e brilho especular.
  * 2. SEGUNDO E TERCEIRO ÍCONES (ROTATIVOS): Esportes aleatórios diferentes entre si e do fixo,
  *    que se alternam automaticamente a cada ~7s com transição suave de rotação + fade.
- * 3. GIRO CONTÍNUO: 24s por volta em repouso (animate-[spin_24s_linear_infinite]), acelerando ao toque/hover.
+ * 3. GIRO CONTÍNUO: 18s por volta em repouso (.animate-spin-planet), acelerando ao toque/hover.
  * 4. TOQUE: Navega para /explore?sport=... filtrando a modalidade exibida.
  * 5. ACESSIBILIDADE: Respeita prefers-reduced-motion (sem troca nem rotação automática quando ativado).
  */
@@ -732,7 +732,7 @@ function SpinningSportButton({
         aria-hidden="true"
       />
 
-      {/* Conteúdo com Giro Contínuo idêntico ao do planeta (24s em repouso) e aceleração no hover/toque */}
+      {/* Conteúdo com Giro Contínuo idêntico ao do planeta (18s em repouso) e aceleração no hover/toque */}
       <div
         className={cn(
           "relative flex items-center justify-center pointer-events-none select-none transition-transform duration-300",

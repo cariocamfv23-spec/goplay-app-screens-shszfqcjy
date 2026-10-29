@@ -233,7 +233,7 @@
     will-change: transform;
   }
   .animate-spin-planet {
-    animation: spin 24s linear infinite !important;
+    animation: spin 18s linear infinite !important;
     transform-origin: center center;
     will-change: transform;
     -webkit-backface-visibility: hidden;
