@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react"
+import { useSearchParams } from "react-router-dom"
 import {
   Search,
   MapPin,
@@ -44,13 +45,46 @@ import type { PublicProfileItem } from "@/services/profiles"
 import { SPORTS_CATALOG, BRAZILIAN_STATES } from "@/lib/sports-catalog"
 
 export default function Explore() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const initialSportParam =
+    searchParams.get("sport") ||
+    searchParams.get("modalidade") ||
+    searchParams.get("modality") ||
+    ""
+
   const [search, setSearch] = useState("")
   const [accountTypeFilter, setAccountTypeFilter] =
     useState<"all" | "athlete" | "club" | "coach">("all")
-  const [sportFilter, setSportFilter] = useState("Todos")
+  const [sportFilter, setSportFilter] = useState(() => {
+    if (!initialSportParam) return "Todos"
+    const match = SPORTS_CATALOG.find(
+      (s) =>
+        s.id.toLowerCase() === initialSportParam.toLowerCase() ||
+        s.label.toLowerCase() === initialSportParam.toLowerCase(),
+    )
+    return match ? match.id : initialSportParam
+  })
   const [cityFilter, setCityFilter] = useState("")
   const [stateFilter, setStateFilter] = useState("")
-  const [showFilters, setShowFilters] = useState(false)
+  const [showFilters, setShowFilters] = useState(Boolean(initialSportParam))
+
+  // Sincroniza se o query param de modalidade/sport mudar via navegação interna
+  useEffect(() => {
+    const rawParam =
+      searchParams.get("sport") ||
+      searchParams.get("modalidade") ||
+      searchParams.get("modality")
+    if (rawParam) {
+      const match = SPORTS_CATALOG.find(
+        (s) =>
+          s.id.toLowerCase() === rawParam.toLowerCase() ||
+          s.label.toLowerCase() === rawParam.toLowerCase(),
+      )
+      const resolved = match ? match.id : rawParam
+      setSportFilter(resolved)
+      setShowFilters(true)
+    }
+  }, [searchParams])
 
   const { user } = useAuth()
   // Real Supabase profiles state
@@ -226,6 +260,17 @@ export default function Explore() {
     setCityFilter("")
     setStateFilter("")
     setSearch("")
+    if (
+      searchParams.get("sport") ||
+      searchParams.get("modalidade") ||
+      searchParams.get("modality")
+    ) {
+      const nextParams = new URLSearchParams(searchParams)
+      nextParams.delete("sport")
+      nextParams.delete("modalidade")
+      nextParams.delete("modality")
+      setSearchParams(nextParams, { replace: true })
+    }
   }
 
   // Convert real profile item to TalentPreviewCard shape

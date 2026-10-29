@@ -117,6 +117,9 @@ export const es: TranslationSchema = {
     universeTitle: "Tu universo GoPlay",
     universeSubtitle:
       "Accesos directos, resumen de rutina y herramientas de evolución",
+    sportSpinningAria: "Explorar disciplina {{sport}}",
+    profileSportAria:
+      "Disciplina principal del perfil: {{sport}} (toca para explorar)",
   },
   feed: {
     tabs: {

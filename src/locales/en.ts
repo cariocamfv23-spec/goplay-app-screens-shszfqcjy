@@ -116,6 +116,8 @@ export const en: TranslationSchema = {
     universeTitle: "Your GoPlay Universe",
     universeSubtitle:
       "Quick shortcuts, daily routine summary, and evolution tools",
+    sportSpinningAria: "Explore {{sport}} sport",
+    profileSportAria: "Main profile sport: {{sport}} (tap to explore)",
   },
   feed: {
     tabs: {

@@ -50,9 +50,7 @@ import { CreatePostFab } from "@/components/CreatePostFab"
 import { DemoProfilesBanner } from "@/components/profile/DemoProfilesBanner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { BiometricEnrollModal } from "@/components/BiometricEnrollModal"
-import { LanguageSelector } from "@/components/LanguageSelector"
-import { NotificationMenu } from "@/components/NotificationMenu"
-import { GoplayUniverseButton } from "@/components/GoplayPlanetIcon"
+import { HomeSportSpinningIcons } from "@/components/HomeSportSpinningIcons"
 import { useLanguage } from "@/context/LanguageContext"
 import { WeatherWidget } from "@/components/WeatherWidget"
 import { GoalCard } from "@/components/GoalCard"
@@ -405,12 +403,10 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
-            {/* Ícone Extraordinário do Universo GoPlay (Planeta girando continuamente + aceleração no toque) */}
-            <GoplayUniverseButton variant="header" />
-            <LanguageSelector variant="icon" align="end" />
-            <NotificationMenu />
-          </div>
+          {/* Três ícones de esportes girando no ritmo do planeta (1º fixo na modalidade do perfil, 2º e 3º rotativos a cada ~7s) */}
+          <HomeSportSpinningIcons
+            userSport={profile?.sport || mockCurrentUser.sport || "Futebol"}
+          />
         </div>
       </div>
 

@@ -118,6 +118,9 @@ export const ptBR = {
     universeTitle: "Seu universo GoPlay",
     universeSubtitle:
       "Atalhos rápidos, resumo da rotina e ferramentas de evolução",
+    sportSpinningAria: "Explorar modalidade {{sport}}",
+    profileSportAria:
+      "Modalidade principal do perfil: {{sport}} (toque para explorar)",
   },
   feed: {
     tabs: {

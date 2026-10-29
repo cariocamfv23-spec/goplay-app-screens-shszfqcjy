@@ -115,6 +115,9 @@ export const de: TranslationSchema = {
     exploreAllPrompt: "Nicht gefunden, was du suchst? Alles entdecken",
     universeTitle: "Dein GoPlay-Universum",
     universeSubtitle: "Schnellzugriffe, Alltagsübersicht und Entwicklungstools",
+    sportSpinningAria: "Sportart {{sport}} entdecken",
+    profileSportAria:
+      "Hauptsportart des Profils: {{sport}} (tippen zum Entdecken)",
   },
   feed: {
     tabs: {
