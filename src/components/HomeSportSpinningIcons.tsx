@@ -552,13 +552,29 @@ export function HomeSportSpinningIcons({
   // Detecta prefers-reduced-motion
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
   useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return
-    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)")
-    setPrefersReducedMotion(mediaQuery.matches)
-    const listener = (e: MediaQueryListEvent) =>
-      setPrefersReducedMotion(e.matches)
-    mediaQuery.addEventListener?.("change", listener)
-    return () => mediaQuery.removeEventListener?.("change", listener)
+    if (
+      typeof window === "undefined" ||
+      typeof window.matchMedia !== "function"
+    ) {
+      return
+    }
+    try {
+      const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)")
+      if (mediaQuery && typeof mediaQuery.matches === "boolean") {
+        setPrefersReducedMotion(mediaQuery.matches)
+        const listener = (e: MediaQueryListEvent) =>
+          setPrefersReducedMotion(e.matches)
+        if (typeof mediaQuery.addEventListener === "function") {
+          mediaQuery.addEventListener("change", listener)
+          return () => mediaQuery.removeEventListener("change", listener)
+        } else if (typeof (mediaQuery as any).addListener === "function") {
+          ;(mediaQuery as any).addListener(listener)
+          return () => (mediaQuery as any).removeListener(listener)
+        }
+      }
+    } catch {
+      // Fallback gracioso caso matchMedia falhe no WebKit/Samsung Internet antigo
+    }
   }, [])
 
   // Modalidade fixa (Perfil do usuário)
@@ -719,25 +735,17 @@ function SpinningSportButton({
       {/* Conteúdo com Giro Contínuo idêntico ao do planeta (24s em repouso) e aceleração no hover/toque */}
       <div
         className={cn(
-          "relative flex items-center justify-center select-none",
+          "relative flex items-center justify-center pointer-events-none select-none transition-transform duration-300",
           // Giro contínuo dedicado igual ao do ícone-planeta do Universo GoPlay
           !prefersReducedMotion && "animate-spin-planet",
           // Aceleração no hover e clique idêntica à do GoplayPlanetIcon
           !prefersReducedMotion && "group-hover:animate-spin-fast",
           !prefersReducedMotion && isPressed && "animate-spin-press scale-110",
           // Transição de troca de modalidade: rotação rápida de saída com fade (ícones 2 e 3)
-          isTransitioning &&
-            !prefersReducedMotion &&
-            "scale-50 rotate-180 opacity-0 transition-all duration-300",
+          isTransitioning && "scale-50 rotate-180 opacity-0",
           !isTransitioning && "scale-100 opacity-100",
         )}
-        style={
-          prefersReducedMotion
-            ? { animation: "none" }
-            : isPressed
-              ? { animation: "spin 0.8s linear infinite" }
-              : undefined
-        }
+        style={prefersReducedMotion ? { animation: "none" } : undefined}
       >
         <IconComponent
           className={cn(

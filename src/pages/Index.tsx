@@ -22,7 +22,13 @@ export default function Index() {
   }, [initializeSession])
 
   // Se já hidratou o estado de autenticação e o usuário está logado,
-  // redireciona automaticamente da landing "/" para a Home unificada "/home".
+  // redireciona imediatamente da landing "/" para a Home unificada "/home".
+  useEffect(() => {
+    if (hasHydrated && isAuthenticated) {
+      navigate("/home", { replace: true })
+    }
+  }, [hasHydrated, isAuthenticated, navigate])
+
   if (!hasHydrated) {
     return <PageLoader />
   }

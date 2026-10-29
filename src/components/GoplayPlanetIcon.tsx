@@ -244,16 +244,13 @@ export function GoplayUniverseButton({
       {/* Planeta com animação de giro contínuo e aceleração no toque */}
       <div
         className={cn(
-          "relative flex items-center justify-center transition-transform duration-300",
+          "relative flex items-center justify-center pointer-events-none select-none transition-transform duration-300",
           // Giro contínuo lento e contemplativo em repouso (24s)
           "animate-spin-planet",
           // Quando clicado ou com hover ativo, acelera o giro estilo disco de vinil do MOVE
           "group-hover:animate-spin-fast",
           isPressed && "animate-spin-press scale-110",
         )}
-        style={{
-          animation: isPressed ? "spin 0.8s linear infinite" : undefined,
-        }}
       >
         <GoplayPlanetIcon
           size={variant === "header" ? 24 : 22}
