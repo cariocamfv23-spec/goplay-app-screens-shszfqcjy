@@ -739,8 +739,8 @@ function SpinningSportButton({
           className={cn(
             "transition-colors drop-shadow-xs",
             isFixedProfile
-              ? "w-5 h-5 text-amber-300 group-hover:text-amber-200"
-              : "w-4.5 h-4.5 text-foreground/80 group-hover:text-foreground",
+              ? "text-amber-300 group-hover:text-amber-200"
+              : "text-foreground/80 group-hover:text-foreground",
           )}
         />
       </div>
