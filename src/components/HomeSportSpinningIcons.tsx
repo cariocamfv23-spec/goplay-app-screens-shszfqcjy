@@ -26,35 +26,344 @@ export interface SportIconDefinition {
 
 /**
  * Catálogo equilibrado e coerente de modalidades esportivas com ícones SVG / Lucide.
- * A modalidade de Futebol ganha SVG customizado com gomos clássicos para acabamento de excelência.
+ * A modalidade de Futebol ganha SVG customizado e hiper-realista:
+ * - Geometria de bola clássica (icosaedro truncado: pentágono central + pentágonos perimétricos + costuras hexagonais).
+ * - Dourado Soft GoPlay em múltiplos tons (âmbar, dourado e luz especular quente).
+ * - Gradientes esféricos 3D com curvatura realista, sombras e relevo nos gomos.
+ * - Brilho estelar e magia GoPlay (Roxo Serenity + Dourado Soft).
  */
-function SoccerBallSvg({ className }: { className?: string }) {
+export function RealisticGoldenSoccerBall({
+  className,
+  size = 24,
+}: {
+  className?: string
+  size?: number
+}) {
   return (
     <svg
-      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
       fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
+      xmlns="http://www.w3.org/2000/svg"
+      className={cn("overflow-visible select-none drop-shadow-md", className)}
       aria-hidden="true"
     >
-      <circle cx="12" cy="12" r="9.5" />
-      {/* Pentágono central clássico */}
-      <polygon
-        points="12,7.2 15.6,9.8 14.2,14 9.8,14 8.4,9.8"
-        fill="currentColor"
-        fillOpacity="0.25"
+      <defs>
+        {/* Glow cósmico sutil GoPlay (Roxo Serenity + Dourado Soft) */}
+        <filter
+          id="goldenBallGlow"
+          x="-25%"
+          y="-25%"
+          width="150%"
+          height="150%"
+        >
+          <feGaussianBlur stdDeviation="1.8" result="blur" />
+          <feComposite in="SourceGraphic" in2="blur" operator="over" />
+        </filter>
+
+        {/* Gradiente da Esfera 3D Dourada — Dourado Soft GoPlay */}
+        <radialGradient
+          id="goldenSphereGrad"
+          cx="34%"
+          cy="30%"
+          r="72%"
+          fx="28%"
+          fy="24%"
+        >
+          <stop offset="0%" stopColor="#fffbeb" />
+          <stop offset="18%" stopColor="#fef08a" />
+          <stop offset="42%" stopColor="#fbbf24" />
+          <stop offset="70%" stopColor="#f59e0b" />
+          <stop offset="90%" stopColor="#d97706" />
+          <stop offset="100%" stopColor="#92400e" />
+        </radialGradient>
+
+        {/* Gradiente dos Gomos Escuros/Profundos (Ouro Antigo / Nobre com toque Serenity) */}
+        <radialGradient id="goldenDarkPatchGrad" cx="38%" cy="32%" r="65%">
+          <stop offset="0%" stopColor="#b45309" />
+          <stop offset="55%" stopColor="#78350f" />
+          <stop offset="85%" stopColor="#451a03" />
+          <stop offset="100%" stopColor="#2e1065" />
+        </radialGradient>
+
+        {/* Gradiente de relevo e luz nos gomos claros */}
+        <linearGradient
+          id="patchShineGrad"
+          x1="12"
+          y1="8"
+          x2="36"
+          y2="40"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.6" />
+          <stop offset="40%" stopColor="#fef08a" stopOpacity="0.25" />
+          <stop offset="100%" stopColor="#b45309" stopOpacity="0.4" />
+        </linearGradient>
+
+        {/* Gradiente das costuras metálicas douradas */}
+        <linearGradient
+          id="seamGoldGrad"
+          x1="10"
+          y1="10"
+          x2="38"
+          y2="38"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#fef08a" />
+          <stop offset="50%" stopColor="#b45309" />
+          <stop offset="100%" stopColor="#451a03" />
+        </linearGradient>
+
+        {/* Máscara circular perfeita para delimitar os gomos dentro da esfera da bola */}
+        <clipPath id="goldenBallClip">
+          <circle cx="24" cy="24" r="21" />
+        </clipPath>
+      </defs>
+
+      {/* Aura mágica GoPlay de fundo (Serenity + Gold) */}
+      <circle
+        cx="24"
+        cy="24"
+        r="23"
+        fill="#8b5cf6"
+        opacity="0.22"
+        className="animate-pulse"
       />
-      {/* Linhas irradiando aos gomos externos */}
-      <line x1="12" y1="7.2" x2="12" y2="2.6" />
-      <line x1="15.6" y1="9.8" x2="20" y2="8.2" />
-      <line x1="14.2" y1="14" x2="17.6" y2="18.5" />
-      <line x1="9.8" y1="14" x2="6.4" y2="18.5" />
-      <line x1="8.4" y1="9.8" x2="4" y2="8.2" />
+      <circle cx="24" cy="24" r="22" fill="#f59e0b" opacity="0.18" />
+
+      {/* Esfera base 3D com iluminação volumétrica e clip */}
+      <g clipPath="url(#goldenBallClip)">
+        {/* Fundo esférico volumétrico */}
+        <circle cx="24" cy="24" r="21" fill="url(#goldenSphereGrad)" />
+
+        {/* Textura sutil de brilho interno */}
+        <circle
+          cx="24"
+          cy="24"
+          r="21"
+          fill="url(#patchShineGrad)"
+          opacity="0.5"
+        />
+
+        {/* --- GOMOS ESCUROS CLÁSSICOS (Pentágonos em perspectiva esférica) --- */}
+
+        {/* 1. Pentágono Central Realista */}
+        <polygon
+          points="24,14.5 31.8,20.2 28.8,29.4 19.2,29.4 16.2,20.2"
+          fill="url(#goldenDarkPatchGrad)"
+          stroke="url(#seamGoldGrad)"
+          strokeWidth="1.2"
+          strokeLinejoin="round"
+          filter="url(#goldenBallGlow)"
+        />
+        {/* Relevo interno do gomo central */}
+        <polygon
+          points="24,16.5 29.8,20.8 27.6,27.8 20.4,27.8 18.2,20.8"
+          fill="#d97706"
+          opacity="0.35"
+        />
+
+        {/* 2. Gomo do Topo (deformado pela curvatura da esfera) */}
+        <path
+          d="M 21.5 3.2 C 23 3 25 3 26.5 3.2 L 27.8 9 L 24 10.2 L 20.2 9 Z"
+          fill="url(#goldenDarkPatchGrad)"
+          stroke="url(#seamGoldGrad)"
+          strokeWidth="1.1"
+          strokeLinejoin="round"
+        />
+
+        {/* 3. Gomo Superior Direito */}
+        <path
+          d="M 38.5 10.2 C 41 12.8 42.8 15.5 43.8 18 L 38 20.8 L 36.2 16 L 37.2 11.2 Z"
+          fill="url(#goldenDarkPatchGrad)"
+          stroke="url(#seamGoldGrad)"
+          strokeWidth="1.1"
+          strokeLinejoin="round"
+        />
+
+        {/* 4. Gomo Inferior Direito */}
+        <path
+          d="M 42.5 31 C 40.5 35 37.8 38.5 34.5 41 L 32.5 35.8 L 36.2 31.8 L 41.5 30 Z"
+          fill="url(#goldenDarkPatchGrad)"
+          stroke="url(#seamGoldGrad)"
+          strokeWidth="1.1"
+          strokeLinejoin="round"
+        />
+
+        {/* 5. Gomo Inferior Esquerdo */}
+        <path
+          d="M 13.5 41 C 10.2 38.5 7.5 35 5.5 31 L 6.5 30 L 11.8 31.8 L 15.5 35.8 Z"
+          fill="url(#goldenDarkPatchGrad)"
+          stroke="url(#seamGoldGrad)"
+          strokeWidth="1.1"
+          strokeLinejoin="round"
+        />
+
+        {/* 6. Gomo Superior Esquerdo */}
+        <path
+          d="M 9.5 10.2 L 10.8 11.2 L 11.8 16 L 10 20.8 L 4.2 18 C 5.2 15.5 7 12.8 9.5 10.2 Z"
+          fill="url(#goldenDarkPatchGrad)"
+          stroke="url(#seamGoldGrad)"
+          strokeWidth="1.1"
+          strokeLinejoin="round"
+        />
+
+        {/* --- COSTURAS HEXAGONAIS IRRADIANDO DO PENTÁGONO CENTRAL --- */}
+        {/* Costura 1: do vértice superior (24, 14.5) ao gomo do topo */}
+        <line
+          x1="24"
+          y1="14.5"
+          x2="24"
+          y2="10.2"
+          stroke="url(#seamGoldGrad)"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+        />
+        {/* Costura 2: do vértice superior direito (31.8, 20.2) ao gomo sup. direito */}
+        <line
+          x1="31.8"
+          y1="20.2"
+          x2="38"
+          y2="20.8"
+          stroke="url(#seamGoldGrad)"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+        />
+        {/* Costura 3: do vértice inferior direito (28.8, 29.4) ao gomo inf. direito */}
+        <line
+          x1="28.8"
+          y1="29.4"
+          x2="32.5"
+          y2="35.8"
+          stroke="url(#seamGoldGrad)"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+        />
+        {/* Costura 4: do vértice inferior esquerdo (19.2, 29.4) ao gomo inf. esquerdo */}
+        <line
+          x1="19.2"
+          y1="29.4"
+          x2="15.5"
+          y2="35.8"
+          stroke="url(#seamGoldGrad)"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+        />
+        {/* Costura 5: do vértice superior esquerdo (16.2, 20.2) ao gomo sup. esquerdo */}
+        <line
+          x1="16.2"
+          y1="20.2"
+          x2="10"
+          y2="20.8"
+          stroke="url(#seamGoldGrad)"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+        />
+
+        {/* Costuras secundárias que interligam os gomos perimétricos entre si */}
+        <line
+          x1="20.2"
+          y1="9"
+          x2="10.8"
+          y2="11.2"
+          stroke="url(#seamGoldGrad)"
+          strokeWidth="1.1"
+          strokeLinecap="round"
+        />
+        <line
+          x1="27.8"
+          y1="9"
+          x2="37.2"
+          y2="11.2"
+          stroke="url(#seamGoldGrad)"
+          strokeWidth="1.1"
+          strokeLinecap="round"
+        />
+        <line
+          x1="36.2"
+          y1="31.8"
+          x2="38"
+          y2="20.8"
+          stroke="url(#seamGoldGrad)"
+          strokeWidth="1.1"
+          strokeLinecap="round"
+        />
+        <line
+          x1="11.8"
+          y1="31.8"
+          x2="10"
+          y2="20.8"
+          stroke="url(#seamGoldGrad)"
+          strokeWidth="1.1"
+          strokeLinecap="round"
+        />
+        <line
+          x1="15.5"
+          y1="35.8"
+          x2="32.5"
+          y2="35.8"
+          stroke="url(#seamGoldGrad)"
+          strokeWidth="1.1"
+          strokeLinecap="round"
+        />
+
+        {/* Sombra de profundidade e oclusão na borda inferior/direita */}
+        <circle
+          cx="24"
+          cy="24"
+          r="21"
+          stroke="#78350f"
+          strokeWidth="2.5"
+          opacity="0.65"
+        />
+
+        {/* Brilho Especular Principal 3D (Luz Zenital Dourada / Branca no quadrante superior-esquerdo) */}
+        <ellipse
+          cx="17"
+          cy="15"
+          rx="6"
+          ry="3.5"
+          transform="rotate(-30 17 15)"
+          fill="#ffffff"
+          opacity="0.55"
+        />
+        <circle cx="14.5" cy="12.5" r="1.8" fill="#ffffff" opacity="0.85" />
+
+        {/* Reflexo secundário suave de borda (rim light) */}
+        <path
+          d="M 39 33 C 42 27 42 20 38 13"
+          stroke="#fef08a"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+          opacity="0.65"
+        />
+      </g>
+
+      {/* Borda dourada de acabamento e costura perimétrica */}
+      <circle
+        cx="24"
+        cy="24"
+        r="21"
+        stroke="url(#seamGoldGrad)"
+        strokeWidth="1.4"
+        fill="none"
+      />
+
+      {/* Estrelas cintilantes mágicas GoPlay (mesma magia do GoplayPlanetIcon) */}
+      <path
+        d="M 40 7 L 40.8 9.2 L 43 10 L 40.8 10.8 L 40 13 L 39.2 10.8 L 37 10 L 39.2 9.2 Z"
+        fill="#fef08a"
+        opacity="0.95"
+      />
+      <circle cx="8" cy="38" r="1" fill="#fbbf24" opacity="0.85" />
+      <circle cx="43" cy="28" r="0.8" fill="#e9d5ff" opacity="0.9" />
     </svg>
   )
+}
+
+function SoccerBallSvg({ className }: { className?: string }) {
+  return <RealisticGoldenSoccerBall className={className} size={20} />
 }
 
 function BasketballSvg({ className }: { className?: string }) {
