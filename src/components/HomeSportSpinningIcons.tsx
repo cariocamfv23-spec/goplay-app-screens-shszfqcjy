@@ -716,24 +716,28 @@ function SpinningSportButton({
         aria-hidden="true"
       />
 
-      {/* Conteúdo com Giro Contínuo lento (24s em repouso) e aceleração no hover/toque */}
+      {/* Conteúdo com Giro Contínuo idêntico ao do planeta (24s em repouso) e aceleração no hover/toque */}
       <div
         className={cn(
-          "relative flex items-center justify-center transition-all duration-300 select-none",
-          // Giro contínuo igual ao do planeta (24s por volta) quando movimento não reduzido
-          !prefersReducedMotion && "animate-[spin_24s_linear_infinite]",
-          // Aceleração no hover e clique aprovada no GoplayPlanetIcon
-          !prefersReducedMotion &&
-            "group-hover:animate-[spin_2.2s_linear_infinite]",
-          !prefersReducedMotion &&
-            isPressed &&
-            "animate-[spin_0.8s_linear_infinite] scale-110",
-          // Transição de troca de modalidade: rotação rápida de saída com fade
+          "relative flex items-center justify-center select-none",
+          // Giro contínuo dedicado igual ao do ícone-planeta do Universo GoPlay
+          !prefersReducedMotion && "animate-spin-planet",
+          // Aceleração no hover e clique idêntica à do GoplayPlanetIcon
+          !prefersReducedMotion && "group-hover:animate-spin-fast",
+          !prefersReducedMotion && isPressed && "animate-spin-press scale-110",
+          // Transição de troca de modalidade: rotação rápida de saída com fade (ícones 2 e 3)
           isTransitioning &&
             !prefersReducedMotion &&
             "scale-50 rotate-180 opacity-0 transition-all duration-300",
           !isTransitioning && "scale-100 opacity-100",
         )}
+        style={
+          prefersReducedMotion
+            ? { animation: "none" }
+            : isPressed
+              ? { animation: "spin 0.8s linear infinite" }
+              : undefined
+        }
       >
         <IconComponent
           className={cn(
