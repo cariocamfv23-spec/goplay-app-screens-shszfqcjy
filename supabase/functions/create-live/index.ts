@@ -20,7 +20,10 @@ Deno.serve(async (req: Request) => {
   try {
     if (req.method !== "POST") {
       return new Response(
-        JSON.stringify({ error: "Method not allowed", code: "method_not_allowed" }),
+        JSON.stringify({
+          error: "Method not allowed",
+          code: "method_not_allowed",
+        }),
         {
           status: 405,
           headers: { "Content-Type": "application/json", ...corsHeaders },
@@ -46,7 +49,8 @@ Deno.serve(async (req: Request) => {
     }
 
     // 1. Authenticate caller
-    const authHeader = req.headers.get("Authorization") || req.headers.get("authorization")
+    const authHeader =
+      req.headers.get("Authorization") || req.headers.get("authorization")
     if (!authHeader) {
       return new Response(
         JSON.stringify({
@@ -124,11 +128,11 @@ Deno.serve(async (req: Request) => {
 
     // 5. Check Cloudflare secrets
     const cfAccountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID")
-    const cfApiToken = Deno.env.get("CLOUDFLARE_STREAM_API_TOKEN")
+    const cfApiToken = Deno.env.get("CLOUDFLARE_API_TOKEN")
 
     const missingSecrets: string[] = []
     if (!cfAccountId) missingSecrets.push("CLOUDFLARE_ACCOUNT_ID")
-    if (!cfApiToken) missingSecrets.push("CLOUDFLARE_STREAM_API_TOKEN")
+    if (!cfApiToken) missingSecrets.push("CLOUDFLARE_API_TOKEN")
 
     if (missingSecrets.length > 0) {
       return new Response(
@@ -185,7 +189,8 @@ Deno.serve(async (req: Request) => {
 
     const liveInput = cfData.result
     const cloudflareVideoId = liveInput.uid
-    const rtmpsServer = liveInput.rtmps?.url || "rtmps://live.cloudflare.com:443/live/"
+    const rtmpsServer =
+      liveInput.rtmps?.url || "rtmps://live.cloudflare.com:443/live/"
     const streamKey = liveInput.rtmps?.streamKey || ""
     const playbackUrl =
       liveInput.webRTC?.url ||

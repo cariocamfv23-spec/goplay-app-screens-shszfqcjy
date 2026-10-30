@@ -688,7 +688,7 @@ export const ptBR = {
       "A câmera abaixo é apenas uma pré-visualização local. A transmissão real para os espectadores é enviada por OBS Studio, Larix Broadcaster ou outro codificador RTMP/RTMPS.",
     cloudflareNotConfiguredTitle: "Cloudflare Stream Não Configurado",
     cloudflareNotConfiguredDesc:
-      "Os secrets CLOUDFLARE_ACCOUNT_ID e CLOUDFLARE_STREAM_API_TOKEN não estão configurados no Supabase. Para transmitir ao vivo de verdade, configure essas variáveis no backend.",
+      "Os secrets CLOUDFLARE_ACCOUNT_ID e CLOUDFLARE_API_TOKEN não estão configurados no Supabase. Para transmitir ao vivo de verdade, configure essas variáveis no backend.",
     connectionReadyTitle: "Transmissão criada no Cloudflare Stream!",
     connectionReadyDesc:
       "Copie os dados de ingestão abaixo e insira no seu software de transmissão (OBS Studio, Larix Broadcaster, Prism Live).",

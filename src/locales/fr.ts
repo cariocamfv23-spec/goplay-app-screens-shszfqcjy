@@ -694,7 +694,7 @@ export const fr: TranslationSchema = {
       "La caméra ci-dessous est un simple aperçu local. La diffusion réelle vers les spectateurs est envoyée via OBS Studio, Larix Broadcaster ou un autre encodeur RTMP/RTMPS.",
     cloudflareNotConfiguredTitle: "Cloudflare Stream non configuré",
     cloudflareNotConfiguredDesc:
-      "Les secrets CLOUDFLARE_ACCOUNT_ID et CLOUDFLARE_STREAM_API_TOKEN ne sont pas configurés dans Supabase. Pour diffuser en direct pour de vrai, configurez ces variables sur le backend.",
+      "Les secrets CLOUDFLARE_ACCOUNT_ID et CLOUDFLARE_API_TOKEN ne sont pas configurés dans Supabase. Pour diffuser en direct pour de vrai, configurez ces variables sur le backend.",
     connectionReadyTitle: "Diffusion créée sur Cloudflare Stream !",
     connectionReadyDesc:
       "Copiez les informations d'ingestion ci-dessous et collez-les dans votre logiciel de diffusion (OBS Studio, Larix Broadcaster, Prism Live).",

@@ -104,7 +104,10 @@ Deno.serve(async (req: Request) => {
       )
       return new Response(
         JSON.stringify({ error: "Server configuration missing" }),
-        { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } },
+        {
+          status: 500,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
       )
     }
 
@@ -121,7 +124,10 @@ Deno.serve(async (req: Request) => {
           error: "Webhook credentials not configured on server",
           code: "WEBHOOK_CREDENTIALS_MISSING",
         }),
-        { status: 503, headers: { "Content-Type": "application/json", ...corsHeaders } },
+        {
+          status: 503,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
       )
     }
 
@@ -131,10 +137,10 @@ Deno.serve(async (req: Request) => {
     try {
       payload = JSON.parse(rawBody)
     } catch {
-      return new Response(
-        JSON.stringify({ error: "Invalid JSON body" }),
-        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } },
-      )
+      return new Response(JSON.stringify({ error: "Invalid JSON body" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      })
     }
 
     // Extract headers for signature verification
@@ -167,7 +173,10 @@ Deno.serve(async (req: Request) => {
           error: "Invalid signature",
           reason: sigCheck.reason,
         }),
-        { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders } },
+        {
+          status: 401,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
       )
     }
 
@@ -175,7 +184,8 @@ Deno.serve(async (req: Request) => {
     // Mercado Pago webhook formats:
     // - type = 'payment', action = 'payment.created' / 'payment.updated'
     // - topic = 'payment'
-    const eventType = payload.type || payload.topic || url.searchParams.get("topic")
+    const eventType =
+      payload.type || payload.topic || url.searchParams.get("topic")
     const paymentId = dataId
 
     if (eventType !== "payment" || !paymentId) {
@@ -185,7 +195,10 @@ Deno.serve(async (req: Request) => {
       )
       return new Response(
         JSON.stringify({ received: true, ignored: true, eventType }),
-        { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } },
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
       )
     }
 
@@ -208,7 +221,10 @@ Deno.serve(async (req: Request) => {
       )
       return new Response(
         JSON.stringify({ error: "Failed to fetch payment details from MP" }),
-        { status: 502, headers: { "Content-Type": "application/json", ...corsHeaders } },
+        {
+          status: 502,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
       )
     }
 
@@ -223,8 +239,15 @@ Deno.serve(async (req: Request) => {
     if (!externalReference) {
       // Unrelated payment without GoPlay external_reference
       return new Response(
-        JSON.stringify({ received: true, ignored: true, reason: "No external_reference" }),
-        { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } },
+        JSON.stringify({
+          received: true,
+          ignored: true,
+          reason: "No external_reference",
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
       )
     }
 
@@ -236,7 +259,9 @@ Deno.serve(async (req: Request) => {
     // 5. Look up corresponding record in unlock_payments by gateway_reference
     const { data: currentPaymentRecord, error: findPaymentErr } = await adminDb
       .from("unlock_payments")
-      .select("id, athlete_id, accessor_id, gateway_reference, status, amount_cents, paid_at")
+      .select(
+        "id, athlete_id, accessor_id, gateway_reference, status, amount_cents, paid_at",
+      )
       .eq("gateway_reference", externalReference)
       .maybeSingle()
 
@@ -245,20 +270,20 @@ Deno.serve(async (req: Request) => {
         `[mercadopago-webhook] Erro ao buscar unlock_payments por ref '${externalReference}':`,
         findPaymentErr,
       )
-      return new Response(
-        JSON.stringify({ error: "Database lookup error" }),
-        { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } },
-      )
+      return new Response(JSON.stringify({ error: "Database lookup error" }), {
+        status: 500,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      })
     }
 
     if (!currentPaymentRecord) {
       console.warn(
         `[mercadopago-webhook] Nenhuma transação GoPlay encontrada para gateway_reference '${externalReference}'.`,
       )
-      return new Response(
-        JSON.stringify({ received: true, not_found: true }),
-        { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } },
-      )
+      return new Response(JSON.stringify({ received: true, not_found: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      })
     }
 
     const {
@@ -281,7 +306,10 @@ Deno.serve(async (req: Request) => {
             idempotent: true,
             status: "already_confirmed",
           }),
-          { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } },
+          {
+            status: 200,
+            headers: { "Content-Type": "application/json", ...corsHeaders },
+          },
         )
       }
 
@@ -303,7 +331,10 @@ Deno.serve(async (req: Request) => {
         )
         return new Response(
           JSON.stringify({ error: "Failed to confirm payment" }),
-          { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } },
+          {
+            status: 500,
+            headers: { "Content-Type": "application/json", ...corsHeaders },
+          },
         )
       }
 
@@ -389,7 +420,10 @@ Deno.serve(async (req: Request) => {
           },
           body: JSON.stringify(pushPayload),
         }).catch((pushErr) => {
-          console.warn("[mercadopago-webhook] Push notification call failed:", pushErr)
+          console.warn(
+            "[mercadopago-webhook] Push notification call failed:",
+            pushErr,
+          )
         })
       } catch (notifErr) {
         console.warn(
@@ -404,7 +438,10 @@ Deno.serve(async (req: Request) => {
           action: "payment_confirmed_and_unlock_activated",
           payment_id: paymentRecordId,
         }),
-        { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } },
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
       )
     } else if (
       mpStatus === "rejected" ||
@@ -423,7 +460,10 @@ Deno.serve(async (req: Request) => {
             idempotent: true,
             status: `already_${targetStatus}`,
           }),
-          { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } },
+          {
+            status: 200,
+            headers: { "Content-Type": "application/json", ...corsHeaders },
+          },
         )
       }
 
@@ -446,7 +486,10 @@ Deno.serve(async (req: Request) => {
           action: `marked_${targetStatus}`,
           payment_id: paymentRecordId,
         }),
-        { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } },
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
       )
     }
 
@@ -457,7 +500,10 @@ Deno.serve(async (req: Request) => {
         action: "pending_retained",
         mp_status: mpStatus,
       }),
-      { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } },
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      },
     )
   } catch (err: any) {
     console.error("[mercadopago-webhook] Exceção não tratada:", err)
@@ -465,7 +511,10 @@ Deno.serve(async (req: Request) => {
       JSON.stringify({
         error: err?.message || "Internal webhook error",
       }),
-      { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } },
+      {
+        status: 500,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      },
     )
   }
 })

@@ -313,7 +313,7 @@ export default function CreateLiveBroadcast() {
           message: res.error || t("liveStream.cloudflareNotConfiguredDesc"),
           missing_secrets: res.missing_secrets || [
             "CLOUDFLARE_ACCOUNT_ID",
-            "CLOUDFLARE_STREAM_API_TOKEN",
+            "CLOUDFLARE_API_TOKEN",
           ],
         })
         toast({

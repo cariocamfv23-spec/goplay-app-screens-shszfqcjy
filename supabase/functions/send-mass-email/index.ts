@@ -16,7 +16,13 @@ function renderGoPlayEmailHtml(params: {
   unsubscribeUrl: string
   senderClubOrOrg?: string
 }): string {
-  const { subject, contentHtml, recipientName, unsubscribeUrl, senderClubOrOrg } = params
+  const {
+    subject,
+    contentHtml,
+    recipientName,
+    unsubscribeUrl,
+    senderClubOrOrg,
+  } = params
 
   return `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -132,18 +138,28 @@ Deno.serve(async (req: Request) => {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
 
     if (!supabaseUrl || !serviceRoleKey) {
-      return new Response(JSON.stringify({ error: "Supabase configuration missing on server." }), {
-        status: 500,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      })
+      return new Response(
+        JSON.stringify({ error: "Supabase configuration missing on server." }),
+        {
+          status: 500,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
+      )
     }
 
     // 1. Verify caller auth token
-    const authHeader = req.headers.get("Authorization") || req.headers.get("authorization")
+    const authHeader =
+      req.headers.get("Authorization") || req.headers.get("authorization")
     if (!authHeader) {
       return new Response(
-        JSON.stringify({ error: "Missing Authorization header", code: "UNAUTHORIZED" }),
-        { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders } },
+        JSON.stringify({
+          error: "Missing Authorization header",
+          code: "UNAUTHORIZED",
+        }),
+        {
+          status: 401,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
       )
     }
 
@@ -164,7 +180,10 @@ Deno.serve(async (req: Request) => {
           error: "Sessão inválida ou expirada. Faça login novamente.",
           details: authError?.message,
         }),
-        { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders } },
+        {
+          status: 401,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
       )
     }
 
@@ -176,21 +195,30 @@ Deno.serve(async (req: Request) => {
       .maybeSingle()
 
     if (profileErr || !callerProfile) {
-      return new Response(JSON.stringify({ error: "Perfil do autor não encontrado." }), {
-        status: 403,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      })
+      return new Response(
+        JSON.stringify({ error: "Perfil do autor não encontrado." }),
+        {
+          status: 403,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
+      )
     }
 
     const isAdmin = Boolean(callerProfile.is_admin)
-    const isClubOrCoach = callerProfile.account_type === "club" || callerProfile.account_type === "coach"
+    const isClubOrCoach =
+      callerProfile.account_type === "club" ||
+      callerProfile.account_type === "coach"
 
     if (!isAdmin && !isClubOrCoach) {
       return new Response(
         JSON.stringify({
-          error: "Apenas administradores e organizadores (clubes e treinadores) podem disparar e-mails em massa.",
+          error:
+            "Apenas administradores e organizadores (clubes e treinadores) podem disparar e-mails em massa.",
         }),
-        { status: 403, headers: { "Content-Type": "application/json", ...corsHeaders } },
+        {
+          status: 403,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
       )
     }
 
@@ -213,17 +241,25 @@ Deno.serve(async (req: Request) => {
       .maybeSingle()
 
     if (campErr || !campaign) {
-      return new Response(JSON.stringify({ error: "Campanha não encontrada." }), {
-        status: 404,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      })
+      return new Response(
+        JSON.stringify({ error: "Campanha não encontrada." }),
+        {
+          status: 404,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
+      )
     }
 
     // Authorization: owner or admin
     if (!isAdmin && campaign.sender_id !== callerUser.id) {
       return new Response(
-        JSON.stringify({ error: "Você só pode enviar campanhas criadas pela sua conta." }),
-        { status: 403, headers: { "Content-Type": "application/json", ...corsHeaders } },
+        JSON.stringify({
+          error: "Você só pode enviar campanhas criadas pela sua conta.",
+        }),
+        {
+          status: 403,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
       )
     }
 
@@ -249,17 +285,24 @@ Deno.serve(async (req: Request) => {
       .eq("campaign_id", campaignId)
 
     if (recipErr) {
-      return new Response(JSON.stringify({ error: "Erro ao buscar destinatários: " + recipErr.message }), {
-        status: 500,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      })
+      return new Response(
+        JSON.stringify({
+          error: "Erro ao buscar destinatários: " + recipErr.message,
+        }),
+        {
+          status: 500,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
+      )
     }
 
     const totalRecipients = recipients?.length || 0
 
     // Check external email provider configuration (Resend API key)
-    const resendApiKey = Deno.env.get("RESEND_API_KEY") || Deno.env.get("EMAIL_API_KEY")
-    const emailSenderFrom = Deno.env.get("EMAIL_FROM") || "GoPlay <comunicados@goplay.app>"
+    const resendApiKey =
+      Deno.env.get("RESEND_API_KEY") || Deno.env.get("EMAIL_API_KEY")
+    const emailSenderFrom =
+      Deno.env.get("EMAIL_FROM") || "GoPlay <comunicados@goplay.app>"
 
     // IF NO EMAIL KEY CONFIGURED:
     // Follow the strict project requirement:
@@ -281,7 +324,8 @@ Deno.serve(async (req: Request) => {
             ...campaign.metadata,
             provider_configured: false,
             provider_type: "resend",
-            ready_reason: "Aguardando cadastro de RESEND_API_KEY nos secrets do Supabase.",
+            ready_reason:
+              "Aguardando cadastro de RESEND_API_KEY nos secrets do Supabase.",
             checked_at: new Date().toISOString(),
           },
         })
@@ -322,7 +366,8 @@ Deno.serve(async (req: Request) => {
     let failedCount = 0
     const errorsList: string[] = []
 
-    const clubOrOrgName = callerProfile.club_name || callerProfile.full_name || "GoPlay"
+    const clubOrOrgName =
+      callerProfile.club_name || callerProfile.full_name || "GoPlay"
 
     for (let i = 0; i < (recipients || []).length; i += BATCH_SIZE) {
       const batch = (recipients || []).slice(i, i + BATCH_SIZE)
@@ -338,30 +383,34 @@ Deno.serve(async (req: Request) => {
           const unsubscribeUrl = `${callerOrigin.replace(/\/+$/, "")}/unsubscribe/${r.recipient_id}`
           const emailHtml = renderGoPlayEmailHtml({
             subject: campaign.subject,
-            contentHtml: campaign.body_html || `<p>${escapeHtml(campaign.body_text)}</p>`,
+            contentHtml:
+              campaign.body_html || `<p>${escapeHtml(campaign.body_text)}</p>`,
             recipientName: r.recipient_name || "",
             unsubscribeUrl,
             senderClubOrOrg: clubOrOrgName,
           })
 
           try {
-            const resendResponse = await fetch("https://api.resend.com/emails", {
-              method: "POST",
-              headers: {
-                Authorization: `Bearer ${resendApiKey}`,
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                from: emailSenderFrom,
-                to: r.recipient_email,
-                subject: campaign.subject,
-                html: emailHtml,
-                text: campaign.body_text,
+            const resendResponse = await fetch(
+              "https://api.resend.com/emails",
+              {
+                method: "POST",
                 headers: {
-                  "List-Unsubscribe": `<${unsubscribeUrl}>`,
+                  Authorization: `Bearer ${resendApiKey}`,
+                  "Content-Type": "application/json",
                 },
-              }),
-            })
+                body: JSON.stringify({
+                  from: emailSenderFrom,
+                  to: r.recipient_email,
+                  subject: campaign.subject,
+                  html: emailHtml,
+                  text: campaign.body_text,
+                  headers: {
+                    "List-Unsubscribe": `<${unsubscribeUrl}>`,
+                  },
+                }),
+              },
+            )
 
             if (resendResponse.ok) {
               sentCount++
@@ -416,7 +465,8 @@ Deno.serve(async (req: Request) => {
         status: finalStatus,
         sent_count: sentCount,
         failed_count: failedCount,
-        error_message: errorsList.length > 0 ? errorsList.slice(0, 5).join(" | ") : null,
+        error_message:
+          errorsList.length > 0 ? errorsList.slice(0, 5).join(" | ") : null,
         updated_at: new Date().toISOString(),
         metadata: {
           ...campaign.metadata,

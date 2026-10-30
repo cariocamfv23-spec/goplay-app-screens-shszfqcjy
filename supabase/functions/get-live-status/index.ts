@@ -13,7 +13,10 @@ Deno.serve(async (req: Request) => {
   try {
     if (req.method !== "GET" && req.method !== "POST") {
       return new Response(
-        JSON.stringify({ error: "Method not allowed", code: "method_not_allowed" }),
+        JSON.stringify({
+          error: "Method not allowed",
+          code: "method_not_allowed",
+        }),
         {
           status: 405,
           headers: { "Content-Type": "application/json", ...corsHeaders },
@@ -60,7 +63,10 @@ Deno.serve(async (req: Request) => {
     if (streamId) {
       query = query.eq("id", streamId)
     } else if (organizerId) {
-      query = query.eq("organizer_id", organizerId).order("created_at", { ascending: false }).limit(1)
+      query = query
+        .eq("organizer_id", organizerId)
+        .order("created_at", { ascending: false })
+        .limit(1)
     } else {
       return new Response(
         JSON.stringify({
@@ -92,7 +98,7 @@ Deno.serve(async (req: Request) => {
 
     // If Cloudflare secrets are available and stream has cloudflare_video_id, query Cloudflare real state
     const cfAccountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID")
-    const cfApiToken = Deno.env.get("CLOUDFLARE_STREAM_API_TOKEN")
+    const cfApiToken = Deno.env.get("CLOUDFLARE_API_TOKEN")
 
     let realCloudflareStatus: string | null = null
     let cloudflareLiveInput: any = null
@@ -119,7 +125,11 @@ Deno.serve(async (req: Request) => {
 
             // Sync with Supabase if needed:
             // If Cloudflare says connected and db was 'created' / 'scheduled' -> mark 'live'
-            if (cfStatus === "connected" && stream.status !== "live" && stream.status !== "ended") {
+            if (
+              cfStatus === "connected" &&
+              stream.status !== "live" &&
+              stream.status !== "ended"
+            ) {
               await adminDb
                 .from("live_streams")
                 .update({
@@ -154,11 +164,13 @@ Deno.serve(async (req: Request) => {
         cloudflare: {
           has_secrets: !!(cfAccountId && cfApiToken),
           status: realCloudflareStatus,
-          live_input: cloudflareLiveInput ? {
-            uid: cloudflareLiveInput.uid,
-            status: cloudflareLiveInput.status,
-            created: cloudflareLiveInput.created,
-          } : null,
+          live_input: cloudflareLiveInput
+            ? {
+                uid: cloudflareLiveInput.uid,
+                status: cloudflareLiveInput.status,
+                created: cloudflareLiveInput.created,
+              }
+            : null,
         },
       }),
       {

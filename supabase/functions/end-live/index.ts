@@ -17,7 +17,10 @@ Deno.serve(async (req: Request) => {
   try {
     if (req.method !== "POST") {
       return new Response(
-        JSON.stringify({ error: "Method not allowed", code: "method_not_allowed" }),
+        JSON.stringify({
+          error: "Method not allowed",
+          code: "method_not_allowed",
+        }),
         {
           status: 405,
           headers: { "Content-Type": "application/json", ...corsHeaders },
@@ -43,7 +46,8 @@ Deno.serve(async (req: Request) => {
     }
 
     // 1. Authenticate caller
-    const authHeader = req.headers.get("Authorization") || req.headers.get("authorization")
+    const authHeader =
+      req.headers.get("Authorization") || req.headers.get("authorization")
     if (!authHeader) {
       return new Response(
         JSON.stringify({
@@ -96,7 +100,11 @@ Deno.serve(async (req: Request) => {
     if (body.streamId) {
       query = query.eq("id", body.streamId)
     } else {
-      query = query.eq("organizer_id", callerId).in("status", ["created", "live"]).order("created_at", { ascending: false }).limit(1)
+      query = query
+        .eq("organizer_id", callerId)
+        .in("status", ["created", "live"])
+        .order("created_at", { ascending: false })
+        .limit(1)
     }
 
     const { data: streams, error: findError } = await query
@@ -138,7 +146,7 @@ Deno.serve(async (req: Request) => {
 
     // 5. Cloudflare Stream call if secrets are present
     const cfAccountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID")
-    const cfApiToken = Deno.env.get("CLOUDFLARE_STREAM_API_TOKEN")
+    const cfApiToken = Deno.env.get("CLOUDFLARE_API_TOKEN")
 
     if (cfAccountId && cfApiToken && stream.cloudflare_video_id) {
       try {
