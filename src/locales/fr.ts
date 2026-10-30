@@ -6,6 +6,7 @@ export const fr: TranslationSchema = {
     feed: "Fil d'actualité",
     move: "MOVE",
     explore: "Explorer",
+    store: "Boutique",
     nexus: "Nexus",
     clubPanel: "Panneau Club",
     profile: "Profil",

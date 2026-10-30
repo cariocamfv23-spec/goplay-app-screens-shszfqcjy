@@ -8,6 +8,7 @@ export const ptBR = {
     feed: "Feed",
     move: "MOVE",
     explore: "Explorar",
+    store: "Loja",
     nexus: "Nexus",
     clubPanel: "Painel Clube",
     profile: "Perfil",

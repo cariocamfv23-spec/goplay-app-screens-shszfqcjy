@@ -3,6 +3,7 @@ import {
   Home,
   Zap,
   Search,
+  ShoppingBag,
   Orbit,
   Trophy,
   User,
@@ -30,12 +31,13 @@ export interface ConfigurableNavItem extends NavItem {
  * 1. Home (/home) — experiência unificada com Stories, Feed e universo de serviços
  * 2. MOVE (/move)
  * 3. Explorar (/explore)
- * 4. Nexus (/nexus)
- * 5. Painel Clube (/organizer)
- * 6. Perfil (/profile/me)
- * 7. Food (/food-sport)
- * 8. Arena Go (/arena)
- * 9. Copa 26 (/album) — mantido integralmente sob flag COPA_2026_ENABLED
+ * 4. Loja (/marketplace)
+ * 5. Nexus (/nexus)
+ * 6. Painel Clube (/organizer)
+ * 7. Perfil (/profile/me)
+ * 8. Food (/food-sport)
+ * 9. Arena Go (/arena)
+ * 10. Copa 26 (/album) — mantido integralmente sob flag COPA_2026_ENABLED
  */
 const ALL_GOPLAY_NAV_ITEMS: readonly ConfigurableNavItem[] = [
   {
@@ -55,6 +57,12 @@ const ALL_GOPLAY_NAV_ITEMS: readonly ConfigurableNavItem[] = [
     label: "Explorar",
     translationKey: "nav.explore",
     path: "/explore",
+  },
+  {
+    icon: ShoppingBag,
+    label: "Loja",
+    translationKey: "nav.store",
+    path: "/marketplace",
   },
   {
     icon: Orbit,

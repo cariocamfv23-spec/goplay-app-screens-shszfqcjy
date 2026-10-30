@@ -6,6 +6,7 @@ export const es: TranslationSchema = {
     feed: "Feed",
     move: "MOVE",
     explore: "Explorar",
+    store: "Tienda",
     nexus: "Nexus",
     clubPanel: "Panel Club",
     profile: "Perfil",
