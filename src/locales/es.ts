@@ -680,4 +680,39 @@ export const es: TranslationSchema = {
     privacy: "Privacidad",
     help: "Ayuda",
   },
+  liveStream: {
+    startBroadcast: "Iniciar Transmisión",
+    starting: "Iniciando...",
+    endBroadcast: "Finalizar Transmisión",
+    ending: "Finalizando...",
+    previewBadge: "VISTA PREVIA",
+    previewNotice:
+      "La cámara a continuación es solo una vista previa local. La transmisión real para los espectadores se envía a través de OBS Studio, Larix Broadcaster u otro codificador RTMP/RTMPS.",
+    cloudflareNotConfiguredTitle: "Cloudflare Stream No Configurado",
+    cloudflareNotConfiguredDesc:
+      "Los secrets CLOUDFLARE_ACCOUNT_ID y CLOUDFLARE_STREAM_API_TOKEN no están configurados en Supabase. Para transmitir en vivo de verdad, configure estas variables en el backend.",
+    connectionReadyTitle: "¡Transmisión creada en Cloudflare Stream!",
+    connectionReadyDesc:
+      "Copie los datos de ingestión a continuación e ingréselos en su software de transmisión (OBS Studio, Larix Broadcaster, Prism Live).",
+    rtmpsUrlLabel: "URL de Ingestión (RTMPS)",
+    streamKeyLabel: "Clave de Transmisión (Stream Key)",
+    streamKeyWarning:
+      "Guarde esta clave en un lugar seguro. No se volverá a mostrar por razones de protección.",
+    copy: "Copiar",
+    copied: "¡Copiado!",
+    checkStatus: "Consultar Estado Real",
+    statusConnected: "¡Señal conectada y transmitiendo!",
+    statusDisconnected: "Esperando señal del codificador (OBS/Larix)...",
+    waitingStream: "Esperando señal de transmisión...",
+    streamEnded: "Esta transmisión ha sido finalizada por el organizador.",
+    noStreamsFound: "No hay transmisiones en vivo disponibles en este momento.",
+    noStreamsDescription:
+      "Los nuevos partidos y eventos aparecerán aquí en cuanto comiencen.",
+    viewStream: "Ver",
+    goplayTvTitle: "Goplay TV",
+    chatDisabledNotice:
+      "El chat en tiempo real se activará en la próxima fase de integración.",
+    pollDisabledNotice:
+      "Las encuestas interactivas estarán disponibles pronto.",
+  },
 }

@@ -6,32 +6,41 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { mockFeedUsers } from "@/lib/data"
 import { useToast } from "@/hooks/use-toast"
+import { useAuth } from "@/hooks/use-auth"
+import { useLanguage } from "@/context/LanguageContext"
+import {
+  createLiveStream,
+  endLiveStream,
+  getLiveStreamStatus,
+  type LiveStreamRow,
+} from "@/services/live-stream"
 import {
   X,
   Radio,
   Eye,
-  Users,
   Clock,
-  Award,
   Camera,
   Mic,
   MicOff,
   CameraOff,
   SwitchCamera,
-  Heart,
-  Flame,
-  Trophy,
-  CheckCircle,
   MonitorUp,
   UserPlus,
   BarChart2,
   Plus,
+  Copy,
+  Check,
+  AlertTriangle,
+  RefreshCw,
+  Info,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useReplayStore } from "@/stores/useReplayStore"
 
 export default function CreateLiveBroadcast() {
   const navigate = useNavigate()
+  const { user } = useAuth()
+  const { t } = useLanguage()
   const { addReplay } = useReplayStore()
   const { toast } = useToast()
   const [status, setStatus] = useState<"preview" | "live" | "summary">(
@@ -40,15 +49,6 @@ export default function CreateLiveBroadcast() {
   const videoRef = useRef<HTMLVideoElement>(null)
 
   const [duration, setDuration] = useState(0)
-  const [viewers, setViewers] = useState(0)
-  const [peakViewers, setPeakViewers] = useState(0)
-  const [comments, setComments] = useState<{
-    id: number
-    user: string
-    text: string
-    avatar: string
-  }[]>([])
-
   const [hasVideo, setHasVideo] = useState(true)
   const [hasAudio, setHasAudio] = useState(true)
   const streamRef = useRef<MediaStream | null>(null)
@@ -115,117 +115,46 @@ export default function CreateLiveBroadcast() {
     }
   }, [status, isScreenSharing])
 
-  // Live simulation intervals
+  // Real live stream connection state (Cloudflare Stream)
+  const [isCreatingLive, setIsCreatingLive] = useState(false)
+  const [isEndingLive, setIsEndingLive] = useState(false)
+  const [activeLiveStream, setActiveLiveStream] =
+    useState<LiveStreamRow | null>(null)
+  const [streamConnection, setStreamConnection] = useState<{
+    rtmps_url: string
+    stream_key: string
+    playback_url: string
+    cloudflare_video_id: string
+  } | null>(null)
+  const [configError, setConfigError] = useState<{
+    code: string
+    message: string
+    missing_secrets?: string[]
+  } | null>(null)
+  const [copiedKey, setCopiedKey] = useState(false)
+  const [copiedUrl, setCopiedUrl] = useState(false)
+  const [realStatusCheck, setRealStatusCheck] = useState<{
+    checking: boolean
+    status: string | null
+    connected: boolean
+  }>({
+    checking: false,
+    status: null,
+    connected: false,
+  })
+
+  // Timer for duration during active broadcast
   useEffect(() => {
     let timerInterval: NodeJS.Timeout
-    let viewersInterval: NodeJS.Timeout
-    let commentsInterval: NodeJS.Timeout
-    let reactionsInterval: NodeJS.Timeout
-
     if (status === "live") {
       timerInterval = setInterval(() => {
         setDuration((prev) => prev + 1)
       }, 1000)
-
-      viewersInterval = setInterval(() => {
-        setViewers((prev) => {
-          const change = Math.floor(Math.random() * 11) - 3
-          const newVal = Math.max(0, prev + change)
-          setPeakViewers((p) => Math.max(p, newVal))
-          return newVal
-        })
-      }, 3000)
-
-      const mockUsers = [
-        "alex_silva",
-        "mari.sports",
-        "carlos_edu",
-        "bia_lima",
-        "pedro_santos",
-        "juca_gol",
-      ]
-      const mockTexts = [
-        "Bora!!",
-        "Pra cima 🔥",
-        "Show de bola",
-        "Manda um salve",
-        "Acompanhando aqui",
-        "Boa transmissão!",
-        "Incrível!",
-      ]
-
-      commentsInterval = setInterval(() => {
-        if (Math.random() > 0.3) {
-          const newUser =
-            mockUsers[Math.floor(Math.random() * mockUsers.length)]
-          const newText =
-            mockTexts[Math.floor(Math.random() * mockTexts.length)]
-          setComments((prev) =>
-            [
-              ...prev,
-              {
-                id: Date.now(),
-                user: newUser,
-                text: newText,
-                avatar: `https://img.usecurling.com/ppl/thumbnail?gender=male&seed=${Math.floor(Math.random() * 100)}`,
-              },
-            ].slice(-20),
-          )
-        }
-      }, 2000)
-
-      const reactionTypes = ["heart", "flame", "trophy"]
-      reactionsInterval = setInterval(() => {
-        if (Math.random() > 0.4) {
-          setReactions((prev) =>
-            [
-              ...prev,
-              {
-                id: Date.now(),
-                type: reactionTypes[
-                  Math.floor(Math.random() * reactionTypes.length)
-                ],
-                left: 50 + Math.random() * 40,
-              },
-            ].filter((r) => Date.now() - r.id < 3000),
-          )
-        }
-      }, 800)
     }
-
     return () => {
-      clearInterval(timerInterval)
-      clearInterval(viewersInterval)
-      clearInterval(commentsInterval)
-      clearInterval(reactionsInterval)
+      if (timerInterval) clearInterval(timerInterval)
     }
   }, [status])
-
-  // Poll simulation interval
-  useEffect(() => {
-    let pollTimeout: NodeJS.Timeout
-
-    if (status === "live" && activePoll?.isActive) {
-      pollTimeout = setTimeout(() => {
-        setActivePoll((prev) => {
-          if (!prev || !prev.isActive) return prev
-          const newOptions = [...prev.options]
-          const randomOptIndex = Math.floor(Math.random() * newOptions.length)
-          newOptions[randomOptIndex].votes += Math.floor(Math.random() * 3)
-          const newTotal = newOptions.reduce((acc, opt) => acc + opt.votes, 0)
-          return {
-            ...prev,
-            options: newOptions,
-            totalVotes: newTotal,
-          }
-        })
-      }, 2500)
-    }
-
-    return () => {
-      if (pollTimeout) clearTimeout(pollTimeout)
-    }
-  }, [status, activePoll])
 
   const toggleVideo = () => {
     if (streamRef.current) {
@@ -357,22 +286,142 @@ export default function CreateLiveBroadcast() {
     return `${m}:${s}`
   }
 
-  const handleEndBroadcast = () => {
-    setStatus("summary")
-    addReplay({
-      id: `rep-${Date.now()}`,
-      title: "Minha Transmissão Ao Vivo",
-      championship: "Transmissão Pessoal",
-      modality: "outros",
-      city: "Local",
-      status: "ended",
-      viewers: `${peakViewers}`,
-      image: "https://img.usecurling.com/p/800/400?q=live%20stream%20recording",
-      videoUrl:
-        "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
-      duration: formatTime(duration),
-      date: "Hoje",
+  const handleStartBroadcast = async () => {
+    if (!user) {
+      toast({
+        title: "Login necessário",
+        description:
+          "Você precisa estar autenticado para iniciar uma transmissão ao vivo.",
+        variant: "destructive",
+      })
+      navigate("/auth/login")
+      return
+    }
+
+    setIsCreatingLive(true)
+    setConfigError(null)
+
+    try {
+      const res = await createLiveStream({
+        title: "Transmissão Ao Vivo Goplay",
+        sport: "Futebol",
+      })
+
+      if (res.code === "cloudflare_not_configured") {
+        setConfigError({
+          code: "cloudflare_not_configured",
+          message: res.error || t("liveStream.cloudflareNotConfiguredDesc"),
+          missing_secrets: res.missing_secrets || [
+            "CLOUDFLARE_ACCOUNT_ID",
+            "CLOUDFLARE_STREAM_API_TOKEN",
+          ],
+        })
+        toast({
+          title: t("liveStream.cloudflareNotConfiguredTitle"),
+          description: res.error || t("liveStream.cloudflareNotConfiguredDesc"),
+          variant: "destructive",
+        })
+        setIsCreatingLive(false)
+        return
+      }
+
+      if (res.error && !res.connection) {
+        toast({
+          title: "Não foi possível iniciar",
+          description: res.error,
+          variant: "destructive",
+        })
+        setIsCreatingLive(false)
+        return
+      }
+
+      if (res.connection && res.stream) {
+        setActiveLiveStream(res.stream)
+        setStreamConnection(res.connection)
+        setStatus("live")
+        toast({
+          title: t("liveStream.connectionReadyTitle"),
+          description: t("liveStream.connectionReadyDesc"),
+        })
+      }
+    } catch (err: any) {
+      toast({
+        title: "Erro inesperado",
+        description: err?.message || "Falha ao processar solicitação.",
+        variant: "destructive",
+      })
+    } finally {
+      setIsCreatingLive(false)
+    }
+  }
+
+  const handleCheckRealStatus = async () => {
+    if (!activeLiveStream?.id) return
+    setRealStatusCheck((prev) => ({ ...prev, checking: true }))
+    try {
+      const res = await getLiveStreamStatus(activeLiveStream.id)
+      const cfStatus =
+        res.cloudflare?.status || res.stream?.status || "disconnected"
+      const isConnected = cfStatus === "connected" || cfStatus === "live"
+      setRealStatusCheck({
+        checking: false,
+        status: cfStatus,
+        connected: isConnected,
+      })
+      toast({
+        title: isConnected
+          ? t("liveStream.statusConnected")
+          : t("liveStream.statusDisconnected"),
+        description: `Status retornado: ${cfStatus}`,
+      })
+    } catch (err) {
+      setRealStatusCheck((prev) => ({ ...prev, checking: false }))
+    }
+  }
+
+  const handleCopy = (text: string, type: "key" | "url") => {
+    navigator.clipboard.writeText(text)
+    if (type === "key") {
+      setCopiedKey(true)
+      setTimeout(() => setCopiedKey(false), 2000)
+    } else {
+      setCopiedUrl(true)
+      setTimeout(() => setCopiedUrl(false), 2000)
+    }
+    toast({
+      title: t("liveStream.copied"),
+      description: type === "key" ? "Chave copiada!" : "URL copiada!",
     })
+  }
+
+  const handleEndBroadcast = async () => {
+    setIsEndingLive(true)
+    try {
+      if (activeLiveStream?.id) {
+        await endLiveStream(activeLiveStream.id)
+      }
+    } catch (err) {
+      console.warn("Failed to end live via edge function:", err)
+    } finally {
+      setIsEndingLive(false)
+      setStatus("summary")
+      if (activeLiveStream) {
+        addReplay({
+          id: activeLiveStream.id,
+          title: activeLiveStream.title || "Minha Transmissão Ao Vivo",
+          championship: "Transmissão Pessoal",
+          modality: activeLiveStream.sport || "outros",
+          city: "Local",
+          status: "ended",
+          viewers: "0",
+          image:
+            "https://img.usecurling.com/p/800/400?q=live%20stream%20recording",
+          videoUrl: activeLiveStream.playback_url || undefined,
+          duration: formatTime(duration),
+          date: "Hoje",
+        })
+      }
+    }
   }
 
   if (status === "summary") {
@@ -384,35 +433,19 @@ export default function CreateLiveBroadcast() {
         <h1 className="text-3xl font-bold mb-2">Transmissão Encerrada</h1>
         <p className="text-zinc-400 mb-8">Aqui está o resumo da sua Live</p>
 
-        <div className="grid grid-cols-2 gap-4 w-full max-w-sm mb-6">
-          <div className="bg-zinc-900 rounded-2xl p-4 flex flex-col items-center justify-center border border-white/5">
-            <Users className="w-6 h-6 text-blue-400 mb-2" />
-            <span className="text-3xl font-bold">{peakViewers}</span>
-            <span className="text-xs text-zinc-500 mt-1">
-              Pico de Espectadores
-            </span>
-          </div>
+        <div className="grid grid-cols-1 gap-4 w-full max-w-sm mb-6">
           <div className="bg-zinc-900 rounded-2xl p-4 flex flex-col items-center justify-center border border-white/5">
             <Clock className="w-6 h-6 text-orange-400 mb-2" />
             <span className="text-3xl font-bold">{formatTime(duration)}</span>
             <span className="text-xs text-zinc-500 mt-1">Duração Total</span>
           </div>
-          <div className="bg-zinc-900 rounded-2xl p-4 flex flex-col items-center justify-center border border-white/5 col-span-2">
-            <Award className="w-6 h-6 text-yellow-400 mb-2" />
-            <span className="text-3xl font-bold">
-              {(peakViewers * 1.5).toFixed(0)}
-            </span>
-            <span className="text-xs text-zinc-500 mt-1">
-              Total de Contas Alcançadas
-            </span>
-          </div>
         </div>
 
         <div className="bg-emerald-500/10 text-emerald-400 px-4 py-3 rounded-xl mb-8 flex items-center gap-3 border border-emerald-500/20 w-full max-w-sm">
-          <CheckCircle className="w-6 h-6 shrink-0" />
+          <Check className="w-6 h-6 shrink-0" />
           <span className="text-sm font-medium leading-snug">
-            Transmissão salva nos seus replays. Seus seguidores já podem
-            assistir!
+            Transmissão concluída e salva no banco de dados com status
+            encerrado.
           </span>
         </div>
 
@@ -545,18 +578,17 @@ export default function CreateLiveBroadcast() {
                 <Clock className="w-3.5 h-3.5" />
                 {formatTime(duration)}
               </div>
-              <div className="bg-black/40 backdrop-blur-md text-white text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm">
-                <Eye className="w-3.5 h-3.5" />
-                {viewers}
-              </div>
             </div>
             <Button
               size="sm"
               variant="destructive"
               className="rounded-full font-bold shadow-lg shrink-0"
+              disabled={isEndingLive}
               onClick={handleEndBroadcast}
             >
-              Encerrar
+              {isEndingLive
+                ? t("liveStream.ending")
+                : t("liveStream.endBroadcast")}
             </Button>
           </>
         )}
@@ -573,19 +605,46 @@ export default function CreateLiveBroadcast() {
       {/* Preview Center Content */}
       {status === "preview" && (
         <div className="absolute inset-0 flex flex-col items-center justify-end pb-24 z-10 pointer-events-none">
-          <div className="pointer-events-auto flex flex-col items-center animate-in slide-in-from-bottom-8 duration-500">
-            <h2 className="text-white text-2xl font-bold mb-2 drop-shadow-lg text-center px-4">
-              Pronto para entrar ao vivo?
-            </h2>
-            <p className="text-white/80 text-sm mb-8 drop-shadow-md">
-              Ajuste sua câmera e microfone
-            </p>
+          <div className="pointer-events-auto flex flex-col items-center max-w-md w-full px-4 animate-in slide-in-from-bottom-8 duration-500">
+            {/* Notice about local camera being preview only */}
+            <div className="bg-black/70 backdrop-blur-md border border-white/20 text-white rounded-2xl p-4 mb-4 text-xs leading-relaxed flex items-start gap-3 shadow-xl">
+              <Info className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+              <div>
+                <span className="font-bold block text-amber-300 uppercase tracking-wide text-[10px] mb-0.5">
+                  {t("liveStream.previewBadge")}
+                </span>
+                {t("liveStream.previewNotice")}
+              </div>
+            </div>
+
+            {/* Error banner when secrets are missing */}
+            {configError && (
+              <div className="bg-red-950/90 border border-red-500/50 text-red-100 rounded-2xl p-4 mb-4 text-xs leading-relaxed flex items-start gap-3 shadow-2xl animate-in fade-in">
+                <AlertTriangle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
+                <div className="flex-1">
+                  <span className="font-bold block text-red-300 text-sm mb-1">
+                    {t("liveStream.cloudflareNotConfiguredTitle")}
+                  </span>
+                  <p className="mb-2">{configError.message}</p>
+                  {configError.missing_secrets &&
+                    configError.missing_secrets.length > 0 && (
+                      <div className="bg-black/40 rounded-lg p-2 font-mono text-[11px] text-red-200">
+                        {configError.missing_secrets.join(" e ")}
+                      </div>
+                    )}
+                </div>
+              </div>
+            )}
+
             <Button
-              onClick={() => setStatus("live")}
-              className="bg-red-600 hover:bg-red-700 text-white rounded-full h-16 px-10 text-lg font-bold shadow-[0_0_20px_rgba(220,38,38,0.5)] flex items-center gap-3 transition-transform active:scale-95"
+              onClick={handleStartBroadcast}
+              disabled={isCreatingLive}
+              className="w-full bg-red-600 hover:bg-red-700 text-white rounded-full h-16 px-10 text-lg font-bold shadow-[0_0_20px_rgba(220,38,38,0.5)] flex items-center justify-center gap-3 transition-transform active:scale-95"
             >
               <Radio className="w-6 h-6 animate-pulse" />
-              Iniciar Transmissão
+              {isCreatingLive
+                ? t("liveStream.starting")
+                : t("liveStream.startBroadcast")}
             </Button>
           </div>
         </div>
@@ -594,51 +653,85 @@ export default function CreateLiveBroadcast() {
       {/* Live Content */}
       {status === "live" && (
         <>
-          {/* Comments Area */}
-          <div className="absolute bottom-4 left-4 right-20 h-64 flex flex-col justify-end z-[4] mask-gradient-to-t pointer-events-none">
-            <div className="flex flex-col gap-3 pb-2 pointer-events-auto">
-              {comments.map((comment) => (
-                <div
-                  key={comment.id}
-                  className="flex items-start gap-2 animate-in slide-in-from-bottom-2 fade-in duration-300"
+          {/* Connection Details Card for Organizer */}
+          {streamConnection && (
+            <div className="absolute top-20 left-4 right-4 md:left-6 md:w-96 bg-black/85 backdrop-blur-xl border border-white/20 rounded-2xl p-4 z-[10] shadow-2xl text-white">
+              <div className="flex items-center justify-between mb-3 border-b border-white/10 pb-2">
+                <span className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                  Cloudflare Stream RTMPS
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={handleCheckRealStatus}
+                  disabled={realStatusCheck.checking}
+                  className="h-7 text-xs text-zinc-300 hover:text-white px-2"
                 >
-                  <Avatar className="w-8 h-8 border border-white/20 shrink-0 shadow-sm">
-                    <AvatarImage src={comment.avatar} />
-                    <AvatarFallback>{comment.user[0]}</AvatarFallback>
-                  </Avatar>
-                  <div className="flex flex-col bg-black/40 backdrop-blur-md px-3 py-1.5 rounded-2xl rounded-tl-sm shadow-sm max-w-[80%]">
-                    <span className="text-[11px] font-bold text-white/70">
-                      {comment.user}
+                  <RefreshCw
+                    className={cn(
+                      "w-3.5 h-3.5 mr-1",
+                      realStatusCheck.checking && "animate-spin",
+                    )}
+                  />
+                  {t("liveStream.checkStatus")}
+                </Button>
+              </div>
+
+              <div className="space-y-3 text-xs">
+                <div>
+                  <Label className="text-[11px] text-zinc-400 mb-1 block">
+                    {t("liveStream.rtmpsUrlLabel")}
+                  </Label>
+                  <div className="flex items-center gap-2 bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1.5">
+                    <span className="truncate font-mono text-[11px] flex-1">
+                      {streamConnection.rtmps_url}
                     </span>
-                    <span className="text-sm text-white drop-shadow-sm leading-tight">
-                      {comment.text}
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleCopy(streamConnection.rtmps_url, "url")
+                      }
+                      className="text-zinc-400 hover:text-white"
+                    >
+                      {copiedUrl ? (
+                        <Check className="w-4 h-4 text-emerald-400" />
+                      ) : (
+                        <Copy className="w-4 h-4" />
+                      )}
+                    </button>
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
 
-          {/* Floating Reactions */}
-          <div className="absolute top-0 bottom-0 right-0 w-32 pointer-events-none z-[4] overflow-hidden">
-            {reactions.map((reaction) => (
-              <div
-                key={reaction.id}
-                className="absolute bottom-20 animate-float-up-fade"
-                style={{ left: `${reaction.left}%` }}
-              >
-                {reaction.type === "heart" && (
-                  <Heart className="w-7 h-7 text-red-500 fill-red-500" />
-                )}
-                {reaction.type === "flame" && (
-                  <Flame className="w-7 h-7 text-orange-500 fill-orange-500" />
-                )}
-                {reaction.type === "trophy" && (
-                  <Trophy className="w-7 h-7 text-yellow-400 fill-yellow-400" />
-                )}
+                <div>
+                  <Label className="text-[11px] text-zinc-400 mb-1 block">
+                    {t("liveStream.streamKeyLabel")}
+                  </Label>
+                  <div className="flex items-center gap-2 bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1.5">
+                    <span className="truncate font-mono text-[11px] flex-1">
+                      ••••••••••••••••••••••••
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleCopy(streamConnection.stream_key, "key")
+                      }
+                      className="text-zinc-400 hover:text-white"
+                    >
+                      {copiedKey ? (
+                        <Check className="w-4 h-4 text-emerald-400" />
+                      ) : (
+                        <Copy className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
+                  <span className="text-[10px] text-amber-400/90 mt-1 block">
+                    {t("liveStream.streamKeyWarning")}
+                  </span>
+                </div>
               </div>
-            ))}
-          </div>
+            </div>
+          )}
 
           {/* Action buttons bottom right */}
           <div className="absolute bottom-6 right-4 flex flex-col gap-4 z-[5]">

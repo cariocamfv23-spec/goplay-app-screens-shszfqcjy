@@ -684,4 +684,38 @@ export const fr: TranslationSchema = {
     privacy: "Confidentialité",
     help: "Aide",
   },
+  liveStream: {
+    startBroadcast: "Démarrer le direct",
+    starting: "Démarrage...",
+    endBroadcast: "Arrêter le direct",
+    ending: "Arrêt en cours...",
+    previewBadge: "APERÇU",
+    previewNotice:
+      "La caméra ci-dessous est un simple aperçu local. La diffusion réelle vers les spectateurs est envoyée via OBS Studio, Larix Broadcaster ou un autre encodeur RTMP/RTMPS.",
+    cloudflareNotConfiguredTitle: "Cloudflare Stream non configuré",
+    cloudflareNotConfiguredDesc:
+      "Les secrets CLOUDFLARE_ACCOUNT_ID et CLOUDFLARE_STREAM_API_TOKEN ne sont pas configurés dans Supabase. Pour diffuser en direct pour de vrai, configurez ces variables sur le backend.",
+    connectionReadyTitle: "Diffusion créée sur Cloudflare Stream !",
+    connectionReadyDesc:
+      "Copiez les informations d'ingestion ci-dessous et collez-les dans votre logiciel de diffusion (OBS Studio, Larix Broadcaster, Prism Live).",
+    rtmpsUrlLabel: "URL d'ingestion (RTMPS)",
+    streamKeyLabel: "Clé de diffusion (Stream Key)",
+    streamKeyWarning:
+      "Gardez cette clé en sécurité. Elle ne sera plus affichée pour des raisons de protection.",
+    copy: "Copier",
+    copied: "Copié !",
+    checkStatus: "Consulter le statut réel",
+    statusConnected: "Signal connecté et en diffusion !",
+    statusDisconnected: "En attente du signal de l'encodeur (OBS/Larix)...",
+    waitingStream: "En attente du signal de diffusion...",
+    streamEnded: "Cette diffusion a été arrêtée par l'organisateur.",
+    noStreamsFound: "Aucune diffusion en direct pour le moment.",
+    noStreamsDescription:
+      "Les nouveaux matchs et événements apparaîtront ici dès leur lancement.",
+    viewStream: "Regarder",
+    goplayTvTitle: "Goplay TV",
+    chatDisabledNotice:
+      "Le chat en temps réel sera activé lors de la prochaine phase d'intégration.",
+    pollDisabledNotice: "Les sondages interactifs seront bientôt disponibles.",
+  },
 }

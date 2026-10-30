@@ -3,6 +3,9 @@
     "send-push": 56,
     "send-mass-email": 1,
     "create-unlock-payment": 1,
-    "mercadopago-webhook": 1
+    "mercadopago-webhook": 1,
+    "create-live": 1,
+    "end-live": 1,
+    "get-live-status": 1
   }
 }

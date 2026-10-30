@@ -678,6 +678,40 @@ export const ptBR = {
     privacy: "Privacidade",
     help: "Ajuda",
   },
+  liveStream: {
+    startBroadcast: "Iniciar Transmissão",
+    starting: "Iniciando...",
+    endBroadcast: "Encerrar Transmissão",
+    ending: "Encerrando...",
+    previewBadge: "PRÉ-VISUALIZAÇÃO",
+    previewNotice:
+      "A câmera abaixo é apenas uma pré-visualização local. A transmissão real para os espectadores é enviada por OBS Studio, Larix Broadcaster ou outro codificador RTMP/RTMPS.",
+    cloudflareNotConfiguredTitle: "Cloudflare Stream Não Configurado",
+    cloudflareNotConfiguredDesc:
+      "Os secrets CLOUDFLARE_ACCOUNT_ID e CLOUDFLARE_STREAM_API_TOKEN não estão configurados no Supabase. Para transmitir ao vivo de verdade, configure essas variáveis no backend.",
+    connectionReadyTitle: "Transmissão criada no Cloudflare Stream!",
+    connectionReadyDesc:
+      "Copie os dados de ingestão abaixo e insira no seu software de transmissão (OBS Studio, Larix Broadcaster, Prism Live).",
+    rtmpsUrlLabel: "URL de Ingestão (RTMPS)",
+    streamKeyLabel: "Chave da Transmissão (Stream Key)",
+    streamKeyWarning:
+      "Guarde esta chave em segurança. Ela não será exibida novamente por motivos de proteção.",
+    copy: "Copiar",
+    copied: "Copiado!",
+    checkStatus: "Consultar Status Real",
+    statusConnected: "Sinal conectado e transmitindo!",
+    statusDisconnected: "Aguardando sinal do codificador (OBS/Larix)...",
+    waitingStream: "Aguardando sinal de transmissão...",
+    streamEnded: "Esta transmissão foi encerrada pelo organizador.",
+    noStreamsFound: "Nenhuma transmissão ao vivo encontrada no momento.",
+    noStreamsDescription:
+      "Novas partidas e eventos serão listados aqui assim que iniciarem.",
+    viewStream: "Assistir",
+    goplayTvTitle: "Goplay TV",
+    chatDisabledNotice:
+      "O chat em tempo real será ativado na próxima fase da integração.",
+    pollDisabledNotice: "Enquetes interativas estarão disponíveis em breve.",
+  },
 } as const
 
 export type TranslationSchema = DeepString<typeof ptBR>

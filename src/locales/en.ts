@@ -667,4 +667,38 @@ export const en: TranslationSchema = {
     privacy: "Privacy",
     help: "Help",
   },
+  liveStream: {
+    startBroadcast: "Start Broadcast",
+    starting: "Starting...",
+    endBroadcast: "End Broadcast",
+    ending: "Ending...",
+    previewBadge: "PREVIEW",
+    previewNotice:
+      "The camera below is only a local preview. Real broadcast to viewers is sent via OBS Studio, Larix Broadcaster or another RTMP/RTMPS encoder.",
+    cloudflareNotConfiguredTitle: "Cloudflare Stream Not Configured",
+    cloudflareNotConfiguredDesc:
+      "The secrets CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_STREAM_API_TOKEN are not configured in Supabase. To stream live for real, configure these backend variables.",
+    connectionReadyTitle: "Stream created on Cloudflare Stream!",
+    connectionReadyDesc:
+      "Copy the ingest details below and enter them into your streaming software (OBS Studio, Larix Broadcaster, Prism Live).",
+    rtmpsUrlLabel: "Ingest URL (RTMPS)",
+    streamKeyLabel: "Stream Key",
+    streamKeyWarning:
+      "Keep this key safe. It will not be shown again for security reasons.",
+    copy: "Copy",
+    copied: "Copied!",
+    checkStatus: "Check Real Status",
+    statusConnected: "Signal connected and streaming!",
+    statusDisconnected: "Waiting for encoder signal (OBS/Larix)...",
+    waitingStream: "Waiting for broadcast signal...",
+    streamEnded: "This broadcast has been ended by the organizer.",
+    noStreamsFound: "No live broadcasts found at the moment.",
+    noStreamsDescription:
+      "New matches and events will appear here as soon as they start.",
+    viewStream: "Watch",
+    goplayTvTitle: "Goplay TV",
+    chatDisabledNotice:
+      "Real-time chat will be enabled in the next integration phase.",
+    pollDisabledNotice: "Interactive polls will be available soon.",
+  },
 }

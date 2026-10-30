@@ -1,76 +1,77 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
-import { mockLiveEvents } from "@/lib/data"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { Card, CardContent } from "@/components/ui/card"
+import { Card } from "@/components/ui/card"
 import {
   Search,
   ArrowLeft,
-  MapPin,
   Trophy,
   PlayCircle,
-  Clock,
   Radio,
-  User,
   X,
+  Loader2,
 } from "lucide-react"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
+import {
+  getPublicLiveStreams,
+  type LiveStreamRow,
+} from "@/services/live-stream"
+import { useLanguage } from "@/context/LanguageContext"
 
 const modalities = [
   { id: "all", label: "Todos" },
-  { id: "Football", label: "Football" },
-  { id: "Basketball", label: "Basketball" },
-  { id: "Volleyball", label: "Volleyball" },
+  { id: "Futebol", label: "Futebol" },
+  { id: "Basquete", label: "Basquete" },
+  { id: "Vôlei", label: "Vôlei" },
   { id: "MMA", label: "MMA" },
-  { id: "Tennis", label: "Tennis" },
+  { id: "Tênis", label: "Tênis" },
 ]
 
 export default function LiveEvents() {
   const navigate = useNavigate()
+  const { t } = useLanguage()
   const [searchTerm, setSearchTerm] = useState("")
-  const [athleteSearch, setAthleteSearch] = useState("")
   const [selectedModality, setSelectedModality] = useState<string>("all")
-  const [selectedCity, setSelectedCity] = useState<string>("all")
+  const [liveStreams, setLiveStreams] = useState<LiveStreamRow[]>([])
+  const [loading, setLoading] = useState(true)
 
-  // Get unique cities for filter
-  const cities = Array.from(new Set(mockLiveEvents.map((e) => e.city))).sort()
+  useEffect(() => {
+    let isMounted = true
+    const loadStreams = async () => {
+      setLoading(true)
+      const data = await getPublicLiveStreams()
+      if (isMounted) {
+        setLiveStreams(data)
+        setLoading(false)
+      }
+    }
+    loadStreams()
+    return () => {
+      isMounted = false
+    }
+  }, [])
 
-  const filteredEvents = mockLiveEvents.filter((event) => {
+  const filteredEvents = liveStreams.filter((stream) => {
     const matchesSearch =
-      event.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      event.championship.toLowerCase().includes(searchTerm.toLowerCase())
+      stream.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (stream.description || "")
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase())
     const matchesModality =
-      selectedModality === "all" || event.modality === selectedModality
-    const matchesCity = selectedCity === "all" || event.city === selectedCity
-    const matchesAthlete =
-      athleteSearch === "" ||
-      event.athletes?.some((a) =>
-        a.toLowerCase().includes(athleteSearch.toLowerCase()),
-      )
+      selectedModality === "all" ||
+      (stream.sport &&
+        stream.sport.toLowerCase() === selectedModality.toLowerCase())
 
-    return matchesSearch && matchesModality && matchesCity && matchesAthlete
+    return matchesSearch && matchesModality
   })
 
-  const hasActiveFilters =
-    searchTerm !== "" ||
-    athleteSearch !== "" ||
-    selectedModality !== "all" ||
-    selectedCity !== "all"
+  const hasActiveFilters = searchTerm !== "" || selectedModality !== "all"
 
   const handleClearFilters = () => {
     setSearchTerm("")
-    setAthleteSearch("")
     setSelectedModality("all")
-    setSelectedCity("all")
   }
 
   return (
@@ -107,35 +108,6 @@ export default function LiveEvents() {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
-          </div>
-
-          <div className="flex gap-2">
-            <div className="relative flex-1">
-              <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Buscar por atleta..."
-                className="pl-9 bg-secondary border-none rounded-xl"
-                value={athleteSearch}
-                onChange={(e) => setAthleteSearch(e.target.value)}
-              />
-            </div>
-
-            <Select value={selectedCity} onValueChange={setSelectedCity}>
-              <SelectTrigger className="w-[140px] bg-secondary border-none rounded-xl h-10 text-xs font-medium">
-                <div className="flex items-center gap-2 truncate">
-                  <MapPin className="h-3 w-3 text-muted-foreground" />
-                  <SelectValue placeholder="Cidade" />
-                </div>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todas Cidades</SelectItem>
-                {cities.map((city) => (
-                  <SelectItem key={city} value={city}>
-                    {city}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
           </div>
 
           <div className="flex gap-2 items-center pt-1">
@@ -178,50 +150,63 @@ export default function LiveEvents() {
 
       {/* Events List */}
       <div className="p-4 space-y-4">
-        {filteredEvents.length === 0 ? (
-          <div className="text-center py-10 opacity-60">
-            <Trophy className="h-12 w-12 mx-auto mb-3 text-muted-foreground" />
-            <p className="text-sm font-medium">
-              No live broadcasts found for the selected filters.
+        {loading ? (
+          <div className="text-center py-16 opacity-70 flex flex-col items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin text-primary mb-2" />
+            <p className="text-sm text-muted-foreground">
+              Carregando transmissões ao vivo...
             </p>
           </div>
+        ) : filteredEvents.length === 0 ? (
+          <div className="text-center py-16 px-4 rounded-3xl border border-dashed border-border/60 bg-card/40 max-w-md mx-auto">
+            <div className="w-14 h-14 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center mx-auto mb-4">
+              <Radio className="h-7 w-7 opacity-80" />
+            </div>
+            <h3 className="text-base font-bold mb-1">
+              {t("liveStream.noStreamsFound")}
+            </h3>
+            <p className="text-xs text-muted-foreground leading-relaxed mb-5">
+              {t("liveStream.noStreamsDescription")}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate("/live/broadcast")}
+              className="rounded-full text-xs font-bold gap-1.5"
+            >
+              <Radio className="w-3.5 h-3.5 text-red-500" />
+              {t("liveStream.startBroadcast")}
+            </Button>
+          </div>
         ) : (
-          filteredEvents.map((event) => (
+          filteredEvents.map((stream) => (
             <Card
-              key={event.id}
-              className="group overflow-hidden border-none shadow-md bg-card hover:bg-secondary/20 transition-all cursor-pointer relative"
-              onClick={() => navigate(`/explore/live/${event.id}`)}
+              key={stream.id}
+              className="group overflow-hidden border border-border/40 shadow-sm bg-card hover:bg-secondary/20 transition-all cursor-pointer relative rounded-2xl"
+              onClick={() => navigate(`/explore/live/${stream.id}`)}
             >
               {/* Image Section */}
-              <div className="relative h-48 w-full">
+              <div className="relative h-48 w-full bg-zinc-900">
                 <img
-                  src={event.image}
-                  alt={event.title}
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  src="https://img.usecurling.com/p/800/400?q=live%20soccer%20match"
+                  alt={stream.title}
+                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-85"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/30 to-transparent" />
 
                 {/* Status Badge */}
                 <div className="absolute top-3 right-3">
-                  {event.status === "live" ? (
+                  {stream.status === "live" ? (
                     <Badge
                       variant="destructive"
-                      className="animate-pulse shadow-lg font-bold"
+                      className="animate-pulse shadow-lg font-bold uppercase tracking-wider text-[10px]"
                     >
-                      AO VIVO • {event.viewers}
-                    </Badge>
-                  ) : event.status === "upcoming" ? (
-                    <Badge
-                      variant="secondary"
-                      className="bg-black/50 text-white backdrop-blur-md"
-                    >
-                      <Clock className="h-3 w-3 mr-1" />
-                      {event.startTime}
+                      AO VIVO
                     </Badge>
                   ) : (
                     <Badge
                       variant="secondary"
-                      className="bg-gray-800 text-gray-300"
+                      className="bg-black/60 text-gray-300 backdrop-blur-md uppercase text-[10px]"
                     >
                       ENCERRADO
                     </Badge>
@@ -230,41 +215,25 @@ export default function LiveEvents() {
 
                 {/* Play Button Overlay */}
                 <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                  <div className="h-14 w-14 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center">
+                  <div className="h-14 w-14 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/30">
                     <PlayCircle className="h-10 w-10 text-white drop-shadow-md" />
                   </div>
                 </div>
 
                 <div className="absolute bottom-0 left-0 right-0 p-4 text-white">
                   <div className="flex items-center gap-2 mb-1 text-white/80 text-xs font-medium uppercase tracking-wider">
-                    <span>{event.modality}</span>
-                    <span>•</span>
-                    <span>{event.city}</span>
+                    <span>{stream.sport || "Esporte"}</span>
                   </div>
                   <h3 className="text-xl font-bold leading-tight mb-1">
-                    {event.title}
+                    {stream.title}
                   </h3>
-                  <p className="text-sm text-white/70">{event.championship}</p>
-
-                  {event.athletes && event.athletes.length > 0 && (
-                    <p className="text-xs text-white/60 mt-1 line-clamp-1">
-                      Com: {event.athletes.join(", ")}
+                  {stream.description && (
+                    <p className="text-xs text-white/70 line-clamp-1">
+                      {stream.description}
                     </p>
                   )}
                 </div>
               </div>
-
-              {/* Score / Info Bar */}
-              {event.status !== "upcoming" && event.score && (
-                <CardContent className="p-3 bg-secondary/30 flex justify-between items-center">
-                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-widest">
-                    Placar
-                  </span>
-                  <span className="text-lg font-mono font-bold text-primary">
-                    {event.score}
-                  </span>
-                </CardContent>
-              )}
             </Card>
           ))
         )}

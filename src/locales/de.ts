@@ -674,4 +674,38 @@ export const de: TranslationSchema = {
     privacy: "Datenschutz",
     help: "Hilfe",
   },
+  liveStream: {
+    startBroadcast: "Übertragung starten",
+    starting: "Wird gestartet...",
+    endBroadcast: "Übertragung beenden",
+    ending: "Wird beendet...",
+    previewBadge: "VORSCHAU",
+    previewNotice:
+      "Die Kamera unten ist nur eine lokale Vorschau. Die eigentliche Übertragung an die Zuschauer erfolgt über OBS Studio, Larix Broadcaster oder einen anderen RTMP/RTMPS-Encoder.",
+    cloudflareNotConfiguredTitle: "Cloudflare Stream nicht konfiguriert",
+    cloudflareNotConfiguredDesc:
+      "Die Secrets CLOUDFLARE_ACCOUNT_ID und CLOUDFLARE_STREAM_API_TOKEN sind in Supabase nicht konfiguriert. Um echte Live-Übertragungen zu nutzen, konfigurieren Sie diese Variablen im Backend.",
+    connectionReadyTitle: "Übertragung auf Cloudflare Stream erstellt!",
+    connectionReadyDesc:
+      "Kopieren Sie die Ingest-Daten unten und fügen Sie sie in Ihre Streaming-Software ein (OBS Studio, Larix Broadcaster, Prism Live).",
+    rtmpsUrlLabel: "Ingest-URL (RTMPS)",
+    streamKeyLabel: "Streamschlüssel (Stream Key)",
+    streamKeyWarning:
+      "Bewahren Sie diesen Schlüssel sicher auf. Er wird aus Sicherheitsgründen nicht erneut angezeigt.",
+    copy: "Kopieren",
+    copied: "Kopiert!",
+    checkStatus: "Echten Status abfragen",
+    statusConnected: "Signal verbunden und Übertragung aktiv!",
+    statusDisconnected: "Warte auf Signal vom Encoder (OBS/Larix)...",
+    waitingStream: "Warte auf Übertragungssignal...",
+    streamEnded: "Diese Übertragung wurde vom Veranstalter beendet.",
+    noStreamsFound: "Derzeit keine Live-Übertragungen gefunden.",
+    noStreamsDescription:
+      "Neue Spiele und Events werden hier angezeigt, sobald sie beginnen.",
+    viewStream: "Ansehen",
+    goplayTvTitle: "Goplay TV",
+    chatDisabledNotice:
+      "Der Echtzeit-Chat wird in der nächsten Integrationsphase aktiviert.",
+    pollDisabledNotice: "Interaktive Umfragen sind in Kürze verfügbar.",
+  },
 }
