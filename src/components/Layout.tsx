@@ -3,6 +3,9 @@ import { TopBar } from "@/components/TopBar"
 import { BottomNav } from "@/components/BottomNav"
 import { DesktopSidebar } from "@/components/DesktopSidebar"
 import { MemoryNotificationManager } from "@/components/MemoryNotificationManager"
+import { SmartNotificationManager } from "@/components/SmartNotificationManager"
+import { RankingAlertManager } from "@/components/RankingAlertManager"
+import { ScholarshipAlertManager } from "@/components/ScholarshipAlertManager"
 import { Toaster } from "@/components/ui/toaster"
 import { cn } from "@/lib/utils"
 import { NostalgiaFilter } from "@/components/NostalgiaFilter"
@@ -172,6 +175,9 @@ export default function Layout() {
       {hasHydrated && isAuthenticated && (
         <>
           <MemoryNotificationManager />
+          <SmartNotificationManager />
+          <RankingAlertManager />
+          <ScholarshipAlertManager />
         </>
       )}
 

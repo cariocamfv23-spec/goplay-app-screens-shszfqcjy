@@ -70,52 +70,72 @@ const useSoundStore = create<SoundStore>()(
 
         try {
           const ctx = getAudioCtx()
-          if (ctx.state === "suspended") {
-            ctx.resume().catch(() => {})
-          }
 
-          const t = ctx.currentTime
+          const renderTone = () => {
+            try {
+              const t = ctx.currentTime
 
-          const playOsc = (
-            freq: number,
-            oscType: OscillatorType,
-            startTime: number,
-            duration: number,
-            vol = 0.5,
-          ) => {
-            const osc = ctx.createOscillator()
-            const gain = ctx.createGain()
+              const playOsc = (
+                freq: number,
+                oscType: OscillatorType,
+                startTime: number,
+                duration: number,
+                vol = 0.5,
+              ) => {
+                const osc = ctx.createOscillator()
+                const gain = ctx.createGain()
 
-            osc.type = oscType
-            osc.frequency.setValueAtTime(freq, startTime)
+                osc.type = oscType
+                osc.frequency.setValueAtTime(freq, startTime)
 
-            osc.connect(gain)
-            gain.connect(ctx.destination)
+                osc.connect(gain)
+                gain.connect(ctx.destination)
 
-            const adjVol = vol * volume
-            gain.gain.setValueAtTime(0, startTime)
-            gain.gain.linearRampToValueAtTime(adjVol, startTime + 0.02)
-            gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration)
+                const adjVol = vol * volume
+                gain.gain.setValueAtTime(0, startTime)
+                gain.gain.linearRampToValueAtTime(adjVol, startTime + 0.02)
+                gain.gain.exponentialRampToValueAtTime(
+                  0.001,
+                  startTime + duration,
+                )
 
-            osc.start(startTime)
-            osc.stop(startTime + duration)
-          }
+                osc.start(startTime)
+                osc.stop(startTime + duration)
+              }
 
-          if (type === "engagement") {
-            // Subtle, professional "ping" or "chime" sound
-            playOsc(1046.5, "sine", t, 0.6, 0.3)
-            playOsc(1318.51, "sine", t + 0.05, 0.8, 0.2)
-          } else if (type === "system") {
-            // Neutral informative sound
-            playOsc(880, "triangle", t, 0.3, 0.2)
-            playOsc(880, "triangle", t + 0.15, 0.3, 0.2)
-          } else if (type === "weather") {
-            // Distinct, attention-grabbing alert sound for Civil Defense
-            for (let i = 0; i < 3; i++) {
-              const time = t + i * 0.3
-              playOsc(880, "square", time, 0.15, 0.15)
-              playOsc(932.33, "square", time + 0.15, 0.15, 0.15)
+              if (type === "engagement") {
+                // Subtle, professional "ping" or "chime" sound
+                playOsc(1046.5, "sine", t, 0.6, 0.3)
+                playOsc(1318.51, "sine", t + 0.05, 0.8, 0.2)
+              } else if (type === "system") {
+                // Neutral informative sound
+                playOsc(880, "triangle", t, 0.3, 0.2)
+                playOsc(880, "triangle", t + 0.15, 0.3, 0.2)
+              } else if (type === "weather") {
+                // Distinct, attention-grabbing alert sound for Civil Defense
+                for (let i = 0; i < 3; i++) {
+                  const time = t + i * 0.3
+                  playOsc(880, "square", time, 0.15, 0.15)
+                  playOsc(932.33, "square", time + 0.15, 0.15, 0.15)
+                }
+              }
+            } catch (innerErr) {
+              console.warn("Error rendering tone:", innerErr)
             }
+          }
+
+          if (ctx.state === "suspended") {
+            ctx
+              .resume()
+              .then(() => {
+                renderTone()
+              })
+              .catch(() => {
+                // Se resume falhar por falta de user-gesture imediato, tenta renderizar mesmo assim
+                renderTone()
+              })
+          } else {
+            renderTone()
           }
         } catch (e) {
           console.warn("AudioContext error:", e)
