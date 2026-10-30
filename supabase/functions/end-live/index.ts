@@ -17,10 +17,7 @@ Deno.serve(async (req: Request) => {
   try {
     if (req.method !== "POST") {
       return new Response(
-        JSON.stringify({
-          error: "Method not allowed",
-          code: "method_not_allowed",
-        }),
+        JSON.stringify({ error: "Method not allowed", code: "method_not_allowed" }),
         {
           status: 405,
           headers: { "Content-Type": "application/json", ...corsHeaders },
@@ -46,8 +43,7 @@ Deno.serve(async (req: Request) => {
     }
 
     // 1. Authenticate caller
-    const authHeader =
-      req.headers.get("Authorization") || req.headers.get("authorization")
+    const authHeader = req.headers.get("Authorization") || req.headers.get("authorization")
     if (!authHeader) {
       return new Response(
         JSON.stringify({
@@ -100,11 +96,7 @@ Deno.serve(async (req: Request) => {
     if (body.streamId) {
       query = query.eq("id", body.streamId)
     } else {
-      query = query
-        .eq("organizer_id", callerId)
-        .in("status", ["created", "live"])
-        .order("created_at", { ascending: false })
-        .limit(1)
+      query = query.eq("organizer_id", callerId).in("status", ["created", "live"]).order("created_at", { ascending: false }).limit(1)
     }
 
     const { data: streams, error: findError } = await query

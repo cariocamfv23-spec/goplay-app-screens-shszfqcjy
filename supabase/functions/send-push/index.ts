@@ -27,8 +27,7 @@ interface PushRequestPayload {
 
 // Fallback high-compatibility official PNG icons for Android & Samsung OneUI
 const DEFAULT_ICON_PATH = "/icon-192-v3.png"
-const DEFAULT_HUMAN_AVATAR =
-  "https://img.usecurling.com/ppl/thumbnail?seed=athlete"
+const DEFAULT_HUMAN_AVATAR = "https://img.usecurling.com/ppl/thumbnail?seed=athlete"
 
 Deno.serve(async (req: Request) => {
   // Handle CORS preflight
@@ -559,11 +558,7 @@ Deno.serve(async (req: Request) => {
     // Determine the actor's profile photo to display on the RIGHT of the notification (in the `icon` slot)
     // Accept candidate from `avatarUrl`, `icon` (if not the default app logo), or `image`
     let candidateAvatarInput: string | undefined = undefined
-    if (
-      avatarUrl &&
-      typeof avatarUrl === "string" &&
-      !avatarUrl.endsWith(".svg")
-    ) {
+    if (avatarUrl && typeof avatarUrl === "string" && !avatarUrl.endsWith(".svg")) {
       candidateAvatarInput = avatarUrl
     } else if (
       icon &&
@@ -584,11 +579,7 @@ Deno.serve(async (req: Request) => {
     // 3. Otherwise: callerUser.id if not service-role
     const effectiveActorId =
       actorId ||
-      (isTest
-        ? userId || callerUser.id
-        : callerUser.id !== "service-role"
-          ? callerUser.id
-          : null)
+      (isTest ? (userId || callerUser.id) : (callerUser.id !== "service-role" ? callerUser.id : null))
 
     let rawAvatarToResolve = candidateAvatarInput || null
 

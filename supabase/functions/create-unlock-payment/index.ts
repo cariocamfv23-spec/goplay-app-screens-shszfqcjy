@@ -270,14 +270,10 @@ Deno.serve(async (req: Request) => {
     }
 
     // 6. Check existing pending payment created recently (< 15 minutes) for this exact pair
-    const fifteenMinutesAgo = new Date(
-      Date.now() - 15 * 60 * 1000,
-    ).toISOString()
+    const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000).toISOString()
     const { data: existingPendingPayment } = await adminDb
       .from("unlock_payments")
-      .select(
-        "id, gateway_reference, amount_cents, currency, status, created_at",
-      )
+      .select("id, gateway_reference, amount_cents, currency, status, created_at")
       .eq("accessor_id", callerId)
       .eq("athlete_id", athleteId)
       .eq("status", "pending")
@@ -347,12 +343,8 @@ Deno.serve(async (req: Request) => {
 
     const unitPriceReais = Number((amountCents / 100).toFixed(2))
     const athleteDisplayName = athleteProfile.full_name || "Atleta GoPlay"
-    const buyerEmail =
-      callerProfile.email || callerUser.email || "contato@goplay.app"
-    const buyerName =
-      callerProfile.full_name ||
-      callerProfile.club_name ||
-      "Clube / Treinador GoPlay"
+    const buyerEmail = callerProfile.email || callerUser.email || "contato@goplay.app"
+    const buyerName = callerProfile.full_name || callerProfile.club_name || "Clube / Treinador GoPlay"
 
     // Construct Mercado Pago Checkout Preference payload (supporting Pix, Cartão de Crédito e Boleto)
     const preferencePayload = {
@@ -445,9 +437,7 @@ Deno.serve(async (req: Request) => {
         currency: "BRL",
         status: "pending",
       })
-      .select(
-        "id, gateway_reference, amount_cents, currency, status, created_at",
-      )
+      .select("id, gateway_reference, amount_cents, currency, status, created_at")
       .single()
 
     if (insertPaymentErr || !insertedPayment) {
