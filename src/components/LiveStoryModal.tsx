@@ -17,10 +17,12 @@ export function LiveStoryModal({
   open,
   onOpenChange,
   initialStream,
+  isOfficialChannel,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   initialStream?: LiveStreamWithOrganizer | null
+  isOfficialChannel?: boolean
 }) {
   const navigate = useNavigate()
   const { t } = useLanguage()
@@ -34,19 +36,28 @@ export function LiveStoryModal({
 
   useEffect(() => {
     if (!open) return
+
+    // When opened specifically as Goplay TV (Official Channel)
+    if (isOfficialChannel) {
+      setLiveStream(null)
+      setLoading(false)
+      return
+    }
+
+    // When opened for a specific user stream
     if (initialStream) {
       setLiveStream(initialStream)
       setLoading(false)
       return
     }
 
+    // Fallback: load streams
     let isMounted = true
     const loadStreams = async () => {
       setLoading(true)
       const streams = await getPublicLiveStreams()
       if (isMounted) {
-        const active =
-          streams.find((s) => s.status === "live") || streams[0] || null
+        const active = streams.find((s) => s.status === "live") || null
         setLiveStream(active)
         setLoading(false)
       }
@@ -55,7 +66,7 @@ export function LiveStoryModal({
     return () => {
       isMounted = false
     }
-  }, [open, initialStream])
+  }, [open, initialStream, isOfficialChannel])
 
   const handleOpenFull = () => {
     onOpenChange(false)
@@ -101,14 +112,18 @@ export function LiveStoryModal({
                 <div className="relative z-10 flex flex-col items-center max-w-xs">
                   <Radio className="w-12 h-12 text-zinc-500 mb-3" />
                   <h3 className="text-base font-bold mb-1">
-                    {liveStream
-                      ? liveStream.title
-                      : t("liveStream.noStreamsFound")}
+                    {isOfficialChannel
+                      ? "Goplay TV • Canal Oficial"
+                      : liveStream
+                        ? liveStream.title
+                        : t("liveStream.noStreamsFound")}
                   </h3>
                   <p className="text-xs text-white/60 mb-4">
-                    {liveStream
-                      ? t("liveStream.streamEnded")
-                      : t("liveStream.noStreamsDescription")}
+                    {isOfficialChannel
+                      ? "Transmissão institucional offline no momento. Partidas e eventos oficiais serão exibidos aqui."
+                      : liveStream
+                        ? t("liveStream.streamEnded")
+                        : t("liveStream.noStreamsDescription")}
                   </p>
                   <Button
                     size="sm"
@@ -119,7 +134,7 @@ export function LiveStoryModal({
                     }}
                     className="rounded-full text-xs font-semibold"
                   >
-                    Ver todas as lives
+                    Explorar transmissões
                   </Button>
                 </div>
               </div>
@@ -134,25 +149,34 @@ export function LiveStoryModal({
               <Avatar className="w-10 h-10 border border-white/20">
                 <AvatarImage
                   src={
-                    liveStream?.organizer?.avatar_url ||
-                    (liveStream ? undefined : "/icon-192-v3.png")
+                    isOfficialChannel
+                      ? "/icon-192-v3.png"
+                      : liveStream?.organizer?.avatar_url ||
+                        (liveStream ? undefined : "/icon-192-v3.png")
                   }
                   alt={
-                    liveStream?.organizer?.full_name ||
-                    (liveStream ? "Transmissor" : "Goplay TV")
+                    isOfficialChannel
+                      ? "Goplay TV"
+                      : liveStream?.organizer?.full_name || "Transmissor"
                   }
                 />
                 <AvatarFallback className="bg-zinc-800 text-white font-bold text-xs">
-                  {liveStream?.organizer?.full_name?.[0]?.toUpperCase() || "TV"}
+                  {isOfficialChannel
+                    ? "TV"
+                    : liveStream?.organizer?.full_name?.[0]?.toUpperCase() ||
+                      "L"}
                 </AvatarFallback>
               </Avatar>
               <div className="flex flex-col">
                 <span className="text-white font-bold text-sm leading-tight drop-shadow-md">
-                  {liveStream?.organizer?.full_name ||
-                    (liveStream ? "Transmissão Ao Vivo" : "Goplay TV")}
+                  {isOfficialChannel
+                    ? "Goplay TV"
+                    : liveStream?.organizer?.full_name || "Transmissão Ao Vivo"}
                 </span>
                 <span className="text-white/80 text-xs leading-tight drop-shadow-md">
-                  {liveStream?.title || "Canal Institucional Oficial"}
+                  {isOfficialChannel
+                    ? "Canal Institucional Oficial"
+                    : liveStream?.title || "Transmissão Pessoal"}
                 </span>
               </div>
             </div>
@@ -228,9 +252,11 @@ export function LiveStoryModal({
               </Button>
             </div>
             <p className="text-[10px] text-white/50 text-center mt-2">
-              {liveStream?.organizer?.full_name
-                ? `Transmissão ao vivo de ${liveStream.organizer.full_name} • Cloudflare Stream`
-                : "Canal Institucional Goplay TV • Cloudflare Stream"}
+              {isOfficialChannel
+                ? "Canal Institucional Goplay TV • Transmissões Oficiais GoPlay"
+                : liveStream?.organizer?.full_name
+                  ? `Transmissão ao vivo de ${liveStream.organizer.full_name} • Cloudflare Stream`
+                  : "GoPlay Live • Cloudflare Stream"}
             </p>
           </div>
         </div>

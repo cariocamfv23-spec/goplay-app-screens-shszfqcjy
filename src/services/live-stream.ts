@@ -16,6 +16,18 @@ export interface LiveStreamOrganizerProfile {
 
 export interface LiveStreamWithOrganizer extends LiveStreamRow {
   organizer?: LiveStreamOrganizerProfile | null
+  coHosts?: LiveStreamOrganizerProfile[]
+}
+
+export type LiveParticipantRow = Database["public"]["Tables"]["live_participants"]["Row"]
+export type LiveJoinRequestRow = Database["public"]["Tables"]["live_join_requests"]["Row"]
+
+export interface LiveParticipantWithProfile extends LiveParticipantRow {
+  profile?: LiveStreamOrganizerProfile | null
+}
+
+export interface LiveJoinRequestWithProfile extends LiveJoinRequestRow {
+  profile?: LiveStreamOrganizerProfile | null
 }
 
 export interface CreateLiveParams {
@@ -108,10 +120,324 @@ async function enrichStreamsWithOrganizer(
     profileMap.set(p.id, p as LiveStreamOrganizerProfile)
   })
 
+  // Fetch active co-hosts for these streams
+  const streamIds = streams.map((s) => s.id)
+  let coHostMap = new Map<string, LiveStreamOrganizerProfile[]>()
+
+  if (streamIds.length > 0) {
+    const { data: participants } = await supabase
+      .from("live_participants")
+      .select("live_stream_id, user_id, status")
+      .in("live_stream_id", streamIds)
+      .in("status", ["active", "accepted"])
+
+    if (participants && participants.length > 0) {
+      const coHostUserIds = Array.from(
+        new Set(participants.map((p) => p.user_id)),
+      )
+      const missingIds = coHostUserIds.filter((uid) => !profileMap.has(uid))
+
+      if (missingIds.length > 0) {
+        const { data: coHostProfiles } = await supabase
+          .from("profiles")
+          .select("id, full_name, avatar_url, account_type, sport, city, state")
+          .in("id", missingIds)
+
+        coHostProfiles?.forEach((p) => {
+          profileMap.set(p.id, p as LiveStreamOrganizerProfile)
+        })
+      }
+
+      participants.forEach((p) => {
+        const profile = profileMap.get(p.user_id)
+        if (profile) {
+          const list = coHostMap.get(p.live_stream_id) || []
+          list.push(profile)
+          coHostMap.set(p.live_stream_id, list)
+        }
+      })
+    }
+  }
+
   return streams.map((s) => ({
     ...s,
     organizer: profileMap.get(s.organizer_id) || null,
+    coHosts: coHostMap.get(s.id) || [],
   }))
+}
+
+// ---------------------------------------------------------------------------
+// Co-hosting & Join Requests API
+// ---------------------------------------------------------------------------
+
+/**
+ * Fetch participants (co-hosts) of a live stream with their profiles.
+ */
+export async function getLiveParticipants(
+  streamId: string,
+): Promise<LiveParticipantWithProfile[]> {
+  const { data, error } = await supabase
+    .from("live_participants")
+    .select("*")
+    .eq("live_stream_id", streamId)
+    .order("created_at", { ascending: true })
+
+  if (error || !data) {
+    return []
+  }
+
+  const userIds = Array.from(new Set(data.map((p) => p.user_id)))
+  if (userIds.length === 0) return []
+
+  const { data: profiles } = await supabase
+    .from("profiles")
+    .select("id, full_name, avatar_url, account_type, sport, city, state")
+    .in("id", userIds)
+
+  const profileMap = new Map<string, LiveStreamOrganizerProfile>()
+  profiles?.forEach((p) => {
+    profileMap.set(p.id, p as LiveStreamOrganizerProfile)
+  })
+
+  return data.map((p) => ({
+    ...p,
+    profile: profileMap.get(p.user_id) || null,
+  }))
+}
+
+/**
+ * Invite a user to join as co-host (Organizer action).
+ */
+export async function inviteLiveParticipant(
+  streamId: string,
+  userId: string,
+  invitedBy: string,
+): Promise<{
+  success: boolean
+  data?: LiveParticipantRow
+  error?: string
+}> {
+  const { data, error } = await supabase
+    .from("live_participants")
+    .upsert(
+      {
+        live_stream_id: streamId,
+        user_id: userId,
+        invited_by: invitedBy,
+        role: "co_host",
+        status: "active", // In Option 1, when organizer invites/adds, participant is immediately active in scene
+        joined_at: new Date().toISOString(),
+      },
+      { onConflict: "live_stream_id,user_id" },
+    )
+    .select()
+    .single()
+
+  if (error) {
+    return { success: false, error: error.message }
+  }
+  return { success: true, data }
+}
+
+/**
+ * Remove or set participant to left/removed.
+ */
+export async function removeLiveParticipant(
+  participantId: string,
+): Promise<{
+  success: boolean
+  error?: string
+}> {
+  const { error } = await supabase
+    .from("live_participants")
+    .update({
+      status: "removed",
+      left_at: new Date().toISOString(),
+    })
+    .eq("id", participantId)
+
+  if (error) {
+    return { success: false, error: error.message }
+  }
+  return { success: true }
+}
+
+/**
+ * Fetch pending join requests for a live stream (Organizer queue).
+ */
+export async function getLiveJoinRequests(
+  streamId: string,
+): Promise<LiveJoinRequestWithProfile[]> {
+  const { data, error } = await supabase
+    .from("live_join_requests")
+    .select("*")
+    .eq("live_stream_id", streamId)
+    .eq("status", "pending")
+    .order("created_at", { ascending: true })
+
+  if (error || !data) {
+    return []
+  }
+
+  const userIds = Array.from(new Set(data.map((r) => r.user_id)))
+  if (userIds.length === 0) return []
+
+  const { data: profiles } = await supabase
+    .from("profiles")
+    .select("id, full_name, avatar_url, account_type, sport, city, state")
+    .in("id", userIds)
+
+  const profileMap = new Map<string, LiveStreamOrganizerProfile>()
+  profiles?.forEach((p) => {
+    profileMap.set(p.id, p as LiveStreamOrganizerProfile)
+  })
+
+  return data.map((r) => ({
+    ...r,
+    profile: profileMap.get(r.user_id) || null,
+  }))
+}
+
+/**
+ * Viewer requests to join live stream (Instagram style request button).
+ */
+export async function requestToJoinLive(
+  streamId: string,
+  userId: string,
+): Promise<{
+  success: boolean
+  data?: LiveJoinRequestRow
+  error?: string
+}> {
+  const { data, error } = await supabase
+    .from("live_join_requests")
+    .upsert(
+      {
+        live_stream_id: streamId,
+        user_id: userId,
+        status: "pending",
+      },
+      { onConflict: "live_stream_id,user_id" },
+    )
+    .select()
+    .single()
+
+  if (error) {
+    return { success: false, error: error.message }
+  }
+  return { success: true, data }
+}
+
+/**
+ * Check if the viewer has already requested to join or is already in the live.
+ */
+export async function getViewerJoinStatus(
+  streamId: string,
+  userId: string,
+): Promise<{
+  hasRequested: boolean
+  isParticipant: boolean
+  requestStatus?: string
+  participantStatus?: string
+}> {
+  const [reqRes, partRes] = await Promise.all([
+    supabase
+      .from("live_join_requests")
+      .select("status")
+      .eq("live_stream_id", streamId)
+      .eq("user_id", userId)
+      .maybeSingle(),
+    supabase
+      .from("live_participants")
+      .select("status")
+      .eq("live_stream_id", streamId)
+      .eq("user_id", userId)
+      .maybeSingle(),
+  ])
+
+  const requestStatus = reqRes.data?.status
+  const participantStatus = partRes.data?.status
+
+  return {
+    hasRequested: requestStatus === "pending",
+    isParticipant:
+      participantStatus === "active" || participantStatus === "accepted",
+    requestStatus,
+    participantStatus,
+  }
+}
+
+/**
+ * Organizer approves a join request: marks request 'approved' and inserts active participant.
+ */
+export async function approveJoinRequest(
+  requestId: string,
+  streamId: string,
+  userId: string,
+  organizerId: string,
+): Promise<{
+  success: boolean
+  error?: string
+}> {
+  const nowIso = new Date().toISOString()
+
+  // 1. Mark request approved
+  const { error: reqErr } = await supabase
+    .from("live_join_requests")
+    .update({
+      status: "approved",
+      reviewed_by: organizerId,
+      reviewed_at: nowIso,
+    })
+    .eq("id", requestId)
+
+  if (reqErr) {
+    return { success: false, error: reqErr.message }
+  }
+
+  // 2. Add as active participant
+  const { error: partErr } = await supabase.from("live_participants").upsert(
+    {
+      live_stream_id: streamId,
+      user_id: userId,
+      invited_by: organizerId,
+      role: "co_host",
+      status: "active",
+      joined_at: nowIso,
+    },
+    { onConflict: "live_stream_id,user_id" },
+  )
+
+  if (partErr) {
+    return { success: false, error: partErr.message }
+  }
+
+  return { success: true }
+}
+
+/**
+ * Organizer rejects a join request.
+ */
+export async function rejectJoinRequest(
+  requestId: string,
+  organizerId: string,
+): Promise<{
+  success: boolean
+  error?: string
+}> {
+  const { error } = await supabase
+    .from("live_join_requests")
+    .update({
+      status: "rejected",
+      reviewed_by: organizerId,
+      reviewed_at: new Date().toISOString(),
+    })
+    .eq("id", requestId)
+
+  if (error) {
+    return { success: false, error: error.message }
+  }
+  return { success: true }
 }
 
 /**
@@ -255,4 +581,56 @@ export async function getLiveStreamStatus(
   return (
     data || { error: "Resposta vazia do servidor.", code: "empty_response" }
   )
+}
+
+/**
+ * Sync active / recently created live streams with Cloudflare Stream status.
+ * Rate-limited in memory (minimum 25s between sync calls) so opening Home/Rail
+ * does not hammer Cloudflare or Edge Functions.
+ */
+let lastSyncRecentTimestamp = 0
+const MIN_SYNC_INTERVAL_MS = 25000
+
+export async function syncRecentLiveStreams(
+  force = false,
+): Promise<{
+  success: boolean
+  skipped?: boolean
+  count?: number
+  promotedCount?: number
+}> {
+  const now = Date.now()
+  if (!force && now - lastSyncRecentTimestamp < MIN_SYNC_INTERVAL_MS) {
+    return { success: true, skipped: true }
+  }
+  lastSyncRecentTimestamp = now
+
+  try {
+    const { data, error } = await supabase.functions.invoke<{
+      success: boolean
+      syncRecent?: boolean
+      count?: number
+      streams?: Array<{
+        id: string
+        promoted?: boolean
+      }>
+    }>("get-live-status", {
+      body: { syncRecent: true },
+    })
+
+    if (error || !data) {
+      return { success: false }
+    }
+
+    const promotedCount = data.streams?.filter((s) => s.promoted).length || 0
+
+    return {
+      success: true,
+      count: data.count || 0,
+      promotedCount,
+    }
+  } catch (err) {
+    console.warn("[live-stream] syncRecentLiveStreams error:", err)
+    return { success: false }
+  }
 }

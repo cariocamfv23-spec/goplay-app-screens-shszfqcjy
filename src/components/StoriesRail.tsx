@@ -9,6 +9,7 @@ import { LiveStoryModal } from "@/components/LiveStoryModal"
 import { useNavigate } from "react-router-dom"
 import {
   getActiveLiveStreams,
+  syncRecentLiveStreams,
   type LiveStreamWithOrganizer,
 } from "@/services/live-stream"
 
@@ -16,20 +17,32 @@ export function StoriesRail() {
   const [liveStoryOpen, setLiveStoryOpen] = useState(false)
   const [selectedStream, setSelectedStream] =
     useState<LiveStreamWithOrganizer | null>(null)
+  const [isOfficialChannel, setIsOfficialChannel] = useState(false)
   const [activeLives, setActiveLives] = useState<LiveStreamWithOrganizer[]>([])
   const navigate = useNavigate()
 
   useEffect(() => {
     let isMounted = true
-    const fetchActiveLives = async () => {
+
+    const syncAndFetch = async () => {
+      // 1. Trigger background sync with Cloudflare (safe, throttled, promotes 'created' -> 'live' when OBS connects)
+      try {
+        await syncRecentLiveStreams()
+      } catch {
+        // non-blocking
+      }
+      // 2. Query active streams
       const lives = await getActiveLiveStreams()
       if (isMounted) {
         setActiveLives(lives)
       }
     }
-    fetchActiveLives()
-    // Poll active streams periodically
-    const interval = setInterval(fetchActiveLives, 15000)
+
+    // Run immediately when Home/StoriesRail mounts
+    syncAndFetch()
+
+    // Poll active streams periodically (every 15s) and trigger throttled sync
+    const interval = setInterval(syncAndFetch, 15000)
     return () => {
       isMounted = false
       clearInterval(interval)
@@ -38,11 +51,13 @@ export function StoriesRail() {
 
   const handleOpenGoplayTv = () => {
     setSelectedStream(null)
+    setIsOfficialChannel(true)
     setLiveStoryOpen(true)
   }
 
   const handleOpenUserLive = (stream: LiveStreamWithOrganizer) => {
     setSelectedStream(stream)
+    setIsOfficialChannel(false)
     setLiveStoryOpen(true)
   }
 
@@ -52,6 +67,7 @@ export function StoriesRail() {
         open={liveStoryOpen}
         onOpenChange={setLiveStoryOpen}
         initialStream={selectedStream}
+        isOfficialChannel={isOfficialChannel}
       />
       <ScrollArea className="w-full whitespace-nowrap">
         <div className="flex w-max items-center gap-2 px-1">
@@ -117,6 +133,11 @@ export function StoriesRail() {
                   <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 bg-red-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-sm border border-background animate-pulse whitespace-nowrap shadow-sm">
                     AO VIVO
                   </div>
+                  {stream.coHosts && stream.coHosts.length > 0 && (
+                    <div className="absolute -top-1 -right-1 bg-primary text-white text-[8px] font-extrabold px-1 rounded-full border border-background shadow-sm">
+                      +1
+                    </div>
+                  )}
                 </div>
                 <span className="text-[10px] font-bold text-red-500 transition-colors truncate max-w-[64px] mt-1">
                   {broadcasterName}

@@ -6,6 +6,6 @@
     "mercadopago-webhook": 13,
     "create-live": 18,
     "end-live": 16,
-    "get-live-status": 17
+    "get-live-status": 18
   }
 }

@@ -18,8 +18,15 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { HlsPlayer } from "@/components/live/HlsPlayer"
 import {
   getLiveStreamById,
+  getLiveStreamStatus,
+  getLiveParticipants,
+  getViewerJoinStatus,
+  requestToJoinLive,
+  type LiveParticipantWithProfile,
   type LiveStreamWithOrganizer,
 } from "@/services/live-stream"
+import { useAuth } from "@/hooks/use-auth"
+import { UserPlus, Check, Users } from "lucide-react"
 import { useLanguage } from "@/context/LanguageContext"
 import { useToast } from "@/hooks/use-toast"
 
@@ -28,27 +35,140 @@ export default function LiveStream() {
   const navigate = useNavigate()
   const { t } = useLanguage()
   const { toast } = useToast()
+  const { user } = useAuth()
 
   const [stream, setStream] = useState<LiveStreamWithOrganizer | null>(null)
+  const [participants, setParticipants] =
+    useState<LiveParticipantWithProfile[]>([])
   const [loading, setLoading] = useState(true)
   const [commentInput, setCommentInput] = useState("")
+
+  // Viewer join request state (Instagram style request to participate)
+  const [hasRequestedJoin, setHasRequestedJoin] = useState(false)
+  const [isParticipant, setIsParticipant] = useState(false)
+  const [submittingJoinRequest, setSubmittingJoinRequest] = useState(false)
 
   useEffect(() => {
     let isMounted = true
     const fetchStream = async () => {
       if (!id) return
       setLoading(true)
-      const data = await getLiveStreamById(id)
+
+      // Sync status with Cloudflare in case OBS just connected
+      try {
+        await getLiveStreamStatus(id)
+      } catch {
+        // non-blocking
+      }
+
+      const [data, partList] = await Promise.all([
+        getLiveStreamById(id),
+        getLiveParticipants(id),
+      ])
+
       if (isMounted) {
         setStream(data)
+        setParticipants(
+          partList.filter(
+            (p) => p.status === "active" || p.status === "accepted",
+          ),
+        )
         setLoading(false)
+      }
+
+      if (user?.id) {
+        const viewerStatus = await getViewerJoinStatus(id, user.id)
+        if (isMounted) {
+          setHasRequestedJoin(viewerStatus.hasRequested)
+          setIsParticipant(viewerStatus.isParticipant)
+        }
       }
     }
     fetchStream()
+
+    // Poll stream periodically
+    const interval = setInterval(async () => {
+      if (!id) return
+      try {
+        await getLiveStreamStatus(id)
+      } catch {
+        // non-blocking
+      }
+      const [data, partList] = await Promise.all([
+        getLiveStreamById(id),
+        getLiveParticipants(id),
+      ])
+      if (isMounted && data) {
+        setStream(data)
+        setParticipants(
+          partList.filter(
+            (p) => p.status === "active" || p.status === "accepted",
+          ),
+        )
+      }
+
+      if (user?.id && isMounted) {
+        const viewerStatus = await getViewerJoinStatus(id, user.id)
+        setHasRequestedJoin(viewerStatus.hasRequested)
+        setIsParticipant(viewerStatus.isParticipant)
+      }
+    }, 12000)
+
     return () => {
       isMounted = false
+      clearInterval(interval)
     }
-  }, [id])
+  }, [id, user?.id])
+
+  const handleRequestToJoin = async () => {
+    if (!id) return
+    if (!user) {
+      toast({
+        title: "Login necessário",
+        description: "Você precisa entrar para solicitar participação na live.",
+        variant: "destructive",
+      })
+      navigate("/auth/login")
+      return
+    }
+
+    if (user.id === stream?.organizer_id) {
+      toast({
+        title: "Você é o organizador",
+        description:
+          "Acesse o estúdio em /live/broadcast para gerenciar sua transmissão.",
+      })
+      return
+    }
+
+    setSubmittingJoinRequest(true)
+    try {
+      const res = await requestToJoinLive(id, user.id)
+      if (res.success) {
+        setHasRequestedJoin(true)
+        toast({
+          title: "Pedido enviado com sucesso!",
+          description:
+            "Aguarde o organizador autorizar sua entrada na transmissão ao vivo.",
+          className: "bg-emerald-600 text-white border-none",
+        })
+      } else {
+        toast({
+          title: "Não foi possível enviar o pedido",
+          description: res.error || "Tente novamente mais tarde.",
+          variant: "destructive",
+        })
+      }
+    } catch (err: any) {
+      toast({
+        title: "Erro inesperado",
+        description: err?.message || "Falha ao solicitar entrada.",
+        variant: "destructive",
+      })
+    } finally {
+      setSubmittingJoinRequest(false)
+    }
+  }
 
   const handleDisabledAction = () => {
     toast({
@@ -133,29 +253,84 @@ export default function LiveStream() {
           </div>
         )}
 
-        {/* Stream title & broadcaster overlay */}
+        {/* Stream title & broadcaster overlay (including co-hosts) */}
         {stream && (
           <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black via-black/60 to-transparent pointer-events-none">
-            <div className="flex items-center gap-2 mb-1.5 pointer-events-auto">
-              <Avatar className="w-8 h-8 border border-white/20 shrink-0">
-                <AvatarImage
-                  src={stream.organizer?.avatar_url || undefined}
-                  alt={stream.organizer?.full_name || "Transmissor"}
-                />
-                <AvatarFallback className="bg-zinc-800 text-[10px] text-white font-bold">
-                  {stream.organizer?.full_name?.[0]?.toUpperCase() || "L"}
-                </AvatarFallback>
-              </Avatar>
-              <div className="flex flex-col min-w-0">
-                <span className="text-xs font-bold text-white leading-tight truncate">
-                  {stream.organizer?.full_name || "Atleta GoPlay"}
-                </span>
-                <span className="text-[10px] uppercase tracking-wider text-primary font-bold">
-                  {stream.sport || "Esporte"}
-                  {stream.organizer?.city ? ` • ${stream.organizer.city}` : ""}
-                </span>
+            <div className="flex items-center justify-between gap-2 mb-1.5 pointer-events-auto">
+              <div className="flex items-center gap-2 min-w-0">
+                <Avatar className="w-8 h-8 border border-white/20 shrink-0">
+                  <AvatarImage
+                    src={stream.organizer?.avatar_url || undefined}
+                    alt={stream.organizer?.full_name || "Transmissor"}
+                  />
+                  <AvatarFallback className="bg-zinc-800 text-[10px] text-white font-bold">
+                    {stream.organizer?.full_name?.[0]?.toUpperCase() || "L"}
+                  </AvatarFallback>
+                </Avatar>
+
+                {participants.length > 0 && participants[0].profile && (
+                  <Avatar className="w-8 h-8 border-2 border-primary -ml-3 shrink-0 shadow-md">
+                    <AvatarImage
+                      src={participants[0].profile.avatar_url || undefined}
+                      alt={participants[0].profile.full_name || "Co-host"}
+                    />
+                    <AvatarFallback className="bg-primary/80 text-[10px] text-white font-bold">
+                      {participants[0].profile.full_name?.[0]?.toUpperCase() ||
+                        "C"}
+                    </AvatarFallback>
+                  </Avatar>
+                )}
+
+                <div className="flex flex-col min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-bold text-white leading-tight truncate">
+                      {stream.organizer?.full_name || "Atleta GoPlay"}
+                    </span>
+                    {participants.length > 0 && participants[0].profile && (
+                      <span className="text-[10px] text-zinc-300 font-medium truncate">
+                        e {participants[0].profile.full_name}
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[10px] uppercase tracking-wider text-primary font-bold">
+                    {stream.sport || "Esporte"}
+                    {stream.organizer?.city
+                      ? ` • ${stream.organizer.city}`
+                      : ""}
+                  </span>
+                </div>
               </div>
+
+              {/* Instagram-style Request to Join Button for viewers */}
+              {stream.status === "live" && user?.id !== stream.organizer_id && (
+                <div className="shrink-0 pointer-events-auto">
+                  {isParticipant ? (
+                    <Badge className="bg-emerald-600 text-white text-[10px] font-bold px-2 py-1 rounded-full shadow-lg">
+                      <Users className="w-3 h-3 mr-1" /> Você está na live
+                    </Badge>
+                  ) : hasRequestedJoin ? (
+                    <Badge
+                      variant="outline"
+                      className="border-amber-400 text-amber-300 bg-black/60 text-[10px] font-semibold px-2 py-1 rounded-full"
+                    >
+                      <Check className="w-3 h-3 mr-1 text-amber-400" /> Pedido
+                      enviado
+                    </Badge>
+                  ) : (
+                    <Button
+                      size="sm"
+                      onClick={handleRequestToJoin}
+                      disabled={submittingJoinRequest}
+                      className="rounded-full font-bold text-xs h-8 px-3.5 bg-gradient-to-r from-pink-600 via-purple-600 to-primary hover:opacity-90 text-white shadow-xl transition-all"
+                    >
+                      <UserPlus className="w-3.5 h-3.5 mr-1.5" />
+                      Pedir para entrar
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
+
             <h1 className="text-base font-bold leading-tight text-white drop-shadow-md">
               {stream.title}
             </h1>
@@ -184,6 +359,7 @@ export default function LiveStream() {
             <div className="flex flex-col min-w-0">
               <h2 className="font-bold text-xs text-foreground truncate">
                 {stream?.organizer?.full_name || "Transmissão Real"}
+                {participants.length > 0 ? " • Co-transmissão" : ""}
               </h2>
               <span className="text-[10px] text-muted-foreground truncate">
                 {stream?.title || "Ao Vivo"}

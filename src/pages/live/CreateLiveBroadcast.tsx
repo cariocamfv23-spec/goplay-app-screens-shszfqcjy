@@ -12,8 +12,18 @@ import {
   createLiveStream,
   endLiveStream,
   getLiveStreamStatus,
+  getLiveParticipants,
+  inviteLiveParticipant,
+  removeLiveParticipant,
+  getLiveJoinRequests,
+  approveJoinRequest,
+  rejectJoinRequest,
+  type LiveParticipantWithProfile,
+  type LiveJoinRequestWithProfile,
   type LiveStreamRow,
 } from "@/services/live-stream"
+import { searchService } from "@/services/search"
+import type { PublicProfileItem } from "@/services/profiles"
 import {
   X,
   Radio,
@@ -59,10 +69,21 @@ export default function CreateLiveBroadcast() {
 
   const [coHost, setCoHost] = useState<{
     id: string
+    participantId?: string
     name: string
     avatar: string
+    sport?: string
+    city?: string
   } | null>(null)
   const [inviteModalOpen, setInviteModalOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState("")
+  const [searchResults, setSearchResults] = useState<PublicProfileItem[]>([])
+  const [searchingUsers, setSearchingUsers] = useState(false)
+
+  // Join Requests Queue (Viewer requests to enter live)
+  const [joinRequests, setJoinRequests] =
+    useState<LiveJoinRequestWithProfile[]>([])
+  const [queueModalOpen, setQueueModalOpen] = useState(false)
 
   const [pollModalOpen, setPollModalOpen] = useState(false)
   const [pollQuestion, setPollQuestion] = useState("")
@@ -214,6 +235,86 @@ export default function CreateLiveBroadcast() {
     }
   }, [status, activeLiveStream?.id, activeLiveStream?.status])
 
+  // Periodic poll for Join Requests and Co-host participants while live
+  useEffect(() => {
+    if (status !== "live" || !activeLiveStream?.id) return
+    let isCancelled = false
+
+    const pollCohostAndRequests = async () => {
+      try {
+        const [requests, participants] = await Promise.all([
+          getLiveJoinRequests(activeLiveStream.id),
+          getLiveParticipants(activeLiveStream.id),
+        ])
+
+        if (isCancelled) return
+
+        setJoinRequests(requests)
+
+        // Find active participant
+        const activeParticipant = participants.find(
+          (p) => p.status === "active" || p.status === "accepted",
+        )
+
+        if (activeParticipant && activeParticipant.profile) {
+          setCoHost({
+            id: activeParticipant.user_id,
+            participantId: activeParticipant.id,
+            name: activeParticipant.profile.full_name || "Co-anfitrião",
+            avatar:
+              activeParticipant.profile.avatar_url ||
+              "https://img.usecurling.com/ppl/medium?seed=cohost",
+            sport: activeParticipant.profile.sport || undefined,
+            city: activeParticipant.profile.city || undefined,
+          })
+        } else if (!activeParticipant && coHost?.participantId) {
+          setCoHost(null)
+        }
+      } catch (err) {
+        console.warn("Error polling co-host and requests:", err)
+      }
+    }
+
+    pollCohostAndRequests()
+    const reqInterval = setInterval(pollCohostAndRequests, 4000)
+
+    return () => {
+      isCancelled = true
+      clearInterval(reqInterval)
+    }
+  }, [status, activeLiveStream?.id, coHost?.participantId])
+
+  // Search profiles when invite modal is open or query changes
+  useEffect(() => {
+    if (!inviteModalOpen) return
+    let isCancelled = false
+
+    const doSearch = async () => {
+      setSearchingUsers(true)
+      try {
+        const res = await searchService.searchProfiles({
+          query: searchQuery,
+          pageSize: 15,
+        })
+        if (!isCancelled) {
+          // Filter out current user
+          const filtered = res.data.filter((p) => p.id !== user?.id)
+          setSearchResults(filtered)
+        }
+      } catch (err) {
+        console.warn("Search profiles failed:", err)
+      } finally {
+        if (!isCancelled) setSearchingUsers(false)
+      }
+    }
+
+    const timer = setTimeout(doSearch, 250)
+    return () => {
+      isCancelled = true
+      clearTimeout(timer)
+    }
+  }, [inviteModalOpen, searchQuery, user?.id])
+
   const toggleVideo = () => {
     if (streamRef.current) {
       const videoTrack = streamRef.current.getVideoTracks()[0]
@@ -300,20 +401,122 @@ export default function CreateLiveBroadcast() {
     }
   }
 
-  const handleInvite = (user: any) => {
+  const handleInvite = async (profileItem: PublicProfileItem) => {
     setInviteModalOpen(false)
-    toast({
-      title: `Convite enviado para ${user.name}`,
-      description: "Aguardando resposta...",
-    })
+    const displayName = profileItem.full_name || "Perfil Convidado"
+    const avatar =
+      profileItem.avatar_url ||
+      "https://img.usecurling.com/ppl/medium?seed=" + profileItem.id
 
-    setTimeout(() => {
-      setCoHost(user)
+    if (activeLiveStream?.id && user?.id) {
+      try {
+        const res = await inviteLiveParticipant(
+          activeLiveStream.id,
+          profileItem.id,
+          user.id,
+        )
+        if (res.success && res.data) {
+          setCoHost({
+            id: profileItem.id,
+            participantId: res.data.id,
+            name: displayName,
+            avatar,
+            sport: profileItem.sport || undefined,
+            city: profileItem.city || undefined,
+          })
+          toast({
+            title: `${displayName} conectado na cena!`,
+            description: "Co-anfitrião ativo no estúdio da live.",
+            className: "bg-green-600 text-white border-none",
+          })
+          return
+        }
+      } catch (err) {
+        console.warn("Failed to persist cohost in db:", err)
+      }
+    }
+
+    // Fallback in preview / offline studio
+    setCoHost({
+      id: profileItem.id,
+      name: displayName,
+      avatar,
+      sport: profileItem.sport || undefined,
+      city: profileItem.city || undefined,
+    })
+    toast({
+      title: `${displayName} entrou na cena!`,
+      className: "bg-green-600 text-white border-none",
+    })
+  }
+
+  const handleRemoveCoHost = async () => {
+    if (coHost?.participantId) {
+      try {
+        await removeLiveParticipant(coHost.participantId)
+      } catch (err) {
+        console.warn("Failed to remove cohost from db:", err)
+      }
+    }
+    setCoHost(null)
+    toast({
+      title: "Co-host removido da cena",
+    })
+  }
+
+  const handleApproveRequest = async (req: LiveJoinRequestWithProfile) => {
+    if (!activeLiveStream?.id || !user?.id) return
+    const displayName = req.profile?.full_name || "Espectador"
+    const avatar =
+      req.profile?.avatar_url ||
+      "https://img.usecurling.com/ppl/medium?seed=" + req.user_id
+
+    const res = await approveJoinRequest(
+      req.id,
+      activeLiveStream.id,
+      req.user_id,
+      user.id,
+    )
+
+    if (res.success) {
+      setCoHost({
+        id: req.user_id,
+        name: displayName,
+        avatar,
+        sport: req.profile?.sport || undefined,
+        city: req.profile?.city || undefined,
+      })
+      setJoinRequests((prev) => prev.filter((r) => r.id !== req.id))
       toast({
-        title: `${user.name} entrou na transmissão!`,
+        title: `Pedido aceito!`,
+        description: `${displayName} entrou na transmissão ao vivo com você.`,
         className: "bg-green-600 text-white border-none",
       })
-    }, 4000)
+      if (joinRequests.length <= 1) {
+        setQueueModalOpen(false)
+      }
+    } else {
+      toast({
+        title: "Erro ao aprovar",
+        description: res.error || "Não foi possível autorizar a entrada.",
+        variant: "destructive",
+      })
+    }
+  }
+
+  const handleRejectRequest = async (req: LiveJoinRequestWithProfile) => {
+    if (!user?.id) return
+    const displayName = req.profile?.full_name || "Espectador"
+    const res = await rejectJoinRequest(req.id, user.id)
+    if (res.success) {
+      setJoinRequests((prev) => prev.filter((r) => r.id !== req.id))
+      toast({
+        title: `Pedido de ${displayName} recusado`,
+      })
+      if (joinRequests.length <= 1) {
+        setQueueModalOpen(false)
+      }
+    }
   }
 
   const handleCreatePoll = () => {
@@ -646,7 +849,7 @@ export default function CreateLiveBroadcast() {
             <Button
               variant="destructive"
               size="sm"
-              onClick={() => setCoHost(null)}
+              onClick={handleRemoveCoHost}
               className="rounded-full shadow-lg font-bold"
             >
               Remover Co-host
@@ -1067,15 +1270,32 @@ export default function CreateLiveBroadcast() {
               variant="ghost"
               size="icon"
               className={cn(
-                "bg-black/40 backdrop-blur-md text-white rounded-full h-12 w-12 border shadow-lg transition-colors",
-                coHost
-                  ? "border-primary text-primary hover:bg-black/60"
-                  : "border-white/10 hover:bg-black/60",
+                "relative bg-black/40 backdrop-blur-md text-white rounded-full h-12 w-12 border shadow-lg transition-colors",
+                joinRequests.length > 0
+                  ? "border-amber-400 text-amber-300 animate-pulse"
+                  : coHost
+                    ? "border-primary text-primary hover:bg-black/60"
+                    : "border-white/10 hover:bg-black/60",
               )}
-              onClick={() => setInviteModalOpen(true)}
-              disabled={!!coHost}
+              onClick={() => {
+                if (joinRequests.length > 0) {
+                  setQueueModalOpen(true)
+                } else {
+                  setInviteModalOpen(true)
+                }
+              }}
+              title={
+                joinRequests.length > 0
+                  ? `${joinRequests.length} pedido(s) para entrar`
+                  : "Convidar Co-host"
+              }
             >
               <UserPlus className="w-5 h-5" />
+              {joinRequests.length > 0 && (
+                <span className="absolute -top-1 -right-1 bg-red-600 text-white font-bold text-[10px] w-5 h-5 rounded-full flex items-center justify-center border-2 border-black animate-bounce shadow-md">
+                  {joinRequests.length}
+                </span>
+              )}
             </Button>
 
             <Button
@@ -1185,45 +1405,223 @@ export default function CreateLiveBroadcast() {
         </div>
       )}
 
-      {/* Invite Co-host Modal */}
-      {inviteModalOpen && (
-        <div className="absolute inset-0 bg-black/80 z-[60] flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-zinc-900 w-full max-w-sm rounded-2xl p-6 border border-white/10 shadow-2xl">
-            <div className="flex justify-between items-center mb-6">
-              <h3 className="text-lg font-bold text-white">Convidar Co-host</h3>
+      {/* Queue Modal (Fila de Pedidos de Entrada de Espectadores estilo Instagram) */}
+      {queueModalOpen && (
+        <div className="absolute inset-0 bg-black/85 z-[60] flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-zinc-900 w-full max-w-md rounded-2xl p-6 border border-white/10 shadow-2xl text-white">
+            <div className="flex justify-between items-center mb-4">
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" />
+                <h3 className="text-base font-bold">
+                  Pedidos para Entrar na Live ({joinRequests.length})
+                </h3>
+              </div>
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={() => setInviteModalOpen(false)}
-                className="text-white hover:bg-white/10"
+                onClick={() => setQueueModalOpen(false)}
+                className="text-white hover:bg-white/10 rounded-full h-8 w-8"
               >
                 <X className="w-5 h-5" />
               </Button>
             </div>
-            <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
-              {mockFeedUsers.map((user) => (
-                <div
-                  key={user.id}
-                  className="flex items-center justify-between bg-black/40 p-3 rounded-xl border border-white/5"
-                >
-                  <div className="flex items-center gap-3">
-                    <Avatar className="w-10 h-10 border border-white/10">
-                      <AvatarImage src={user.avatar} />
-                      <AvatarFallback>{user.name[0]}</AvatarFallback>
-                    </Avatar>
-                    <span className="text-white text-sm font-medium">
-                      {user.name}
-                    </span>
-                  </div>
-                  <Button
-                    size="sm"
-                    className="rounded-full font-bold px-4"
-                    onClick={() => handleInvite(user)}
-                  >
-                    Convidar
-                  </Button>
+            <p className="text-xs text-zinc-400 mb-4">
+              Espectadores aguardando sua autorização para dividir a transmissão
+              com você:
+            </p>
+
+            {joinRequests.length === 0 ? (
+              <div className="text-center py-8 text-zinc-500 text-xs">
+                Nenhum pedido pendente no momento.
+              </div>
+            ) : (
+              <div className="space-y-3 max-h-[55vh] overflow-y-auto pr-1 custom-scrollbar">
+                {joinRequests.map((req) => {
+                  const reqName = req.profile?.full_name || "Espectador GoPlay"
+                  const reqAvatar = req.profile?.avatar_url || undefined
+                  const reqSport = req.profile?.sport || "Atleta"
+
+                  return (
+                    <div
+                      key={req.id}
+                      className="flex items-center justify-between bg-black/50 p-3 rounded-xl border border-white/10 gap-3"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <Avatar className="w-10 h-10 border border-white/20 shrink-0">
+                          <AvatarImage src={reqAvatar} alt={reqName} />
+                          <AvatarFallback className="bg-zinc-800 text-xs font-bold">
+                            {reqName[0]?.toUpperCase() || "E"}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex flex-col min-w-0">
+                          <span className="text-sm font-semibold text-white truncate">
+                            {reqName}
+                          </span>
+                          <span className="text-[11px] text-zinc-400 truncate">
+                            {reqSport}
+                            {req.profile?.city ? ` • ${req.profile.city}` : ""}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleRejectRequest(req)}
+                          className="h-8 px-2.5 text-xs text-zinc-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg"
+                        >
+                          Recusar
+                        </Button>
+                        <Button
+                          size="sm"
+                          onClick={() => handleApproveRequest(req)}
+                          className="h-8 px-3 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-md"
+                        >
+                          Autorizar
+                        </Button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+
+            <div className="mt-5 pt-3 border-t border-white/10 flex justify-end">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setQueueModalOpen(false)
+                  setInviteModalOpen(true)
+                }}
+                className="text-xs font-medium rounded-full"
+              >
+                Convidar outro perfil
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Invite Co-host Modal (Busca Real de Perfis GoPlay) */}
+      {inviteModalOpen && (
+        <div className="absolute inset-0 bg-black/85 z-[60] flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-zinc-900 w-full max-w-md rounded-2xl p-6 border border-white/10 shadow-2xl text-white">
+            <div className="flex justify-between items-center mb-4">
+              <div className="flex items-center gap-2">
+                <UserPlus className="w-5 h-5 text-primary" />
+                <h3 className="text-base font-bold">Convidar Co-anfitrião</h3>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setInviteModalOpen(false)}
+                className="text-white hover:bg-white/10 rounded-full h-8 w-8"
+              >
+                <X className="w-5 h-5" />
+              </Button>
+            </div>
+
+            <p className="text-xs text-zinc-400 mb-3">
+              Busque qualquer perfil cadastrado no GoPlay para dividir a cena ao
+              vivo:
+            </p>
+
+            <div className="mb-4">
+              <Input
+                placeholder="Buscar por nome, esporte, clube..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="bg-black/50 border-white/10 text-white placeholder:text-zinc-500 rounded-xl text-xs h-10"
+              />
+            </div>
+
+            <div className="space-y-2.5 max-h-[50vh] overflow-y-auto pr-1 custom-scrollbar">
+              {searchingUsers ? (
+                <div className="text-center py-8 text-zinc-400 text-xs">
+                  Buscando perfis...
                 </div>
-              ))}
+              ) : searchResults.length === 0 ? (
+                <div className="space-y-2">
+                  <p className="text-center py-4 text-zinc-500 text-xs">
+                    Nenhum perfil específico encontrado. Sugestões de atletas da
+                    plataforma:
+                  </p>
+                  {mockFeedUsers.map((mockUser) => (
+                    <div
+                      key={mockUser.id}
+                      className="flex items-center justify-between bg-black/40 p-2.5 rounded-xl border border-white/5"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Avatar className="w-9 h-9 border border-white/10 shrink-0">
+                          <AvatarImage src={mockUser.avatar} />
+                          <AvatarFallback>{mockUser.name[0]}</AvatarFallback>
+                        </Avatar>
+                        <span className="text-white text-xs font-medium truncate">
+                          {mockUser.name}
+                        </span>
+                      </div>
+                      <Button
+                        size="sm"
+                        className="rounded-full font-bold px-3 text-xs h-7"
+                        onClick={() =>
+                          handleInvite({
+                            id: mockUser.id,
+                            full_name: mockUser.name,
+                            avatar_url: mockUser.avatar,
+                            account_type: "athlete",
+                            sport: "Futebol",
+                            position: null,
+                            city: null,
+                            state: null,
+                            created_at: new Date().toISOString(),
+                          })
+                        }
+                      >
+                        Convidar
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                searchResults.map((prof) => {
+                  const profName = prof.full_name || "Perfil GoPlay"
+                  const profAvatar = prof.avatar_url || undefined
+
+                  return (
+                    <div
+                      key={prof.id}
+                      className="flex items-center justify-between bg-black/40 p-2.5 rounded-xl border border-white/5 gap-2"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Avatar className="w-9 h-9 border border-white/10 shrink-0">
+                          <AvatarImage src={profAvatar} alt={profName} />
+                          <AvatarFallback className="bg-zinc-800 text-xs font-bold">
+                            {profName[0]?.toUpperCase() || "U"}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex flex-col min-w-0">
+                          <span className="text-white text-xs font-semibold truncate">
+                            {profName}
+                          </span>
+                          <span className="text-[10px] text-zinc-400 truncate">
+                            {prof.sport || "Atleta"}
+                            {prof.city ? ` • ${prof.city}` : ""}
+                          </span>
+                        </div>
+                      </div>
+                      <Button
+                        size="sm"
+                        className="rounded-full font-bold px-3 text-xs h-7 shrink-0"
+                        onClick={() => handleInvite(prof)}
+                      >
+                        Convidar
+                      </Button>
+                    </div>
+                  )
+                })
+              )}
             </div>
           </div>
         </div>

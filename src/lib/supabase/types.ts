@@ -389,6 +389,93 @@ export type Database = {
         }
         Relationships: []
       }
+      live_join_requests: {
+        Row: {
+          created_at: string
+          id: string
+          live_stream_id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: Database["public"]["Enums"]["live_join_request_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          live_stream_id: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["live_join_request_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          live_stream_id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["live_join_request_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [{
+          foreignKeyName: "live_join_requests_live_stream_id_fkey"
+          columns: ["live_stream_id"]
+          isOneToOne: false
+          referencedRelation: "live_streams"
+          referencedColumns: ["id"]
+        }]
+      }
+      live_participants: {
+        Row: {
+          created_at: string
+          id: string
+          invited_at: string
+          invited_by: string
+          joined_at: string | null
+          left_at: string | null
+          live_stream_id: string
+          role: string
+          status: Database["public"]["Enums"]["live_participant_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          invited_at?: string
+          invited_by: string
+          joined_at?: string | null
+          left_at?: string | null
+          live_stream_id: string
+          role?: string
+          status?: Database["public"]["Enums"]["live_participant_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          invited_at?: string
+          invited_by?: string
+          joined_at?: string | null
+          left_at?: string | null
+          live_stream_id?: string
+          role?: string
+          status?: Database["public"]["Enums"]["live_participant_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [{
+          foreignKeyName: "live_participants_live_stream_id_fkey"
+          columns: ["live_stream_id"]
+          isOneToOne: false
+          referencedRelation: "live_streams"
+          referencedColumns: ["id"]
+        }]
+      }
       live_streams: {
         Row: {
           cloudflare_video_id: string | null
@@ -940,6 +1027,8 @@ export type Database = {
     }
     Enums: {
       account_type_enum: "athlete" | "club" | "coach"
+      live_join_request_status: "pending" | "approved" | "rejected" | "cancelled"
+      live_participant_status: "invited" | "accepted" | "active" | "left" | "removed" | "declined"
       live_stream_status: "scheduled" | "created" | "live" | "ended" | "failed"
     }
     CompositeTypes: { [_ in never]: never }
@@ -1059,6 +1148,20 @@ export const Constants = {
   public: {
     Enums: {
       account_type_enum: ["athlete", "club", "coach"],
+      live_join_request_status: [
+        "pending",
+        "approved",
+        "rejected",
+        "cancelled",
+      ],
+      live_participant_status: [
+        "invited",
+        "accepted",
+        "active",
+        "left",
+        "removed",
+        "declined",
+      ],
       live_stream_status: ["scheduled", "created", "live", "ended", "failed"],
     },
   },

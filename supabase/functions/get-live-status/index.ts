@@ -40,16 +40,18 @@ Deno.serve(async (req: Request) => {
       )
     }
 
-    // Extract streamId or organizerId
+    // Extract streamId, organizerId, or syncRecent flag
     const url = new URL(req.url)
     let streamId = url.searchParams.get("streamId")
     let organizerId = url.searchParams.get("organizerId")
+    let syncRecent = url.searchParams.get("syncRecent") === "true"
 
     if (req.method === "POST") {
       try {
         const body = await req.json()
         if (body.streamId) streamId = body.streamId
         if (body.organizerId) organizerId = body.organizerId
+        if (body.syncRecent !== undefined) syncRecent = Boolean(body.syncRecent)
       } catch {
         // query params fallback
       }
@@ -58,6 +60,149 @@ Deno.serve(async (req: Request) => {
     const adminDb = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false },
     })
+
+    const cfAccountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID")
+    const cfApiToken = Deno.env.get("CLOUDFLARE_API_TOKEN")
+
+    // Batch sync mode: inspect recent 'created' or 'live' streams created in the last 2 hours
+    if (syncRecent) {
+      const twoHoursAgo = new Date(
+        Date.now() - 2 * 60 * 60 * 1000,
+      ).toISOString()
+      const { data: recentStreams, error: recentErr } = await adminDb
+        .from("live_streams")
+        .select("*")
+        .in("status", ["created", "live"])
+        .gte("created_at", twoHoursAgo)
+        .order("created_at", { ascending: false })
+        .limit(5)
+
+      if (recentErr) {
+        return new Response(
+          JSON.stringify({
+            error: "Erro ao consultar transmissões recentes.",
+            code: "db_error",
+            details: recentErr.message,
+          }),
+          {
+            status: 500,
+            headers: { "Content-Type": "application/json", ...corsHeaders },
+          },
+        )
+      }
+
+      const syncedList: any[] = []
+
+      if (
+        cfAccountId &&
+        cfApiToken &&
+        recentStreams &&
+        recentStreams.length > 0
+      ) {
+        for (const rStream of recentStreams) {
+          if (!rStream.cloudflare_video_id) {
+            syncedList.push({
+              id: rStream.id,
+              status: rStream.status,
+              unchanged: true,
+            })
+            continue
+          }
+
+          try {
+            const cfRes = await fetch(
+              `https://api.cloudflare.com/client/v4/accounts/${cfAccountId}/stream/live_inputs/${rStream.cloudflare_video_id}`,
+              {
+                method: "GET",
+                headers: {
+                  Authorization: `Bearer ${cfApiToken}`,
+                },
+              },
+            )
+            const cfJson = await cfRes.json().catch(() => null)
+
+            let cfState = "disconnected"
+            if (cfRes.ok && cfJson?.success && cfJson?.result) {
+              if (typeof cfJson.result.status === "string") {
+                cfState = cfJson.result.status
+              } else if (cfJson.result.status?.current?.state) {
+                cfState = cfJson.result.status.current.state
+              } else if (cfJson.result.status?.state) {
+                cfState = cfJson.result.status.state
+              }
+            }
+
+            const isLiveInCloudflare =
+              cfState === "connected" || cfState === "reconnected"
+
+            if (
+              isLiveInCloudflare &&
+              rStream.status !== "live" &&
+              rStream.status !== "ended"
+            ) {
+              const nowIso = new Date().toISOString()
+              let playbackUrl = rStream.playback_url
+              if (
+                cfJson?.result?.playback?.hls &&
+                (!playbackUrl || playbackUrl.includes("/webRTC/publish"))
+              ) {
+                playbackUrl = cfJson.result.playback.hls
+              }
+
+              await adminDb
+                .from("live_streams")
+                .update({
+                  status: "live",
+                  started_at: rStream.started_at || nowIso,
+                  playback_url: playbackUrl,
+                })
+                .eq("id", rStream.id)
+
+              syncedList.push({
+                id: rStream.id,
+                old_status: rStream.status,
+                new_status: "live",
+                cf_state: cfState,
+                promoted: true,
+              })
+              console.log(
+                `[get-live-status:syncRecent] Stream ${rStream.id} promoted to 'live' (cfState=${cfState})`,
+              )
+            } else {
+              syncedList.push({
+                id: rStream.id,
+                status: rStream.status,
+                cf_state: cfState,
+                promoted: false,
+              })
+            }
+          } catch (cfLoopErr: any) {
+            console.warn(
+              `[get-live-status:syncRecent] Error checking stream ${rStream.id}:`,
+              cfLoopErr?.message,
+            )
+            syncedList.push({
+              id: rStream.id,
+              status: rStream.status,
+              error: cfLoopErr?.message,
+            })
+          }
+        }
+      }
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          syncRecent: true,
+          count: recentStreams?.length || 0,
+          streams: syncedList,
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
+      )
+    }
 
     let query = adminDb.from("live_streams").select("*")
     if (streamId) {
@@ -70,7 +215,7 @@ Deno.serve(async (req: Request) => {
     } else {
       return new Response(
         JSON.stringify({
-          error: "streamId ou organizerId é obrigatório.",
+          error: "streamId, organizerId ou syncRecent é obrigatório.",
           code: "missing_parameter",
         }),
         {
@@ -97,9 +242,6 @@ Deno.serve(async (req: Request) => {
     }
 
     // If Cloudflare secrets are available and stream has cloudflare_video_id, query Cloudflare real state
-    const cfAccountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID")
-    const cfApiToken = Deno.env.get("CLOUDFLARE_API_TOKEN")
-
     let realCloudflareStatus: string | null = null
     let cloudflareLiveInput: any = null
     let cloudflareReason: string | null = null
