@@ -555,7 +555,7 @@ export default function CreateLiveBroadcast() {
           "Você precisa estar autenticado para iniciar uma transmissão ao vivo.",
         variant: "destructive",
       })
-      navigate("/auth/login")
+      navigate("/login")
       return
     }
 

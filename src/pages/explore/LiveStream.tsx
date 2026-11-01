@@ -128,7 +128,7 @@ export default function LiveStream() {
         description: "Você precisa entrar para solicitar participação na live.",
         variant: "destructive",
       })
-      navigate("/auth/login")
+      navigate("/login")
       return
     }
 
@@ -301,34 +301,35 @@ export default function LiveStream() {
                 </div>
               </div>
 
-              {/* Instagram-style Request to Join Button for viewers */}
-              {stream.status === "live" && user?.id !== stream.organizer_id && (
-                <div className="shrink-0 pointer-events-auto">
-                  {isParticipant ? (
-                    <Badge className="bg-emerald-600 text-white text-[10px] font-bold px-2 py-1 rounded-full shadow-lg">
-                      <Users className="w-3 h-3 mr-1" /> Você está na live
-                    </Badge>
-                  ) : hasRequestedJoin ? (
-                    <Badge
-                      variant="outline"
-                      className="border-amber-400 text-amber-300 bg-black/60 text-[10px] font-semibold px-2 py-1 rounded-full"
-                    >
-                      <Check className="w-3 h-3 mr-1 text-amber-400" /> Pedido
-                      enviado
-                    </Badge>
-                  ) : (
-                    <Button
-                      size="sm"
-                      onClick={handleRequestToJoin}
-                      disabled={submittingJoinRequest}
-                      className="rounded-full font-bold text-xs h-8 px-3.5 bg-gradient-to-r from-pink-600 via-purple-600 to-primary hover:opacity-90 text-white shadow-xl transition-all"
-                    >
-                      <UserPlus className="w-3.5 h-3.5 mr-1.5" />
-                      Pedir para entrar
-                    </Button>
-                  )}
-                </div>
-              )}
+              {/* Instagram-style Request to Join Button for viewers (visible in 'live' and 'created' states) */}
+              {(stream.status === "live" || stream.status === "created") &&
+                user?.id !== stream.organizer_id && (
+                  <div className="shrink-0 pointer-events-auto">
+                    {isParticipant ? (
+                      <Badge className="bg-emerald-600 text-white text-[10px] font-bold px-2 py-1 rounded-full shadow-lg">
+                        <Users className="w-3 h-3 mr-1" /> Você está na live
+                      </Badge>
+                    ) : hasRequestedJoin ? (
+                      <Badge
+                        variant="outline"
+                        className="border-amber-400 text-amber-300 bg-black/60 text-[10px] font-semibold px-2 py-1 rounded-full"
+                      >
+                        <Check className="w-3 h-3 mr-1 text-amber-400" /> Pedido
+                        enviado
+                      </Badge>
+                    ) : (
+                      <Button
+                        size="sm"
+                        onClick={handleRequestToJoin}
+                        disabled={submittingJoinRequest}
+                        className="rounded-full font-bold text-xs h-8 px-3.5 bg-gradient-to-r from-pink-600 via-purple-600 to-primary hover:opacity-90 text-white shadow-xl transition-all"
+                      >
+                        <UserPlus className="w-3.5 h-3.5 mr-1.5" />
+                        Pedir para entrar
+                      </Button>
+                    )}
+                  </div>
+                )}
             </div>
 
             <h1 className="text-base font-bold leading-tight text-white drop-shadow-md">

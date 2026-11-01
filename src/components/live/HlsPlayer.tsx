@@ -77,18 +77,50 @@ export function HlsPlayer({
       const initHls = (Hls: any) => {
         if (isDestroyed) return
         if (Hls && Hls.isSupported()) {
+          // Cloudflare live manifests behave best with stable live edge and liveDurationInfinity
           hlsInstance = new Hls({
             enableWorker: true,
-            lowLatencyMode: true,
+            lowLatencyMode: false,
+            liveDurationInfinity: true,
+            liveSyncDurationCount: 3,
             backBufferLength: 60,
+            manifestLoadingTimeOut: 10000,
+            manifestLoadingMaxRetry: 6,
+            levelLoadingTimeOut: 10000,
+            levelLoadingMaxRetry: 6,
+            fragLoadingTimeOut: 15000,
+            fragLoadingMaxRetry: 6,
           })
+
+          let retryTimer: NodeJS.Timeout | null = null
+
+          const scheduleRetry = (delayMs = 8000) => {
+            if (isDestroyed || retryTimer) return
+            setLoading(true)
+            setError(null)
+            retryTimer = setTimeout(() => {
+              retryTimer = null
+              if (isDestroyed || !hlsInstance) return
+              try {
+                hlsInstance.loadSource(src)
+                hlsInstance.startLoad()
+              } catch {
+                // non-blocking
+              }
+            }, delayMs)
+          }
 
           hlsInstance.loadSource(src)
           hlsInstance.attachMedia(video)
 
           hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
             if (isDestroyed) return
+            if (retryTimer) {
+              clearTimeout(retryTimer)
+              retryTimer = null
+            }
             setLoading(false)
+            setError(null)
             if (autoPlay) {
               video.play().catch(() => {
                 video.muted = true
@@ -98,21 +130,63 @@ export function HlsPlayer({
             }
           })
 
+          hlsInstance.on(Hls.Events.FRAG_LOADED, () => {
+            if (isDestroyed) return
+            setLoading(false)
+            setError(null)
+          })
+
+          // Handle fragment / playback stall gracefully
+          const onStalled = () => {
+            if (isDestroyed || !video) return
+            if (video.paused) {
+              video.play().catch(() => {})
+            }
+          }
+          video.addEventListener("stalled", onStalled)
+          video.addEventListener("waiting", onStalled)
+
           hlsInstance.on(Hls.Events.ERROR, (_event: any, data: any) => {
             if (isDestroyed) return
             if (data.fatal) {
-              console.warn("[HlsPlayer] Fatal HLS error:", data.type)
+              console.warn(
+                "[HlsPlayer] Fatal HLS error:",
+                data.type,
+                data.details,
+              )
               switch (data.type) {
                 case Hls.ErrorTypes.NETWORK_ERROR:
-                  hlsInstance.startLoad()
+                  // Manifest or fragment network failure (e.g. OBS not connected yet)
+                  // Try to restart load or schedule a retry
+                  try {
+                    hlsInstance.startLoad()
+                  } catch {
+                    scheduleRetry(8000)
+                  }
+                  scheduleRetry(8000)
                   break
                 case Hls.ErrorTypes.MEDIA_ERROR:
-                  hlsInstance.recoverMediaError()
+                  try {
+                    hlsInstance.recoverMediaError()
+                  } catch {
+                    scheduleRetry(8000)
+                  }
                   break
                 default:
-                  hlsInstance.destroy()
-                  setError("Sinal de transmissão indisponível no momento.")
-                  setLoading(false)
+                  // For unknown / non-recoverable fatal errors, don't permanently die:
+                  // keep trying so when the broadcaster connects OBS, playback auto-starts
+                  try {
+                    hlsInstance.destroy()
+                  } catch {
+                    // ignore
+                  }
+                  setError("Aguardando início do sinal via OBS Studio...")
+                  setLoading(true)
+                  setTimeout(() => {
+                    if (!isDestroyed && (window as any).Hls) {
+                      initHls((window as any).Hls)
+                    }
+                  }, 8000)
                   break
               }
             }
