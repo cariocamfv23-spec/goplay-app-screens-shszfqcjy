@@ -164,25 +164,53 @@ export function HlsPlayer({
     }
   }, [src, autoPlay])
 
+  // Keep isMuted and isPlaying in sync with real HTMLMediaElement events
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+
+    const syncMuted = () => {
+      setIsMuted(video.muted)
+    }
+    const syncPlay = () => {
+      setIsPlaying(!video.paused)
+    }
+
+    // Initial read from DOM element
+    syncMuted()
+    syncPlay()
+
+    video.addEventListener("volumechange", syncMuted)
+    video.addEventListener("play", syncPlay)
+    video.addEventListener("pause", syncPlay)
+
+    return () => {
+      video.removeEventListener("volumechange", syncMuted)
+      video.removeEventListener("play", syncPlay)
+      video.removeEventListener("pause", syncPlay)
+    }
+  }, [])
+
   const togglePlay = () => {
     const video = videoRef.current
     if (!video) return
     if (video.paused) {
-      video
-        .play()
-        .then(() => setIsPlaying(true))
-        .catch(() => {})
+      video.play().catch(() => {})
     } else {
       video.pause()
-      setIsPlaying(false)
     }
   }
 
   const toggleMute = () => {
     const video = videoRef.current
     if (!video) return
-    video.muted = !video.muted
-    setIsMuted(video.muted)
+    const nextMuted = !video.muted
+    video.muted = nextMuted
+    setIsMuted(nextMuted)
+    // If unmuting while paused, attempt playback
+    if (!nextMuted && video.paused) {
+      video.play().catch(() => {})
+    }
   }
 
   return (
@@ -194,8 +222,6 @@ export function HlsPlayer({
         playsInline
         muted={isMuted}
         poster={poster}
-        onPlay={() => setIsPlaying(true)}
-        onPause={() => setIsPlaying(false)}
         className="w-full h-full object-contain"
         aria-label={title || "Transmissão ao vivo"}
       />

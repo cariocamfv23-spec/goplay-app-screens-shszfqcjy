@@ -383,6 +383,30 @@ export default function CreateLiveBroadcast() {
         return
       }
 
+      // If user already has an active live stream in progress, adopt it
+      if (res.code === "active_live_already_exists" && res.stream) {
+        setActiveLiveStream(res.stream)
+        if (res.connection) {
+          setStreamConnection(res.connection)
+        } else {
+          setStreamConnection({
+            rtmps_url:
+              res.stream.rtmps_url || "rtmps://live.cloudflare.com:443/live/",
+            stream_key: "••••••••••••••••",
+            playback_url: res.stream.playback_url || "",
+            cloudflare_video_id: res.stream.cloudflare_video_id || "",
+          })
+        }
+        setStatus("live")
+        toast({
+          title: "Transmissão recuperada",
+          description:
+            "Você já possui uma transmissão em andamento. Conectamos seu estúdio a ela.",
+        })
+        setIsCreatingLive(false)
+        return
+      }
+
       if (res.error && !res.connection) {
         toast({
           title: "Não foi possível iniciar",
