@@ -152,8 +152,9 @@ Deno.serve(async (req: Request) => {
 
     if (cfAccountId && cfApiToken && stream.cloudflare_video_id) {
       try {
+        const uidMasked = (stream.cloudflare_video_id || "").slice(0, 8)
         console.log(
-          `[end-live] Disabling live input uid=${stream.cloudflare_video_id}`,
+          `[end-live:diag] Disabling live input uidPrefix=${uidMasked}...`,
         )
         const cfRes = await fetch(
           `https://api.cloudflare.com/client/v4/accounts/${cfAccountId}/stream/live_inputs/${stream.cloudflare_video_id}`,
@@ -167,6 +168,9 @@ Deno.serve(async (req: Request) => {
               enabled: false,
             }),
           },
+        )
+        console.log(
+          `[end-live:diag] disable result uidPrefix=${uidMasked}... httpStatus=${cfRes.status}`,
         )
         if (!cfRes.ok) {
           console.warn(

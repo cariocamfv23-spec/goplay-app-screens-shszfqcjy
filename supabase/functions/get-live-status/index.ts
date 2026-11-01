@@ -132,10 +132,16 @@ Deno.serve(async (req: Request) => {
             }
 
             realCloudflareStatus = cfState || "disconnected"
+            const cfReason =
+              cfJson.result.status?.current?.reason ||
+              cfJson.result.status?.reason ||
+              null
 
-            // Safe masked log
+            // Safe masked diagnostic log: state, reason, old db status, uid prefix (8 chars)
+            // NEVER logs stream key, token or full secrets
+            const uidMasked = (stream.cloudflare_video_id || "").slice(0, 8)
             console.log(
-              `[get-live-status] streamId=${stream.id} uid=${stream.cloudflare_video_id} cfStatus=${realCloudflareStatus} dbStatus=${stream.status}`,
+              `[get-live-status:diag] uidPrefix=${uidMasked}... dbStatusOld=${stream.status} cfState=${realCloudflareStatus} cfReason=${cfReason ?? "none"} cfStatusRaw=${JSON.stringify(cfJson.result.status)}`,
             )
 
             // If Cloudflare has playback.hls and stream was missing it, update it

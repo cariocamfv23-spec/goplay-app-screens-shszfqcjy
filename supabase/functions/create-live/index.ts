@@ -239,9 +239,38 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // Diagnostic verification: GET the newly created live input directly from Cloudflare
+    // to prove with real response that the input is created enabled and ready to receive signal.
+    try {
+      const verifyRes = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${cfAccountId}/stream/live_inputs/${cloudflareVideoId}`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${cfApiToken}`,
+          },
+        },
+      )
+      const verifyJson = verifyRes.ok ? await verifyRes.json() : null
+      const vResult = verifyJson?.result || {}
+      const vState =
+        typeof vResult.status === "string"
+          ? vResult.status
+          : (vResult.status?.current?.state ??
+            (vResult.status === null ? "null" : typeof vResult.status))
+
+      console.log(
+        `[create-live:diag] verify_get httpStatus=${verifyRes.status} uid=${cloudflareVideoId.slice(0, 8)}... enabled=${vResult.enabled} recordingMode=${vResult.recording?.mode ?? "n/a"} statusCurrentState=${vState}`,
+      )
+    } catch (verifyErr: any) {
+      console.warn(
+        `[create-live:diag] verify_get failed uid=${cloudflareVideoId.slice(0, 8)}... err=${verifyErr?.message || verifyErr}`,
+      )
+    }
+
     // Safe diagnostic logging: NEVER log the full key or token
     console.log(
-      `[create-live] Live input created successfully. uid=${cloudflareVideoId}, rtmpsServer=${rtmpsServer}, streamKeyMasked=${maskSecret(rawStreamKey)}, hlsPlayback=${playbackHlsUrl}`,
+      `[create-live] Live input created successfully. uidPrefix=${cloudflareVideoId.slice(0, 8)}... rtmpsServer=${rtmpsServer} streamKeyMasked=${maskSecret(rawStreamKey)} hlsPlayback=${playbackHlsUrl}`,
     )
 
     // 7. Insert record in Supabase live_streams (status = 'created')
