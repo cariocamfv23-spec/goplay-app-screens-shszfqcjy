@@ -102,6 +102,11 @@ Deno.serve(async (req: Request) => {
 
     let realCloudflareStatus: string | null = null
     let cloudflareLiveInput: any = null
+    let cloudflareReason: string | null = null
+    let cloudflareErrorDetail: string | null = null
+    let cloudflareApiErrors: any[] | null = null
+    let cloudflareApiMessages: any[] | null = null
+    let cloudflareHealthSummary: any = null
 
     if (cfAccountId && cfApiToken && stream.cloudflare_video_id) {
       try {
@@ -114,85 +119,121 @@ Deno.serve(async (req: Request) => {
             },
           },
         )
-        if (cfRes.ok) {
-          const cfJson = await cfRes.json()
-          if (cfJson.success && cfJson.result) {
-            cloudflareLiveInput = cfJson.result
 
-            // Cloudflare live input status:
-            // Could be a string ("connected", "reconnected", "disconnected", "client_disconnect", etc.)
-            // Or an object with { current: { state: "connected", ... } }
-            let cfState = ""
-            if (typeof cfJson.result.status === "string") {
-              cfState = cfJson.result.status
-            } else if (cfJson.result.status?.current?.state) {
-              cfState = cfJson.result.status.current.state
-            } else if (cfJson.result.status?.state) {
-              cfState = cfJson.result.status.state
-            }
+        const cfJson = await cfRes.json().catch(() => null)
+        const uidMasked = (stream.cloudflare_video_id || "").slice(0, 8)
 
-            realCloudflareStatus = cfState || "disconnected"
-            const cfReason =
-              cfJson.result.status?.current?.reason ||
-              cfJson.result.status?.reason ||
-              null
+        if (cfRes.ok && cfJson && cfJson.success && cfJson.result) {
+          cloudflareLiveInput = cfJson.result
 
-            // Safe masked diagnostic log: state, reason, old db status, uid prefix (8 chars)
-            // NEVER logs stream key, token or full secrets
-            const uidMasked = (stream.cloudflare_video_id || "").slice(0, 8)
-            console.log(
-              `[get-live-status:diag] uidPrefix=${uidMasked}... dbStatusOld=${stream.status} cfState=${realCloudflareStatus} cfReason=${cfReason ?? "none"} cfStatusRaw=${JSON.stringify(cfJson.result.status)}`,
-            )
+          // 1. Extract status.current.state / status.state / status string
+          let cfState = ""
+          if (typeof cfJson.result.status === "string") {
+            cfState = cfJson.result.status
+          } else if (cfJson.result.status?.current?.state) {
+            cfState = cfJson.result.status.current.state
+          } else if (cfJson.result.status?.state) {
+            cfState = cfJson.result.status.state
+          }
 
-            // If Cloudflare has playback.hls and stream was missing it, update it
-            let updatedPlayback = stream.playback_url
-            if (
-              cfJson.result.playback?.hls &&
-              (!stream.playback_url ||
-                stream.playback_url.includes("/webRTC/publish"))
-            ) {
-              updatedPlayback = cfJson.result.playback.hls
-            }
+          realCloudflareStatus = cfState || "disconnected"
 
-            // Sync with Supabase if needed:
-            // When Cloudflare is receiving signal (connected/reconnected) -> promote to 'live'
-            const isLiveInCloudflare =
-              realCloudflareStatus === "connected" ||
-              realCloudflareStatus === "reconnected"
+          // 2. Extract reason or error explanation safely (never credentials)
+          const rawReason =
+            cfJson.result.status?.current?.reason ||
+            cfJson.result.status?.reason ||
+            cfJson.result.status?.current?.error ||
+            cfJson.result.status?.error ||
+            cfJson.result.error ||
+            null
 
-            if (
-              isLiveInCloudflare &&
-              stream.status !== "live" &&
-              stream.status !== "ended"
-            ) {
-              const nowIso = new Date().toISOString()
-              await adminDb
-                .from("live_streams")
-                .update({
-                  status: "live",
-                  started_at: stream.started_at || nowIso,
-                  playback_url: updatedPlayback,
-                })
-                .eq("id", stream.id)
-              stream.status = "live"
-              stream.started_at = stream.started_at || nowIso
-              stream.playback_url = updatedPlayback
-            } else if (updatedPlayback !== stream.playback_url) {
-              await adminDb
-                .from("live_streams")
-                .update({
-                  playback_url: updatedPlayback,
-                })
-                .eq("id", stream.id)
-              stream.playback_url = updatedPlayback
-            }
+          if (rawReason && typeof rawReason === "string") {
+            cloudflareReason = rawReason.trim()
+          } else if (rawReason && typeof rawReason === "object") {
+            cloudflareReason = JSON.stringify(rawReason)
+          }
+
+          // 3. Extract health / connection info if provided by Cloudflare
+          // Cloudflare Stream sometimes includes input health, status history, or connection telemetry
+          const statusHistory = Array.isArray(cfJson.result.status?.history)
+            ? cfJson.result.status.history.slice(-3)
+            : null
+
+          const rawHealth =
+            cfJson.result.health || cfJson.result.status?.health || null
+          const rawIngest =
+            cfJson.result.ingest || cfJson.result.status?.ingest || null
+
+          cloudflareHealthSummary = {
+            enabled: cfJson.result.enabled ?? null,
+            preferLowLatency: cfJson.result.preferLowLatency ?? null,
+            recordingMode: cfJson.result.recording?.mode ?? null,
+            hasRtmpsUrl: Boolean(cfJson.result.rtmps?.url),
+            history: statusHistory,
+            health: rawHealth,
+            ingest: rawIngest,
+          }
+
+          // Safe masked diagnostic log: state, reason, old db status, uid prefix (8 chars)
+          // NEVER logs stream key, token or secrets
+          console.log(
+            `[get-live-status:diag] uidPrefix=${uidMasked}... dbStatusOld=${stream.status} cfState=${realCloudflareStatus} cfReason=${cloudflareReason ?? "none"} enabled=${cfJson.result.enabled} recordingMode=${cfJson.result.recording?.mode ?? "n/a"} statusCurrent=${JSON.stringify(cfJson.result.status?.current ?? cfJson.result.status ?? null)} health=${JSON.stringify(rawHealth)} ingest=${JSON.stringify(rawIngest)}`,
+          )
+
+          // If Cloudflare has playback.hls and stream was missing it, update it
+          let updatedPlayback = stream.playback_url
+          if (
+            cfJson.result.playback?.hls &&
+            (!stream.playback_url ||
+              stream.playback_url.includes("/webRTC/publish"))
+          ) {
+            updatedPlayback = cfJson.result.playback.hls
+          }
+
+          // Sync with Supabase if needed:
+          // When Cloudflare is receiving signal (connected/reconnected) -> promote to 'live'
+          const isLiveInCloudflare =
+            realCloudflareStatus === "connected" ||
+            realCloudflareStatus === "reconnected"
+
+          if (
+            isLiveInCloudflare &&
+            stream.status !== "live" &&
+            stream.status !== "ended"
+          ) {
+            const nowIso = new Date().toISOString()
+            await adminDb
+              .from("live_streams")
+              .update({
+                status: "live",
+                started_at: stream.started_at || nowIso,
+                playback_url: updatedPlayback,
+              })
+              .eq("id", stream.id)
+            stream.status = "live"
+            stream.started_at = stream.started_at || nowIso
+            stream.playback_url = updatedPlayback
+          } else if (updatedPlayback !== stream.playback_url) {
+            await adminDb
+              .from("live_streams")
+              .update({
+                playback_url: updatedPlayback,
+              })
+              .eq("id", stream.id)
+            stream.playback_url = updatedPlayback
           }
         } else {
+          // Cloudflare returned an error or non-200
+          if (cfJson?.errors) cloudflareApiErrors = cfJson.errors
+          if (cfJson?.messages) cloudflareApiMessages = cfJson.messages
+          cloudflareErrorDetail = `Cloudflare HTTP ${cfRes.status}`
           console.warn(
-            `[get-live-status] Cloudflare response status=${cfRes.status} for uid=${stream.cloudflare_video_id}`,
+            `[get-live-status:diag] uidPrefix=${uidMasked}... httpStatus=${cfRes.status} cfErrors=${JSON.stringify(cfJson?.errors || null)} cfMessages=${JSON.stringify(cfJson?.messages || null)}`,
           )
         }
       } catch (cfErr: any) {
+        cloudflareErrorDetail =
+          cfErr?.message || "Erro de rede ao consultar Cloudflare"
         console.warn(
           "[get-live-status] Cloudflare fetch error:",
           cfErr?.message || cfErr,
@@ -218,12 +259,18 @@ Deno.serve(async (req: Request) => {
         cloudflare: {
           has_secrets: !!(cfAccountId && cfApiToken),
           status: realCloudflareStatus,
+          reason: cloudflareReason,
+          error_detail: cloudflareErrorDetail,
+          errors: cloudflareApiErrors,
+          messages: cloudflareApiMessages,
+          health: cloudflareHealthSummary,
           live_input: cloudflareLiveInput
             ? {
                 uid: cloudflareLiveInput.uid,
                 status: realCloudflareStatus,
                 enabled: cloudflareLiveInput.enabled,
                 created: cloudflareLiveInput.created,
+                modified: cloudflareLiveInput.modified ?? null,
               }
             : null,
         },

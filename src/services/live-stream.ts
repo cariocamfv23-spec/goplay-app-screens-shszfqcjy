@@ -40,10 +40,25 @@ export interface LiveStatusResponse {
   cloudflare?: {
     has_secrets: boolean
     status: string | null
+    reason?: string | null
+    error_detail?: string | null
+    errors?: any[] | null
+    messages?: any[] | null
+    health?: {
+      enabled?: boolean | null
+      preferLowLatency?: boolean | null
+      recordingMode?: string | null
+      hasRtmpsUrl?: boolean
+      history?: any[] | null
+      health?: any
+      ingest?: any
+    } | null
     live_input: {
       uid: string
       status: string
+      enabled?: boolean
       created: string
+      modified?: string | null
     } | null
   }
 }

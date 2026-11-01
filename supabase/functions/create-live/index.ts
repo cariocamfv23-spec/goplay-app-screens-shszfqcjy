@@ -241,6 +241,7 @@ Deno.serve(async (req: Request) => {
 
     // Diagnostic verification: GET the newly created live input directly from Cloudflare
     // to prove with real response that the input is created enabled and ready to receive signal.
+    // Also confirms the UID returned by GET matches the UID created and about to be saved in DB.
     try {
       const verifyRes = await fetch(
         `https://api.cloudflare.com/client/v4/accounts/${cfAccountId}/stream/live_inputs/${cloudflareVideoId}`,
@@ -253,14 +254,28 @@ Deno.serve(async (req: Request) => {
       )
       const verifyJson = verifyRes.ok ? await verifyRes.json() : null
       const vResult = verifyJson?.result || {}
-      const vState =
-        typeof vResult.status === "string"
-          ? vResult.status
-          : (vResult.status?.current?.state ??
-            (vResult.status === null ? "null" : typeof vResult.status))
+      const vUid = (vResult.uid || "").trim()
+      const vUidMatches = vUid === cloudflareVideoId
+
+      let vState = "unknown"
+      if (typeof vResult.status === "string") {
+        vState = vResult.status
+      } else if (vResult.status?.current?.state) {
+        vState = vResult.status.current.state
+      } else if (vResult.status?.state) {
+        vState = vResult.status.state
+      } else if (vResult.status === null) {
+        vState = "null"
+      }
+
+      const vReason =
+        vResult.status?.current?.reason ||
+        vResult.status?.reason ||
+        vResult.status?.error ||
+        null
 
       console.log(
-        `[create-live:diag] verify_get httpStatus=${verifyRes.status} uid=${cloudflareVideoId.slice(0, 8)}... enabled=${vResult.enabled} recordingMode=${vResult.recording?.mode ?? "n/a"} statusCurrentState=${vState}`,
+        `[create-live:diag] verify_get httpStatus=${verifyRes.status} uidPrefix=${cloudflareVideoId.slice(0, 8)}... uidMatchesCreated=${vUidMatches} enabled=${vResult.enabled} recordingMode=${vResult.recording?.mode ?? "n/a"} statusState=${vState} reason=${vReason ?? "none"} rtmpsUrlConfigured=${Boolean(vResult.rtmps?.url)} hasStreamKey=${Boolean(vResult.rtmps?.streamKey)} preferLowLatency=${vResult.preferLowLatency ?? "n/a"}`,
       )
     } catch (verifyErr: any) {
       console.warn(

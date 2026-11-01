@@ -137,10 +137,18 @@ export default function CreateLiveBroadcast() {
     checking: boolean
     status: string | null
     connected: boolean
+    reason: string | null
+    lastCheckedAt: string | null
+    hasEverConnected: boolean
+    enabled: boolean | null
   }>({
     checking: false,
     status: null,
     connected: false,
+    reason: null,
+    lastCheckedAt: null,
+    hasEverConnected: false,
+    enabled: null,
   })
 
   // Timer for duration during active broadcast
@@ -171,11 +179,21 @@ export default function CreateLiveBroadcast() {
           cfStatus === "connected" ||
           cfStatus === "reconnected" ||
           cfStatus === "live"
-        setRealStatusCheck({
+        const cfReason = res.cloudflare?.reason || null
+        const isEnabled =
+          res.cloudflare?.live_input?.enabled ??
+          res.cloudflare?.health?.enabled ??
+          null
+
+        setRealStatusCheck((prev) => ({
           checking: false,
           status: cfStatus,
           connected: isConnected,
-        })
+          reason: cfReason,
+          lastCheckedAt: new Date().toLocaleTimeString("pt-BR"),
+          hasEverConnected: prev.hasEverConnected || isConnected,
+          enabled: isEnabled,
+        }))
         if (res.stream && res.stream.status !== activeLiveStream.status) {
           setActiveLiveStream(res.stream)
         }
@@ -402,17 +420,32 @@ export default function CreateLiveBroadcast() {
       const res = await getLiveStreamStatus(activeLiveStream.id)
       const cfStatus =
         res.cloudflare?.status || res.stream?.status || "disconnected"
-      const isConnected = cfStatus === "connected" || cfStatus === "live"
-      setRealStatusCheck({
+      const isConnected =
+        cfStatus === "connected" ||
+        cfStatus === "reconnected" ||
+        cfStatus === "live"
+      const cfReason = res.cloudflare?.reason || null
+      const isEnabled =
+        res.cloudflare?.live_input?.enabled ??
+        res.cloudflare?.health?.enabled ??
+        null
+
+      setRealStatusCheck((prev) => ({
         checking: false,
         status: cfStatus,
         connected: isConnected,
-      })
+        reason: cfReason,
+        lastCheckedAt: new Date().toLocaleTimeString("pt-BR"),
+        hasEverConnected: prev.hasEverConnected || isConnected,
+        enabled: isEnabled,
+      }))
       toast({
         title: isConnected
           ? t("liveStream.statusConnected")
           : t("liveStream.statusDisconnected"),
-        description: `Status retornado: ${cfStatus}`,
+        description: cfReason
+          ? `Status: ${cfStatus} • Motivo: ${cfReason}`
+          : `Status retornado: ${cfStatus}`,
       })
     } catch (err) {
       setRealStatusCheck((prev) => ({ ...prev, checking: false }))
@@ -721,28 +754,40 @@ export default function CreateLiveBroadcast() {
         <>
           {/* Connection Details Card for Organizer */}
           {streamConnection && (
-            <div className="absolute top-20 left-4 right-4 md:left-6 md:w-96 bg-black/85 backdrop-blur-xl border border-white/20 rounded-2xl p-4 z-[10] shadow-2xl text-white">
+            <div className="absolute top-20 left-4 right-4 md:left-6 md:w-96 bg-black/85 backdrop-blur-xl border border-white/20 rounded-2xl p-4 z-[10] shadow-2xl text-white max-h-[calc(100vh-6rem)] overflow-y-auto custom-scrollbar">
+              {/* Header com Status em Tempo Real e Botão de Consulta */}
               <div className="flex items-center justify-between mb-3 border-b border-white/10 pb-2">
                 <div className="flex items-center gap-2">
                   <span
                     className={cn(
-                      "w-2.5 h-2.5 rounded-full",
+                      "w-2.5 h-2.5 rounded-full shrink-0",
                       realStatusCheck.connected
                         ? "bg-emerald-400 animate-pulse"
-                        : "bg-amber-400 animate-pulse",
+                        : realStatusCheck.hasEverConnected
+                          ? "bg-red-500 animate-pulse"
+                          : "bg-amber-400 animate-pulse",
                     )}
                   />
                   <div className="flex flex-col">
                     <span className="text-xs font-bold text-white leading-tight">
                       {realStatusCheck.connected
-                        ? "Sinal Recebido (Ao Vivo)"
-                        : "Aguardando Sinal OBS"}
+                        ? "🟢 Sinal recebido pelo Cloudflare"
+                        : realStatusCheck.hasEverConnected
+                          ? "🔴 Cloudflare encerrou a conexão"
+                          : "🟡 Aguardando conexão do OBS"}
                     </span>
                     <span className="text-[10px] text-zinc-400">
                       Status:{" "}
-                      {realStatusCheck.status ||
-                        activeLiveStream?.status ||
-                        "created"}
+                      <span className="font-mono text-zinc-300">
+                        {realStatusCheck.status ||
+                          activeLiveStream?.status ||
+                          "created"}
+                      </span>
+                      {realStatusCheck.lastCheckedAt && (
+                        <span className="text-zinc-500 ml-1">
+                          ({realStatusCheck.lastCheckedAt})
+                        </span>
+                      )}
                     </span>
                   </div>
                 </div>
@@ -751,7 +796,7 @@ export default function CreateLiveBroadcast() {
                   variant="ghost"
                   onClick={handleCheckRealStatus}
                   disabled={realStatusCheck.checking}
-                  className="h-7 text-xs text-zinc-300 hover:text-white px-2"
+                  className="h-7 text-xs text-zinc-300 hover:text-white px-2 shrink-0"
                 >
                   <RefreshCw
                     className={cn(
@@ -761,6 +806,92 @@ export default function CreateLiveBroadcast() {
                   />
                   {t("liveStream.checkStatus")}
                 </Button>
+              </div>
+
+              {/* Painel de Diagnóstico Baseado no Retorno Real da API */}
+              <div className="mb-3 p-2.5 rounded-xl border text-[11px] leading-relaxed transition-all duration-300 bg-zinc-900/90 border-white/10">
+                <div className="flex items-center justify-between mb-1">
+                  <span className="font-semibold text-zinc-300 flex items-center gap-1.5 uppercase text-[10px] tracking-wider">
+                    {realStatusCheck.connected ? (
+                      <span className="text-emerald-400 flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                        Transmissão Estável
+                      </span>
+                    ) : realStatusCheck.hasEverConnected ? (
+                      <span className="text-red-400 flex items-center gap-1">
+                        <AlertTriangle className="w-3 h-3 text-red-400" />
+                        Conexão Interrompida
+                      </span>
+                    ) : (
+                      <span className="text-amber-400 flex items-center gap-1">
+                        <Radio className="w-3 h-3 text-amber-400 animate-pulse" />
+                        Diagnóstico de Entrada
+                      </span>
+                    )}
+                  </span>
+                  {realStatusCheck.enabled !== null && (
+                    <span
+                      className={cn(
+                        "text-[9px] px-1.5 py-0.5 rounded font-mono font-bold",
+                        realStatusCheck.enabled
+                          ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                          : "bg-red-500/20 text-red-300 border border-red-500/30",
+                      )}
+                    >
+                      {realStatusCheck.enabled
+                        ? "INPUT ATIVO"
+                        : "INPUT DESATIVADO"}
+                    </span>
+                  )}
+                </div>
+
+                {realStatusCheck.connected ? (
+                  <p className="text-emerald-300/90 text-[11px]">
+                    🟢 Sinal RTMPS recebido e sendo processado com sucesso pelos
+                    servidores da Cloudflare.
+                  </p>
+                ) : realStatusCheck.hasEverConnected ? (
+                  <div className="space-y-1">
+                    <p className="text-red-300/95 font-medium text-[11px]">
+                      🔴 Cloudflare encerrou a conexão após o início do
+                      streaming.
+                    </p>
+                    <p className="text-zinc-300 text-[11px]">
+                      {realStatusCheck.reason ? (
+                        <>
+                          <span className="text-amber-300 font-semibold">
+                            ⚠️ Motivo técnico:
+                          </span>{" "}
+                          <span className="font-mono text-amber-100">
+                            {realStatusCheck.reason}
+                          </span>
+                        </>
+                      ) : (
+                        "A Cloudflare informou que a conexão foi encerrada, mas não retornou um motivo detalhado pela API."
+                      )}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-1">
+                    <p className="text-amber-200/90 text-[11px]">
+                      🟡 Aguardando conexão do OBS em{" "}
+                      <span className="font-mono text-zinc-200">
+                        rtmps://live.cloudflare.com:443/live/
+                      </span>
+                      .
+                    </p>
+                    {realStatusCheck.reason && (
+                      <p className="text-zinc-300 text-[10px]">
+                        <span className="text-amber-300 font-semibold">
+                          ⚠️ Informação da API:
+                        </span>{" "}
+                        <span className="font-mono text-amber-100">
+                          {realStatusCheck.reason}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="space-y-3 text-xs">
