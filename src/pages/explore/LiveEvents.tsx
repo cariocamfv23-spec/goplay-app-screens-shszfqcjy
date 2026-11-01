@@ -16,8 +16,9 @@ import {
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import {
   getPublicLiveStreams,
-  type LiveStreamRow,
+  type LiveStreamWithOrganizer,
 } from "@/services/live-stream"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useLanguage } from "@/context/LanguageContext"
 
 const modalities = [
@@ -34,7 +35,7 @@ export default function LiveEvents() {
   const { t } = useLanguage()
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedModality, setSelectedModality] = useState<string>("all")
-  const [liveStreams, setLiveStreams] = useState<LiveStreamRow[]>([])
+  const [liveStreams, setLiveStreams] = useState<LiveStreamWithOrganizer[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -56,6 +57,9 @@ export default function LiveEvents() {
   const filteredEvents = liveStreams.filter((stream) => {
     const matchesSearch =
       stream.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (stream.organizer?.full_name || "")
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase()) ||
       (stream.description || "")
         .toLowerCase()
         .includes(searchTerm.toLowerCase())
@@ -194,23 +198,40 @@ export default function LiveEvents() {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/30 to-transparent" />
 
-                {/* Status Badge */}
-                <div className="absolute top-3 right-3">
-                  {stream.status === "live" ? (
-                    <Badge
-                      variant="destructive"
-                      className="animate-pulse shadow-lg font-bold uppercase tracking-wider text-[10px]"
-                    >
-                      AO VIVO
-                    </Badge>
-                  ) : (
-                    <Badge
-                      variant="secondary"
-                      className="bg-black/60 text-gray-300 backdrop-blur-md uppercase text-[10px]"
-                    >
-                      ENCERRADO
-                    </Badge>
-                  )}
+                {/* Broadcaster Profile Header (top left) + Status Badge (top right) */}
+                <div className="absolute top-3 left-3 right-3 flex items-center justify-between z-10">
+                  <div className="flex items-center gap-2 bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/10 max-w-[70%]">
+                    <Avatar className="w-5 h-5 border border-white/20 shrink-0">
+                      <AvatarImage
+                        src={stream.organizer?.avatar_url || undefined}
+                        alt={stream.organizer?.full_name || "Transmissor"}
+                      />
+                      <AvatarFallback className="bg-zinc-800 text-[9px] text-white font-bold">
+                        {stream.organizer?.full_name?.[0]?.toUpperCase() || "L"}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="text-white text-[11px] font-semibold truncate">
+                      {stream.organizer?.full_name || "Atleta GoPlay"}
+                    </span>
+                  </div>
+
+                  <div>
+                    {stream.status === "live" ? (
+                      <Badge
+                        variant="destructive"
+                        className="animate-pulse shadow-lg font-bold uppercase tracking-wider text-[10px]"
+                      >
+                        AO VIVO
+                      </Badge>
+                    ) : (
+                      <Badge
+                        variant="secondary"
+                        className="bg-black/60 text-gray-300 backdrop-blur-md uppercase text-[10px]"
+                      >
+                        ENCERRADO
+                      </Badge>
+                    )}
+                  </div>
                 </div>
 
                 {/* Play Button Overlay */}
@@ -223,6 +244,17 @@ export default function LiveEvents() {
                 <div className="absolute bottom-0 left-0 right-0 p-4 text-white">
                   <div className="flex items-center gap-2 mb-1 text-white/80 text-xs font-medium uppercase tracking-wider">
                     <span>{stream.sport || "Esporte"}</span>
+                    {stream.organizer?.city && (
+                      <>
+                        <span>•</span>
+                        <span>
+                          {stream.organizer.city}
+                          {stream.organizer.state
+                            ? `, ${stream.organizer.state}`
+                            : ""}
+                        </span>
+                      </>
+                    )}
                   </div>
                   <h3 className="text-xl font-bold leading-tight mb-1">
                     {stream.title}

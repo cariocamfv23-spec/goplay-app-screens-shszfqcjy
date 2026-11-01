@@ -3,18 +3,56 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Plus, Radio } from "lucide-react"
 import { mockStories, mockCurrentUser } from "@/lib/data"
 import { cn } from "@/lib/utils"
-import React, { useState } from "react"
+import React, { useState, useEffect } from "react"
 import { SportSeparator3D } from "@/components/SportSeparator3D"
 import { LiveStoryModal } from "@/components/LiveStoryModal"
 import { useNavigate } from "react-router-dom"
+import {
+  getActiveLiveStreams,
+  type LiveStreamWithOrganizer,
+} from "@/services/live-stream"
 
 export function StoriesRail() {
   const [liveStoryOpen, setLiveStoryOpen] = useState(false)
+  const [selectedStream, setSelectedStream] =
+    useState<LiveStreamWithOrganizer | null>(null)
+  const [activeLives, setActiveLives] = useState<LiveStreamWithOrganizer[]>([])
   const navigate = useNavigate()
+
+  useEffect(() => {
+    let isMounted = true
+    const fetchActiveLives = async () => {
+      const lives = await getActiveLiveStreams()
+      if (isMounted) {
+        setActiveLives(lives)
+      }
+    }
+    fetchActiveLives()
+    // Poll active streams periodically
+    const interval = setInterval(fetchActiveLives, 15000)
+    return () => {
+      isMounted = false
+      clearInterval(interval)
+    }
+  }, [])
+
+  const handleOpenGoplayTv = () => {
+    setSelectedStream(null)
+    setLiveStoryOpen(true)
+  }
+
+  const handleOpenUserLive = (stream: LiveStreamWithOrganizer) => {
+    setSelectedStream(stream)
+    setLiveStoryOpen(true)
+  }
 
   return (
     <div className="w-full py-4 relative z-10">
-      <LiveStoryModal open={liveStoryOpen} onOpenChange={setLiveStoryOpen} />
+      <LiveStoryModal
+        open={liveStoryOpen}
+        onOpenChange={setLiveStoryOpen}
+        initialStream={selectedStream}
+      />
       <ScrollArea className="w-full whitespace-nowrap">
         <div className="flex w-max items-center gap-2 px-1">
           {/* Add Story Button */}
@@ -54,21 +92,54 @@ export function StoriesRail() {
             </span>
           </div>
 
-          {/* LIVE STORY - OTHER USER */}
+          {/* REAL USER LIVES (each active live stream displays real broadcaster profile) */}
+          {activeLives.map((stream) => {
+            const broadcasterName =
+              stream.organizer?.full_name || stream.title || "Ao Vivo"
+            const broadcasterAvatar = stream.organizer?.avatar_url || undefined
+
+            return (
+              <div
+                key={stream.id}
+                className="flex flex-col items-center gap-1.5 cursor-pointer group hover:-translate-y-1 transition-transform duration-300 ml-1"
+                onClick={() => handleOpenUserLive(stream)}
+              >
+                <div className="relative rounded-full p-[2px] bg-red-500 group-hover:scale-105 shadow-sm group-hover:shadow-lg transition-all duration-300 ring-2 ring-background">
+                  <Avatar className="w-16 h-16 border-2 border-background">
+                    <AvatarImage
+                      src={broadcasterAvatar}
+                      alt={broadcasterName}
+                    />
+                    <AvatarFallback className="bg-zinc-800 text-white font-bold text-xs">
+                      {broadcasterName[0]?.toUpperCase() || "L"}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 bg-red-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-sm border border-background animate-pulse whitespace-nowrap shadow-sm">
+                    AO VIVO
+                  </div>
+                </div>
+                <span className="text-[10px] font-bold text-red-500 transition-colors truncate max-w-[64px] mt-1">
+                  {broadcasterName}
+                </span>
+              </div>
+            )
+          })}
+
+          {/* OFFICIAL GOPLAY TV CANAL INSTITUCIONAL (PRESERVADO) */}
           <div
             className="flex flex-col items-center gap-1.5 cursor-pointer group hover:-translate-y-1 transition-transform duration-300 ml-1"
-            onClick={() => setLiveStoryOpen(true)}
+            onClick={handleOpenGoplayTv}
           >
-            <div className="relative rounded-full p-[2px] bg-red-500 group-hover:scale-105 shadow-sm group-hover:shadow-lg transition-all duration-300 ring-2 ring-background">
+            <div className="relative rounded-full p-[2px] bg-gradient-to-tr from-amber-500 to-red-600 group-hover:scale-105 shadow-sm group-hover:shadow-lg transition-all duration-300 ring-2 ring-background">
               <Avatar className="w-16 h-16 border-2 border-background">
-                <AvatarImage src="https://img.usecurling.com/ppl/medium?gender=male&seed=999" />
+                <AvatarImage src="/icon-192-v3.png" alt="Goplay TV" />
                 <AvatarFallback>TV</AvatarFallback>
               </Avatar>
-              <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 bg-red-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-sm border border-background animate-pulse whitespace-nowrap shadow-sm">
-                AO VIVO
+              <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 bg-zinc-900 text-amber-400 text-[9px] font-bold px-1.5 py-0.5 rounded-sm border border-background whitespace-nowrap shadow-sm">
+                OFICIAL
               </div>
             </div>
-            <span className="text-[10px] font-bold text-red-500 transition-colors truncate max-w-[64px] mt-1">
+            <span className="text-[10px] font-bold text-zinc-400 group-hover:text-foreground transition-colors truncate max-w-[64px] mt-1">
               Goplay TV
             </span>
           </div>

@@ -4,6 +4,20 @@ import type { Database } from "@/lib/supabase/types"
 export type LiveStreamRow = Database["public"]["Tables"]["live_streams"]["Row"]
 export type LiveStreamStatus = Database["public"]["Enums"]["live_stream_status"]
 
+export interface LiveStreamOrganizerProfile {
+  id: string
+  full_name: string | null
+  avatar_url: string | null
+  account_type: string | null
+  sport: string | null
+  city: string | null
+  state: string | null
+}
+
+export interface LiveStreamWithOrganizer extends LiveStreamRow {
+  organizer?: LiveStreamOrganizerProfile | null
+}
+
 export interface CreateLiveParams {
   title: string
   description?: string
@@ -64,9 +78,47 @@ export interface LiveStatusResponse {
 }
 
 /**
- * Fetch authorized public streams ('live' or 'ended') from Supabase.
+ * Helper to batch-enrich live streams with organizer public profiles.
  */
-export async function getPublicLiveStreams(): Promise<LiveStreamRow[]> {
+async function enrichStreamsWithOrganizer(
+  streams: LiveStreamRow[],
+): Promise<LiveStreamWithOrganizer[]> {
+  if (!streams || streams.length === 0) return []
+
+  const organizerIds = Array.from(
+    new Set(streams.map((s) => s.organizer_id).filter(Boolean)),
+  )
+
+  if (organizerIds.length === 0) {
+    return streams.map((s) => ({ ...s, organizer: null }))
+  }
+
+  const { data: profiles, error } = await supabase
+    .from("profiles")
+    .select("id, full_name, avatar_url, account_type, sport, city, state")
+    .in("id", organizerIds)
+
+  if (error) {
+    console.warn("[live-stream] Could not fetch organizer profiles:", error)
+    return streams.map((s) => ({ ...s, organizer: null }))
+  }
+
+  const profileMap = new Map<string, LiveStreamOrganizerProfile>()
+  profiles?.forEach((p) => {
+    profileMap.set(p.id, p as LiveStreamOrganizerProfile)
+  })
+
+  return streams.map((s) => ({
+    ...s,
+    organizer: profileMap.get(s.organizer_id) || null,
+  }))
+}
+
+/**
+ * Fetch authorized public streams ('live' or 'ended') from Supabase,
+ * enriched with the real organizer profile information.
+ */
+export async function getPublicLiveStreams(): Promise<LiveStreamWithOrganizer[]> {
   const { data, error } = await supabase
     .from("live_streams")
     .select("*")
@@ -77,26 +129,46 @@ export async function getPublicLiveStreams(): Promise<LiveStreamRow[]> {
     console.error("[live-stream] Error fetching public live streams:", error)
     return []
   }
-  return data || []
+  return enrichStreamsWithOrganizer(data || [])
 }
 
 /**
- * Fetch a single live stream by its ID from Supabase.
+ * Fetch only active streams ('live') with organizer profiles.
+ */
+export async function getActiveLiveStreams(): Promise<LiveStreamWithOrganizer[]> {
+  const { data, error } = await supabase
+    .from("live_streams")
+    .select("*")
+    .eq("status", "live")
+    .order("started_at", { ascending: false, nullsFirst: false })
+
+  if (error) {
+    console.error("[live-stream] Error fetching active live streams:", error)
+    return []
+  }
+  return enrichStreamsWithOrganizer(data || [])
+}
+
+/**
+ * Fetch a single live stream by its ID from Supabase, with real organizer profile.
  */
 export async function getLiveStreamById(
   id: string,
-): Promise<LiveStreamRow | null> {
+): Promise<LiveStreamWithOrganizer | null> {
   const { data, error } = await supabase
     .from("live_streams")
     .select("*")
     .eq("id", id)
     .maybeSingle()
 
-  if (error) {
-    console.error(`[live-stream] Error fetching stream ${id}:`, error)
+  if (error || !data) {
+    if (error)
+      console.error(`[live-stream] Error fetching stream ${id}:`, error)
     return null
   }
-  return data
+
+  const enriched = await enrichStreamsWithOrganizer([data])
+  return enriched[0] || null
 }
 
 /**

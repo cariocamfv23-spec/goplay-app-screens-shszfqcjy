@@ -14,8 +14,12 @@ import {
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Badge } from "@/components/ui/badge"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { HlsPlayer } from "@/components/live/HlsPlayer"
-import { getLiveStreamById, type LiveStreamRow } from "@/services/live-stream"
+import {
+  getLiveStreamById,
+  type LiveStreamWithOrganizer,
+} from "@/services/live-stream"
 import { useLanguage } from "@/context/LanguageContext"
 import { useToast } from "@/hooks/use-toast"
 
@@ -25,7 +29,7 @@ export default function LiveStream() {
   const { t } = useLanguage()
   const { toast } = useToast()
 
-  const [stream, setStream] = useState<LiveStreamRow | null>(null)
+  const [stream, setStream] = useState<LiveStreamWithOrganizer | null>(null)
   const [loading, setLoading] = useState(true)
   const [commentInput, setCommentInput] = useState("")
 
@@ -129,17 +133,34 @@ export default function LiveStream() {
           </div>
         )}
 
-        {/* Stream title overlay */}
+        {/* Stream title & broadcaster overlay */}
         {stream && (
           <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black via-black/60 to-transparent pointer-events-none">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-primary mb-0.5 block">
-              {stream.sport || "Esporte"}
-            </span>
+            <div className="flex items-center gap-2 mb-1.5 pointer-events-auto">
+              <Avatar className="w-8 h-8 border border-white/20 shrink-0">
+                <AvatarImage
+                  src={stream.organizer?.avatar_url || undefined}
+                  alt={stream.organizer?.full_name || "Transmissor"}
+                />
+                <AvatarFallback className="bg-zinc-800 text-[10px] text-white font-bold">
+                  {stream.organizer?.full_name?.[0]?.toUpperCase() || "L"}
+                </AvatarFallback>
+              </Avatar>
+              <div className="flex flex-col min-w-0">
+                <span className="text-xs font-bold text-white leading-tight truncate">
+                  {stream.organizer?.full_name || "Atleta GoPlay"}
+                </span>
+                <span className="text-[10px] uppercase tracking-wider text-primary font-bold">
+                  {stream.sport || "Esporte"}
+                  {stream.organizer?.city ? ` • ${stream.organizer.city}` : ""}
+                </span>
+              </div>
+            </div>
             <h1 className="text-base font-bold leading-tight text-white drop-shadow-md">
               {stream.title}
             </h1>
             {stream.description && (
-              <p className="text-xs text-gray-300 line-clamp-1">
+              <p className="text-xs text-gray-300 line-clamp-1 mt-0.5">
                 {stream.description}
               </p>
             )}
@@ -150,11 +171,25 @@ export default function LiveStream() {
       {/* Live Chat & Interaction Area (real state: phase limited, chat notice) */}
       <div className="flex-1 flex flex-col bg-background relative rounded-t-3xl -mt-4 z-10 overflow-hidden border-t border-border/40">
         <div className="flex items-center justify-between p-4 border-b border-border/30">
-          <div className="flex items-center gap-2">
-            <h2 className="font-bold text-sm text-foreground">
-              Transmissão Real
-            </h2>
-            <span className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-semibold">
+          <div className="flex items-center gap-2 min-w-0">
+            <Avatar className="w-7 h-7 border border-border shrink-0">
+              <AvatarImage
+                src={stream?.organizer?.avatar_url || undefined}
+                alt={stream?.organizer?.full_name || "Transmissor"}
+              />
+              <AvatarFallback className="bg-secondary text-[10px] font-bold">
+                {stream?.organizer?.full_name?.[0]?.toUpperCase() || "L"}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex flex-col min-w-0">
+              <h2 className="font-bold text-xs text-foreground truncate">
+                {stream?.organizer?.full_name || "Transmissão Real"}
+              </h2>
+              <span className="text-[10px] text-muted-foreground truncate">
+                {stream?.title || "Ao Vivo"}
+              </span>
+            </div>
+            <span className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-semibold shrink-0 ml-1">
               Cloudflare Stream
             </span>
           </div>
@@ -193,12 +228,26 @@ export default function LiveStream() {
         <ScrollArea className="flex-1 p-4">
           <div className="flex flex-col items-center justify-center text-center py-8 px-4 opacity-80">
             <div className="w-12 h-12 rounded-full bg-secondary flex items-center justify-center mb-3">
-              <Radio className="w-6 h-6 text-muted-foreground" />
+              <Radio className="w-6 h-6 text-red-500 animate-pulse" />
             </div>
-            <h4 className="text-sm font-semibold mb-1">Transmissão Oficial</h4>
+            <h4 className="text-sm font-semibold mb-1">
+              {stream?.organizer?.full_name
+                ? `Transmissão de ${stream.organizer.full_name}`
+                : "Transmissão Oficial"}
+            </h4>
             <p className="text-xs text-muted-foreground max-w-xs leading-relaxed">
               {t("liveStream.chatDisabledNotice")}
             </p>
+            {stream?.organizer?.full_name && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-4 rounded-full text-xs font-semibold"
+                onClick={() => navigate(`/profile/${stream.organizer_id}`)}
+              >
+                Ver Perfil de {stream.organizer.full_name}
+              </Button>
+            )}
           </div>
         </ScrollArea>
 

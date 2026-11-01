@@ -39,7 +39,7 @@ import { useReplayStore } from "@/stores/useReplayStore"
 
 export default function CreateLiveBroadcast() {
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
   const { t } = useLanguage()
   const { addReplay } = useReplayStore()
   const { toast } = useToast()
@@ -360,9 +360,16 @@ export default function CreateLiveBroadcast() {
     setConfigError(null)
 
     try {
+      const broadcasterName =
+        profile?.full_name?.trim() ||
+        user?.user_metadata?.name?.trim() ||
+        user?.email?.split("@")[0] ||
+        "Atleta GoPlay"
+      const broadcasterSport = profile?.sport?.trim() || "Futebol"
+
       const res = await createLiveStream({
-        title: "Transmissão Ao Vivo Goplay",
-        sport: "Futebol",
+        title: `Live de ${broadcasterName}`,
+        sport: broadcasterSport,
       })
 
       if (res.code === "cloudflare_not_configured") {
@@ -779,12 +786,36 @@ export default function CreateLiveBroadcast() {
           {/* Connection Details Card for Organizer */}
           {streamConnection && (
             <div className="absolute top-20 left-4 right-4 md:left-6 md:w-96 bg-black/85 backdrop-blur-xl border border-white/20 rounded-2xl p-4 z-[10] shadow-2xl text-white max-h-[calc(100vh-6rem)] overflow-y-auto custom-scrollbar">
-              {/* Header com Status em Tempo Real e Botão de Consulta */}
+              {/* Header com Transmissor Real e Status em Tempo Real */}
               <div className="flex items-center justify-between mb-3 border-b border-white/10 pb-2">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Avatar className="w-8 h-8 border border-white/20 shrink-0">
+                    <AvatarImage
+                      src={profile?.avatar_url || undefined}
+                      alt={profile?.full_name || "Transmissor"}
+                    />
+                    <AvatarFallback className="bg-zinc-800 text-[10px] text-white font-bold">
+                      {(
+                        profile?.full_name?.[0] ||
+                        user?.email?.[0] ||
+                        "U"
+                      ).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-xs font-bold text-white leading-tight truncate">
+                      {profile?.full_name || "Seu Perfil"}
+                    </span>
+                    <span className="text-[10px] text-zinc-400 truncate">
+                      {activeLiveStream?.title ||
+                        `Live de ${profile?.full_name || "GoPlay"}`}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
                   <span
                     className={cn(
-                      "w-2.5 h-2.5 rounded-full shrink-0",
+                      "w-2 h-2 rounded-full",
                       realStatusCheck.connected
                         ? "bg-emerald-400 animate-pulse"
                         : realStatusCheck.hasEverConnected
@@ -792,6 +823,17 @@ export default function CreateLiveBroadcast() {
                           : "bg-amber-400 animate-pulse",
                     )}
                   />
+                  <span className="text-[10px] font-mono text-zinc-300">
+                    {realStatusCheck.status ||
+                      activeLiveStream?.status ||
+                      "created"}
+                  </span>
+                </div>
+              </div>
+
+              {/* Status e Botão de Consulta */}
+              <div className="flex items-center justify-between mb-3 bg-white/5 p-2 rounded-xl border border-white/10">
+                <div className="flex items-center gap-2">
                   <div className="flex flex-col">
                     <span className="text-xs font-bold text-white leading-tight">
                       {realStatusCheck.connected
@@ -801,12 +843,7 @@ export default function CreateLiveBroadcast() {
                           : "🟡 Aguardando conexão do OBS"}
                     </span>
                     <span className="text-[10px] text-zinc-400">
-                      Status:{" "}
-                      <span className="font-mono text-zinc-300">
-                        {realStatusCheck.status ||
-                          activeLiveStream?.status ||
-                          "created"}
-                      </span>
+                      Status da entrada ao vivo
                       {realStatusCheck.lastCheckedAt && (
                         <span className="text-zinc-500 ml-1">
                           ({realStatusCheck.lastCheckedAt})

@@ -7,7 +7,7 @@ import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import {
   getPublicLiveStreams,
-  type LiveStreamRow,
+  type LiveStreamWithOrganizer,
 } from "@/services/live-stream"
 import { HlsPlayer } from "@/components/live/HlsPlayer"
 import { useLanguage } from "@/context/LanguageContext"
@@ -16,20 +16,30 @@ import { useToast } from "@/hooks/use-toast"
 export function LiveStoryModal({
   open,
   onOpenChange,
+  initialStream,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  initialStream?: LiveStreamWithOrganizer | null
 }) {
   const navigate = useNavigate()
   const { t } = useLanguage()
   const { toast } = useToast()
   const [comment, setComment] = useState("")
   const [hasLiked, setHasLiked] = useState(false)
-  const [liveStream, setLiveStream] = useState<LiveStreamRow | null>(null)
+  const [liveStream, setLiveStream] = useState<LiveStreamWithOrganizer | null>(
+    initialStream ?? null,
+  )
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     if (!open) return
+    if (initialStream) {
+      setLiveStream(initialStream)
+      setLoading(false)
+      return
+    }
+
     let isMounted = true
     const loadStreams = async () => {
       setLoading(true)
@@ -45,7 +55,7 @@ export function LiveStoryModal({
     return () => {
       isMounted = false
     }
-  }, [open])
+  }, [open, initialStream])
 
   const handleOpenFull = () => {
     onOpenChange(false)
@@ -122,15 +132,27 @@ export function LiveStoryModal({
           <div className="relative z-20 flex items-start justify-between p-4 pt-8">
             <div className="flex items-center gap-2">
               <Avatar className="w-10 h-10 border border-white/20">
-                <AvatarImage src="/icon-192-v3.png" alt="Goplay TV" />
-                <AvatarFallback>TV</AvatarFallback>
+                <AvatarImage
+                  src={
+                    liveStream?.organizer?.avatar_url ||
+                    (liveStream ? undefined : "/icon-192-v3.png")
+                  }
+                  alt={
+                    liveStream?.organizer?.full_name ||
+                    (liveStream ? "Transmissor" : "Goplay TV")
+                  }
+                />
+                <AvatarFallback className="bg-zinc-800 text-white font-bold text-xs">
+                  {liveStream?.organizer?.full_name?.[0]?.toUpperCase() || "TV"}
+                </AvatarFallback>
               </Avatar>
               <div className="flex flex-col">
                 <span className="text-white font-bold text-sm leading-tight drop-shadow-md">
-                  Goplay TV
+                  {liveStream?.organizer?.full_name ||
+                    (liveStream ? "Transmissão Ao Vivo" : "Goplay TV")}
                 </span>
                 <span className="text-white/80 text-xs leading-tight drop-shadow-md">
-                  {liveStream?.title || "Transmissão Oficial"}
+                  {liveStream?.title || "Canal Institucional Oficial"}
                 </span>
               </div>
             </div>
@@ -206,7 +228,9 @@ export function LiveStoryModal({
               </Button>
             </div>
             <p className="text-[10px] text-white/50 text-center mt-2">
-              Transmissão oficial Goplay • Cloudflare Stream
+              {liveStream?.organizer?.full_name
+                ? `Transmissão ao vivo de ${liveStream.organizer.full_name} • Cloudflare Stream`
+                : "Canal Institucional Goplay TV • Cloudflare Stream"}
             </p>
           </div>
         </div>
