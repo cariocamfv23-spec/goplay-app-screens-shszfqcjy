@@ -39,14 +39,23 @@ export default function DriverView({ profile }: { profile: ProfileData }) {
               <UserPlus className="h-4 w-4 mr-2" /> Seguir
             </Button>
             <Button
+              variant="outline"
               size="sm"
-              variant="secondary"
-              className="bg-secondary text-secondary-foreground hover:bg-secondary/80 shadow-sm"
-              onClick={() => navigate(`/messages/user-${profile.id}`)}
+              className="w-full bg-background/50 hover:bg-background font-semibold"
+              onClick={() => {
+                if (!authUser?.id) {
+                  toast.info("Faça login para iniciar uma conversa.")
+                  navigate(
+                    `/login?redirect=${encodeURIComponent(`/messages/user-${profile.id}`)}`,
+                  )
+                  return
+                }
+                navigate(`/messages/user-${profile.id}`)
+              }}
             >
-              <MessageCircle className="h-4 w-4 mr-2" />
-              Mensagem
-            </Button>
+              <MessageCircle className="h-4 w-4 mr-2 text-primary" />
+              Iniciar Conversa
+            </Button>{" "}
           </div>
         </div>
 

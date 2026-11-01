@@ -5,6 +5,7 @@ export interface ProfileSearchFilters {
   query?: string
   accountType?: AccountType | "all"
   sport?: string
+  position?: string
   city?: string
   state?: string
   includeDemo?: boolean
@@ -86,16 +87,32 @@ export const searchService = {
         query = query.ilike("city", `%${filters.city.trim()}%`)
       }
 
+      // Filter by position if provided
+      if (
+        filters.position &&
+        filters.position.trim() !== "" &&
+        filters.position !== "Todas" &&
+        filters.position !== "Todos"
+      ) {
+        query = query.ilike("position", `%${filters.position.trim()}%`)
+      }
+
       // Filter by state if provided
       if (filters.state && filters.state.trim() !== "") {
         query = query.ilike("state", `%${filters.state.trim()}%`)
       }
 
-      // Search text by name or sport or position or club_name
+      // Search text by name or sport or position or club_name, with accent tolerance via search_normalized
       if (filters.query && filters.query.trim() !== "") {
         const cleanQuery = filters.query.trim()
+        const unaccentedQuery = cleanQuery
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+
+        // Match either raw text or normalized unaccented column for maximum tolerance
         query = query.or(
-          `full_name.ilike.%${cleanQuery}%,sport.ilike.%${cleanQuery}%,position.ilike.%${cleanQuery}%,club_name.ilike.%${cleanQuery}%,city.ilike.%${cleanQuery}%`,
+          `full_name.ilike.%${cleanQuery}%,sport.ilike.%${cleanQuery}%,position.ilike.%${cleanQuery}%,club_name.ilike.%${cleanQuery}%,city.ilike.%${cleanQuery}%,search_normalized.ilike.%${unaccentedQuery}%`,
         )
       }
 

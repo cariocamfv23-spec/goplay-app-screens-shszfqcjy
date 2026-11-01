@@ -312,6 +312,8 @@ const App = () => {
                           path="/explore/live/:id"
                           element={<LiveStream />}
                         />
+                        {/* Public Standalone Profile Route: Recrutadores e visitantes da busca visualizam dados públicos sem cair no login */}
+                        <Route path="/profile/:id" element={<Profile />} />
                         {/* Protected Full-Screen Routes */}
                         <Route element={<ProtectedRoute />}>
                           <Route
@@ -546,7 +548,6 @@ const App = () => {
                               path="/explore/scholarships/:id/apply"
                               element={<ScholarshipApplication />}
                             />
-                            <Route path="/profile/:id" element={<Profile />} />
                             <Route
                               path="/profile/stats"
                               element={<StatsDetail />}

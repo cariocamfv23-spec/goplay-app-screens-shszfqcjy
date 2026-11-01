@@ -58,13 +58,23 @@ export default function SponsorView({ profile }: { profile: ProfileData }) {
               <UserPlus className="h-4 w-4 mr-2" /> Seguir
             </Button>
             <Button
+              variant="outline"
               size="icon"
-              variant="secondary"
-              className="rounded-full shadow-sm bg-secondary hover:bg-secondary/80"
-              onClick={() => navigate(`/messages/user-${profile.id}`)}
+              className="rounded-full"
+              title="Iniciar Conversa"
+              onClick={() => {
+                if (!authUser?.id) {
+                  toast.info("Faça login para iniciar uma conversa.")
+                  navigate(
+                    `/login?redirect=${encodeURIComponent(`/messages/user-${profile.id}`)}`,
+                  )
+                  return
+                }
+                navigate(`/messages/user-${profile.id}`)
+              }}
             >
-              <MessageCircle className="h-5 w-5" />
-            </Button>
+              <MessageCircle className="h-5 w-5 text-primary" />
+            </Button>{" "}
           </div>
         </div>
 

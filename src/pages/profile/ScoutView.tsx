@@ -83,9 +83,19 @@ export default function ScoutView({ profile }: { profile: ProfileData }) {
             <Button
               variant="outline"
               className="flex-1 shadow-sm h-12 rounded-xl font-bold border-2 border-primary/20 text-foreground hover:bg-primary/5"
-              onClick={() => navigate(`/messages/user-${profile.id}`)}
+              onClick={() => {
+                if (!authUser?.id) {
+                  toast.info("Faça login para iniciar uma conversa.")
+                  navigate(
+                    `/login?redirect=${encodeURIComponent(`/messages/user-${profile.id}`)}`,
+                  )
+                  return
+                }
+                navigate(`/messages/user-${profile.id}`)
+              }}
             >
-              <MessageCircle className="h-5 w-5 mr-2 text-primary" /> Mensagem
+              <MessageCircle className="h-5 w-5 mr-2 text-primary" /> Iniciar
+              Conversa
             </Button>
           </div>
         </div>

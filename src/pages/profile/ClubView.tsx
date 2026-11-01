@@ -185,11 +185,20 @@ export default function ClubView({
                 <Button
                   size="sm"
                   variant="secondary"
-                  className="bg-secondary text-secondary-foreground hover:bg-secondary/80 shadow-sm"
-                  onClick={() => navigate(`/messages/user-${profile.id}`)}
+                  className="bg-secondary text-secondary-foreground hover:bg-secondary/80 shadow-sm font-semibold"
+                  onClick={() => {
+                    if (!authUser?.id) {
+                      toast.info("Faça login para iniciar uma conversa.")
+                      navigate(
+                        `/login?redirect=${encodeURIComponent(`/messages/user-${profile.id}`)}`,
+                      )
+                      return
+                    }
+                    navigate(`/messages/user-${profile.id}`)
+                  }}
                 >
-                  <MessageCircle className="h-4 w-4 mr-2" />
-                  Mensagem
+                  <MessageCircle className="h-4 w-4 mr-2 text-primary" />
+                  Iniciar Conversa
                 </Button>
               </>
             )}
