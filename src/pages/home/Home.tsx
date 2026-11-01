@@ -670,7 +670,7 @@ export default function Home() {
                     variant="link"
                     size="sm"
                     className="h-auto p-0 text-xs"
-                    onClick={() => navigate("/profile/passport")}
+                    onClick={() => navigate("/profile/training-schedule")}
                   >
                     {t("home.viewSchedule")}
                   </Button>

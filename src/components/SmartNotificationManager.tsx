@@ -10,8 +10,7 @@ import { cn } from "@/lib/utils"
 import { mockCurrentUser, mockProfiles } from "@/lib/data"
 
 export function SmartNotificationManager() {
-  const { competitions, goals, certifications, verifyCertification } =
-    usePassportStore()
+  const { competitions, goals } = usePassportStore()
   const { addNotification } = useNotificationStore()
   const { hasNotified, addNotifiedId, canNotifyVip, recordVipView } =
     useSmartNotificationState()
@@ -20,7 +19,9 @@ export function SmartNotificationManager() {
 
   // Helper to parse DD/MM/YYYY
   const parseDate = (dateStr: string) => {
-    const [day, month, year] = dateStr.split("/")
+    const parts = (dateStr || "").split("/")
+    if (parts.length !== 3) return new Date()
+    const [day, month, year] = parts
     return new Date(Number(year), Number(month) - 1, Number(day))
   }
 
@@ -129,30 +130,34 @@ export function SmartNotificationManager() {
     return () => clearTimeout(timer)
   }, [canNotifyVip, recordVipView, addNotification, navigate])
 
-  // Check for upcoming events
+  // Check for upcoming events from user's real passport
   useEffect(() => {
     const checkUpcomingEvents = () => {
       const today = new Date()
 
       competitions.forEach((comp) => {
-        const compDate = parseDate(comp.date)
-        const diffTime = compDate.getTime() - today.getTime()
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+        try {
+          const compDate = parseDate(comp.date)
+          const diffTime = compDate.getTime() - today.getTime()
+          const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
 
-        if (diffDays >= 0 && diffDays <= 3) {
-          const notificationId = `event-reminder-${comp.id}`
-          if (!hasNotified(notificationId)) {
-            addNotification({
-              title: "Lembrete de Evento",
-              message: `Faltam ${
-                diffDays === 0 ? "poucas horas" : diffDays + " dias"
-              } para ${comp.name}. Prepare-se!`,
-              type: "event_reminder",
-              priority: "high",
-              link: "/profile/passport",
-            })
-            addNotifiedId(notificationId)
+          if (diffDays >= 0 && diffDays <= 3) {
+            const notificationId = `event-reminder-${comp.id}`
+            if (!hasNotified(notificationId)) {
+              addNotification({
+                title: "Lembrete de Evento",
+                message: `Faltam ${
+                  diffDays === 0 ? "poucas horas" : diffDays + " dias"
+                } para ${comp.name}. Prepare-se!`,
+                type: "event_reminder",
+                priority: "high",
+                link: "/profile",
+              })
+              addNotifiedId(notificationId)
+            }
           }
+        } catch {
+          // ignore
         }
       })
     }
@@ -161,7 +166,7 @@ export function SmartNotificationManager() {
     return () => clearTimeout(timer)
   }, [competitions, addNotification, hasNotified, addNotifiedId])
 
-  // Check for goal deadlines
+  // Check for goal deadlines from user's real goals
   useEffect(() => {
     const checkGoalDeadlines = () => {
       const today = new Date()
@@ -169,34 +174,38 @@ export function SmartNotificationManager() {
       goals.forEach((goal) => {
         if (goal.status === "achieved") return
 
-        const deadlineDate = parseDate(goal.targetDate)
-        const diffTime = deadlineDate.getTime() - today.getTime()
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+        try {
+          const deadlineDate = parseDate(goal.targetDate)
+          const diffTime = deadlineDate.getTime() - today.getTime()
+          const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
 
-        if (diffDays >= 0 && diffDays <= 7) {
-          const notificationId = `goal-deadline-${goal.id}`
-          if (!hasNotified(notificationId)) {
-            addNotification({
-              title: "Prazo da Meta Próximo",
-              message: `Atenção! Faltam ${diffDays} dias para atingir sua meta: "${goal.title}".`,
-              type: "goal_deadline",
-              priority: "medium",
-              link: "/profile/passport",
-            })
-            addNotifiedId(notificationId)
+          if (diffDays >= 0 && diffDays <= 7) {
+            const notificationId = `goal-deadline-${goal.id}`
+            if (!hasNotified(notificationId)) {
+              addNotification({
+                title: "Prazo da Meta Próximo",
+                message: `Atenção! Faltam ${diffDays} dias para atingir sua meta: "${goal.title}".`,
+                type: "goal_deadline",
+                priority: "medium",
+                link: "/profile",
+              })
+              addNotifiedId(notificationId)
+            }
+          } else if (diffDays < 0) {
+            const notificationId = `goal-expired-${goal.id}`
+            if (!hasNotified(notificationId)) {
+              addNotification({
+                title: "Prazo da Meta Expirado",
+                message: `O prazo para "${goal.title}" encerrou. Atualize seu status.`,
+                type: "goal_deadline",
+                priority: "medium",
+                link: "/profile",
+              })
+              addNotifiedId(notificationId)
+            }
           }
-        } else if (diffDays < 0) {
-          const notificationId = `goal-expired-${goal.id}`
-          if (!hasNotified(notificationId)) {
-            addNotification({
-              title: "Prazo da Meta Expirado",
-              message: `O prazo para "${goal.title}" encerrou. Atualize seu status.`,
-              type: "goal_deadline",
-              priority: "medium",
-              link: "/profile/passport",
-            })
-            addNotifiedId(notificationId)
-          }
+        } catch {
+          // ignore
         }
       })
     }
@@ -204,48 +213,6 @@ export function SmartNotificationManager() {
     const timer = setTimeout(checkGoalDeadlines, 4000)
     return () => clearTimeout(timer)
   }, [goals, addNotification, hasNotified, addNotifiedId])
-
-  // Simulate Verification Update
-  useEffect(() => {
-    const simulateVerification = () => {
-      const pendingCert = certifications.find((c) => !c.verified)
-
-      if (pendingCert) {
-        const notificationId = `cert-verified-${pendingCert.id}`
-
-        if (!hasNotified(notificationId)) {
-          verifyCertification(pendingCert.id)
-
-          addNotification({
-            title: "Verificação Concluída",
-            message: `Sua certificação "${pendingCert.name}" foi validada com sucesso!`,
-            type: "verification",
-            priority: "high",
-            link: "/profile/passport",
-          })
-          addNotifiedId(notificationId)
-
-          toast.success("Documento Verificado!", {
-            description: `${pendingCert.name} agora consta como oficial no seu passaporte.`,
-            action: {
-              label: "Ver Passaporte",
-              onClick: () => navigate("/profile/passport"),
-            },
-          })
-        }
-      }
-    }
-
-    const timer = setTimeout(simulateVerification, 10000)
-    return () => clearTimeout(timer)
-  }, [
-    certifications,
-    verifyCertification,
-    addNotification,
-    hasNotified,
-    addNotifiedId,
-    navigate,
-  ])
 
   // Simulate Friendship Suggestion (Proximity + Interests)
   useEffect(() => {

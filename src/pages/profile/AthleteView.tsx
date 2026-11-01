@@ -832,7 +832,7 @@ export default function AthleteView({
                 </Button>
                 <Button
                   className="bg-secondary text-foreground hover:bg-secondary/80 justify-start h-auto py-3 px-4 shadow-sm"
-                  onClick={() => navigate("/profile/passport")}
+                  onClick={() => navigate(`/passport/${user.id}`)}
                 >
                   <IdCard className="mr-3 h-5 w-5 text-blue-500" />
                   <div className="flex flex-col items-start">

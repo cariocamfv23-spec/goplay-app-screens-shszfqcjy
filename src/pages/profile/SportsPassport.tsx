@@ -1,376 +1,374 @@
+import { useEffect, useState, useMemo } from "react"
+import { useParams, useNavigate } from "react-router-dom"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
 import {
-  ArrowLeft,
   Share2,
-  Wallet,
-  Download,
-  QrCode,
-  Loader2,
-  LogIn,
-  ExternalLink,
-  MapPin,
+  Trophy,
   Award,
   Target,
-  Trophy,
-  ShieldAlert,
+  Camera,
+  ArrowLeft,
+  Loader2,
+  Calendar,
+  Lock,
+  Globe,
+  UserX,
 } from "lucide-react"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { PassportCard } from "@/components/passport/PassportCard"
 import { CompetitionHistory } from "@/components/passport/CompetitionHistory"
 import { Certifications } from "@/components/passport/Certifications"
 import { GoalsTracker } from "@/components/passport/GoalsTracker"
-import { StrategicVisualPassport } from "@/components/passport/StrategicVisualPassport"
 import { EventLinkDialog } from "@/components/passport/EventLinkDialog"
-import { useState, useEffect } from "react"
-import { ShareDialog } from "@/components/ShareDialog"
-import { mockCurrentUser } from "@/lib/data"
-import { useParams, useNavigate } from "react-router-dom"
+import { StrategicVisualPassport } from "@/components/passport/StrategicVisualPassport"
 import { useAuth } from "@/hooks/use-auth"
-import { profileService, type ProfileRow } from "@/services/profiles"
-import { feedService, type PostItem } from "@/services/feed"
-import { analyticsService } from "@/services/analytics"
-import { ReportDialog } from "@/components/moderation/ReportDialog"
-import { useT } from "@/context/LanguageContext"
+import { getProfileById } from "@/services/profiles"
+import { usePassportStore } from "@/stores/usePassportStore"
+import { toast } from "sonner"
+import { sportsCatalog } from "@/lib/sports-catalog"
+import { trackSocialEvent } from "@/services/analytics"
 
 export default function SportsPassport() {
   const { id } = useParams<{ id?: string }>()
   const navigate = useNavigate()
-  const { user: authUser, profile: myLiveProfile } = useAuth()
-  const { t } = useT()
+  const { user } = useAuth()
+  const { loadAthleteData } = usePassportStore()
+
+  const [activeTab, setActiveTab] = useState("card")
   const [isEventLinkOpen, setIsEventLinkOpen] = useState(false)
-  const [isShareOpen, setIsShareOpen] = useState(false)
-  const [isReportOpen, setIsReportOpen] = useState(false)
-
+  const [profile, setProfile] = useState<any>(null)
   const [loading, setLoading] = useState(true)
-  const [targetProfile, setTargetProfile] = useState<ProfileRow | null>(null)
-  const [targetPosts, setTargetPosts] = useState<PostItem[]>([])
+  const [notFound, setNotFound] = useState(false)
 
-  const isMe = !id || id === "me" || (authUser?.id && id === authUser.id)
+  // Resolve target athlete ID:
+  // - If URL has :id, that's the athlete
+  // - Else if user is logged in, use user.id
+  const targetId = id || user?.id || null
 
   useEffect(() => {
-    let isMounted = true
+    let isCancelled = false
 
-    async function loadData() {
-      setLoading(true)
-
-      const targetId = isMe ? authUser?.id : id
-
-      if (isMe && myLiveProfile) {
-        setTargetProfile(myLiveProfile)
+    async function fetchAthlete() {
+      if (!targetId) {
         setLoading(false)
+        setNotFound(true)
+        setProfile(null)
         return
       }
 
-      if (
-        targetId &&
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-          targetId,
-        )
-      ) {
-        const { data } = await profileService.getProfileById(targetId)
-        if (isMounted) {
-          setTargetProfile(data)
-          // Also fetch public posts if any
-          const { data: posts } = await feedService.getPosts(targetId, 20)
-          if (isMounted && posts) {
-            setTargetPosts(posts)
+      setLoading(true)
+      setNotFound(false)
+
+      try {
+        const { data, error } = await getProfileById(targetId)
+        if (isCancelled) return
+
+        if (error || !data) {
+          setProfile(null)
+          setNotFound(true)
+        } else {
+          // Public safe view: strip out private contact info
+          const safeProfile = {
+            id: data.id,
+            full_name: data.full_name || "Atleta",
+            name: data.full_name || "Atleta",
+            username: (data as any).username,
+            avatar_url: data.avatar_url,
+            avatar: data.avatar_url,
+            bio: data.bio,
+            sport: data.sport,
+            position: data.position,
+            city: data.city,
+            state: data.state,
+            category: data.category,
+            account_type: data.account_type,
+            pro_info_enabled: data.pro_info_enabled,
+            is_admin: (data as any).is_admin,
           }
-          setLoading(false)
+          setProfile(safeProfile)
+          setNotFound(false)
+
+          // Load real passport items for this athlete from Supabase
+          loadAthleteData(data.id)
         }
-      } else {
-        if (isMounted) {
-          setTargetProfile(myLiveProfile || null)
+      } catch {
+        if (!isCancelled) {
+          setProfile(null)
+          setNotFound(true)
+        }
+      } finally {
+        if (!isCancelled) {
           setLoading(false)
         }
       }
     }
 
-    loadData()
+    fetchAthlete()
 
     return () => {
-      isMounted = false
+      isCancelled = true
     }
-  }, [id, isMe, authUser?.id, myLiveProfile])
+  }, [targetId, loadAthleteData])
 
-  const activeProfile = targetProfile || (isMe ? myLiveProfile : null)
-  const athleteName = activeProfile?.full_name || mockCurrentUser.name
-  const athleteSport = activeProfile?.sport || mockCurrentUser.sport
-  const athletePosition = activeProfile?.position || mockCurrentUser.position
-  const athleteCityState = [activeProfile?.city, activeProfile?.state]
-    .filter(Boolean)
-    .join(", ")
-  const publicShareUrl = activeProfile?.id
-    ? `${window.location.origin}/passport/${activeProfile.id}`
-    : window.location.href
+  const isOwner = Boolean(user && profile && user.id === profile.id)
 
-  const handleShareAction = (platform?: string) => {
-    if (activeProfile?.id) {
-      analyticsService.trackProfileShare(
-        activeProfile.id,
-        platform || "unknown",
-        authUser?.id,
-      )
+  const handleShare = async () => {
+    if (!profile) return
+
+    const athleteId = profile.id
+    const publicUrl = `${window.location.origin}/passport/${athleteId}`
+    const athleteName = profile.full_name || "Atleta"
+
+    trackSocialEvent("share", {
+      content_type: "sports_passport",
+      content_id: athleteId,
+      athlete_id: athleteId,
+    })
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `Passaporte Esportivo de ${athleteName} - Goplay`,
+          text: `Confira a trajetória esportiva oficial, competições e conquistas de ${athleteName} no Goplay!`,
+          url: publicUrl,
+        })
+        toast.success("Passaporte compartilhado!")
+        return
+      } catch (err: any) {
+        if (err.name === "AbortError") return
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(publicUrl)
+      toast.success("Link do passaporte copiado!")
+    } catch {
+      toast.error("Erro ao copiar link.")
     }
   }
 
+  const athleteName = profile?.full_name || profile?.name || "Atleta"
+  const currentSport = profile?.sport
+
+  const availablePositions = useMemo(() => {
+    if (!currentSport) return []
+    const sportData = sportsCatalog.find(
+      (s) => s.name.toLowerCase() === currentSport.toLowerCase(),
+    )
+    return sportData ? sportData.positions : []
+  }, [currentSport])
+
+  // Loading state
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-3">
+      <div className="container max-w-4xl mx-auto p-4 py-16 flex flex-col items-center justify-center min-h-[60vh] gap-3">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        <span className="text-sm text-muted-foreground">
-          {t("common.loading")}
-        </span>
+        <p className="text-sm text-muted-foreground">
+          Carregando Passaporte Esportivo...
+        </p>
+      </div>
+    )
+  }
+
+  // Not found or invalid profile state (NO MOCKS, professional empty state)
+  if (notFound || !profile) {
+    return (
+      <div className="container max-w-md mx-auto p-4 py-16 flex flex-col items-center justify-center min-h-[60vh] text-center">
+        <div className="w-16 h-16 rounded-full bg-muted/60 flex items-center justify-center mb-4 text-muted-foreground">
+          <UserX className="w-8 h-8" />
+        </div>
+        <h2 className="text-xl font-bold text-foreground">
+          Passaporte Não Encontrado
+        </h2>
+        <p className="text-xs text-muted-foreground mt-2 max-w-xs">
+          O perfil solicitado não existe, foi desativado ou o link é inválido.
+          Nenhuma informação pública está disponível.
+        </p>
+        <div className="flex gap-2 mt-6">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate(-1)}
+            className="gap-1.5"
+          >
+            <ArrowLeft className="w-4 h-4" /> Voltar
+          </Button>
+          <Button size="sm" onClick={() => navigate("/")} className="gap-1.5">
+            Página Inicial
+          </Button>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col pb-6">
-      <div className="p-4 flex items-center justify-between border-b border-border/50 bg-background/80 backdrop-blur-md sticky top-0 z-20">
+    <div className="container max-w-4xl mx-auto p-4 pb-20 space-y-6 animate-fade-in">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-card/60 backdrop-blur-md p-4 rounded-2xl border border-border/50 shadow-sm">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-          <div>
-            <h1 className="font-bold text-lg leading-none">
-              {t("passport.title")}
-            </h1>
-            <p className="text-xs text-muted-foreground">
-              {athleteName} • {athleteSport}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-1">
-          {!authUser && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="text-xs font-semibold h-8 gap-1.5"
-              onClick={() =>
-                navigate(
-                  `/login?redirect=${encodeURIComponent(window.location.pathname)}`,
-                )
-              }
-            >
-              <LogIn className="w-3.5 h-3.5" />
-              Entrar
-            </Button>
-          )}
-          {!isMe && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="text-muted-foreground hover:text-destructive"
-              onClick={() => setIsReportOpen(true)}
-              title="Denunciar este Passaporte"
-              aria-label="Denunciar Passaporte"
-            >
-              <ShieldAlert className="h-5 w-5" />
-            </Button>
-          )}
           <Button
             variant="ghost"
             size="icon"
-            className="text-primary hover:text-primary/90"
-            onClick={() => setIsShareOpen(true)}
-            aria-label="Compartilhar Passaporte"
+            onClick={() => navigate(-1)}
+            className="h-9 w-9 rounded-full shrink-0"
+            aria-label="Voltar"
           >
-            <Share2 className="h-5 w-5" />
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-bold tracking-tight">
+                Passaporte Esportivo
+              </h1>
+              <span className="text-[10px] bg-primary/10 text-primary font-semibold px-2 py-0.5 rounded-full flex items-center gap-1">
+                <Globe className="w-3 h-3" /> Público
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Ficha oficial e trajetória de {athleteName}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          {isOwner && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsEventLinkOpen(true)}
+              className="gap-1.5 h-9 flex-1 sm:flex-none text-xs font-semibold"
+            >
+              <Calendar className="h-4 w-4" /> Vincular Evento
+            </Button>
+          )}
+
+          <Button
+            size="sm"
+            onClick={handleShare}
+            className="gap-1.5 h-9 flex-1 sm:flex-none text-xs font-semibold shadow-sm"
+          >
+            <Share2 className="h-4 w-4" /> Compartilhar
           </Button>
         </div>
       </div>
 
-      <div className="flex-1 p-4">
-        <Tabs defaultValue="digital" className="w-full">
-          {/* Updated grid-cols-5 to accommodate new tab */}
-          <TabsList className="grid w-full grid-cols-5 mb-6">
-            <TabsTrigger
-              value="digital"
-              className="px-1 text-[10px] sm:text-sm sm:px-3"
-            >
-              ID Digital
-            </TabsTrigger>
-            <TabsTrigger
-              value="history"
-              className="px-1 text-[10px] sm:text-sm sm:px-3"
-            >
-              Histórico
-            </TabsTrigger>
-            <TabsTrigger
-              value="certs"
-              className="px-1 text-[10px] sm:text-sm sm:px-3"
-            >
-              Certif.
-            </TabsTrigger>
-            <TabsTrigger
-              value="goals"
-              className="px-1 text-[10px] sm:text-sm sm:px-3"
-            >
-              Metas
-            </TabsTrigger>
-            <TabsTrigger
-              value="visual"
-              className="px-1 text-[10px] sm:text-sm sm:px-3"
-            >
-              Visual
-            </TabsTrigger>
-          </TabsList>
+      {/* Main Tabs */}
+      <Tabs
+        value={activeTab}
+        onValueChange={setActiveTab}
+        className="space-y-6"
+      >
+        <TabsList className="grid grid-cols-5 w-full max-w-xl mx-auto h-11 p-1 bg-muted/60 backdrop-blur rounded-xl border border-border/40">
+          <TabsTrigger
+            value="card"
+            className="text-xs data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-lg"
+          >
+            Card
+          </TabsTrigger>
+          <TabsTrigger
+            value="visual"
+            className="text-xs flex items-center gap-1.5 data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-lg"
+          >
+            <Camera className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Visual</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="competitions"
+            className="text-xs flex items-center gap-1.5 data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-lg"
+          >
+            <Trophy className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Histórico</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="certifications"
+            className="text-xs flex items-center gap-1.5 data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-lg"
+          >
+            <Award className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Certificados</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="goals"
+            className="text-xs flex items-center gap-1.5 data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-lg"
+          >
+            <Target className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Metas</span>
+          </TabsTrigger>
+        </TabsList>
 
-          <TabsContent value="digital" className="space-y-6 animate-fade-in">
-            <PassportCard profile={activeProfile} />
+        <TabsContent value="card" className="space-y-6 outline-none">
+          <PassportCard profile={profile} />
 
-            {/* Structured Athlete Information available */}
-            {(activeProfile?.bio ||
-              activeProfile?.experience ||
-              activeProfile?.previous_clubs ||
-              activeProfile?.sports_goals ||
-              activeProfile?.specialties) && (
-              <div className="max-w-sm mx-auto bg-card rounded-2xl border border-border/50 p-4 space-y-3 text-xs shadow-sm">
-                <div className="flex items-center justify-between pb-2 border-b border-border/40">
-                  <span className="font-bold text-foreground text-sm">
-                    Ficha do Atleta
-                  </span>
-                  <span className="text-[10px] text-muted-foreground uppercase">
-                    {athleteSport}
-                  </span>
-                </div>
-
-                {activeProfile.bio && (
-                  <div>
-                    <span className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">
-                      Apresentação
-                    </span>
-                    <p className="text-foreground leading-relaxed">
-                      {activeProfile.bio}
-                    </p>
-                  </div>
-                )}
-
-                {activeProfile.experience && (
-                  <div className="flex items-start gap-2 pt-2 border-t border-border/30">
-                    <Trophy className="w-3.5 h-3.5 text-gold shrink-0 mt-0.5" />
-                    <div>
-                      <span className="text-[10px] uppercase font-bold text-muted-foreground block">
-                        Experiência
-                      </span>
-                      <p className="text-foreground">
-                        {activeProfile.experience}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {activeProfile.previous_clubs && (
-                  <div className="flex items-start gap-2 pt-2 border-t border-border/30">
-                    <Award className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
-                    <div>
-                      <span className="text-[10px] uppercase font-bold text-muted-foreground block">
-                        Clubes Anteriores / Histórico
-                      </span>
-                      <p className="text-foreground">
-                        {activeProfile.previous_clubs}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {activeProfile.sports_goals && (
-                  <div className="flex items-start gap-2 pt-2 border-t border-border/30">
-                    <Target className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
-                    <div>
-                      <span className="text-[10px] uppercase font-bold text-muted-foreground block">
-                        Objetivos Esportivos
-                      </span>
-                      <p className="text-foreground">
-                        {activeProfile.sports_goals}
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className="grid gap-3 max-w-sm mx-auto">
-              <Button
-                className="w-full font-bold shadow-lg bg-primary hover:bg-primary/90 text-white"
-                size="lg"
-                onClick={() => setIsShareOpen(true)}
-              >
-                <Share2 className="mr-2 h-5 w-5" />
-                {t("passport.sharePassport")}
-              </Button>
-              {isMe && (
-                <Button
-                  variant="outline"
-                  className="w-full font-semibold"
-                  size="default"
-                  onClick={() => setIsEventLinkOpen(true)}
-                >
-                  <QrCode className="mr-2 h-4 w-4" />
-                  Validar em Evento / QR Code
-                </Button>
-              )}
-            </div>
-
-            <div className="text-center space-y-2 mt-6">
-              <p className="text-xs text-muted-foreground">
-                Documento esportivo digital verificado via Goplay App.
-              </p>
-              <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest font-mono">
-                ID:{" "}
-                {(activeProfile?.id || mockCurrentUser.id)
-                  .slice(0, 12)
-                  .toUpperCase()}
-                -GOPLAY-OFFICIAL
+          {/* Quick info grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto">
+            <div className="bg-card p-3 rounded-xl border border-border/50 text-center shadow-xs">
+              <span className="text-[10px] text-muted-foreground uppercase font-semibold">
+                Modalidade
+              </span>
+              <p className="font-bold text-sm text-foreground truncate mt-0.5">
+                {profile?.sport || "Não informada"}
               </p>
             </div>
-          </TabsContent>
+            <div className="bg-card p-3 rounded-xl border border-border/50 text-center shadow-xs">
+              <span className="text-[10px] text-muted-foreground uppercase font-semibold">
+                Posição / Função
+              </span>
+              <p className="font-bold text-sm text-foreground truncate mt-0.5">
+                {profile?.position || "Atleta"}
+              </p>
+            </div>
+            <div className="bg-card p-3 rounded-xl border border-border/50 text-center shadow-xs">
+              <span className="text-[10px] text-muted-foreground uppercase font-semibold">
+                Localização
+              </span>
+              <p className="font-bold text-sm text-foreground truncate mt-0.5">
+                {[profile?.city, profile?.state].filter(Boolean).join(", ") ||
+                  "Brasil"}
+              </p>
+            </div>
+            <div className="bg-card p-3 rounded-xl border border-border/50 text-center shadow-xs">
+              <span className="text-[10px] text-muted-foreground uppercase font-semibold">
+                Categoria
+              </span>
+              <p className="font-bold text-sm text-foreground truncate mt-0.5">
+                {profile?.category || "Livre"}
+              </p>
+            </div>
+          </div>
 
-          <TabsContent value="history" className="animate-fade-in">
-            <CompetitionHistory />
-          </TabsContent>
+          {!isOwner && (
+            <div className="text-center">
+              <p className="text-[11px] text-muted-foreground flex items-center justify-center gap-1">
+                <Lock className="w-3 h-3" /> Visualização pública — contatos
+                privados não são exibidos.
+              </p>
+            </div>
+          )}
+        </TabsContent>
 
-          <TabsContent value="certs" className="animate-fade-in">
-            <Certifications />
-          </TabsContent>
+        <TabsContent value="visual" className="outline-none">
+          <StrategicVisualPassport athleteId={profile.id} isOwner={isOwner} />
+        </TabsContent>
 
-          <TabsContent value="goals" className="animate-fade-in">
-            <GoalsTracker />
-          </TabsContent>
+        <TabsContent value="competitions" className="outline-none">
+          <CompetitionHistory athleteId={profile.id} isOwner={isOwner} />
+        </TabsContent>
 
-          {/* New Visual Tab Content */}
-          <TabsContent value="visual" className="animate-fade-in">
-            <StrategicVisualPassport
-              profile={activeProfile}
-              posts={targetPosts}
-            />
-          </TabsContent>
-        </Tabs>
-      </div>
+        <TabsContent value="certifications" className="outline-none">
+          <Certifications athleteId={profile.id} isOwner={isOwner} />
+        </TabsContent>
 
-      <EventLinkDialog
-        open={isEventLinkOpen}
-        onOpenChange={setIsEventLinkOpen}
-      />
-      <ShareDialog
-        open={isShareOpen}
-        onOpenChange={setIsShareOpen}
-        title={`Passaporte Esportivo de ${athleteName}`}
-        description={`Confira o Passaporte Esportivo oficial de ${athleteName} (${athleteSport || "Esporte"}) no Goplay App!`}
-        url={publicShareUrl}
-        onShareAction={handleShareAction}
-      />
+        <TabsContent value="goals" className="outline-none">
+          <GoalsTracker athleteId={profile.id} isOwner={isOwner} />
+        </TabsContent>
+      </Tabs>
 
-      {/* Report Passport Dialog */}
-      {!isMe && activeProfile?.id && (
-        <ReportDialog
-          open={isReportOpen}
-          onOpenChange={setIsReportOpen}
-          contentType="passport"
-          contentId={String(activeProfile.id)}
-          reportedUserId={String(activeProfile.id)}
-          reportedUserName={athleteName}
-          contentTitle={`Passaporte de ${athleteName} (${athleteSport})`}
+      {/* Vincular Evento (Owner only) */}
+      {isOwner && (
+        <EventLinkDialog
+          open={isEventLinkOpen}
+          onOpenChange={setIsEventLinkOpen}
+          athleteSport={profile?.sport}
+          availablePositions={availablePositions}
         />
       )}
     </div>

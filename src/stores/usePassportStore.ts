@@ -1,98 +1,187 @@
 import { create } from "zustand"
-import { persist } from "zustand/middleware"
-import {
-  Competition,
-  Certification,
-  PassportGoal,
-  mockCompetitions,
-  mockCertifications,
-  mockPassportGoals,
-} from "@/lib/data"
+import { Competition, Certification, PassportGoal } from "@/lib/data"
+import { passportService } from "@/services/passport"
 
 interface PassportState {
   competitions: Competition[]
   certifications: Certification[]
   goals: PassportGoal[]
-  addCompetition: (competition: Competition) => void
-  removeCompetition: (id: string) => void
-  verifyCompetition: (id: string) => void
-  addCertification: (certification: Certification) => void
-  removeCertification: (id: string) => void
-  verifyCertification: (id: string) => void
-  addGoal: (goal: PassportGoal) => void
-  updateGoalStatus: (id: string) => void
-  removeGoal: (id: string) => void
+  currentAthleteId: string | null
+  loading: boolean
+
+  // Sync / Load
+  loadAthleteData: (athleteId: string) => Promise<void>
+  clearData: () => void
+
+  // Competitions
+  addCompetition: (
+    userId: string,
+    competition: Omit<Competition, "id">,
+  ) => Promise<Competition | null>
+  removeCompetition: (id: string) => Promise<void>
+
+  // Certifications
+  addCertification: (
+    userId: string,
+    certification: Omit<Certification, "id">,
+  ) => Promise<Certification | null>
+  removeCertification: (id: string) => Promise<void>
+
+  // Goals
+  addGoal: (
+    userId: string,
+    goal: Omit<PassportGoal, "id">,
+  ) => Promise<PassportGoal | null>
+  updateGoalStatus: (
+    id: string,
+    nextStatus: "pending" | "in_progress" | "achieved",
+  ) => Promise<void>
+  removeGoal: (id: string) => Promise<void>
 }
 
-export const usePassportStore = create<PassportState>()(
-  persist(
-    (set) => ({
-      competitions: mockCompetitions,
-      certifications: mockCertifications,
-      goals: mockPassportGoals,
+// Clean up any stale mock localStorage from previous iterations
+try {
+  if (typeof window !== "undefined") {
+    localStorage.removeItem("goplay-passport-storage")
+  }
+} catch {
+  // ignore
+}
 
-      addCompetition: (comp) =>
-        set((state) => ({
-          competitions: [comp, ...state.competitions],
-        })),
+export const usePassportStore = create<PassportState>((set, get) => ({
+  competitions: [],
+  certifications: [],
+  goals: [],
+  currentAthleteId: null,
+  loading: false,
 
-      removeCompetition: (id) =>
-        set((state) => ({
-          competitions: state.competitions.filter((c) => c.id !== id),
-        })),
+  clearData: () => {
+    set({
+      competitions: [],
+      certifications: [],
+      goals: [],
+      currentAthleteId: null,
+      loading: false,
+    })
+  },
 
-      verifyCompetition: (id) =>
-        set((state) => ({
-          competitions: state.competitions.map((c) =>
-            c.id === id ? { ...c, verified: true } : c,
-          ),
-        })),
+  loadAthleteData: async (athleteId: string) => {
+    if (!athleteId) {
+      set({
+        competitions: [],
+        certifications: [],
+        goals: [],
+        currentAthleteId: null,
+        loading: false,
+      })
+      return
+    }
 
-      addCertification: (cert) =>
-        set((state) => ({
-          certifications: [cert, ...state.certifications],
-        })),
+    set({ loading: true, currentAthleteId: athleteId })
 
-      removeCertification: (id) =>
-        set((state) => ({
-          certifications: state.certifications.filter((c) => c.id !== id),
-        })),
+    try {
+      const [compsRes, certsRes, goalsRes] = await Promise.all([
+        passportService.getCompetitions(athleteId),
+        passportService.getCertifications(athleteId),
+        passportService.getGoals(athleteId),
+      ])
 
-      verifyCertification: (id) =>
-        set((state) => ({
-          certifications: state.certifications.map((c) =>
-            c.id === id ? { ...c, verified: true } : c,
-          ),
-        })),
+      set({
+        competitions: compsRes.data || [],
+        certifications: certsRes.data || [],
+        goals: goalsRes.data || [],
+        currentAthleteId: athleteId,
+        loading: false,
+      })
+    } catch {
+      set({ loading: false })
+    }
+  },
 
-      addGoal: (goal) =>
-        set((state) => ({
-          goals: [goal, ...state.goals],
-        })),
+  addCompetition: async (userId: string, comp: Omit<Competition, "id">) => {
+    const { data, error } = await passportService.addCompetition(userId, comp)
+    if (error || !data) {
+      throw error || new Error("Falha ao adicionar competição")
+    }
+    set((state) => ({
+      competitions: [data, ...state.competitions],
+    }))
+    return data
+  },
 
-      updateGoalStatus: (id) =>
-        set((state) => ({
-          goals: state.goals.map((g) => {
-            if (g.id === id) {
-              const nextStatus =
-                g.status === "pending"
-                  ? "in_progress"
-                  : g.status === "in_progress"
-                    ? "achieved"
-                    : "pending"
-              return { ...g, status: nextStatus }
-            }
-            return g
-          }),
-        })),
+  removeCompetition: async (id: string) => {
+    const prev = get().competitions
+    // Optimistic
+    set((state) => ({
+      competitions: state.competitions.filter((c) => c.id !== id),
+    }))
+    const { error } = await passportService.deleteCompetition(id)
+    if (error) {
+      set({ competitions: prev })
+      throw error
+    }
+  },
 
-      removeGoal: (id) =>
-        set((state) => ({
-          goals: state.goals.filter((g) => g.id !== id),
-        })),
-    }),
-    {
-      name: "goplay-passport-storage",
-    },
-  ),
-)
+  addCertification: async (userId: string, cert: Omit<Certification, "id">) => {
+    const { data, error } = await passportService.addCertification(userId, cert)
+    if (error || !data) {
+      throw error || new Error("Falha ao adicionar certificação")
+    }
+    set((state) => ({
+      certifications: [data, ...state.certifications],
+    }))
+    return data
+  },
+
+  removeCertification: async (id: string) => {
+    const prev = get().certifications
+    set((state) => ({
+      certifications: state.certifications.filter((c) => c.id !== id),
+    }))
+    const { error } = await passportService.deleteCertification(id)
+    if (error) {
+      set({ certifications: prev })
+      throw error
+    }
+  },
+
+  addGoal: async (userId: string, goal: Omit<PassportGoal, "id">) => {
+    const { data, error } = await passportService.addGoal(userId, goal)
+    if (error || !data) {
+      throw error || new Error("Falha ao salvar meta")
+    }
+    set((state) => ({
+      goals: [data, ...state.goals],
+    }))
+    return data
+  },
+
+  updateGoalStatus: async (
+    id: string,
+    nextStatus: "pending" | "in_progress" | "achieved",
+  ) => {
+    const prev = get().goals
+    set((state) => ({
+      goals: state.goals.map((g) =>
+        g.id === id ? { ...g, status: nextStatus } : g,
+      ),
+    }))
+    const { error } = await passportService.updateGoalStatus(id, nextStatus)
+    if (error) {
+      set({ goals: prev })
+      throw error
+    }
+  },
+
+  removeGoal: async (id: string) => {
+    const prev = get().goals
+    set((state) => ({
+      goals: state.goals.filter((g) => g.id !== id),
+    }))
+    const { error } = await passportService.deleteGoal(id)
+    if (error) {
+      set({ goals: prev })
+      throw error
+    }
+  },
+}))
