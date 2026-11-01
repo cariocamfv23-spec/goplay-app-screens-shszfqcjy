@@ -7,7 +7,6 @@ import {
   Search,
   Filter,
   Trophy,
-  Star,
   Users,
   Loader2,
   MapPin,
@@ -16,7 +15,6 @@ import {
   SlidersHorizontal,
 } from "lucide-react"
 import { type ProfileData } from "@/lib/data"
-import { TalentUnlockDrawer } from "@/components/TalentUnlockDrawer"
 import { searchService } from "@/services/search"
 import type { PublicProfileItem } from "@/services/profiles"
 import { useNavigate } from "react-router-dom"
@@ -50,8 +48,6 @@ const ALL_VALUE = "__all__"
 export default function TalentsList() {
   const navigate = useNavigate()
   const [search, setSearch] = useState("")
-  const [selectedTalent, setSelectedTalent] = useState<ProfileData | null>(null)
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false)
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false)
 
   // Filters state
@@ -182,7 +178,7 @@ export default function TalentsList() {
       location: [p.city, p.state].filter(Boolean).join(", ") || "Brasil",
       bio: p.bio || "",
       type: p.account_type,
-      rating: 4.9,
+      rating: 0,
       stats: { matches: 0, mvp: 0 },
     }
   })
@@ -190,9 +186,6 @@ export default function TalentsList() {
   const handleTalentClick = (talent: ProfileData) => {
     if (talent.id) {
       navigate(`/profile/${talent.id}`)
-    } else {
-      setSelectedTalent(talent)
-      setIsDrawerOpen(true)
     }
   }
 
@@ -418,10 +411,16 @@ export default function TalentsList() {
                           <h3 className="font-bold text-sm leading-tight">
                             {talent.name}
                           </h3>
-                          <div className="flex items-center gap-1 text-xs font-bold text-gold">
-                            <Star className="h-3 w-3 fill-current" />
-                            {talent.rating}
-                          </div>
+                          <Badge
+                            variant="secondary"
+                            className="text-[10px] font-semibold bg-primary/10 text-primary border-none uppercase"
+                          >
+                            {talent.type === "club"
+                              ? "Clube"
+                              : talent.type === "coach"
+                                ? "Treinador"
+                                : "Atleta"}
+                          </Badge>
                         </div>
                         <p className="text-xs text-muted-foreground mt-1">
                           {talent.position}{" "}
@@ -433,27 +432,14 @@ export default function TalentsList() {
                             <span className="truncate">{talent.location}</span>
                           </p>
                         )}
-                        <div className="flex gap-2 mt-2 text-[10px] text-muted-foreground">
-                          {talent.height && (
-                            <span className="bg-secondary px-1.5 py-0.5 rounded">
-                              {talent.height}
-                            </span>
-                          )}
-                          {talent.weight && (
-                            <span className="bg-secondary px-1.5 py-0.5 rounded">
-                              {talent.weight}
-                            </span>
-                          )}
-                        </div>
+                        {talent.bio && (
+                          <p className="text-[11px] text-muted-foreground line-clamp-2 mt-1.5">
+                            {talent.bio}
+                          </p>
+                        )}
                       </div>
 
-                      <div className="flex items-center justify-between mt-3 pt-2 border-t border-border/50">
-                        <div className="text-[10px]">
-                          <span className="font-bold">
-                            {talent.stats?.matches || 0}
-                          </span>{" "}
-                          Jogos
-                        </div>
+                      <div className="flex items-center justify-end mt-3 pt-2 border-t border-border/50">
                         <Button
                           size="sm"
                           className="h-7 text-xs px-3 bg-indigo-600 hover:bg-indigo-700"
@@ -593,12 +579,6 @@ export default function TalentsList() {
           </SheetFooter>
         </SheetContent>
       </Sheet>
-
-      <TalentUnlockDrawer
-        athlete={selectedTalent}
-        open={isDrawerOpen}
-        onClose={() => setIsDrawerOpen(false)}
-      />
     </div>
   )
 }
