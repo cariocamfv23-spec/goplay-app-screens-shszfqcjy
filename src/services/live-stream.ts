@@ -498,6 +498,28 @@ export async function getLiveStreamById(
 }
 
 /**
+ * Fetch the active or recently created live stream owned by a specific organizer.
+ */
+export async function getUserActiveLiveStream(
+  userId: string,
+): Promise<LiveStreamRow | null> {
+  const { data, error } = await supabase
+    .from("live_streams")
+    .select("*")
+    .eq("organizer_id", userId)
+    .in("status", ["live", "created"])
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  if (error) {
+    console.warn("[live-stream] Error fetching user active live stream:", error)
+    return null
+  }
+  return data || null
+}
+
+/**
  * Calls edge function 'create-live'.
  * Returns connection credentials on success or structured error if Cloudflare secrets are missing.
  */
