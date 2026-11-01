@@ -9,6 +9,13 @@ interface CreateLivePayload {
   eventId?: string
 }
 
+function maskSecret(val: string | null | undefined): string {
+  if (!val) return "(vazio)"
+  const clean = val.trim()
+  if (clean.length <= 8) return `${clean.slice(0, 2)}***[len=${clean.length}]`
+  return `${clean.slice(0, 4)}...${clean.slice(-4)}[len=${clean.length}]`
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, {
@@ -149,6 +156,15 @@ Deno.serve(async (req: Request) => {
     }
 
     // 6. Call Cloudflare Stream API: POST /accounts/{account_id}/stream/live_inputs
+    // Explicitly configure:
+    // - enabled: true (ensures RTMPS connections are accepted)
+    // - recording.mode: "automatic" (records to VoD once broadcast ends)
+    // - recording.timeoutSeconds: 300 (standard grace period for encoder reconnections)
+    // - preferLowLatency: false (maximum compatibility with OBS RTMPS)
+    console.log(
+      `[create-live] Creating live input for organizer=${organizerId.slice(0, 8)}... with title="${title}"`,
+    )
+
     const cfResponse = await fetch(
       `https://api.cloudflare.com/client/v4/accounts/${cfAccountId}/stream/live_inputs`,
       {
@@ -163,9 +179,12 @@ Deno.serve(async (req: Request) => {
             organizer_id: organizerId,
             app: "goplay",
           },
+          enabled: true,
+          preferLowLatency: false,
           recording: {
             mode: "automatic",
             timeoutSeconds: 300,
+            requireSignedURLs: false,
           },
         }),
       },
@@ -173,7 +192,12 @@ Deno.serve(async (req: Request) => {
 
     const cfData = await cfResponse.json()
     if (!cfResponse.ok || !cfData.success) {
-      console.error("[create-live] Cloudflare error:", cfData)
+      console.error(
+        "[create-live] Cloudflare error status:",
+        cfResponse.status,
+        "details:",
+        JSON.stringify(cfData.errors || cfData.messages || cfData),
+      )
       return new Response(
         JSON.stringify({
           error: "Falha ao criar entrada de transmissão na Cloudflare.",
@@ -187,14 +211,38 @@ Deno.serve(async (req: Request) => {
       )
     }
 
-    const liveInput = cfData.result
-    const cloudflareVideoId = liveInput.uid
-    const rtmpsServer =
+    const liveInput = cfData.result || {}
+    const cloudflareVideoId = (liveInput.uid || "").trim()
+
+    // RTMPS endpoint & secret stream key
+    // Ensure raw exact key is extracted without extra whitespace
+    const rtmpsServer = (
       liveInput.rtmps?.url || "rtmps://live.cloudflare.com:443/live/"
-    const streamKey = liveInput.rtmps?.streamKey || ""
-    const playbackUrl =
-      liveInput.webRTC?.url ||
-      `https://videodelivery.net/${cloudflareVideoId}/manifest/video.m3u8`
+    ).trim()
+    const rawStreamKey = (liveInput.rtmps?.streamKey || "").trim()
+
+    // Determine customer playback HLS URL:
+    // 1. prefer liveInput.playback?.hls (official Cloudflare HLS manifest)
+    // 2. fallback to customer sub-domain if available, else videodelivery.net
+    let playbackHlsUrl = (liveInput.playback?.hls || "").trim()
+    if (!playbackHlsUrl && cloudflareVideoId) {
+      // If liveInput.webRTC?.url contains the customer subdomain, use it:
+      // example: https://customer-z9bxyz0wmt3od7n7.cloudflarestream.com/...
+      const webRtcUrl = liveInput.webRTC?.url || ""
+      const match = webRtcUrl.match(
+        /https:\/\/(customer-[a-z0-9]+\.cloudflarestream\.com)/i,
+      )
+      if (match && match[1]) {
+        playbackHlsUrl = `https://${match[1]}/${cloudflareVideoId}/manifest/video.m3u8`
+      } else {
+        playbackHlsUrl = `https://videodelivery.net/${cloudflareVideoId}/manifest/video.m3u8`
+      }
+    }
+
+    // Safe diagnostic logging: NEVER log the full key or token
+    console.log(
+      `[create-live] Live input created successfully. uid=${cloudflareVideoId}, rtmpsServer=${rtmpsServer}, streamKeyMasked=${maskSecret(rawStreamKey)}, hlsPlayback=${playbackHlsUrl}`,
+    )
 
     // 7. Insert record in Supabase live_streams (status = 'created')
     // NOTICE: streamKey is NEVER persisted into the database to prevent exposure via queries.
@@ -207,7 +255,7 @@ Deno.serve(async (req: Request) => {
         sport,
         event_id: eventId,
         cloudflare_video_id: cloudflareVideoId,
-        playback_url: playbackUrl,
+        playback_url: playbackHlsUrl,
         rtmps_url: rtmpsServer,
         status: "created",
       })
@@ -229,14 +277,15 @@ Deno.serve(async (req: Request) => {
     }
 
     // 8. Return connection info to organizer (stream_key returned ONCE here)
+    // Return clean exact stream key
     return new Response(
       JSON.stringify({
         success: true,
         stream: insertedStream,
         connection: {
           rtmps_url: rtmpsServer,
-          stream_key: streamKey,
-          playback_url: playbackUrl,
+          stream_key: rawStreamKey,
+          playback_url: playbackHlsUrl,
           cloudflare_video_id: cloudflareVideoId,
         },
       }),
@@ -246,7 +295,7 @@ Deno.serve(async (req: Request) => {
       },
     )
   } catch (err: any) {
-    console.error("[create-live] Unhandled exception:", err)
+    console.error("[create-live] Unhandled exception:", err?.message || err)
     return new Response(
       JSON.stringify({
         error: err?.message || "Erro interno do servidor.",

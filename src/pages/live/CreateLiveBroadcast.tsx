@@ -156,6 +156,46 @@ export default function CreateLiveBroadcast() {
     }
   }, [status])
 
+  // Periodic status poll (every 5s) while live and still created/not connected
+  useEffect(() => {
+    if (status !== "live" || !activeLiveStream?.id) return
+    let isCancelled = false
+
+    const pollStatus = async () => {
+      try {
+        const res = await getLiveStreamStatus(activeLiveStream.id)
+        if (isCancelled) return
+        const cfStatus =
+          res.cloudflare?.status || res.stream?.status || "disconnected"
+        const isConnected =
+          cfStatus === "connected" ||
+          cfStatus === "reconnected" ||
+          cfStatus === "live"
+        setRealStatusCheck({
+          checking: false,
+          status: cfStatus,
+          connected: isConnected,
+        })
+        if (res.stream && res.stream.status !== activeLiveStream.status) {
+          setActiveLiveStream(res.stream)
+        }
+      } catch {
+        // Non-blocking background poll
+      }
+    }
+
+    // Initial check after 2 seconds
+    const initialTimer = setTimeout(pollStatus, 2000)
+    // Recurring interval
+    const interval = setInterval(pollStatus, 5000)
+
+    return () => {
+      isCancelled = true
+      clearTimeout(initialTimer)
+      clearInterval(interval)
+    }
+  }, [status, activeLiveStream?.id, activeLiveStream?.status])
+
   const toggleVideo = () => {
     if (streamRef.current) {
       const videoTrack = streamRef.current.getVideoTracks()[0]
@@ -379,19 +419,45 @@ export default function CreateLiveBroadcast() {
     }
   }
 
-  const handleCopy = (text: string, type: "key" | "url") => {
-    navigator.clipboard.writeText(text)
-    if (type === "key") {
-      setCopiedKey(true)
-      setTimeout(() => setCopiedKey(false), 2000)
-    } else {
-      setCopiedUrl(true)
-      setTimeout(() => setCopiedUrl(false), 2000)
+  const handleCopy = async (rawText: string, type: "key" | "url") => {
+    // Ensure clean, trimmed value with zero whitespace or masking contamination
+    const cleanText = (rawText || "").trim()
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(cleanText)
+      } else {
+        // Fallback for environments where writeText may be restricted
+        const textArea = document.createElement("textarea")
+        textArea.value = cleanText
+        textArea.style.position = "fixed"
+        textArea.style.opacity = "0"
+        document.body.appendChild(textArea)
+        textArea.select()
+        document.execCommand("copy")
+        document.body.removeChild(textArea)
+      }
+
+      if (type === "key") {
+        setCopiedKey(true)
+        setTimeout(() => setCopiedKey(false), 2000)
+      } else {
+        setCopiedUrl(true)
+        setTimeout(() => setCopiedUrl(false), 2000)
+      }
+      toast({
+        title: t("liveStream.copied"),
+        description:
+          type === "key"
+            ? `Chave copiada com sucesso (${cleanText.length} caracteres)!`
+            : "URL do servidor copiada!",
+      })
+    } catch (copyErr) {
+      toast({
+        title: "Erro ao copiar",
+        description: "Não foi possível copiar para a área de transferência.",
+        variant: "destructive",
+      })
     }
-    toast({
-      title: t("liveStream.copied"),
-      description: type === "key" ? "Chave copiada!" : "URL copiada!",
-    })
   }
 
   const handleEndBroadcast = async () => {
@@ -657,10 +723,29 @@ export default function CreateLiveBroadcast() {
           {streamConnection && (
             <div className="absolute top-20 left-4 right-4 md:left-6 md:w-96 bg-black/85 backdrop-blur-xl border border-white/20 rounded-2xl p-4 z-[10] shadow-2xl text-white">
               <div className="flex items-center justify-between mb-3 border-b border-white/10 pb-2">
-                <span className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  Cloudflare Stream RTMPS
-                </span>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={cn(
+                      "w-2.5 h-2.5 rounded-full",
+                      realStatusCheck.connected
+                        ? "bg-emerald-400 animate-pulse"
+                        : "bg-amber-400 animate-pulse",
+                    )}
+                  />
+                  <div className="flex flex-col">
+                    <span className="text-xs font-bold text-white leading-tight">
+                      {realStatusCheck.connected
+                        ? "Sinal Recebido (Ao Vivo)"
+                        : "Aguardando Sinal OBS"}
+                    </span>
+                    <span className="text-[10px] text-zinc-400">
+                      Status:{" "}
+                      {realStatusCheck.status ||
+                        activeLiveStream?.status ||
+                        "created"}
+                    </span>
+                  </div>
+                </div>
                 <Button
                   size="sm"
                   variant="ghost"
@@ -684,7 +769,7 @@ export default function CreateLiveBroadcast() {
                     {t("liveStream.rtmpsUrlLabel")}
                   </Label>
                   <div className="flex items-center gap-2 bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1.5">
-                    <span className="truncate font-mono text-[11px] flex-1">
+                    <span className="truncate font-mono text-[11px] flex-1 select-all">
                       {streamConnection.rtmps_url}
                     </span>
                     <button
@@ -692,7 +777,8 @@ export default function CreateLiveBroadcast() {
                       onClick={() =>
                         handleCopy(streamConnection.rtmps_url, "url")
                       }
-                      className="text-zinc-400 hover:text-white"
+                      className="text-zinc-400 hover:text-white p-1"
+                      title="Copiar URL"
                     >
                       {copiedUrl ? (
                         <Check className="w-4 h-4 text-emerald-400" />
@@ -704,19 +790,25 @@ export default function CreateLiveBroadcast() {
                 </div>
 
                 <div>
-                  <Label className="text-[11px] text-zinc-400 mb-1 block">
-                    {t("liveStream.streamKeyLabel")}
-                  </Label>
+                  <div className="flex items-center justify-between mb-1">
+                    <Label className="text-[11px] text-zinc-400">
+                      {t("liveStream.streamKeyLabel")}
+                    </Label>
+                    <span className="text-[10px] text-zinc-500 font-mono">
+                      {streamConnection.stream_key?.length || 0} chars
+                    </span>
+                  </div>
                   <div className="flex items-center gap-2 bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1.5">
-                    <span className="truncate font-mono text-[11px] flex-1">
-                      ••••••••••••••••••••••••
+                    <span className="truncate font-mono text-[11px] flex-1 text-zinc-400">
+                      ••••••••••••••••••••••••••••••••
                     </span>
                     <button
                       type="button"
                       onClick={() =>
                         handleCopy(streamConnection.stream_key, "key")
                       }
-                      className="text-zinc-400 hover:text-white"
+                      className="text-zinc-400 hover:text-white p-1"
+                      title="Copiar Chave Exata"
                     >
                       {copiedKey ? (
                         <Check className="w-4 h-4 text-emerald-400" />
@@ -725,8 +817,10 @@ export default function CreateLiveBroadcast() {
                       )}
                     </button>
                   </div>
-                  <span className="text-[10px] text-amber-400/90 mt-1 block">
-                    {t("liveStream.streamKeyWarning")}
+                  <span className="text-[10px] text-amber-400/90 mt-1 block leading-tight">
+                    Cole no OBS como <strong>Chave de Transmissão</strong>{" "}
+                    (Stream Key). O valor copiado é o exato retornado pela
+                    Cloudflare.
                   </span>
                 </div>
               </div>

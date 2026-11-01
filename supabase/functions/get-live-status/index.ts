@@ -118,31 +118,79 @@ Deno.serve(async (req: Request) => {
           const cfJson = await cfRes.json()
           if (cfJson.success && cfJson.result) {
             cloudflareLiveInput = cfJson.result
-            // Cloudflare live input status: 'connected' | 'disconnected'
-            // and status field
-            const cfStatus = cfJson.result.status
-            realCloudflareStatus = cfStatus
+
+            // Cloudflare live input status:
+            // Could be a string ("connected", "reconnected", "disconnected", "client_disconnect", etc.)
+            // Or an object with { current: { state: "connected", ... } }
+            let cfState = ""
+            if (typeof cfJson.result.status === "string") {
+              cfState = cfJson.result.status
+            } else if (cfJson.result.status?.current?.state) {
+              cfState = cfJson.result.status.current.state
+            } else if (cfJson.result.status?.state) {
+              cfState = cfJson.result.status.state
+            }
+
+            realCloudflareStatus = cfState || "disconnected"
+
+            // Safe masked log
+            console.log(
+              `[get-live-status] streamId=${stream.id} uid=${stream.cloudflare_video_id} cfStatus=${realCloudflareStatus} dbStatus=${stream.status}`,
+            )
+
+            // If Cloudflare has playback.hls and stream was missing it, update it
+            let updatedPlayback = stream.playback_url
+            if (
+              cfJson.result.playback?.hls &&
+              (!stream.playback_url ||
+                stream.playback_url.includes("/webRTC/publish"))
+            ) {
+              updatedPlayback = cfJson.result.playback.hls
+            }
 
             // Sync with Supabase if needed:
-            // If Cloudflare says connected and db was 'created' / 'scheduled' -> mark 'live'
+            // When Cloudflare is receiving signal (connected/reconnected) -> promote to 'live'
+            const isLiveInCloudflare =
+              realCloudflareStatus === "connected" ||
+              realCloudflareStatus === "reconnected"
+
             if (
-              cfStatus === "connected" &&
+              isLiveInCloudflare &&
               stream.status !== "live" &&
               stream.status !== "ended"
             ) {
+              const nowIso = new Date().toISOString()
               await adminDb
                 .from("live_streams")
                 .update({
                   status: "live",
-                  started_at: stream.started_at || new Date().toISOString(),
+                  started_at: stream.started_at || nowIso,
+                  playback_url: updatedPlayback,
                 })
                 .eq("id", stream.id)
               stream.status = "live"
+              stream.started_at = stream.started_at || nowIso
+              stream.playback_url = updatedPlayback
+            } else if (updatedPlayback !== stream.playback_url) {
+              await adminDb
+                .from("live_streams")
+                .update({
+                  playback_url: updatedPlayback,
+                })
+                .eq("id", stream.id)
+              stream.playback_url = updatedPlayback
             }
           }
+        } else {
+          console.warn(
+            `[get-live-status] Cloudflare response status=${cfRes.status} for uid=${stream.cloudflare_video_id}`,
+          )
         }
-      } catch (cfErr) {
-        console.warn("[get-live-status] Cloudflare fetch error:", cfErr)
+      } catch (cfErr: any) {
+        console.warn(
+          "[get-live-status] Cloudflare fetch error:",
+          cfErr?.message || cfErr,
+        )
       }
     }
 
@@ -167,7 +215,8 @@ Deno.serve(async (req: Request) => {
           live_input: cloudflareLiveInput
             ? {
                 uid: cloudflareLiveInput.uid,
-                status: cloudflareLiveInput.status,
+                status: realCloudflareStatus,
+                enabled: cloudflareLiveInput.enabled,
                 created: cloudflareLiveInput.created,
               }
             : null,
@@ -179,7 +228,7 @@ Deno.serve(async (req: Request) => {
       },
     )
   } catch (err: any) {
-    console.error("[get-live-status] Unhandled exception:", err)
+    console.error("[get-live-status] Unhandled exception:", err?.message || err)
     return new Response(
       JSON.stringify({
         error: err?.message || "Erro interno do servidor.",

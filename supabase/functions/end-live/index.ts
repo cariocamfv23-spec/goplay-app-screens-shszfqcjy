@@ -145,24 +145,39 @@ Deno.serve(async (req: Request) => {
     }
 
     // 5. Cloudflare Stream call if secrets are present
+    // Instead of deleting live_input (which may destroy recording transition or throw 404 if already deleted),
+    // we disable the input: PUT { enabled: false }
     const cfAccountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID")
     const cfApiToken = Deno.env.get("CLOUDFLARE_API_TOKEN")
 
     if (cfAccountId && cfApiToken && stream.cloudflare_video_id) {
       try {
-        // Cloudflare: DELETE or update live_input or disable ingest
-        // Note: deleting or disabling live_input stops ingest
-        await fetch(
+        console.log(
+          `[end-live] Disabling live input uid=${stream.cloudflare_video_id}`,
+        )
+        const cfRes = await fetch(
           `https://api.cloudflare.com/client/v4/accounts/${cfAccountId}/stream/live_inputs/${stream.cloudflare_video_id}`,
           {
-            method: "DELETE",
+            method: "PUT",
             headers: {
               Authorization: `Bearer ${cfApiToken}`,
+              "Content-Type": "application/json",
             },
+            body: JSON.stringify({
+              enabled: false,
+            }),
           },
         )
-      } catch (cfErr) {
-        console.warn("[end-live] Non-fatal Cloudflare error on end:", cfErr)
+        if (!cfRes.ok) {
+          console.warn(
+            `[end-live] Cloudflare disable response status=${cfRes.status}`,
+          )
+        }
+      } catch (cfErr: any) {
+        console.warn(
+          "[end-live] Non-fatal Cloudflare error on end:",
+          cfErr?.message || cfErr,
+        )
       }
     }
 
@@ -192,6 +207,8 @@ Deno.serve(async (req: Request) => {
       )
     }
 
+    console.log(`[end-live] Stream id=${stream.id} successfully marked ended`)
+
     return new Response(
       JSON.stringify({
         success: true,
@@ -204,7 +221,7 @@ Deno.serve(async (req: Request) => {
       },
     )
   } catch (err: any) {
-    console.error("[end-live] Unhandled exception:", err)
+    console.error("[end-live] Unhandled exception:", err?.message || err)
     return new Response(
       JSON.stringify({
         error: err?.message || "Erro interno do servidor.",

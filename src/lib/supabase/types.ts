@@ -948,7 +948,7 @@ export type Database = {
 
 type PublicSchema = Database["public"]
 
-export type Tables<PublicTableName extends keyof PublicSchema["Tables"] & PublicSchema["Views"],> = PublicSchema["Tables"] & PublicSchema["Views"][PublicTableName] extends {
+export type Tables<PublicTableName extends keyof PublicSchema["Tables"],> = PublicSchema["Tables"][PublicTableName] extends {
   Row: infer R
 }
   ? R
