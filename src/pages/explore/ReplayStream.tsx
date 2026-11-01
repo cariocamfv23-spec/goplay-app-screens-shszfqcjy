@@ -37,6 +37,20 @@ export default function ReplayStream() {
     return () => clearTimeout(timeout)
   }, [isPlaying, showControls])
 
+  // Sync isMuted with real video volumechange events
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+    const syncMuted = () => {
+      setIsMuted(video.muted)
+    }
+    syncMuted()
+    video.addEventListener("volumechange", syncMuted)
+    return () => {
+      video.removeEventListener("volumechange", syncMuted)
+    }
+  }, [])
+
   const togglePlay = () => {
     if (videoRef.current) {
       if (isPlaying) {
@@ -194,7 +208,16 @@ export default function ReplayStream() {
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8 text-white hover:bg-white/20 ml-2 rounded-full shrink-0"
-                onClick={() => setIsMuted(!isMuted)}
+                onClick={() => {
+                  const video = videoRef.current
+                  if (video) {
+                    const nextMuted = !video.muted
+                    video.muted = nextMuted
+                    setIsMuted(nextMuted)
+                  } else {
+                    setIsMuted((prev) => !prev)
+                  }
+                }}
               >
                 {isMuted ? (
                   <VolumeX className="h-5 w-5" />
