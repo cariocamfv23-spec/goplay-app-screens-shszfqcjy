@@ -13,9 +13,12 @@ import {
 import { Card, CardContent } from "@/components/ui/card"
 import { useNavigate } from "react-router-dom"
 import { Badge } from "@/components/ui/badge"
+import { useAuth } from "@/hooks/use-auth"
+import { toast } from "sonner"
 
 export default function DriverView({ profile }: { profile: ProfileData }) {
   const navigate = useNavigate()
+  const { user: authUser } = useAuth()
 
   return (
     <div className="pb-8 animate-fade-in">

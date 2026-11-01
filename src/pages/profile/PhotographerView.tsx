@@ -18,6 +18,8 @@ import {
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { useNavigate } from "react-router-dom"
+import { useAuth } from "@/hooks/use-auth"
+import { toast } from "sonner"
 
 export default function PhotographerView({
   profile,
@@ -25,6 +27,7 @@ export default function PhotographerView({
   profile: ProfileData
 }) {
   const navigate = useNavigate()
+  const { user: authUser } = useAuth()
 
   // Simulate if this is the logged-in user's profile for demo purposes
   const isOwnProfile = false

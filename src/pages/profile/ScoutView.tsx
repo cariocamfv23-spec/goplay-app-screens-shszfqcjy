@@ -16,9 +16,12 @@ import {
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { useNavigate } from "react-router-dom"
+import { useAuth } from "@/hooks/use-auth"
+import { toast } from "sonner"
 
 export default function ScoutView({ profile }: { profile: ProfileData }) {
   const navigate = useNavigate()
+  const { user: authUser } = useAuth()
 
   return (
     <div className="pb-8 animate-fade-in relative bg-background min-h-screen">
