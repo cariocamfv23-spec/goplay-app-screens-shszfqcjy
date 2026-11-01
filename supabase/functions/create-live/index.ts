@@ -285,7 +285,7 @@ Deno.serve(async (req: Request) => {
 
     // Safe diagnostic logging: NEVER log the full key or token
     console.log(
-      `[create-live] Live input created successfully. uidPrefix=${cloudflareVideoId.slice(0, 8)}... rtmpsServer=${rtmpsServer} streamKeyMasked=${maskSecret(rawStreamKey)} hlsPlayback=${playbackHlsUrl}`,
+      `[create-live] Live input created successfully. uidPrefix=${cloudflareVideoId.slice(0, 8)}... rtmpsServer=${rtmpsServer} streamKeyMasked=${maskSecret(rawStreamKey)} hlsPlayback=${playbackHlsUrl} recordingMode=${liveInput.recording?.mode ?? "automatic"} enabled=${liveInput.enabled ?? true}`,
     )
 
     // 7. Insert record in Supabase live_streams (status = 'created')

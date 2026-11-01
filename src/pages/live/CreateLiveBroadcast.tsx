@@ -876,7 +876,8 @@ export default function CreateLiveBroadcast() {
                     <p className="text-amber-200/90 text-[11px]">
                       🟡 Aguardando conexão do OBS em{" "}
                       <span className="font-mono text-zinc-200">
-                        rtmps://live.cloudflare.com:443/live/
+                        {streamConnection.rtmps_url ||
+                          "rtmps://live.cloudflare.com:443/live/"}
                       </span>
                       .
                     </p>
@@ -951,8 +952,35 @@ export default function CreateLiveBroadcast() {
                   <span className="text-[10px] text-amber-400/90 mt-1 block leading-tight">
                     Cole no OBS como <strong>Chave de Transmissão</strong>{" "}
                     (Stream Key). O valor copiado é o exato retornado pela
-                    Cloudflare.
+                    Cloudflare (sem espaços ou alterações).
                   </span>
+                </div>
+
+                <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-[11px] text-zinc-300 space-y-1">
+                  <div className="font-semibold text-white text-[10px] uppercase tracking-wider flex items-center gap-1.5">
+                    ⚙️ Configuração Recomendada OBS:
+                  </div>
+                  <ul className="list-disc list-inside space-y-0.5 text-[10px] text-zinc-300">
+                    <li>
+                      <strong>Serviço:</strong> Personalizado (Custom)
+                    </li>
+                    <li>
+                      <strong>Servidor:</strong>{" "}
+                      <span className="font-mono text-zinc-200">
+                        {streamConnection.rtmps_url}
+                      </span>
+                    </li>
+                    <li>
+                      <strong>Vídeo:</strong> 1280×720, 30 FPS, CBR 3000 Kbps
+                    </li>
+                    <li>
+                      <strong>Codificador:</strong> x264 (H.264) • Áudio: AAC
+                    </li>
+                    <li>
+                      <strong>Intervalo de Keyframe (GOP):</strong> 4 segundos
+                      (fixo)
+                    </li>
+                  </ul>
                 </div>
               </div>
             </div>

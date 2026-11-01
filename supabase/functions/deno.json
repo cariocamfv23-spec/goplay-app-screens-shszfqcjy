@@ -4,7 +4,7 @@
     "send-mass-email": 13,
     "create-unlock-payment": 13,
     "mercadopago-webhook": 13,
-    "create-live": 17,
+    "create-live": 18,
     "end-live": 16,
     "get-live-status": 17
   }
