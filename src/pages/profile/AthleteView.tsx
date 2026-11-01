@@ -3,6 +3,13 @@ import { ProfilePostsSection } from "@/components/profile/ProfilePostsSection"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
+  ProfileActionButton,
+  ProfileFollowButton,
+  ProfileMessageButton,
+  ProfileRankingButton,
+  ProfileStatButton,
+} from "@/components/profile/ProfileActionButton"
+import {
   MapPin,
   Grid,
   Video,
@@ -362,27 +369,27 @@ export default function AthleteView({
 
           <div className="flex gap-2 mb-3 items-center">
             {isMe ? (
-              <Button
-                variant="outline"
+              <ProfileActionButton
+                variant="secondary"
                 size="sm"
-                className="bg-background/80 backdrop-blur-sm shadow-sm hover:bg-background"
+                icon={<Edit2 className="h-3.5 w-3.5 text-primary" />}
+                className="bg-background/80 backdrop-blur-sm shadow-sm hover:bg-background border-primary/20"
                 onClick={() => setIsEditDialogOpen(true)}
               >
-                <Edit2 className="h-4 w-4 mr-2" />
                 {t("profile.editProfile")}
-              </Button>
+              </ProfileActionButton>
             ) : (
               <div className="flex items-center gap-2">
                 {isBlockedByMe ? (
-                  <Button
+                  <ProfileActionButton
                     size="sm"
-                    variant="outline"
+                    variant="secondary"
+                    icon={<UserX className="h-3.5 w-3.5 text-destructive" />}
                     className="border-destructive/40 text-destructive bg-destructive/5 hover:bg-destructive/10"
                     onClick={() => setBlockOpen(true)}
                   >
-                    <UserX className="h-4 w-4 mr-1.5" />
                     {t("profile.blocked")}
-                  </Button>
+                  </ProfileActionButton>
                 ) : isBlockingMe ? (
                   <Badge
                     variant="secondary"
@@ -392,33 +399,15 @@ export default function AthleteView({
                   </Badge>
                 ) : (
                   <>
-                    <Button
-                      size="sm"
-                      variant={isFollowing ? "outline" : "default"}
-                      className={cn(
-                        "shadow-md font-semibold transition-all",
-                        isFollowing
-                          ? "border-primary/40 text-primary bg-primary/5 hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30"
-                          : "bg-primary text-white",
-                      )}
+                    <ProfileFollowButton
+                      isFollowing={isFollowing}
+                      followLabel={t("profile.follow")}
+                      followingLabel={t("profile.following")}
+                      loading={followingLoading}
                       onClick={handleToggleFollow}
-                      disabled={followingLoading}
-                    >
-                      {followingLoading ? (
-                        <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-                      ) : isFollowing ? (
-                        <UserCheck className="h-4 w-4 mr-1.5" />
-                      ) : (
-                        <UserPlus className="h-4 w-4 mr-1.5" />
-                      )}
-                      {isFollowing
-                        ? t("profile.following")
-                        : t("profile.follow")}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="bg-secondary text-secondary-foreground hover:bg-secondary/80 shadow-sm font-semibold"
+                    />
+                    <ProfileMessageButton
+                      label="Mensagem"
                       onClick={() => {
                         if (!authUser?.id) {
                           toast.info("Faça login para iniciar uma conversa.", {
@@ -431,10 +420,7 @@ export default function AthleteView({
                         }
                         navigate(`/messages/user-${user.id}`)
                       }}
-                    >
-                      <MessageCircle className="h-4 w-4 mr-2 text-primary" />
-                      Iniciar Conversa
-                    </Button>
+                    />
                   </>
                 )}
 
@@ -813,41 +799,25 @@ export default function AthleteView({
                 </h3>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <Button
-                  className="bg-secondary text-foreground hover:bg-secondary/80 justify-start h-auto py-3 px-4 shadow-sm"
+                <ProfileStatButton
+                  title={t("profile.stats")}
+                  subtitle={t("profile.statsDesc")}
                   onClick={() => navigate("/profile/stats")}
-                >
-                  <BarChart2 className="mr-3 h-5 w-5 text-primary" />
-                  <div className="flex flex-col items-start">
-                    <span className="font-semibold text-sm">
-                      {t("profile.stats")}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground font-normal">
-                      {t("profile.statsDesc")}
-                    </span>
-                  </div>
-                </Button>
-                <Button
-                  className="bg-secondary text-foreground hover:bg-secondary/80 justify-start h-auto py-3 px-4 shadow-sm"
+                />
+                <ProfileRankingButton
+                  title={t("profile.ranking")}
+                  subtitle={t("profile.rankingDesc")}
                   onClick={() => navigate("/ranking")}
-                >
-                  <Trophy className="mr-3 h-5 w-5 text-gold" />
-                  <div className="flex flex-col items-start">
-                    <span className="font-semibold text-sm">
-                      {t("profile.ranking")}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground font-normal">
-                      {t("profile.rankingDesc")}
-                    </span>
-                  </div>
-                </Button>
+                />
                 <Button
-                  className="bg-secondary text-foreground hover:bg-secondary/80 justify-start h-auto py-3 px-4 shadow-sm"
+                  className="bg-gradient-to-br from-blue-950/20 via-secondary/70 to-secondary/40 text-foreground hover:from-blue-900/30 hover:to-secondary border border-blue-500/20 justify-start h-auto py-3 px-4 shadow-sm rounded-2xl hover:scale-[1.02] active:scale-[0.98] transition-all"
                   onClick={() => navigate(`/passport/${user.id}`)}
                 >
-                  <IdCard className="mr-3 h-5 w-5 text-blue-500" />
+                  <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-400 mr-3 shrink-0">
+                    <IdCard className="h-5 w-5" />
+                  </div>
                   <div className="flex flex-col items-start">
-                    <span className="font-semibold text-sm">
+                    <span className="font-bold text-sm">
                       {t("profile.passport")}
                     </span>
                     <span className="text-[10px] text-muted-foreground font-normal">
@@ -856,12 +826,14 @@ export default function AthleteView({
                   </div>
                 </Button>
                 <Button
-                  className="bg-secondary text-foreground hover:bg-secondary/80 justify-start h-auto py-3 px-4 shadow-sm"
+                  className="bg-gradient-to-br from-emerald-950/20 via-secondary/70 to-secondary/40 text-foreground hover:from-emerald-900/30 hover:to-secondary border border-emerald-500/20 justify-start h-auto py-3 px-4 shadow-sm rounded-2xl hover:scale-[1.02] active:scale-[0.98] transition-all"
                   onClick={() => navigate("/profile/evolution")}
                 >
-                  <TrendingUp className="mr-3 h-5 w-5 text-green-500" />
+                  <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 mr-3 shrink-0">
+                    <TrendingUp className="h-5 w-5" />
+                  </div>
                   <div className="flex flex-col items-start">
-                    <span className="font-semibold text-sm">
+                    <span className="font-bold text-sm">
                       {t("profile.evolutionMode")}
                     </span>
                     <span className="text-[10px] text-muted-foreground font-normal">
@@ -1000,18 +972,16 @@ export default function AthleteView({
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3 mb-6">
-            <Button
-              className="bg-secondary text-foreground hover:bg-secondary/80 justify-start shadow-sm"
+            <ProfileStatButton
+              title={t("profile.stats")}
+              subtitle={t("profile.statsDesc")}
               onClick={() => navigate("/profile/stats")}
-            >
-              <BarChart2 className="mr-2 h-4 w-4" /> {t("profile.stats")}
-            </Button>
-            <Button
-              className="bg-secondary text-foreground hover:bg-secondary/80 justify-start shadow-sm"
+            />
+            <ProfileRankingButton
+              title={t("profile.ranking")}
+              subtitle={t("profile.rankingDesc")}
               onClick={() => navigate("/ranking")}
-            >
-              <Trophy className="mr-2 h-4 w-4" /> {t("profile.ranking")}
-            </Button>
+            />
           </div>
         )}
 

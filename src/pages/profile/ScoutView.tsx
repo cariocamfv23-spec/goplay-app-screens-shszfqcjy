@@ -2,10 +2,12 @@ import { ProfileData } from "@/lib/data"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
+  ProfileFollowButton,
+  ProfileMessageButton,
+} from "@/components/profile/ProfileActionButton"
+import {
   MapPin,
   Star,
-  MessageCircle,
-  UserPlus,
   Crown,
   Search,
   Briefcase,
@@ -80,12 +82,24 @@ export default function ScoutView({ profile }: { profile: ProfileData }) {
           </div>
 
           <div className="flex gap-3 mt-6">
-            <Button className="flex-1 bg-gradient-to-r from-primary to-purple-600 hover:opacity-90 text-white shadow-lg shadow-primary/20 h-12 rounded-xl font-bold">
-              <UserPlus className="h-5 w-5 mr-2" /> Conectar
-            </Button>
-            <Button
-              variant="outline"
-              className="flex-1 shadow-sm h-12 rounded-xl font-bold border-2 border-primary/20 text-foreground hover:bg-primary/5"
+            <ProfileFollowButton
+              isFollowing={false}
+              followLabel="Conectar"
+              followingLabel="Conectado"
+              size="md"
+              className="flex-1"
+              onClick={() => {
+                if (!authUser?.id) {
+                  toast.info("Faça login para se conectar ao scout.")
+                  return
+                }
+                toast.success("Solicitação de conexão enviada!")
+              }}
+            />
+            <ProfileMessageButton
+              label="Mensagem"
+              size="md"
+              className="flex-1"
               onClick={() => {
                 if (!authUser?.id) {
                   toast.info("Faça login para iniciar uma conversa.")
@@ -96,10 +110,7 @@ export default function ScoutView({ profile }: { profile: ProfileData }) {
                 }
                 navigate(`/messages/user-${profile.id}`)
               }}
-            >
-              <MessageCircle className="h-5 w-5 mr-2 text-primary" /> Iniciar
-              Conversa
-            </Button>
+            />
           </div>
         </div>
       </div>

@@ -1,12 +1,14 @@
 import { ProfileData } from "@/lib/data"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
+import {
+  ProfileFollowButton,
+  ProfileMessageButton,
+} from "@/components/profile/ProfileActionButton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   MapPin,
   Star,
-  UserPlus,
-  MessageCircle,
   Image as ImageIcon,
   DollarSign,
   CalendarCheck,
@@ -59,17 +61,22 @@ export default function PhotographerView({
             <AvatarFallback>{profile.name[0]}</AvatarFallback>
           </Avatar>
           <div className="flex gap-2 mb-4 items-center">
-            <Button
+            <ProfileFollowButton
+              isFollowing={false}
+              followLabel="Seguir"
+              followingLabel="Seguindo"
               size="sm"
-              className="bg-primary hover:bg-primary/90 text-white shadow-md rounded-full px-6"
-            >
-              <UserPlus className="h-4 w-4 mr-2" /> Seguir
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              className="rounded-full"
-              title="Iniciar Conversa"
+              onClick={() => {
+                if (!authUser?.id) {
+                  toast.info("Faça login para seguir o fotógrafo.")
+                  return
+                }
+                toast.success("Você agora está seguindo este fotógrafo!")
+              }}
+            />
+            <ProfileMessageButton
+              label="Mensagem"
+              size="sm"
               onClick={() => {
                 if (!authUser?.id) {
                   toast.info("Faça login para iniciar uma conversa.")
@@ -80,9 +87,7 @@ export default function PhotographerView({
                 }
                 navigate(`/messages/user-${profile.id}`)
               }}
-            >
-              <MessageCircle className="h-5 w-5 text-primary" />
-            </Button>{" "}
+            />
           </div>
         </div>
 

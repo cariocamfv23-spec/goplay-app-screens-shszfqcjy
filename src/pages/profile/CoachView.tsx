@@ -3,13 +3,16 @@ import { ProfileData } from "@/lib/data"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
+  ProfileActionButton,
+  ProfileFollowButton,
+  ProfileMessageButton,
+} from "@/components/profile/ProfileActionButton"
+import {
   MapPin,
   Star,
   Award,
   Calendar,
-  MessageCircle,
   Briefcase,
-  UserPlus,
   Crown,
   Activity,
   ArrowLeft,
@@ -175,15 +178,15 @@ export default function CoachView({
               </Badge>
             </h1>
             {isMe && (
-              <Button
+              <ProfileActionButton
                 size="sm"
-                variant="outline"
-                className="bg-background/80 backdrop-blur-sm shadow-sm"
+                variant="secondary"
+                icon={<Edit2 className="h-3.5 w-3.5 text-primary" />}
+                className="bg-background/80 backdrop-blur-sm shadow-sm border-primary/20"
                 onClick={() => setIsEditDialogOpen(true)}
               >
-                <Edit2 className="h-4 w-4 mr-2" />
                 Editar Perfil
-              </Button>
+              </ProfileActionButton>
             )}
           </div>
           <p className="text-primary font-bold text-sm flex items-center gap-1.5 mt-1">
@@ -207,28 +210,19 @@ export default function CoachView({
 
           {!isMe && (
             <div className="flex gap-3 mt-6">
-              <Button
-                className={cn(
-                  "flex-1 h-12 rounded-xl font-bold transition-all shadow-lg",
-                  isFollowing
-                    ? "border-2 border-primary/40 bg-primary/10 text-primary hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30"
-                    : "bg-gradient-to-r from-primary to-purple-600 hover:opacity-90 text-white shadow-primary/20",
-                )}
+              <ProfileFollowButton
+                isFollowing={isFollowing}
+                followLabel="Seguir / Conectar"
+                followingLabel="Seguindo"
+                loading={followLoading}
+                size="md"
+                className="flex-1"
                 onClick={handleToggleFollow}
-                disabled={followLoading}
-              >
-                {followLoading ? (
-                  <Loader2 className="h-5 w-5 mr-2 animate-spin" />
-                ) : isFollowing ? (
-                  <UserCheck className="h-5 w-5 mr-2" />
-                ) : (
-                  <UserPlus className="h-5 w-5 mr-2" />
-                )}
-                {isFollowing ? "Seguindo" : "Seguir / Conectar"}
-              </Button>
-              <Button
-                variant="outline"
-                className="flex-1 shadow-sm h-12 rounded-xl font-bold border-2 border-primary/20 text-foreground hover:bg-primary/5"
+              />
+              <ProfileMessageButton
+                label="Mensagem"
+                size="md"
+                className="flex-1"
                 onClick={() => {
                   if (!authUser?.id) {
                     toast.info("Faça login para iniciar uma conversa.")
@@ -239,10 +233,7 @@ export default function CoachView({
                   }
                   navigate(`/messages/user-${profile.id}`)
                 }}
-              >
-                <MessageCircle className="h-5 w-5 mr-2 text-primary" /> Iniciar
-                Conversa
-              </Button>
+              />
             </div>
           )}
         </div>

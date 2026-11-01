@@ -2,14 +2,10 @@ import { ProfileData } from "@/lib/data"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
-  MapPin,
-  Star,
-  MessageCircle,
-  Navigation,
-  ShieldCheck,
-  Clock,
-  UserPlus,
-} from "lucide-react"
+  ProfileFollowButton,
+  ProfileMessageButton,
+} from "@/components/profile/ProfileActionButton"
+import { MapPin, Star, Navigation, ShieldCheck, Clock } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { useNavigate } from "react-router-dom"
 import { Badge } from "@/components/ui/badge"
@@ -38,13 +34,22 @@ export default function DriverView({ profile }: { profile: ProfileData }) {
             <AvatarFallback>{profile.name[0]}</AvatarFallback>
           </Avatar>
           <div className="flex gap-2 mb-2 items-center">
-            <Button size="sm" className="bg-primary text-white shadow-md">
-              <UserPlus className="h-4 w-4 mr-2" /> Seguir
-            </Button>
-            <Button
-              variant="outline"
+            <ProfileFollowButton
+              isFollowing={false}
+              followLabel="Seguir"
+              followingLabel="Seguindo"
               size="sm"
-              className="w-full bg-background/50 hover:bg-background font-semibold"
+              onClick={() => {
+                if (!authUser?.id) {
+                  toast.info("Faça login para seguir o motorista.")
+                  return
+                }
+                toast.success("Você agora está seguindo este motorista!")
+              }}
+            />
+            <ProfileMessageButton
+              label="Mensagem"
+              size="sm"
               onClick={() => {
                 if (!authUser?.id) {
                   toast.info("Faça login para iniciar uma conversa.")
@@ -55,10 +60,7 @@ export default function DriverView({ profile }: { profile: ProfileData }) {
                 }
                 navigate(`/messages/user-${profile.id}`)
               }}
-            >
-              <MessageCircle className="h-4 w-4 mr-2 text-primary" />
-              Iniciar Conversa
-            </Button>{" "}
+            />
           </div>
         </div>
 

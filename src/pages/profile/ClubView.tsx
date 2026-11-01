@@ -3,12 +3,15 @@ import { ProfileData } from "@/lib/data"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
+  ProfileActionButton,
+  ProfileFollowButton,
+  ProfileMessageButton,
+} from "@/components/profile/ProfileActionButton"
+import {
   MapPin,
   Star,
   Users,
   Trophy,
-  MessageCircle,
-  UserPlus,
   Edit2,
   Mail,
   Layers,
@@ -151,41 +154,26 @@ export default function ClubView({
           </Avatar>
           <div className="flex gap-2 mb-2 items-center">
             {isMe ? (
-              <Button
+              <ProfileActionButton
                 size="sm"
-                variant="outline"
-                className="bg-background/80 backdrop-blur-sm shadow-sm"
+                variant="secondary"
+                icon={<Edit2 className="h-3.5 w-3.5 text-primary" />}
+                className="bg-background/80 backdrop-blur-sm shadow-sm border-primary/20"
                 onClick={() => setIsEditDialogOpen(true)}
               >
-                <Edit2 className="h-4 w-4 mr-2" />
                 Editar Clube
-              </Button>
+              </ProfileActionButton>
             ) : (
               <>
-                <Button
-                  size="sm"
-                  variant={isFollowing ? "outline" : "default"}
-                  className={
-                    isFollowing
-                      ? "border-primary/40 text-primary"
-                      : "bg-primary text-white shadow-md"
-                  }
+                <ProfileFollowButton
+                  isFollowing={isFollowing}
+                  followLabel="Seguir"
+                  followingLabel="Seguindo"
+                  loading={followLoading}
                   onClick={handleToggleFollow}
-                  disabled={followLoading}
-                >
-                  {followLoading ? (
-                    <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-                  ) : isFollowing ? (
-                    <UserCheck className="h-4 w-4 mr-1" />
-                  ) : (
-                    <UserPlus className="h-4 w-4 mr-1" />
-                  )}
-                  {isFollowing ? "Seguindo" : "Seguir"}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  className="bg-secondary text-secondary-foreground hover:bg-secondary/80 shadow-sm font-semibold"
+                />
+                <ProfileMessageButton
+                  label="Mensagem"
                   onClick={() => {
                     if (!authUser?.id) {
                       toast.info("Faça login para iniciar uma conversa.")
@@ -196,10 +184,7 @@ export default function ClubView({
                     }
                     navigate(`/messages/user-${profile.id}`)
                   }}
-                >
-                  <MessageCircle className="h-4 w-4 mr-2 text-primary" />
-                  Iniciar Conversa
-                </Button>
+                />
               </>
             )}
           </div>

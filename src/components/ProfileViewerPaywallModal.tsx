@@ -259,13 +259,14 @@ export function ProfileViewerPaywallModal({
                   </p>
                 )}
                 <Button
-                  className="w-full mt-2 bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2"
+                  className="w-full mt-2 bg-gradient-to-r from-purple-700 via-primary to-purple-600 hover:from-purple-600 hover:to-indigo-600 text-white font-bold gap-2 rounded-full shadow-[0_4px_18px_rgba(124,58,237,0.32)] transition-all"
                   onClick={() => {
                     toast.success("Mensagem direta aberta no Goplay Chat!")
                     onClose()
                   }}
                 >
-                  <Send className="w-4 h-4" /> Iniciar Conversa com o Recrutador
+                  <Send className="w-4 h-4 text-amber-200" /> Mensagem para o
+                  Recrutador
                 </Button>
               </div>
             ) : (

@@ -2,10 +2,12 @@ import { ProfileData } from "@/lib/data"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
+  ProfileFollowButton,
+  ProfileMessageButton,
+} from "@/components/profile/ProfileActionButton"
+import {
   MapPin,
   Star,
-  MessageCircle,
-  UserPlus,
   Crown,
   Handshake,
   ArrowLeft,
@@ -56,15 +58,23 @@ export default function SponsorView({ profile }: { profile: ProfileData }) {
               <Crown className="w-4 h-4 text-black fill-black" />
             </div>
           </div>
-          <div className="flex gap-2 pb-1">
-            <Button className="bg-primary hover:bg-primary/90 text-white shadow-md shadow-primary/20 rounded-full px-5">
-              <UserPlus className="h-4 w-4 mr-2" /> Seguir
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              className="rounded-full"
-              title="Iniciar Conversa"
+          <div className="flex gap-2 pb-1 items-center">
+            <ProfileFollowButton
+              isFollowing={false}
+              followLabel="Seguir"
+              followingLabel="Seguindo"
+              size="sm"
+              onClick={() => {
+                if (!authUser?.id) {
+                  toast.info("Faça login para seguir o patrocinador.")
+                  return
+                }
+                toast.success("Você agora está seguindo este patrocinador!")
+              }}
+            />
+            <ProfileMessageButton
+              label="Mensagem"
+              size="sm"
               onClick={() => {
                 if (!authUser?.id) {
                   toast.info("Faça login para iniciar uma conversa.")
@@ -75,9 +85,7 @@ export default function SponsorView({ profile }: { profile: ProfileData }) {
                 }
                 navigate(`/messages/user-${profile.id}`)
               }}
-            >
-              <MessageCircle className="h-5 w-5 text-primary" />
-            </Button>{" "}
+            />
           </div>
         </div>
 
