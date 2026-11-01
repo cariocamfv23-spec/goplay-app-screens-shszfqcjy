@@ -1,2 +1,2 @@
 // temporary sanity touch
-export const __qa_touch = true
+export const __qa_touch = 1

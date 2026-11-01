@@ -156,10 +156,12 @@ export function Certifications({
                     </h4>
                     <div className="flex items-center gap-2">
                       {cert.verified && (
-                        <CheckCircle2
-                          className="h-4 w-4 text-green-500 shrink-0"
+                        <span
                           title="Certificado Verificado"
-                        />
+                          className="inline-flex"
+                        >
+                          <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" />
+                        </span>
                       )}
                       {isOwner && (
                         <button

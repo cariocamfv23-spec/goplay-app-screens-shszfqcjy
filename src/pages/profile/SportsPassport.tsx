@@ -22,11 +22,11 @@ import { GoalsTracker } from "@/components/passport/GoalsTracker"
 import { EventLinkDialog } from "@/components/passport/EventLinkDialog"
 import { StrategicVisualPassport } from "@/components/passport/StrategicVisualPassport"
 import { useAuth } from "@/hooks/use-auth"
-import { getProfileById } from "@/services/profiles"
+import { profileService } from "@/services/profiles"
 import { usePassportStore } from "@/stores/usePassportStore"
 import { toast } from "sonner"
-import { sportsCatalog } from "@/lib/sports-catalog"
-import { trackSocialEvent } from "@/services/analytics"
+import { SPORTS_CATALOG } from "@/lib/sports-catalog"
+import { analyticsService } from "@/services/analytics"
 
 export default function SportsPassport() {
   const { id } = useParams<{ id?: string }>()
@@ -60,7 +60,7 @@ export default function SportsPassport() {
       setNotFound(false)
 
       try {
-        const { data, error } = await getProfileById(targetId)
+        const { data, error } = await profileService.getProfileById(targetId)
         if (isCancelled) return
 
         if (error || !data) {
@@ -80,7 +80,8 @@ export default function SportsPassport() {
             position: data.position,
             city: data.city,
             state: data.state,
-            category: data.category,
+            category:
+              (data as any).category || (data as any).categories || "Livre",
             account_type: data.account_type,
             pro_info_enabled: data.pro_info_enabled,
             is_admin: (data as any).is_admin,
@@ -119,11 +120,7 @@ export default function SportsPassport() {
     const publicUrl = `${window.location.origin}/passport/${athleteId}`
     const athleteName = profile.full_name || "Atleta"
 
-    trackSocialEvent("share", {
-      content_type: "sports_passport",
-      content_id: athleteId,
-      athlete_id: athleteId,
-    })
+    analyticsService.trackProfileShare(athleteId, user?.id).catch(() => {})
 
     if (navigator.share) {
       try {
@@ -152,8 +149,10 @@ export default function SportsPassport() {
 
   const availablePositions = useMemo(() => {
     if (!currentSport) return []
-    const sportData = sportsCatalog.find(
-      (s) => s.name.toLowerCase() === currentSport.toLowerCase(),
+    const sportData = SPORTS_CATALOG.find(
+      (s) =>
+        s.label.toLowerCase() === currentSport.toLowerCase() ||
+        s.id.toLowerCase() === currentSport.toLowerCase(),
     )
     return sportData ? sportData.positions : []
   }, [currentSport])
@@ -346,7 +345,7 @@ export default function SportsPassport() {
         </TabsContent>
 
         <TabsContent value="visual" className="outline-none">
-          <StrategicVisualPassport athleteId={profile.id} isOwner={isOwner} />
+          <StrategicVisualPassport profile={profile} />
         </TabsContent>
 
         <TabsContent value="competitions" className="outline-none">
@@ -367,8 +366,6 @@ export default function SportsPassport() {
         <EventLinkDialog
           open={isEventLinkOpen}
           onOpenChange={setIsEventLinkOpen}
-          athleteSport={profile?.sport}
-          availablePositions={availablePositions}
         />
       )}
     </div>

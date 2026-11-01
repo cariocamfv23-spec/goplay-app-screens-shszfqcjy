@@ -13,6 +13,7 @@ import { mockEvents } from "@/lib/data"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { toast } from "sonner"
 import { usePassportStore } from "@/stores/usePassportStore"
+import { useAuth } from "@/hooks/use-auth"
 
 interface EventLinkDialogProps {
   open: boolean
@@ -24,28 +25,36 @@ export function EventLinkDialog({ open, onOpenChange }: EventLinkDialogProps) {
   const [linked, setLinked] = useState<string | null>(null)
   const { addCompetition } = usePassportStore()
 
-  const handleLink = (event: typeof mockEvents[0]) => {
+  const { user } = useAuth()
+
+  const handleLink = async (event: typeof mockEvents[0]) => {
+    if (!user?.id) {
+      toast.error("Faça login para vincular eventos ao seu passaporte.")
+      return
+    }
+
     setLinked(event.id)
 
-    // Add to store
-    addCompetition({
-      id: `linked-${Date.now()}`,
-      name: event.title,
-      date: event.date,
-      location: event.location,
-      organizer: event.organizer,
-      role: "Atleta",
-      result: "Participante",
-      verified: true,
-    })
+    try {
+      await addCompetition(user.id, {
+        name: event.title,
+        date: event.date,
+        location: event.location,
+        organizer: event.organizer,
+        role: "Atleta",
+        result: "Participante",
+        verified: true,
+      })
 
-    setTimeout(() => {
       toast.success("Participação registrada!", {
         description: "O evento foi adicionado ao seu histórico e validado.",
       })
       onOpenChange(false)
+    } catch {
+      toast.error("Erro ao vincular evento.")
+    } finally {
       setLinked(null)
-    }, 1000)
+    }
   }
 
   const filteredEvents = mockEvents.filter((e) =>

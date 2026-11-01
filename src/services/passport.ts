@@ -190,7 +190,10 @@ export const passportService = {
   async addCertification(
     userId: string,
     cert: Omit<Certification, "id">,
-  ): Promise<{ data: Certification | null error: Error | null }> {
+  ): Promise<{
+    data: Certification | null
+    error: Error | null
+  }> {
     try {
       const { data, error } = await supabase
         .from("passport_certifications")
