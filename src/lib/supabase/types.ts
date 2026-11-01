@@ -900,23 +900,12 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      can_manage_email_campaigns: {
-        Args: never
-        Returns: boolean
-      }
+      can_manage_email_campaigns: { Args: never; Returns: boolean }
       decide_event_registration: {
-        Args: {
-          p_new_status: string
-          p_registration_id: string
-        }
+        Args: { p_new_status: string; p_registration_id: string }
         Returns: Json
       }
-      get_athlete_pro_details: {
-        Args: {
-          p_athlete_id: string
-        }
-        Returns: Json
-      }
+      get_athlete_pro_details: { Args: { p_athlete_id: string }; Returns: Json }
       get_audience_count: {
         Args: {
           p_audience: string
@@ -926,37 +915,18 @@ export type Database = {
         Returns: number
       }
       get_or_create_conversation: {
-        Args: {
-          other_user_id: string
-        }
+        Args: { other_user_id: string }
         Returns: string
       }
-      is_current_user_admin: {
-        Args: never
-        Returns: boolean
-      }
+      is_current_user_admin: { Args: never; Returns: boolean }
       populate_campaign_recipients: {
-        Args: {
-          p_campaign_id: string
-        }
+        Args: { p_campaign_id: string }
         Returns: Json
       }
-      request_pro_contact: {
-        Args: {
-          p_athlete_id: string
-        }
-        Returns: Json
-      }
-      request_pro_unlock: {
-        Args: {
-          p_athlete_id: string
-        }
-        Returns: Json
-      }
+      request_pro_contact: { Args: { p_athlete_id: string }; Returns: Json }
+      request_pro_unlock: { Args: { p_athlete_id: string }; Returns: Json }
       unsubscribe_user_email: {
-        Args: {
-          target_user_id: string
-        }
+        Args: { target_user_id: string }
         Returns: Json
       }
     }
@@ -978,12 +948,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -993,29 +963,25 @@ export type Tables<
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
         Row: infer R
       }
       ? R
       : never
-    : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Views"]
-      ? DefaultSchema["Views"][DefaultSchemaTableNameOrOptions] extends {
-          Row: infer R
-        }
-        ? R
-        : never
-      : never
+    : never
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1036,11 +1002,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1061,11 +1027,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1078,11 +1044,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1099,3 +1065,4 @@ export const Constants = {
     },
   },
 } as const
+
