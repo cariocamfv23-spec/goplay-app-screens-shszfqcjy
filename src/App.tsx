@@ -307,6 +307,11 @@ const App = () => {
                         <Route path="/p/:id" element={<SportsPassport />} />
                         <Route path="/events/:id" element={<EventDetails />} />
                         <Route path="/events" element={<EventsList />} />
+                        {/* Public Watchable Live Stream Route (Espectador assiste sem cair no login; ação de participar exige sessão) */}
+                        <Route
+                          path="/explore/live/:id"
+                          element={<LiveStream />}
+                        />
                         {/* Protected Full-Screen Routes */}
                         <Route element={<ProtectedRoute />}>
                           <Route
@@ -491,10 +496,6 @@ const App = () => {
                             <Route
                               path="/explore/live"
                               element={<LiveEvents />}
-                            />
-                            <Route
-                              path="/explore/live/:id"
-                              element={<LiveStream />}
                             />
                             <Route
                               path="/explore/replay/:id"

@@ -7,12 +7,15 @@ interface HlsPlayerProps {
   title?: string
   className?: string
   autoPlay?: boolean
+  isLive?: boolean
 }
 
 /**
  * Robust HLS Player component.
  * Uses native HLS on Safari / iOS (via HTML5 video canPlayType),
- * and dynamically loads hls.js via CDN (esm) for Chrome / Firefox / Android.
+ * and dynamically loads hls.js via CDN for Chrome / Firefox / Android.
+ * Handles live edge syncing, stall recovery and start position for live streams
+ * while preserving standard VOD playback when isLive is false.
  */
 export function HlsPlayer({
   src,
@@ -20,6 +23,7 @@ export function HlsPlayer({
   title,
   className = "",
   autoPlay = true,
+  isLive = true,
 }: HlsPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [isPlaying, setIsPlaying] = useState(false)
@@ -48,6 +52,17 @@ export function HlsPlayer({
       const onLoaded = () => {
         if (!isDestroyed) {
           setLoading(false)
+          if (isLive && video.seekable && video.seekable.length > 0) {
+            // Seek to live edge on Safari
+            const liveEdge = video.seekable.end(video.seekable.length - 1)
+            if (Number.isFinite(liveEdge) && liveEdge > 0) {
+              try {
+                video.currentTime = Math.max(0, liveEdge - 1.5)
+              } catch {
+                // non-blocking
+              }
+            }
+          }
           if (autoPlay) {
             video.play().catch(() => {
               // Autoplay policy might require muted
@@ -64,33 +79,66 @@ export function HlsPlayer({
           setError("Aguardando sinal ou codec de vídeo...")
         }
       }
+      const onNativeStall = () => {
+        if (isDestroyed || !isLive) return
+        if (video.seekable && video.seekable.length > 0) {
+          const liveEdge = video.seekable.end(video.seekable.length - 1)
+          if (Number.isFinite(liveEdge) && liveEdge - video.currentTime > 8) {
+            try {
+              video.currentTime = Math.max(0, liveEdge - 1.5)
+            } catch {
+              // ignore
+            }
+          }
+        }
+        if (video.paused) {
+          video.play().catch(() => {})
+        }
+      }
+
       video.addEventListener("loadedmetadata", onLoaded)
       video.addEventListener("error", onError)
+      video.addEventListener("stalled", onNativeStall)
+      video.addEventListener("waiting", onNativeStall)
 
       return () => {
         isDestroyed = true
         video.removeEventListener("loadedmetadata", onLoaded)
         video.removeEventListener("error", onError)
+        video.removeEventListener("stalled", onNativeStall)
+        video.removeEventListener("waiting", onNativeStall)
       }
     } else {
       // Load hls.js dynamically via script tag
       const initHls = (Hls: any) => {
         if (isDestroyed) return
         if (Hls && Hls.isSupported()) {
-          // Cloudflare live manifests behave best with stable live edge and liveDurationInfinity
-          hlsInstance = new Hls({
+          // Live vs VOD configuration
+          const hlsConfig: any = {
             enableWorker: true,
             lowLatencyMode: false,
-            liveDurationInfinity: true,
-            liveSyncDurationCount: 3,
-            backBufferLength: 60,
             manifestLoadingTimeOut: 10000,
             manifestLoadingMaxRetry: 6,
             levelLoadingTimeOut: 10000,
             levelLoadingMaxRetry: 6,
             fragLoadingTimeOut: 15000,
             fragLoadingMaxRetry: 6,
-          })
+          }
+
+          if (isLive) {
+            // Live streams: start at live edge, prevent loading from start of VOD
+            hlsConfig.startPosition = -1
+            hlsConfig.liveDurationInfinity = true
+            hlsConfig.liveSyncDurationCount = 3
+            hlsConfig.liveMaxLatencyDurationCount = 10
+            hlsConfig.backBufferLength = 30
+          } else {
+            // Replay / VOD streams: normal buffer and standard start
+            hlsConfig.liveDurationInfinity = false
+            hlsConfig.backBufferLength = 90
+          }
+
+          hlsInstance = new Hls(hlsConfig)
 
           let retryTimer: NodeJS.Timeout | null = null
 
@@ -103,7 +151,7 @@ export function HlsPlayer({
               if (isDestroyed || !hlsInstance) return
               try {
                 hlsInstance.loadSource(src)
-                hlsInstance.startLoad()
+                hlsInstance.startLoad(isLive ? -1 : undefined)
               } catch {
                 // non-blocking
               }
@@ -121,6 +169,23 @@ export function HlsPlayer({
             }
             setLoading(false)
             setError(null)
+
+            // Ensure live edge position
+            if (
+              isLive &&
+              hlsInstance &&
+              typeof hlsInstance.liveSyncPosition === "number"
+            ) {
+              const syncPos = hlsInstance.liveSyncPosition
+              if (syncPos > 0 && Math.abs(video.currentTime - syncPos) > 4) {
+                try {
+                  video.currentTime = syncPos
+                } catch {
+                  // ignore
+                }
+              }
+            }
+
             if (autoPlay) {
               video.play().catch(() => {
                 video.muted = true
@@ -139,6 +204,20 @@ export function HlsPlayer({
           // Handle fragment / playback stall gracefully
           const onStalled = () => {
             if (isDestroyed || !video) return
+            // If live stream is lagging behind live edge or stalled, jump to live sync position
+            if (isLive && hlsInstance) {
+              const livePos = hlsInstance.liveSyncPosition
+              if (typeof livePos === "number" && livePos > 0) {
+                const latency = livePos - video.currentTime
+                if (latency > 6 || video.paused) {
+                  try {
+                    video.currentTime = livePos
+                  } catch {
+                    // ignore
+                  }
+                }
+              }
+            }
             if (video.paused) {
               video.play().catch(() => {})
             }
@@ -157,9 +236,8 @@ export function HlsPlayer({
               switch (data.type) {
                 case Hls.ErrorTypes.NETWORK_ERROR:
                   // Manifest or fragment network failure (e.g. OBS not connected yet)
-                  // Try to restart load or schedule a retry
                   try {
-                    hlsInstance.startLoad()
+                    hlsInstance.startLoad(isLive ? -1 : undefined)
                   } catch {
                     scheduleRetry(8000)
                   }
@@ -168,6 +246,13 @@ export function HlsPlayer({
                 case Hls.ErrorTypes.MEDIA_ERROR:
                   try {
                     hlsInstance.recoverMediaError()
+                    if (
+                      isLive &&
+                      typeof hlsInstance.liveSyncPosition === "number"
+                    ) {
+                      video.currentTime = hlsInstance.liveSyncPosition
+                    }
+                    video.play().catch(() => {})
                   } catch {
                     scheduleRetry(8000)
                   }
@@ -236,7 +321,7 @@ export function HlsPlayer({
         }
       }
     }
-  }, [src, autoPlay])
+  }, [src, autoPlay, isLive])
 
   // Keep isMuted and isPlaying in sync with real HTMLMediaElement events
   useEffect(() => {
