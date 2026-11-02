@@ -185,7 +185,21 @@ export default function TalentsList() {
 
   const handleTalentClick = (talent: ProfileData) => {
     if (talent.id) {
-      navigate(`/profile/${talent.id}`)
+      navigate(`/profile/${talent.id}`, {
+        state: {
+          initialProfile: {
+            id: talent.id,
+            name: talent.name,
+            avatar: talent.avatar,
+            sport: talent.sport,
+            position: talent.position,
+            location: talent.location,
+            bio: talent.bio,
+            type: talent.type,
+            cover_url: talent.cover,
+          },
+        },
+      })
     }
   }
 
@@ -386,7 +400,7 @@ export default function TalentsList() {
               {displayTalents.map((talent) => (
                 <Card
                   key={talent.id}
-                  className="overflow-hidden border-none shadow-md hover:shadow-lg transition-all cursor-pointer active:scale-[0.99]"
+                  className="overflow-hidden border-none shadow-md hover:shadow-lg transition-all cursor-pointer active:scale-[0.99] select-none"
                   onClick={() => handleTalentClick(talent)}
                 >
                   <CardContent className="p-0 flex">
@@ -442,7 +456,11 @@ export default function TalentsList() {
                       <div className="flex items-center justify-end mt-3 pt-2 border-t border-border/50">
                         <Button
                           size="sm"
-                          className="h-8 text-xs px-4 font-bold shadow-sm"
+                          className="h-8 text-xs px-4 font-bold shadow-sm pointer-events-auto"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleTalentClick(talent)
+                          }}
                         >
                           Ver Perfil
                         </Button>

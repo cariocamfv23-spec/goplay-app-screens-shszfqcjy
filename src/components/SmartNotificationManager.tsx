@@ -4,10 +4,20 @@ import useNotificationStore from "@/stores/useNotificationStore"
 import { useSmartNotificationState } from "@/stores/useSmartNotificationState"
 import { usePrivacyStore } from "@/stores/usePrivacyStore"
 import { toast } from "sonner"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, useLocation } from "react-router-dom"
 import { Crown, Eye, Handshake, UserPlus } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { mockCurrentUser, mockProfiles } from "@/lib/data"
+
+// Helper to check if a pathname is a profile or stats route
+function isProfileOrStatsRoute(pathname: string): boolean {
+  return (
+    pathname.startsWith("/profile") ||
+    pathname.startsWith("/passport") ||
+    pathname.includes("/stats") ||
+    pathname.startsWith("/album/stats")
+  )
+}
 
 export function SmartNotificationManager() {
   const { competitions, goals } = usePassportStore()
@@ -16,6 +26,7 @@ export function SmartNotificationManager() {
     useSmartNotificationState()
   const { isInvisibleMode } = usePrivacyStore()
   const navigate = useNavigate()
+  const location = useLocation()
 
   // Helper to parse DD/MM/YYYY
   const parseDate = (dateStr: string) => {
@@ -27,7 +38,10 @@ export function SmartNotificationManager() {
 
   // VIP Profile View Simulation (within 2 seconds of landing on Home)
   useEffect(() => {
+    if (isProfileOrStatsRoute(location.pathname)) return
+
     const simulateVipView = () => {
+      if (isProfileOrStatsRoute(window.location.pathname)) return
       const visitorsPool = [
         {
           id: "vis-scout-1",
@@ -128,11 +142,20 @@ export function SmartNotificationManager() {
 
     const timer = setTimeout(simulateVipView, 2000)
     return () => clearTimeout(timer)
-  }, [canNotifyVip, recordVipView, addNotification, navigate])
+  }, [
+    canNotifyVip,
+    recordVipView,
+    addNotification,
+    navigate,
+    location.pathname,
+  ])
 
   // Check for upcoming events from user's real passport
   useEffect(() => {
+    if (isProfileOrStatsRoute(location.pathname)) return
+
     const checkUpcomingEvents = () => {
+      if (isProfileOrStatsRoute(window.location.pathname)) return
       const today = new Date()
 
       competitions.forEach((comp) => {
@@ -164,11 +187,20 @@ export function SmartNotificationManager() {
 
     const timer = setTimeout(checkUpcomingEvents, 3000)
     return () => clearTimeout(timer)
-  }, [competitions, addNotification, hasNotified, addNotifiedId])
+  }, [
+    competitions,
+    addNotification,
+    hasNotified,
+    addNotifiedId,
+    location.pathname,
+  ])
 
   // Check for goal deadlines from user's real goals
   useEffect(() => {
+    if (isProfileOrStatsRoute(location.pathname)) return
+
     const checkGoalDeadlines = () => {
+      if (isProfileOrStatsRoute(window.location.pathname)) return
       const today = new Date()
 
       goals.forEach((goal) => {
@@ -212,12 +244,15 @@ export function SmartNotificationManager() {
 
     const timer = setTimeout(checkGoalDeadlines, 4000)
     return () => clearTimeout(timer)
-  }, [goals, addNotification, hasNotified, addNotifiedId])
+  }, [goals, addNotification, hasNotified, addNotifiedId, location.pathname])
 
   // Simulate Friendship Suggestion (Proximity + Interests)
   useEffect(() => {
+    if (isProfileOrStatsRoute(location.pathname)) return
+
     const checkFriendshipSuggestions = () => {
       if (isInvisibleMode) return
+      if (isProfileOrStatsRoute(window.location.pathname)) return
 
       const myInterests = mockCurrentUser.interests || []
       if (myInterests.length === 0) return
@@ -299,7 +334,14 @@ export function SmartNotificationManager() {
     // Delay slightly to not conflict with VIP notification
     const timer = setTimeout(checkFriendshipSuggestions, 6000)
     return () => clearTimeout(timer)
-  }, [isInvisibleMode, addNotification, hasNotified, addNotifiedId, navigate])
+  }, [
+    isInvisibleMode,
+    addNotification,
+    hasNotified,
+    addNotifiedId,
+    navigate,
+    location.pathname,
+  ])
 
   return null
 }

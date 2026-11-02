@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { useParams } from "react-router-dom"
+import { useParams, useLocation } from "react-router-dom"
 import { mockCurrentUser, mockProfiles } from "@/lib/data"
 import AthleteView from "./AthleteView"
 import PhotographerView from "./PhotographerView"
@@ -16,14 +16,30 @@ import { analyticsService } from "@/services/analytics"
 import { ShareDialog } from "@/components/ShareDialog"
 import { Loader2, Share2, LogIn } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 
 export default function Profile() {
   const { id } = useParams()
+  const location = useLocation()
   const { user: authUser, profile: myLiveProfile } = useAuth()
   const { t } = useT()
   const isMe = !id || id === "me" || (authUser?.id && id === authUser.id)
 
+  // Grab initial profile data passed through navigation state (e.g. from TalentsList / TalentPreviewCard)
+  const navInitialProfile = (location.state as any)?.initialProfile as {
+    id?: string
+    name?: string
+    avatar?: string
+    sport?: string
+    position?: string
+    location?: string
+    bio?: string
+    type?: string
+    cover_url?: string
+  } | undefined
+
   const [loading, setLoading] = useState(false)
+  const [hasFetched, setHasFetched] = useState(false)
   const [remoteProfile, setRemoteProfile] = useState<ProfileRow | null>(null)
   const [isShareOpen, setIsShareOpen] = useState(false)
 
@@ -33,6 +49,7 @@ export default function Profile() {
 
     if (isMe) {
       setRemoteProfile(myLiveProfile)
+      setHasFetched(true)
       return
     }
 
@@ -48,10 +65,12 @@ export default function Profile() {
           if (isMounted) {
             setRemoteProfile(data)
             setLoading(false)
+            setHasFetched(true)
           }
         })
       } else {
         setRemoteProfile(null)
+        setHasFetched(true)
       }
     }
 
@@ -59,14 +78,6 @@ export default function Profile() {
       isMounted = false
     }
   }, [id, isMe, myLiveProfile])
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    )
-  }
 
   // Determine active profile data, prioritizing real Supabase profile
   const activeProfileRow: ProfileRow | null = isMe
@@ -83,8 +94,41 @@ export default function Profile() {
       ? null
       : mockProfiles.find((p) => p.id.toString() === id) || null
 
-  // If a specific Supabase ID was requested but not found in the database
-  if (!isMe && isUuid && !activeProfileRow && !loading) {
+  // Check if we have some data available immediately to avoid blocking full-screen loader
+  const hasAvailableData =
+    Boolean(activeProfileRow) ||
+    Boolean(navInitialProfile) ||
+    Boolean(fallbackMock)
+
+  // Non-blocking loading: only show lightweight skeleton if absolutely NO initial or cached data is available yet
+  if (loading && !hasAvailableData) {
+    return (
+      <div className="min-h-screen bg-background pb-20 p-4 space-y-4 animate-pulse">
+        <div className="h-44 w-full rounded-2xl bg-secondary/60" />
+        <div className="flex items-center gap-4 px-2">
+          <Skeleton className="h-20 w-20 rounded-full border-4 border-background" />
+          <div className="space-y-2 flex-1">
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-4 w-28" />
+          </div>
+        </div>
+        <div className="space-y-3 pt-4">
+          <Skeleton className="h-24 w-full rounded-xl" />
+          <Skeleton className="h-32 w-full rounded-xl" />
+        </div>
+      </div>
+    )
+  }
+
+  // If a specific Supabase ID was requested but not found in the database (only after fetch has finished)
+  if (
+    !isMe &&
+    isUuid &&
+    !activeProfileRow &&
+    !navInitialProfile &&
+    hasFetched &&
+    !loading
+  ) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center space-y-4">
         <div className="p-4 rounded-full bg-secondary text-muted-foreground">
@@ -98,31 +142,48 @@ export default function Profile() {
     )
   }
 
-  // Adapt the real ProfileRow into the component's expected shape while preserving all real Supabase fields
+  // Adapt into display user shape, seamlessly merging navInitialProfile while remoteProfile loads
   const user = activeProfileRow
     ? {
         ...(fallbackMock || mockCurrentUser),
         id: activeProfileRow.id,
         name:
-          activeProfileRow.full_name || fallbackMock?.name || "Usuário Goplay",
+          activeProfileRow.full_name ||
+          navInitialProfile?.name ||
+          fallbackMock?.name ||
+          "Usuário Goplay",
         avatar:
           activeProfileRow.avatar_url ||
+          navInitialProfile?.avatar ||
           `https://img.usecurling.com/ppl/medium?seed=${activeProfileRow.id.slice(0, 4)}`,
-        sport: activeProfileRow.sport || fallbackMock?.sport || "Esporte",
+        sport:
+          activeProfileRow.sport ||
+          navInitialProfile?.sport ||
+          fallbackMock?.sport ||
+          "Esporte",
         position:
-          activeProfileRow.position || fallbackMock?.position || "Goplay",
+          activeProfileRow.position ||
+          navInitialProfile?.position ||
+          fallbackMock?.position ||
+          "Goplay",
         location:
           [activeProfileRow.city, activeProfileRow.state]
             .filter(Boolean)
             .join(", ") ||
+          navInitialProfile?.location ||
           fallbackMock?.location ||
           "Brasil",
         bio:
           activeProfileRow.bio ||
           activeProfileRow.institutional_description ||
+          navInitialProfile?.bio ||
           fallbackMock?.bio,
-        type: activeProfileRow.account_type || fallbackMock?.type || "athlete",
-        cover_url: activeProfileRow.cover_url,
+        type:
+          activeProfileRow.account_type ||
+          navInitialProfile?.type ||
+          fallbackMock?.type ||
+          "athlete",
+        cover_url: activeProfileRow.cover_url || navInitialProfile?.cover_url,
         cover_type: activeProfileRow.cover_type,
         // Real fields attached for views (Note: birth_date is strictly omitted for other users)
         rawProfile: isMe
@@ -132,10 +193,28 @@ export default function Profile() {
               birth_date: undefined, // ensure confidential birth date is never shown on other profiles
             },
       }
-    : fallbackMock || mockCurrentUser
+    : navInitialProfile
+      ? {
+          ...(fallbackMock || mockCurrentUser),
+          id: navInitialProfile.id || id,
+          name: navInitialProfile.name || "Usuário Goplay",
+          avatar:
+            navInitialProfile.avatar ||
+            `https://img.usecurling.com/ppl/medium?gender=male`,
+          sport: navInitialProfile.sport || "Esporte",
+          position: navInitialProfile.position || "Goplay",
+          location: navInitialProfile.location || "Brasil",
+          bio: navInitialProfile.bio,
+          type: navInitialProfile.type || "athlete",
+          cover_url: navInitialProfile.cover_url,
+        }
+      : fallbackMock || mockCurrentUser
 
   const profileType =
-    activeProfileRow?.account_type || (user as any).type || "athlete"
+    activeProfileRow?.account_type ||
+    navInitialProfile?.type ||
+    (user as any).type ||
+    "athlete"
 
   const shareTargetId = activeProfileRow?.id || id || "me"
   const shareProfileName = user.name

@@ -62,9 +62,43 @@ export function TalentPreviewCard({
   const talentName = talent.name || "Usuário"
   const coverUrl = talent.cover
 
+  const isTouchDevice =
+    typeof window !== "undefined" &&
+    ("ontouchstart" in window ||
+      navigator.maxTouchPoints > 0 ||
+      (window.matchMedia && window.matchMedia("(pointer: coarse)").matches))
+
+  const handleCardClick = () => {
+    if (talent.id) {
+      navigate(`/profile/${talent.id}`, {
+        state: {
+          initialProfile: {
+            id: talent.id,
+            name: talent.name,
+            avatar: talent.avatar,
+            sport: talent.sport,
+            position: talent.position,
+            location: talent.location,
+            type: talent.type,
+            cover_url: talent.cover,
+          },
+        },
+      })
+    }
+  }
+
   return (
-    <DepthContainer maxRotation={4} scale={1.02}>
-      <Card className="overflow-hidden border-border/50 shadow-2xl bg-background/95 backdrop-blur-xl animate-in zoom-in-95 duration-200 ring-1 ring-white/10 group flex flex-col h-full hover:border-primary/30 transition-colors">
+    <DepthContainer
+      enableTilt={!isTouchDevice}
+      maxRotation={4}
+      scale={1.02}
+      className={talent.id ? "cursor-pointer" : undefined}
+      onClick={handleCardClick}
+    >
+      <Card
+        className="overflow-hidden border-border/50 shadow-2xl bg-background/95 backdrop-blur-xl animate-in zoom-in-95 duration-200 ring-1 ring-white/10 group flex flex-col h-full hover:border-primary/30 transition-colors cursor-pointer select-none"
+        onClick={handleCardClick}
+      >
         {/* Header Banner */}
         <div
           className={cn(
@@ -235,13 +269,14 @@ export function TalentPreviewCard({
 
           <Button
             className={cn(
-              "w-full h-9 font-semibold gap-2 text-xs uppercase tracking-wide translate-z-20",
+              "w-full h-9 font-semibold gap-2 text-xs uppercase tracking-wide translate-z-20 pointer-events-auto",
               isDiscovered
                 ? "bg-cyan-600 hover:bg-cyan-700 shadow-[0_0_15px_rgba(8,145,178,0.4)]"
                 : "bg-primary hover:bg-primary/90",
             )}
-            onClick={() => {
-              if (talent.id) navigate(`/profile/${talent.id}`)
+            onClick={(e) => {
+              e.stopPropagation()
+              handleCardClick()
             }}
             disabled={!talent.id}
           >

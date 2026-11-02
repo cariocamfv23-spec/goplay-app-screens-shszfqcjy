@@ -8,6 +8,7 @@ interface DepthContainerProps {
   enableTilt?: boolean
   maxRotation?: number
   scale?: number
+  onClick?: () => void
 }
 
 export function DepthContainer({
@@ -16,6 +17,7 @@ export function DepthContainer({
   enableTilt = true,
   maxRotation = 3,
   scale = 1.01,
+  onClick,
 }: DepthContainerProps) {
   const { style, onMouseMove, onMouseLeave } = useTilt3D(maxRotation, scale)
 
@@ -28,6 +30,7 @@ export function DepthContainer({
       style={enableTilt ? style : undefined}
       onMouseMove={enableTilt ? onMouseMove : undefined}
       onMouseLeave={enableTilt ? onMouseLeave : undefined}
+      onClick={onClick}
     >
       {children}
     </div>

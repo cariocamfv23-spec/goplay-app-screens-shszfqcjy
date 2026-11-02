@@ -1,13 +1,32 @@
 import { useEffect } from "react"
+import { useLocation } from "react-router-dom"
 import useNotificationStore from "@/stores/useNotificationStore"
 import { useMemoryNotificationState } from "@/stores/useMemoryNotificationState"
 import { mockDailyMemories } from "@/lib/data"
 
+// Helper to check if a pathname is a profile or stats route
+function isProfileOrStatsRoute(pathname: string): boolean {
+  return (
+    pathname.startsWith("/profile") ||
+    pathname.startsWith("/passport") ||
+    pathname.includes("/stats") ||
+    pathname.startsWith("/album/stats")
+  )
+}
+
 export function MemoryNotificationManager() {
   const { addNotification } = useNotificationStore()
   const { lastNotifiedDate, setLastNotifiedDate } = useMemoryNotificationState()
+  const location = useLocation()
 
   useEffect(() => {
+    if (isProfileOrStatsRoute(location.pathname)) return
+    if (
+      typeof window !== "undefined" &&
+      isProfileOrStatsRoute(window.location.pathname)
+    )
+      return
+
     const todayStr = new Date().toDateString()
 
     if (lastNotifiedDate !== todayStr) {
@@ -27,7 +46,12 @@ export function MemoryNotificationManager() {
         setLastNotifiedDate(todayStr)
       }
     }
-  }, [addNotification, lastNotifiedDate, setLastNotifiedDate])
+  }, [
+    addNotification,
+    lastNotifiedDate,
+    setLastNotifiedDate,
+    location.pathname,
+  ])
 
   return null
 }
