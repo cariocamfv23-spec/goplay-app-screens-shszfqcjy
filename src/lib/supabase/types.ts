@@ -46,11 +46,13 @@ export type Database = {
           created_at: string
           draws: number | null
           id: string
+          info_status: string
           losses: number | null
           matches: number | null
           mvp: number | null
           notes: string | null
           season: string
+          season_normalized: string | null
           sport: string
           updated_at: string
           user_id: string
@@ -60,11 +62,13 @@ export type Database = {
           created_at?: string
           draws?: number | null
           id?: string
+          info_status?: string
           losses?: number | null
           matches?: number | null
           mvp?: number | null
           notes?: string | null
           season: string
+          season_normalized?: string | null
           sport: string
           updated_at?: string
           user_id: string
@@ -74,11 +78,13 @@ export type Database = {
           created_at?: string
           draws?: number | null
           id?: string
+          info_status?: string
           losses?: number | null
           matches?: number | null
           mvp?: number | null
           notes?: string | null
           season?: string
+          season_normalized?: string | null
           sport?: string
           updated_at?: string
           user_id?: string
@@ -1127,6 +1133,40 @@ export type Database = {
     }
     Views: { [_ in never]: never }
     Functions: {
+      get_ranking: {
+        Args: {
+          p_sport: string
+          p_season?: string | null
+          p_city?: string | null
+          p_state?: string | null
+          p_min_matches?: number | null
+          p_limit?: number | null
+          p_offset?: number | null
+        }
+        Returns: {
+          rank_position: number
+          user_id: string
+          full_name: string | null
+          avatar_url: string | null
+          sport: string | null
+          city: string | null
+          state: string | null
+          total_points: number
+          matches: number
+          wins: number
+          draws: number
+          losses: number
+          mvp: number
+          info_status: string
+          seasons_count: number
+        }[]
+      }
+      get_ranking_filters: {
+        Args: {
+          p_sport?: string | null
+        }
+        Returns: Json
+      }
       can_manage_email_campaigns: {
         Args: never
         Returns: boolean

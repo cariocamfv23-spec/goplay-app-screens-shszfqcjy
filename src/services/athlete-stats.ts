@@ -1,15 +1,18 @@
 import { supabase } from "@/lib/supabase/client"
+import { rankingService } from "@/services/ranking"
 
 export interface AthleteStatRecord {
   id: string
   user_id: string
   season: string
+  season_normalized?: string | null
   sport: string
   matches: number | null
   wins: number | null
   draws: number | null
   losses: number | null
   mvp: number | null
+  info_status?: string
   notes: string | null
   created_at: string
   updated_at: string
@@ -134,6 +137,7 @@ export const athleteStatsService = {
         return { data: null, error: new Error(error.message) }
       }
 
+      rankingService.clearCache()
       return { data: data as AthleteStatRecord, error: null }
     } catch (err: any) {
       return {
@@ -172,6 +176,7 @@ export const athleteStatsService = {
         return { data: null, error: new Error(error.message) }
       }
 
+      rankingService.clearCache()
       return { data: data as AthleteStatRecord, error: null }
     } catch (err: any) {
       return {
@@ -195,6 +200,7 @@ export const athleteStatsService = {
         return { error: new Error(error.message) }
       }
 
+      rankingService.clearCache()
       return { error: null }
     } catch (err: any) {
       return {
