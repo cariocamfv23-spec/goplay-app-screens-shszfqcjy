@@ -116,7 +116,11 @@ import { ProUnlockSection } from "@/components/profile/ProUnlockSection"
 import { AthleteProSettings } from "@/components/profile/AthleteProSettings"
 import { useAuth } from "@/hooks/use-auth"
 import { useT } from "@/context/LanguageContext"
-import { UserCheck, Loader2 } from "lucide-react"
+import { UserCheck, Loader2, Plus } from "lucide-react"
+import {
+  athleteStatsService,
+  AthleteStatsSummary,
+} from "@/services/athlete-stats"
 
 export default function AthleteView({
   user: initialUser = mockCurrentUser,
@@ -147,6 +151,10 @@ export default function AthleteView({
     open: boolean
     mode: "followers" | "following"
   }>({ open: false, mode: "followers" })
+
+  // Real Athlete Stats State from Supabase
+  const [realStats, setRealStats] = useState<AthleteStatsSummary | null>(null)
+  const [statsLoading, setStatsLoading] = useState(false)
 
   // Moderation state
   const { user: currentAuthUser } = useAuth()
@@ -187,6 +195,19 @@ export default function AthleteView({
           setIsFollowing(status)
         })
       }
+
+      // Fetch real athlete stats strictly from Supabase
+      setStatsLoading(true)
+      athleteStatsService
+        .getByUserId(user.id)
+        .then((res) => {
+          setRealStats(res.summary)
+        })
+        .finally(() => {
+          setStatsLoading(false)
+        })
+    } else {
+      setRealStats(null)
     }
   }, [user.id, authUser?.id, isMe, isSupabaseProfile])
 
@@ -542,27 +563,94 @@ export default function AthleteView({
                 {t("profile.followingCount")}
               </span>
             </div>
-            {user.stats && (
+            {/* Real Stats Grid from Supabase - Nunca inventa números */}
+            {isSupabaseProfile && realStats && realStats.seasonsCount > 0 ? (
               <>
-                <div className="flex flex-col items-center flex-1 border-r border-border/50">
-                  <span className="font-bold text-lg leading-none">
-                    {user.stats.matches || 0}
+                <div
+                  className="flex flex-col items-center flex-1 border-r border-border/50 cursor-pointer hover:bg-secondary/30 py-1 rounded transition-colors"
+                  onClick={() =>
+                    navigate(
+                      isMe
+                        ? "/profile/stats"
+                        : `/profile/stats?userId=${user.id}`,
+                    )
+                  }
+                  title="Estatísticas informadas pelo atleta"
+                >
+                  <span className="font-bold text-lg leading-none text-foreground">
+                    {realStats.totalMatches}
                   </span>
                   <span className="text-muted-foreground text-[10px] uppercase tracking-wider mt-1">
                     {t("profile.matchesCount")}
                   </span>
                 </div>
-                <div className="flex flex-col items-center flex-1">
+                <div
+                  className="flex flex-col items-center flex-1 cursor-pointer hover:bg-secondary/30 py-1 rounded transition-colors"
+                  onClick={() =>
+                    navigate(
+                      isMe
+                        ? "/profile/stats"
+                        : `/profile/stats?userId=${user.id}`,
+                    )
+                  }
+                  title="Estatísticas informadas pelo atleta"
+                >
                   <span className="font-bold text-lg leading-none text-gold">
-                    {user.stats.mvp || 0}
+                    {realStats.totalMvp}
                   </span>
                   <span className="text-muted-foreground text-[10px] uppercase tracking-wider mt-1 text-gold/80">
                     {t("profile.mvpsCount")}
                   </span>
                 </div>
               </>
-            )}
+            ) : null}
           </div>
+
+          {/* Estado de estatísticas para atletas Supabase */}
+          {isSupabaseProfile && (
+            <div className="mb-4">
+              {statsLoading ? null : realStats && realStats.seasonsCount > 0 ? (
+                <div className="flex items-center justify-between text-[11px] text-muted-foreground bg-purple-950/20 px-3 py-1.5 rounded-xl border border-purple-500/20">
+                  <span className="font-medium text-purple-200">
+                    Estatísticas informadas pelo atleta (
+                    {realStats.seasonsCount}{" "}
+                    {realStats.seasonsCount === 1 ? "temporada" : "temporadas"})
+                  </span>
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="h-auto p-0 text-[11px] text-gold hover:underline font-bold"
+                    onClick={() =>
+                      navigate(
+                        isMe
+                          ? "/profile/stats"
+                          : `/profile/stats?userId=${user.id}`,
+                      )
+                    }
+                  >
+                    Ver detalhes
+                  </Button>
+                </div>
+              ) : (
+                <div className="p-3.5 rounded-xl bg-secondary/15 border border-border/40 text-center space-y-1.5">
+                  <p className="text-xs text-muted-foreground">
+                    Ainda não há estatísticas cadastradas.
+                  </p>
+                  {isMe && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="rounded-lg h-7 text-xs font-semibold gap-1 border-purple-500/30 text-purple-300 hover:bg-purple-900/20"
+                      onClick={() => navigate("/profile/stats")}
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>Adicionar Estatísticas</span>
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           <p className="text-sm leading-relaxed mb-4 text-foreground/90">
             {user.bio}
@@ -810,7 +898,7 @@ export default function AthleteView({
               <div className="grid grid-cols-2 gap-3">
                 <ProfileStatButton
                   title={t("profile.stats")}
-                  subtitle={t("profile.statsDesc")}
+                  subtitle="Estatísticas informadas pelo atleta"
                   onClick={() => navigate("/profile/stats")}
                 />
                 <ProfileRankingButton
@@ -914,8 +1002,8 @@ export default function AthleteView({
           <div className="grid grid-cols-2 gap-3 mb-6">
             <ProfileStatButton
               title={t("profile.stats")}
-              subtitle={t("profile.statsDesc")}
-              onClick={() => navigate("/profile/stats")}
+              subtitle="Estatísticas informadas pelo atleta"
+              onClick={() => navigate(`/profile/stats?userId=${user.id}`)}
             />
             <ProfileRankingButton
               title={t("profile.ranking")}

@@ -15,8 +15,7 @@ import {
 import { useNavigate } from "react-router-dom"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { mockTimelineEvents, mockStatsHistory, TimelineEvent } from "@/lib/data"
-import { StatsHistoryChart } from "@/components/StatsHistoryChart"
+import { mockTimelineEvents, TimelineEvent } from "@/lib/data"
 import { cn } from "@/lib/utils"
 import { useGoalStore } from "@/stores/useGoalStore"
 import { format } from "date-fns"
@@ -149,17 +148,25 @@ export default function EvolutionTimeline() {
       </div>
 
       <div className="p-4 max-w-2xl mx-auto space-y-6">
-        {/* Progress Chart */}
+        {/* Progress Chart - Estado transparente em evolução (nunca números fictícios) */}
         <Card className="bg-secondary/20 border-border/50 shadow-sm overflow-hidden">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-2 text-muted-foreground">
-              <TrendingUp className="h-4 w-4" /> Evolução de Rating
+              <TrendingUp className="h-4 w-4 text-primary" /> Curva Histórica de
+              Desempenho
             </CardTitle>
           </CardHeader>
-          <CardContent className="p-0">
-            <div className="h-[200px] w-full px-2 pb-2">
-              <StatsHistoryChart data={mockStatsHistory} />
-            </div>
+          <CardContent className="p-5 text-center space-y-1.5">
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              A curva de evolução será gerada automaticamente quando houver
+              temporadas e partidas registradas suficientes.
+            </p>
+            <Badge
+              variant="outline"
+              className="text-[10px] uppercase tracking-wider border-purple-500/30 text-purple-300 bg-purple-900/20"
+            >
+              Disponível quando houver dados suficientes
+            </Badge>
           </CardContent>
         </Card>
 
