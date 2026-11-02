@@ -1,7 +1,11 @@
 // AVOID UPDATING THIS FILE DIRECTLY. It is automatically generated.
-export type Json = string | number | boolean | null | {
-  [key: string]: Json | undefined
-} | Json[]
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
@@ -11,6 +15,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      analytics_events: {
+        Row: {
+          created_at: string
+          event_name: string
+          id: string
+          metadata: Json
+          session_id: string | null
+          target_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          event_name: string
+          id?: string
+          metadata?: Json
+          session_id?: string | null
+          target_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          event_name?: string
+          id?: string
+          metadata?: Json
+          session_id?: string | null
+          target_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       athlete_stats: {
         Row: {
           created_at: string
@@ -53,36 +87,6 @@ export type Database = {
           updated_at?: string
           user_id?: string
           wins?: number | null
-        }
-        Relationships: []
-      }
-      analytics_events: {
-        Row: {
-          created_at: string
-          event_name: string
-          id: string
-          metadata: Json
-          session_id: string | null
-          target_id: string | null
-          user_id: string | null
-        }
-        Insert: {
-          created_at?: string
-          event_name: string
-          id?: string
-          metadata?: Json
-          session_id?: string | null
-          target_id?: string | null
-          user_id?: string | null
-        }
-        Update: {
-          created_at?: string
-          event_name?: string
-          id?: string
-          metadata?: Json
-          session_id?: string | null
-          target_id?: string | null
-          user_id?: string | null
         }
         Relationships: []
       }
@@ -153,13 +157,15 @@ export type Database = {
           read_at?: string | null
           sender_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "direct_messages_conversation_id_fkey"
-          columns: ["conversation_id"]
-          isOneToOne: false
-          referencedRelation: "conversations"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "direct_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       email_campaign_recipients: {
         Row: {
@@ -195,13 +201,15 @@ export type Database = {
           sent_at?: string | null
           status?: string
         }
-        Relationships: [{
-          foreignKeyName: "email_campaign_recipients_campaign_id_fkey"
-          columns: ["campaign_id"]
-          isOneToOne: false
-          referencedRelation: "email_campaigns"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "email_campaign_recipients_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "email_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       email_campaigns: {
         Row: {
@@ -261,13 +269,15 @@ export type Database = {
           total_recipients?: number
           updated_at?: string
         }
-        Relationships: [{
-          foreignKeyName: "email_campaigns_target_event_id_fkey"
-          columns: ["target_event_id"]
-          isOneToOne: false
-          referencedRelation: "events"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "email_campaigns_target_event_id_fkey"
+            columns: ["target_event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       event_evaluations: {
         Row: {
@@ -309,13 +319,15 @@ export type Database = {
           updated_at?: string
           visible_to_athlete?: boolean
         }
-        Relationships: [{
-          foreignKeyName: "event_evaluations_event_id_fkey"
-          columns: ["event_id"]
-          isOneToOne: false
-          referencedRelation: "events"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "event_evaluations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       event_registrations: {
         Row: {
@@ -351,13 +363,15 @@ export type Database = {
           status_updated_at?: string | null
           user_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "event_registrations_event_id_fkey"
-          columns: ["event_id"]
-          isOneToOne: false
-          referencedRelation: "events"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "event_registrations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       events: {
         Row: {
@@ -465,13 +479,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "live_join_requests_live_stream_id_fkey"
-          columns: ["live_stream_id"]
-          isOneToOne: false
-          referencedRelation: "live_streams"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "live_join_requests_live_stream_id_fkey"
+            columns: ["live_stream_id"]
+            isOneToOne: false
+            referencedRelation: "live_streams"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       live_participants: {
         Row: {
@@ -513,13 +529,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "live_participants_live_stream_id_fkey"
-          columns: ["live_stream_id"]
-          isOneToOne: false
-          referencedRelation: "live_streams"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "live_participants_live_stream_id_fkey"
+            columns: ["live_stream_id"]
+            isOneToOne: false
+            referencedRelation: "live_streams"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       live_streams: {
         Row: {
@@ -570,13 +588,15 @@ export type Database = {
           title?: string
           updated_at?: string
         }
-        Relationships: [{
-          foreignKeyName: "live_streams_event_id_fkey"
-          columns: ["event_id"]
-          isOneToOne: false
-          referencedRelation: "events"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "live_streams_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       notifications: {
         Row: {
@@ -750,13 +770,15 @@ export type Database = {
           post_id?: string
           user_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "post_comments_post_id_fkey"
-          columns: ["post_id"]
-          isOneToOne: false
-          referencedRelation: "posts"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "post_comments_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       post_likes: {
         Row: {
@@ -777,13 +799,15 @@ export type Database = {
           post_id?: string
           user_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "post_likes_post_id_fkey"
-          columns: ["post_id"]
-          isOneToOne: false
-          referencedRelation: "posts"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "post_likes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       posts: {
         Row: {
@@ -1125,25 +1149,16 @@ export type Database = {
         Relationships: []
       }
     }
-    Views: { [_ in never]: never }
+    Views: {
+      [_ in never]: never
+    }
     Functions: {
-      can_manage_email_campaigns: {
-        Args: never
-        Returns: boolean
-      }
+      can_manage_email_campaigns: { Args: never; Returns: boolean }
       decide_event_registration: {
-        Args: {
-          p_new_status: string
-          p_registration_id: string
-        }
+        Args: { p_new_status: string; p_registration_id: string }
         Returns: Json
       }
-      get_athlete_pro_details: {
-        Args: {
-          p_athlete_id: string
-        }
-        Returns: Json
-      }
+      get_athlete_pro_details: { Args: { p_athlete_id: string }; Returns: Json }
       get_audience_count: {
         Args: {
           p_audience: string
@@ -1153,59 +1168,42 @@ export type Database = {
         Returns: number
       }
       get_or_create_conversation: {
-        Args: {
-          other_user_id: string
-        }
+        Args: { other_user_id: string }
         Returns: string
       }
-      immutable_unaccent: {
-        Args: {
-          "": string
-        }
-        Returns: string
-      }
-      is_current_user_admin: {
-        Args: never
-        Returns: boolean
-      }
+      immutable_unaccent: { Args: { "": string }; Returns: string }
+      is_current_user_admin: { Args: never; Returns: boolean }
       populate_campaign_recipients: {
-        Args: {
-          p_campaign_id: string
-        }
+        Args: { p_campaign_id: string }
         Returns: Json
       }
-      request_pro_contact: {
-        Args: {
-          p_athlete_id: string
-        }
-        Returns: Json
-      }
-      request_pro_unlock: {
-        Args: {
-          p_athlete_id: string
-        }
-        Returns: Json
-      }
-      unaccent: {
-        Args: {
-          "": string
-        }
-        Returns: string
-      }
+      request_pro_contact: { Args: { p_athlete_id: string }; Returns: Json }
+      request_pro_unlock: { Args: { p_athlete_id: string }; Returns: Json }
+      unaccent: { Args: { "": string }; Returns: string }
       unsubscribe_user_email: {
-        Args: {
-          target_user_id: string
-        }
+        Args: { target_user_id: string }
         Returns: Json
       }
     }
     Enums: {
       account_type_enum: "athlete" | "club" | "coach"
-      live_join_request_status: "pending" | "approved" | "rejected" | "cancelled"
-      live_participant_status: "invited" | "accepted" | "active" | "left" | "removed" | "declined"
+      live_join_request_status:
+        | "pending"
+        | "approved"
+        | "rejected"
+        | "cancelled"
+      live_participant_status:
+        | "invited"
+        | "accepted"
+        | "active"
+        | "left"
+        | "removed"
+        | "declined"
       live_stream_status: "scheduled" | "created" | "live" | "ended" | "failed"
     }
-    CompositeTypes: { [_ in never]: never }
+    CompositeTypes: {
+      [_ in never]: never
+    }
   }
 }
 
@@ -1213,99 +1211,95 @@ type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
 
 type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
-export type Tables<DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] & DefaultSchema["Views"] | {
-  schema: keyof DatabaseWithoutInternals
-},
-TableName extends DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] & DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"]
-  : never = never,> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? DefaultSchemaTableNameOrOptions["schema"] extends keyof DatabaseWithoutInternals
-  ? TableName extends keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-    Row: infer R
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
   }
-  ? R
-  : never
-  : TableName extends keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"]
-    ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"][TableName] extends {
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
       Row: infer R
     }
     ? R
     : never
-    : never
-  : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-      Row: infer R
-    }
-    ? R
-    : never
-    : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Views"]
-      ? DefaultSchema["Views"][DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
         Row: infer R
       }
       ? R
       : never
-      : never
+    : never
 
-export type TablesInsert<DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | {
-  schema: keyof DatabaseWithoutInternals
-},
-TableName extends DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-  : never = never,> = DefaultSchemaTableNameOrOptions extends {
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-    Insert: infer I
-  }
-  ? I
-  : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
       Insert: infer I
     }
     ? I
     : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
     : never
 
-export type TablesUpdate<DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | {
-  schema: keyof DatabaseWithoutInternals
-},
-TableName extends DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-  : never = never,> = DefaultSchemaTableNameOrOptions extends {
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-    Update: infer U
-  }
-  ? U
-  : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
       Update: infer U
     }
     ? U
     : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
     : never
 
-export type Enums<DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"] | {
-  schema: keyof DatabaseWithoutInternals
-},
-EnumName extends DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-  : never = never,> = DefaultSchemaEnumNameOrOptions extends {
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
@@ -1313,14 +1307,16 @@ EnumName extends DefaultSchemaEnumNameOrOptions extends {
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
     : never
 
-export type CompositeTypes<PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"] | {
-  schema: keyof DatabaseWithoutInternals
-},
-CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-  : never = never,> = PublicCompositeTypeNameOrOptions extends {
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
@@ -1350,3 +1346,4 @@ export const Constants = {
     },
   },
 } as const
+
