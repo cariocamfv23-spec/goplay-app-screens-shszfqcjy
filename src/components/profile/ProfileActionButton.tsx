@@ -8,6 +8,12 @@ import {
   Trophy,
   Loader2,
   Sparkles,
+  IdCard,
+  TrendingUp,
+  Lock,
+  History,
+  Bot,
+  ChevronRight,
   type LucideIcon,
 } from "lucide-react"
 
@@ -396,6 +402,12 @@ export function ProfileRankingButton({
         className="absolute inset-0 rounded-2xl bg-gradient-to-r from-amber-500/10 to-gold/10 opacity-0 group-hover:opacity-100 transition-opacity blur-sm pointer-events-none"
       />
 
+      {/* Luz Zenital especular */}
+      <span
+        aria-hidden="true"
+        className="absolute top-0.5 inset-x-3 h-1 rounded-full bg-gradient-to-r from-transparent via-gold/40 to-transparent pointer-events-none opacity-40 group-hover:opacity-90 transition-opacity"
+      />
+
       {/* Ícone com cápsula orgânica Dourado Soft */}
       <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-950/60 via-amber-800/40 to-yellow-900/30 border border-gold/40 text-gold shadow-sm group-hover:scale-110 transition-transform">
         <Trophy className="w-5 h-5 text-gold fill-gold/20" />
@@ -403,6 +415,399 @@ export function ProfileRankingButton({
 
       <div className="flex flex-col items-start min-w-0 flex-1">
         <span className="font-bold text-sm text-foreground tracking-tight group-hover:text-gold transition-colors">
+          {title}
+        </span>
+        {subtitle && (
+          <span className="text-[11px] text-muted-foreground truncate">
+            {subtitle}
+          </span>
+        )}
+      </div>
+
+      <Sparkles className="w-3.5 h-3.5 text-gold/40 group-hover:text-gold opacity-0 group-hover:opacity-100 transition-all shrink-0" />
+    </button>
+  )
+}
+
+/**
+ * Botão PASSAPORTE ESPORTIVO (Universo GoPlay):
+ * Curvas orgânicas, gradiente cósmico Serenity com toques de azul celestial e borda/halo ouro-violeta.
+ */
+export function ProfilePassportButton({
+  title,
+  subtitle,
+  onClick,
+  className,
+}: {
+  title: string
+  subtitle?: string
+  onClick?: () => void
+  className?: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "group relative flex items-center justify-start gap-3 p-3.5 rounded-2xl w-full text-left select-none outline-none",
+        "bg-gradient-to-br from-purple-950/40 via-blue-950/20 to-secondary/60",
+        "hover:from-purple-900/50 hover:via-blue-900/30 hover:to-secondary/80",
+        "border border-purple-500/30 hover:border-gold/60",
+        "shadow-sm hover:shadow-lg hover:shadow-purple-950/40",
+        "transition-all duration-300 ease-out hover:scale-[1.02] active:scale-[0.98]",
+        "focus-visible:ring-2 focus-visible:ring-primary/60",
+        className,
+      )}
+    >
+      {/* Halo de luz cósmica */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 rounded-2xl bg-gradient-to-r from-purple-600/15 via-blue-500/15 to-gold/15 opacity-0 group-hover:opacity-100 transition-opacity blur-md pointer-events-none"
+      />
+
+      {/* Reflexo Especular Superior (Luz Zenital GoPlay) */}
+      <span
+        aria-hidden="true"
+        className="absolute top-0.5 inset-x-3 h-1 rounded-full bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none opacity-40 group-hover:opacity-90 transition-opacity"
+      />
+
+      {/* Cápsula do Ícone com Serenity + Acento Dourado */}
+      <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-900/70 via-primary/40 to-blue-900/40 border border-purple-400/40 text-purple-200 shadow-sm group-hover:scale-110 group-hover:border-gold/60 transition-all shrink-0">
+        <IdCard className="w-5 h-5 text-purple-300 group-hover:text-gold transition-colors" />
+        <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-gold shadow-[0_0_8px_rgba(251,191,36,0.9)]" />
+      </div>
+
+      <div className="flex flex-col items-start min-w-0 flex-1">
+        <div className="flex items-center gap-1.5 w-full">
+          <span className="font-bold text-sm text-foreground tracking-tight group-hover:text-primary dark:group-hover:text-purple-300 transition-colors truncate">
+            {title}
+          </span>
+        </div>
+        {subtitle && (
+          <span className="text-[11px] text-muted-foreground truncate">
+            {subtitle}
+          </span>
+        )}
+      </div>
+
+      <Sparkles className="w-3.5 h-3.5 text-gold/40 group-hover:text-gold opacity-0 group-hover:opacity-100 transition-all shrink-0" />
+    </button>
+  )
+}
+
+/**
+ * Botão MODO EVOLUÇÃO (Universo GoPlay):
+ * Curvas orgânicas, energia de ascensão com Roxo Serenity + gradiente esmeralda cósmico e halo luminoso.
+ */
+export function ProfileEvolutionButton({
+  title,
+  subtitle,
+  onClick,
+  className,
+}: {
+  title: string
+  subtitle?: string
+  onClick?: () => void
+  className?: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "group relative flex items-center justify-start gap-3 p-3.5 rounded-2xl w-full text-left select-none outline-none",
+        "bg-gradient-to-br from-emerald-950/25 via-secondary/70 to-purple-950/30",
+        "hover:from-emerald-900/35 hover:via-secondary hover:to-purple-900/40",
+        "border border-emerald-500/25 hover:border-gold/60",
+        "shadow-sm hover:shadow-lg hover:shadow-emerald-950/30",
+        "transition-all duration-300 ease-out hover:scale-[1.02] active:scale-[0.98]",
+        "focus-visible:ring-2 focus-visible:ring-emerald-500/60",
+        className,
+      )}
+    >
+      {/* Halo energético */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 rounded-2xl bg-gradient-to-r from-emerald-500/15 via-gold/10 to-primary/15 opacity-0 group-hover:opacity-100 transition-opacity blur-md pointer-events-none"
+      />
+
+      {/* Luz Zenital */}
+      <span
+        aria-hidden="true"
+        className="absolute top-0.5 inset-x-3 h-1 rounded-full bg-gradient-to-r from-transparent via-emerald-300/40 to-transparent pointer-events-none opacity-40 group-hover:opacity-90 transition-opacity"
+      />
+
+      {/* Ícone com cápsula orgânica */}
+      <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-950/60 via-emerald-800/40 to-purple-950/40 border border-emerald-500/30 text-emerald-400 shadow-sm group-hover:scale-110 group-hover:border-gold/60 transition-all shrink-0">
+        <TrendingUp className="w-5 h-5 text-emerald-400 group-hover:text-gold transition-colors" />
+      </div>
+
+      <div className="flex flex-col items-start min-w-0 flex-1">
+        <span className="font-bold text-sm text-foreground tracking-tight group-hover:text-emerald-400 dark:group-hover:text-emerald-300 transition-colors truncate">
+          {title}
+        </span>
+        {subtitle && (
+          <span className="text-[11px] text-muted-foreground truncate">
+            {subtitle}
+          </span>
+        )}
+      </div>
+
+      <Sparkles className="w-3.5 h-3.5 text-gold/40 group-hover:text-gold opacity-0 group-hover:opacity-100 transition-all shrink-0" />
+    </button>
+  )
+}
+
+/**
+ * Botão GOPLAY TIME CAPSULE (Universo GoPlay):
+ * Cápsula majestosa em largura cheia, Roxo Serenity vibrante + aura Dourado Soft, badge brilhante e reflexo de vidro.
+ */
+export function ProfileTimeCapsuleButton({
+  title,
+  badgeText = "NOVO",
+  onClick,
+  className,
+}: {
+  title: string
+  badgeText?: string
+  onClick?: () => void
+  className?: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "group relative flex items-center justify-between p-4 rounded-2xl w-full text-left select-none outline-none",
+        "bg-gradient-to-r from-purple-950/60 via-purple-900/40 to-amber-950/30",
+        "hover:from-purple-900/70 hover:via-primary/30 hover:to-amber-900/40",
+        "border border-purple-400/40 hover:border-gold/70",
+        "shadow-[0_4px_20px_rgba(124,58,237,0.2)] hover:shadow-[0_8px_28px_rgba(245,158,11,0.25)]",
+        "transition-all duration-300 ease-out hover:scale-[1.015] active:scale-[0.985]",
+        "focus-visible:ring-2 focus-visible:ring-gold/60",
+        className,
+      )}
+    >
+      {/* Halo dourado e roxo */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 rounded-2xl bg-gradient-to-r from-purple-600/20 via-primary/20 to-gold/20 opacity-0 group-hover:opacity-100 transition-opacity blur-md pointer-events-none"
+      />
+
+      {/* Luz Zenital GoPlay */}
+      <span
+        aria-hidden="true"
+        className="absolute top-0.5 inset-x-4 h-1 rounded-full bg-gradient-to-r from-transparent via-white/50 to-transparent pointer-events-none opacity-50 group-hover:opacity-100 transition-opacity"
+      />
+
+      <div className="relative z-10 flex items-center gap-3.5 min-w-0">
+        <div className="relative flex items-center justify-center w-11 h-11 rounded-xl bg-gradient-to-tr from-purple-900/80 via-primary/40 to-amber-900/40 border border-gold/50 shadow-md group-hover:scale-110 transition-transform shrink-0">
+          <Lock className="w-5 h-5 text-gold fill-gold/20" />
+        </div>
+        <div className="flex flex-col items-start min-w-0">
+          <span className="font-extrabold text-base text-foreground tracking-tight group-hover:text-gold transition-colors truncate">
+            {title}
+          </span>
+          <span className="text-[11px] text-muted-foreground flex items-center gap-1 font-medium">
+            <Sparkles className="w-3 h-3 text-gold/70" /> Cápsula de memórias
+            preservadas
+          </span>
+        </div>
+      </div>
+
+      <div className="relative z-10 flex items-center gap-2 shrink-0">
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black tracking-wider uppercase bg-gradient-to-r from-amber-400/20 via-gold/30 to-yellow-500/20 text-gold border border-gold/40 shadow-xs">
+          <Sparkles className="w-2.5 h-2.5 text-gold animate-pulse" />
+          {badgeText}
+        </span>
+        <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-gold group-hover:translate-x-0.5 transition-all" />
+      </div>
+    </button>
+  )
+}
+
+/**
+ * Botão LINHA DO TEMPO (Universo GoPlay):
+ * Barra fluida ultra-arredondada, translúcida com reflexo suave, ícone Serenity e micro-interação.
+ */
+export function ProfileTimelineButton({
+  title,
+  subtitle,
+  onClick,
+  className,
+}: {
+  title: string
+  subtitle?: string
+  onClick?: () => void
+  className?: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "group relative flex items-center justify-between p-3.5 px-4 rounded-2xl w-full text-left select-none outline-none",
+        "bg-gradient-to-r from-purple-950/20 via-secondary/60 to-secondary/30",
+        "hover:from-purple-900/30 hover:via-secondary hover:to-purple-950/30",
+        "border border-purple-500/20 hover:border-purple-400/50",
+        "shadow-xs hover:shadow-md hover:shadow-purple-950/20",
+        "transition-all duration-300 ease-out hover:scale-[1.01] active:scale-[0.99]",
+        "focus-visible:ring-2 focus-visible:ring-primary/60",
+        className,
+      )}
+    >
+      {/* Halo sutil */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 rounded-2xl bg-gradient-to-r from-purple-500/10 to-gold/10 opacity-0 group-hover:opacity-100 transition-opacity blur-sm pointer-events-none"
+      />
+
+      {/* Luz Zenital */}
+      <span
+        aria-hidden="true"
+        className="absolute top-0.5 inset-x-3 h-0.5 rounded-full bg-gradient-to-r from-transparent via-white/30 to-transparent pointer-events-none opacity-40 group-hover:opacity-80 transition-opacity"
+      />
+
+      <div className="relative z-10 flex items-center gap-3 min-w-0">
+        <div className="relative flex items-center justify-center w-9 h-9 rounded-xl bg-purple-900/30 border border-purple-400/25 text-purple-300 group-hover:scale-105 group-hover:border-gold/40 transition-all shrink-0">
+          <History className="w-4 h-4 text-purple-300 group-hover:text-gold transition-colors" />
+        </div>
+        <div className="flex flex-col items-start min-w-0">
+          <span className="font-bold text-sm text-foreground tracking-tight group-hover:text-primary transition-colors truncate">
+            {title}
+          </span>
+          {subtitle && (
+            <span className="text-[11px] text-muted-foreground truncate">
+              {subtitle}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="relative z-10 flex items-center gap-1 shrink-0 text-muted-foreground group-hover:text-gold transition-colors">
+        <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+      </div>
+    </button>
+  )
+}
+
+/**
+ * Botão BOT DA VERDADE (Universo GoPlay / IA):
+ * Alta intensidade cósmica, Roxo Serenity profundo com acento carmesim nobre e dourado, cápsula holográfica.
+ */
+export function ProfileBotTruthButton({
+  title,
+  subtitle,
+  onClick,
+  className,
+}: {
+  title: string
+  subtitle?: string
+  onClick?: () => void
+  className?: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "group relative flex items-center justify-start gap-3 p-3.5 rounded-2xl w-full text-left select-none outline-none",
+        "bg-gradient-to-br from-rose-950/30 via-purple-950/40 to-secondary/60",
+        "hover:from-rose-900/40 hover:via-purple-900/50 hover:to-secondary/80",
+        "border border-rose-500/30 hover:border-gold/60",
+        "shadow-sm hover:shadow-lg hover:shadow-rose-950/30",
+        "transition-all duration-300 ease-out hover:scale-[1.02] active:scale-[0.98]",
+        "focus-visible:ring-2 focus-visible:ring-rose-500/60",
+        className,
+      )}
+    >
+      {/* Halo de luz com tonalidade mística */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 rounded-2xl bg-gradient-to-r from-rose-600/15 via-purple-600/15 to-gold/15 opacity-0 group-hover:opacity-100 transition-opacity blur-md pointer-events-none"
+      />
+
+      {/* Luz Zenital */}
+      <span
+        aria-hidden="true"
+        className="absolute top-0.5 inset-x-3 h-1 rounded-full bg-gradient-to-r from-transparent via-rose-300/40 to-transparent pointer-events-none opacity-40 group-hover:opacity-90 transition-opacity"
+      />
+
+      {/* Cápsula do Ícone com robô IA e aura brilhante */}
+      <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-tr from-rose-950/60 via-purple-900/50 to-rose-800/40 border border-rose-400/40 text-rose-300 shadow-sm group-hover:scale-110 group-hover:border-gold/60 transition-all shrink-0">
+        <Bot className="w-5 h-5 text-rose-400 group-hover:text-gold transition-colors" />
+        <span className="absolute -top-1 -right-1 flex h-2 w-2">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
+          <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500" />
+        </span>
+      </div>
+
+      <div className="flex flex-col items-start min-w-0 flex-1">
+        <span className="font-bold text-sm text-foreground tracking-tight group-hover:text-rose-400 dark:group-hover:text-rose-300 transition-colors truncate">
+          {title}
+        </span>
+        {subtitle && (
+          <span className="text-[11px] text-muted-foreground truncate">
+            {subtitle}
+          </span>
+        )}
+      </div>
+
+      <Sparkles className="w-3.5 h-3.5 text-gold/40 group-hover:text-gold opacity-0 group-hover:opacity-100 transition-all shrink-0" />
+    </button>
+  )
+}
+
+/**
+ * Botão AI AVATAR (Universo GoPlay / IA):
+ * Visual estelar 3D com Roxo Serenity radiante, acentos ciano-galácticos e halo de ouro soft.
+ */
+export function ProfileAiAvatarButton({
+  title,
+  subtitle,
+  onClick,
+  className,
+}: {
+  title: string
+  subtitle?: string
+  onClick?: () => void
+  className?: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "group relative flex items-center justify-start gap-3 p-3.5 rounded-2xl w-full text-left select-none outline-none",
+        "bg-gradient-to-br from-purple-950/40 via-cyan-950/20 to-secondary/60",
+        "hover:from-purple-900/50 hover:via-cyan-900/30 hover:to-secondary/80",
+        "border border-cyan-500/30 hover:border-gold/60",
+        "shadow-sm hover:shadow-lg hover:shadow-cyan-950/30",
+        "transition-all duration-300 ease-out hover:scale-[1.02] active:scale-[0.98]",
+        "focus-visible:ring-2 focus-visible:ring-cyan-500/60",
+        className,
+      )}
+    >
+      {/* Halo de luz galáctica */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 rounded-2xl bg-gradient-to-r from-primary/15 via-cyan-400/15 to-gold/15 opacity-0 group-hover:opacity-100 transition-opacity blur-md pointer-events-none"
+      />
+
+      {/* Luz Zenital */}
+      <span
+        aria-hidden="true"
+        className="absolute top-0.5 inset-x-3 h-1 rounded-full bg-gradient-to-r from-transparent via-cyan-200/40 to-transparent pointer-events-none opacity-40 group-hover:opacity-90 transition-opacity"
+      />
+
+      {/* Cápsula do Ícone com faíscas estelares */}
+      <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-900/70 via-cyan-900/40 to-indigo-900/40 border border-cyan-400/40 text-cyan-300 shadow-sm group-hover:scale-110 group-hover:border-gold/60 transition-all shrink-0">
+        <Sparkles className="w-5 h-5 text-cyan-300 group-hover:text-gold transition-colors" />
+        <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-gold shadow-[0_0_8px_rgba(251,191,36,0.9)]" />
+      </div>
+
+      <div className="flex flex-col items-start min-w-0 flex-1">
+        <span className="font-bold text-sm text-foreground tracking-tight group-hover:text-cyan-400 dark:group-hover:text-cyan-300 transition-colors truncate">
           {title}
         </span>
         {subtitle && (

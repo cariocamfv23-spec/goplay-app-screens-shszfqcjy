@@ -8,6 +8,12 @@ import {
   ProfileMessageButton,
   ProfileRankingButton,
   ProfileStatButton,
+  ProfilePassportButton,
+  ProfileEvolutionButton,
+  ProfileTimeCapsuleButton,
+  ProfileTimelineButton,
+  ProfileBotTruthButton,
+  ProfileAiAvatarButton,
 } from "@/components/profile/ProfileActionButton"
 import {
   MapPin,
@@ -809,67 +815,29 @@ export default function AthleteView({
                   subtitle={t("profile.rankingDesc")}
                   onClick={() => navigate("/ranking")}
                 />
-                <Button
-                  className="bg-gradient-to-br from-blue-950/20 via-secondary/70 to-secondary/40 text-foreground hover:from-blue-900/30 hover:to-secondary border border-blue-500/20 justify-start h-auto py-3 px-4 shadow-sm rounded-2xl hover:scale-[1.02] active:scale-[0.98] transition-all"
+                <ProfilePassportButton
+                  title={t("profile.passport")}
+                  subtitle={t("profile.passportDesc")}
                   onClick={() => navigate(`/passport/${user.id}`)}
-                >
-                  <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-400 mr-3 shrink-0">
-                    <IdCard className="h-5 w-5" />
-                  </div>
-                  <div className="flex flex-col items-start">
-                    <span className="font-bold text-sm">
-                      {t("profile.passport")}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground font-normal">
-                      {t("profile.passportDesc")}
-                    </span>
-                  </div>
-                </Button>
-                <Button
-                  className="bg-gradient-to-br from-emerald-950/20 via-secondary/70 to-secondary/40 text-foreground hover:from-emerald-900/30 hover:to-secondary border border-emerald-500/20 justify-start h-auto py-3 px-4 shadow-sm rounded-2xl hover:scale-[1.02] active:scale-[0.98] transition-all"
+                />
+                <ProfileEvolutionButton
+                  title={t("profile.evolutionMode")}
+                  subtitle={t("profile.evolutionDesc")}
                   onClick={() => navigate("/profile/evolution")}
-                >
-                  <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 mr-3 shrink-0">
-                    <TrendingUp className="h-5 w-5" />
-                  </div>
-                  <div className="flex flex-col items-start">
-                    <span className="font-bold text-sm">
-                      {t("profile.evolutionMode")}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground font-normal">
-                      {t("profile.evolutionDesc")}
-                    </span>
-                  </div>
-                </Button>
+                />
               </div>
 
-              <Button
-                className="w-full bg-gradient-to-r from-primary/10 to-gold/10 text-foreground hover:from-primary/20 border border-primary/20 justify-between shadow-sm font-bold mb-3 h-14"
+              <ProfileTimeCapsuleButton
+                title={t("profile.timeCapsule")}
+                badgeText="NOVO"
                 onClick={() => navigate("/timecapsule")}
-              >
-                <span className="flex items-center text-base text-foreground">
-                  <Lock className="mr-3 h-5 w-5 text-gold" />
-                  {t("profile.timeCapsule")}
-                </span>
-                <Badge
-                  variant="secondary"
-                  className="bg-gold/20 text-gold border-none"
-                >
-                  NOVO
-                </Badge>
-              </Button>
+              />
 
-              <Button
-                variant="ghost"
-                className="w-full justify-between hover:bg-secondary/30 text-muted-foreground"
+              <ProfileTimelineButton
+                title={t("profile.timeline")}
+                subtitle="Histórico e marcos do atleta"
                 onClick={() => navigate("/profile/timeline")}
-              >
-                <span className="flex items-center">
-                  <History className="mr-3 h-4 w-4" />
-                  {t("profile.timeline")}
-                </span>
-                <ChevronRight className="h-4 w-4 opacity-50" />
-              </Button>
+              />
             </div>
 
             <Separator />
@@ -882,34 +850,16 @@ export default function AthleteView({
                 </h3>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <Button
-                  className="bg-gradient-to-br from-red-600/10 to-red-900/10 text-red-600 dark:text-red-400 hover:from-red-600/20 border border-red-500/20 justify-start h-auto py-3 px-4 shadow-sm"
+                <ProfileBotTruthButton
+                  title={t("profile.botTruth")}
+                  subtitle={t("profile.botTruthDesc")}
                   onClick={() => navigate("/ai/bot-da-verdade")}
-                >
-                  <Bot className="mr-3 h-5 w-5" />
-                  <div className="flex flex-col items-start">
-                    <span className="font-bold text-sm">
-                      {t("profile.botTruth")}
-                    </span>
-                    <span className="text-[10px] opacity-80 font-normal">
-                      {t("profile.botTruthDesc")}
-                    </span>
-                  </div>
-                </Button>
-                <Button
-                  className="bg-gradient-to-br from-primary/20 to-cyan-500/20 text-foreground hover:from-primary/30 hover:to-cyan-500/30 border border-primary/10 justify-start h-auto py-3 px-4 shadow-sm"
+                />
+                <ProfileAiAvatarButton
+                  title={t("profile.aiAvatar")}
+                  subtitle={t("profile.aiAvatarDesc")}
                   onClick={() => navigate("/ai/avatar")}
-                >
-                  <Sparkles className="mr-3 h-5 w-5 text-primary" />
-                  <div className="flex flex-col items-start">
-                    <span className="font-bold text-sm">
-                      {t("profile.aiAvatar")}
-                    </span>
-                    <span className="text-[10px] opacity-80 font-normal">
-                      {t("profile.aiAvatarDesc")}
-                    </span>
-                  </div>
-                </Button>
+                />
               </div>
             </div>
 
