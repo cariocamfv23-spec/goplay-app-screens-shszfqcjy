@@ -100,7 +100,7 @@ export function DesktopSidebar({ className }: DesktopSidebarProps) {
               </div>
 
               {/* Rótulo da aba */}
-              <span className="flex-1 truncate tracking-tight">
+              <span className="flex-1 min-w-0 truncate tracking-tight text-sm">
                 {item.translationKey
                   ? t(item.translationKey)
                   : item.label || ""}

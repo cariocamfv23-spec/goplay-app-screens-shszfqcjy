@@ -37,6 +37,7 @@ import {
   isSportSupportedInRankingV1,
 } from "@/services/ranking"
 import { RankingHowWeCalculateDialog } from "@/components/RankingHowWeCalculateDialog"
+import { RankingScoreDetailDialog } from "@/components/RankingScoreDetailDialog"
 import ChallengesList from "./ChallengesList"
 import ChallengeRanking from "./ChallengeRanking"
 import EmotionalRanking from "./EmotionalRanking"
@@ -75,6 +76,20 @@ export default function Ranking() {
   const [selectedChallengeId, setSelectedChallengeId] = useState<string | null>(
     searchParams.get("challengeId") || null,
   )
+
+  // Estado para o Dialog de detalhe do cálculo real da pontuação
+  const [scoreDetailAthlete, setScoreDetailAthlete] =
+    useState<RealRankingAthlete | null>(null)
+  const [isScoreDetailOpen, setIsScoreDetailOpen] = useState(false)
+
+  const handleOpenScoreDetail = (
+    athlete: RealRankingAthlete,
+    e: React.MouseEvent,
+  ) => {
+    e.stopPropagation()
+    setScoreDetailAthlete(athlete)
+    setIsScoreDetailOpen(true)
+  }
 
   // Dados do ranking
   const [rankings, setRankings] = useState<RealRankingAthlete[]>([])
@@ -727,21 +742,37 @@ export default function Ranking() {
                       </div>
                     </div>
 
-                    {/* Pontuação Final Calculada */}
+                    {/* Pontuação Final Calculada — Chip interativo com e.stopPropagation() para abrir cálculo */}
                     <div className="text-right flex flex-col items-end shrink-0 pl-1">
-                      <p
+                      <button
+                        type="button"
+                        onClick={(e) => handleOpenScoreDetail(rank, e)}
+                        title="Ver detalhe do cálculo da pontuação"
                         className={cn(
-                          "font-black text-base sm:text-lg leading-none tabular-nums",
-                          isMe ? "text-primary" : "text-foreground",
+                          "group/score relative px-2.5 py-1 rounded-xl border transition-all duration-200 select-none",
+                          "bg-gradient-to-br from-amber-500/10 via-secondary/80 to-purple-500/10",
+                          "hover:from-amber-500/20 hover:to-purple-500/20 hover:border-gold/60",
+                          "border-border/60 hover:shadow-sm active:scale-95 cursor-pointer",
+                          isMe && "border-primary/40 bg-primary/10",
                         )}
                       >
-                        {rank.totalPoints}
-                        <span className="text-[10px] font-bold text-muted-foreground ml-1">
-                          pts
+                        <span
+                          className={cn(
+                            "font-black text-sm sm:text-base leading-none tabular-nums flex items-center gap-1",
+                            isMe ? "text-primary" : "text-foreground",
+                          )}
+                        >
+                          <span>{rank.totalPoints}</span>
+                          <span className="text-[10px] font-bold text-gold">
+                            pts
+                          </span>
                         </span>
-                      </p>
+                        <span className="text-[8px] font-bold uppercase tracking-wider text-muted-foreground/80 block mt-0.5 group-hover/score:text-gold transition-colors">
+                          Cálculo
+                        </span>
+                      </button>
                       <span className="text-[9px] text-muted-foreground flex items-center gap-0.5 mt-1 opacity-70 group-hover:opacity-100 transition-opacity">
-                        <span>Perfil</span>
+                        <span>Ver Perfil</span>
                         <ChevronRight className="w-2.5 h-2.5" />
                       </span>
                     </div>
@@ -751,6 +782,14 @@ export default function Ranking() {
           </div>
         )}
       </div>
+
+      {/* Modal de Detalhe do Cálculo Real da Pontuação */}
+      <RankingScoreDetailDialog
+        open={isScoreDetailOpen}
+        onOpenChange={setIsScoreDetailOpen}
+        athlete={scoreDetailAthlete}
+        currentSport={selectedSport}
+      />
     </div>
   )
 }

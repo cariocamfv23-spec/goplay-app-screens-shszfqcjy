@@ -391,7 +391,7 @@ export const en: TranslationSchema = {
     retrospectiveTitle: "YOUR RETROSPECTIVE",
     retrospectiveDesc: "Watch your top sports highlights now!",
     performanceCareer: "Performance & Career",
-    stats: "Statistics",
+    stats: "Stats",
     statsDesc: "View numbers",
     ranking: "Leaderboard",
     rankingDesc: "Your rank",

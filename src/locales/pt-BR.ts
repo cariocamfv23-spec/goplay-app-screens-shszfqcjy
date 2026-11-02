@@ -399,7 +399,7 @@ export const ptBR = {
     retrospectiveTitle: "SUA RETROSPECTIVA",
     retrospectiveDesc: "Assista agora aos seus melhores momentos!",
     performanceCareer: "Performance & Carreira",
-    stats: "Estatísticas",
+    stats: "Estatística",
     statsDesc: "Ver números",
     ranking: "Ranking",
     rankingDesc: "Sua posição",

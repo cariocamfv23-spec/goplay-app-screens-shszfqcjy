@@ -4,13 +4,14 @@ import useNotificationStore from "@/stores/useNotificationStore"
 import { useMemoryNotificationState } from "@/stores/useMemoryNotificationState"
 import { mockDailyMemories } from "@/lib/data"
 
-// Helper to check if a pathname is a profile or stats route
+// Helper to check if a pathname is a profile, stats or ranking route
 function isProfileOrStatsRoute(pathname: string): boolean {
   return (
     pathname.startsWith("/profile") ||
     pathname.startsWith("/passport") ||
     pathname.includes("/stats") ||
-    pathname.startsWith("/album/stats")
+    pathname.startsWith("/album/stats") ||
+    pathname.startsWith("/ranking")
   )
 }
 
