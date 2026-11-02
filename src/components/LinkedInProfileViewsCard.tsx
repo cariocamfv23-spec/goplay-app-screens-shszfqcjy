@@ -78,16 +78,83 @@ export function LinkedInProfileViewsCard({
               </div>
 
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
                   <h3 className="font-black text-sm sm:text-base text-foreground tracking-tight flex items-center gap-1.5">
                     Quem Viu Seu Perfil
                   </h3>
-                  <Badge
-                    variant="outline"
-                    className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0 border-gold/40 text-gold bg-gold/10"
+
+                  {/* Emblema Sensacional "Quem Viu Seu Perfil": Radar de Olheiros + Rastro de Visualizações (Roxo Serenity + Dourado Soft) */}
+                  <div
+                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-primary/25 via-purple-600/20 to-[hsl(var(--gold)/0.2)] border border-[hsl(var(--gold)/0.45)] shadow-[0_0_12px_hsl(var(--gold)/0.18)] backdrop-blur-md group-hover:border-[hsl(var(--gold)/0.7)] group-hover:shadow-[0_0_18px_hsl(var(--gold)/0.35)] transition-all duration-300 select-none"
+                    title="Radar de Visualizações GoPlay"
+                    aria-label="Radar de Visualizações"
                   >
-                    Estilo LinkedIn
-                  </Badge>
+                    {/* Lente Cósmica com Arcos de Radar */}
+                    <div className="relative flex items-center justify-center w-4 h-4 shrink-0">
+                      <svg
+                        className="w-4 h-4 text-gold drop-shadow-[0_0_6px_hsl(var(--gold)/0.6)] transition-transform duration-300 group-hover:scale-110"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        {/* Arcos do Radar de Olheiros */}
+                        <path
+                          d="M3 12C3 7.02944 7.02944 3 12 3"
+                          stroke="hsl(var(--gold))"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          className="opacity-90"
+                        />
+                        <path
+                          d="M21 12C21 16.9706 16.9706 21 12 21"
+                          stroke="rgb(168 85 247)"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          className="opacity-80"
+                        />
+                        {/* Pupila com gradiente Serenity */}
+                        <circle
+                          cx="12"
+                          cy="12"
+                          r="4.5"
+                          fill="url(#viewsEmblemGrad)"
+                          stroke="hsl(var(--gold))"
+                          strokeWidth="1.4"
+                        />
+                        <circle
+                          cx="12"
+                          cy="12"
+                          r="1.8"
+                          fill="hsl(var(--gold))"
+                        />
+                        <circle cx="13" cy="11" r="0.7" fill="#ffffff" />
+                        <defs>
+                          <linearGradient
+                            id="viewsEmblemGrad"
+                            x1="8"
+                            y1="8"
+                            x2="16"
+                            y2="16"
+                            gradientUnits="userSpaceOnUse"
+                          >
+                            <stop stopColor="rgb(124 58 237)" />
+                            <stop offset="1" stopColor="rgb(147 51 234)" />
+                          </linearGradient>
+                        </defs>
+                      </svg>
+                    </div>
+
+                    {/* Rastro de pegadas de visualização / nós de olheiros */}
+                    <div className="flex items-center gap-1">
+                      <span className="relative flex h-1.5 w-1.5">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-gold opacity-75" />
+                        <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-gold" />
+                      </span>
+                      <span className="h-1 w-1 rounded-full bg-amber-300 opacity-80" />
+                      <span className="h-1 w-1 rounded-full bg-purple-300 opacity-70" />
+                      <Sparkles className="w-2.5 h-2.5 text-gold animate-pulse ml-0.5" />
+                    </div>
+                  </div>
                 </div>
                 <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
                   <span className="font-bold text-foreground">

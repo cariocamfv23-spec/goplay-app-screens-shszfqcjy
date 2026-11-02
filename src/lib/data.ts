@@ -2584,7 +2584,7 @@ export const mockNotifications: Notification[] = [
     id: "n7",
     title: "Atualizações Goplay",
     message:
-      'Novo painel estilo LinkedIn de "Quem Viu Seu Perfil" já está disponível no seu perfil com acompanhamento em tempo real.',
+      'Novo painel de "Quem Viu Seu Perfil" já está disponível no seu perfil com acompanhamento em tempo real.',
     time: "Hoje",
     read: true,
     type: "system_update",
