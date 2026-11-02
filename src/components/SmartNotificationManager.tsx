@@ -9,16 +9,7 @@ import { Crown, Eye, Handshake, UserPlus } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { mockCurrentUser, mockProfiles } from "@/lib/data"
 
-// Helper to check if a pathname is a profile, stats or ranking route
-function isProfileOrStatsRoute(pathname: string): boolean {
-  return (
-    pathname.startsWith("/profile") ||
-    pathname.startsWith("/passport") ||
-    pathname.includes("/stats") ||
-    pathname.startsWith("/album/stats") ||
-    pathname.startsWith("/ranking")
-  )
-}
+import { isProfileOrStatsRoute } from "@/lib/route-guards"
 
 export function SmartNotificationManager() {
   const { competitions, goals } = usePassportStore()
@@ -39,10 +30,17 @@ export function SmartNotificationManager() {
 
   // VIP Profile View Simulation (within 2 seconds of landing on Home)
   useEffect(() => {
-    if (isProfileOrStatsRoute(location.pathname)) return
+    if (isProfileOrStatsRoute(location.pathname)) {
+      toast.dismiss()
+      return
+    }
 
     const simulateVipView = () => {
-      if (isProfileOrStatsRoute(window.location.pathname)) return
+      if (
+        isProfileOrStatsRoute(window.location.pathname) ||
+        isProfileOrStatsRoute(location.pathname)
+      )
+        return
       const visitorsPool = [
         {
           id: "vis-scout-1",
@@ -249,11 +247,18 @@ export function SmartNotificationManager() {
 
   // Simulate Friendship Suggestion (Proximity + Interests)
   useEffect(() => {
-    if (isProfileOrStatsRoute(location.pathname)) return
+    if (isProfileOrStatsRoute(location.pathname)) {
+      toast.dismiss()
+      return
+    }
 
     const checkFriendshipSuggestions = () => {
       if (isInvisibleMode) return
-      if (isProfileOrStatsRoute(window.location.pathname)) return
+      if (
+        isProfileOrStatsRoute(window.location.pathname) ||
+        isProfileOrStatsRoute(location.pathname)
+      )
+        return
 
       const myInterests = mockCurrentUser.interests || []
       if (myInterests.length === 0) return

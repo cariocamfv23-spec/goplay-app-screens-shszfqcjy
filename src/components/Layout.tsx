@@ -42,10 +42,20 @@ export default function Layout() {
     }
   }, [])
 
+  const pathname = location?.pathname || ""
+
   // Initialize invisible presence logic (Silent Latent Trigger)
+  // Só inicializa em rotas fora do escopo de foco/perfil/estatísticas/ranking
   useEffect(() => {
-    initializeSession()
-  }, [initializeSession])
+    if (
+      !pathname.startsWith("/profile") &&
+      !pathname.startsWith("/passport") &&
+      !pathname.includes("/stats") &&
+      !pathname.includes("/ranking")
+    ) {
+      initializeSession()
+    }
+  }, [initializeSession, pathname])
 
   // Parallax Effect Handler - Listens to the main container scroll
   useEffect(() => {
@@ -114,8 +124,6 @@ export default function Layout() {
       )
     }
   }, [isEnabled, preset])
-
-  const pathname = location?.pathname || ""
   const isLandingPage = pathname === "/"
   const isMessageRoute =
     pathname.includes("/messages/") && pathname !== "/messages"

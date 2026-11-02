@@ -1,14 +1,32 @@
 import { useEffect, useState } from "react"
+import { useLocation } from "react-router-dom"
 import { useInvisiblePresenceStore } from "@/stores/useInvisiblePresenceStore"
 import { cn } from "@/lib/utils"
 import { Logo } from "@/components/Logo"
 import { Sparkles } from "lucide-react"
+import { isProfileOrStatsRoute } from "@/lib/route-guards"
 
 export function InvisiblePresenceOverlay() {
   const { isActive, message, clearSession } = useInvisiblePresenceStore()
   const [isVisible, setIsVisible] = useState(false)
+  const location = useLocation()
+
+  // Se o usuário estiver ou navegar para rotas de foco (Estatísticas, Ranking, Passaporte, Evolução, Timeline),
+  // qualquer overlay motivacional deve ser suprimido e limpo IMEDIATAMENTE sem atrasar a navegação.
+  useEffect(() => {
+    if (isProfileOrStatsRoute(location.pathname)) {
+      if (isActive || isVisible) {
+        setIsVisible(false)
+        clearSession()
+      }
+    }
+  }, [location.pathname, isActive, isVisible, clearSession])
 
   useEffect(() => {
+    if (isProfileOrStatsRoute(location.pathname)) {
+      return
+    }
+
     if (isActive) {
       setIsVisible(true)
       const timer = setTimeout(() => {
@@ -17,8 +35,9 @@ export function InvisiblePresenceOverlay() {
       }, 4000)
       return () => clearTimeout(timer)
     }
-  }, [isActive, clearSession])
+  }, [isActive, clearSession, location.pathname])
 
+  if (isProfileOrStatsRoute(location.pathname)) return null
   if (!isActive && !isVisible) return null
 
   return (

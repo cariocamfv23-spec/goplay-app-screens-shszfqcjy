@@ -337,7 +337,7 @@ export function ProfileStatButton({
       type="button"
       onClick={onClick}
       className={cn(
-        "group relative flex items-center justify-start gap-3 p-3.5 rounded-2xl w-full text-left select-none outline-none",
+        "group relative flex items-center justify-start gap-2.5 p-3 sm:p-3.5 rounded-2xl w-full text-left select-none outline-none min-h-[72px] h-full",
         "bg-gradient-to-br from-purple-950/30 via-secondary/70 to-secondary/40",
         "hover:from-purple-900/40 hover:via-secondary hover:to-purple-950/50",
         "border border-purple-500/25 hover:border-purple-400/60",
@@ -354,22 +354,22 @@ export function ProfileStatButton({
       />
 
       {/* Ícone com cápsula orgânica Roxo Serenity */}
-      <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-900/60 via-primary/30 to-purple-800/40 border border-purple-400/30 text-purple-300 shadow-sm group-hover:scale-110 transition-transform">
+      <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-900/60 via-primary/30 to-purple-800/40 border border-purple-400/30 text-purple-300 shadow-sm group-hover:scale-110 transition-transform shrink-0">
         <BarChart2 className="w-5 h-5 text-primary dark:text-purple-300" />
       </div>
 
-      <div className="flex flex-col items-start min-w-0 flex-1">
-        <span className="font-bold text-sm text-foreground tracking-tight group-hover:text-primary transition-colors">
+      <div className="flex flex-col items-start min-w-0 flex-1 overflow-hidden">
+        <span className="font-bold text-xs sm:text-sm text-foreground tracking-tight leading-snug group-hover:text-primary transition-colors line-clamp-2">
           {title}
         </span>
         {subtitle && (
-          <span className="text-[11px] text-muted-foreground truncate">
+          <span className="text-[10.5px] sm:text-[11px] text-muted-foreground leading-tight line-clamp-2 mt-0.5 break-words">
             {subtitle}
           </span>
         )}
       </div>
 
-      <Sparkles className="w-3.5 h-3.5 text-purple-400/40 group-hover:text-purple-400 opacity-0 group-hover:opacity-100 transition-all shrink-0" />
+      <Sparkles className="hidden sm:block w-3.5 h-3.5 text-purple-400/40 group-hover:text-purple-400 opacity-0 group-hover:opacity-100 transition-all shrink-0" />
     </button>
   )
 }
@@ -390,7 +390,7 @@ export function ProfileRankingButton({
       type="button"
       onClick={onClick}
       className={cn(
-        "group relative flex items-center justify-start gap-3 p-3.5 rounded-2xl w-full text-left select-none outline-none",
+        "group relative flex items-center justify-start gap-2.5 p-3 sm:p-3.5 rounded-2xl w-full text-left select-none outline-none min-h-[72px] h-full",
         "bg-gradient-to-br from-amber-950/25 via-secondary/70 to-secondary/40",
         "hover:from-amber-900/35 hover:via-secondary hover:to-amber-950/45",
         "border border-amber-500/25 hover:border-gold/60",
@@ -413,22 +413,22 @@ export function ProfileRankingButton({
       />
 
       {/* Ícone com cápsula orgânica Dourado Soft */}
-      <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-950/60 via-amber-800/40 to-yellow-900/30 border border-gold/40 text-gold shadow-sm group-hover:scale-110 transition-transform">
+      <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-950/60 via-amber-800/40 to-yellow-900/30 border border-gold/40 text-gold shadow-sm group-hover:scale-110 transition-transform shrink-0">
         <Trophy className="w-5 h-5 text-gold fill-gold/20" />
       </div>
 
-      <div className="flex flex-col items-start min-w-0 flex-1">
-        <span className="font-bold text-sm text-foreground tracking-tight group-hover:text-gold transition-colors">
+      <div className="flex flex-col items-start min-w-0 flex-1 overflow-hidden">
+        <span className="font-bold text-xs sm:text-sm text-foreground tracking-tight leading-snug group-hover:text-gold transition-colors line-clamp-2">
           {title}
         </span>
         {subtitle && (
-          <span className="text-[11px] text-muted-foreground truncate">
+          <span className="text-[10.5px] sm:text-[11px] text-muted-foreground leading-tight line-clamp-2 mt-0.5 break-words">
             {subtitle}
           </span>
         )}
       </div>
 
-      <Sparkles className="w-3.5 h-3.5 text-gold/40 group-hover:text-gold opacity-0 group-hover:opacity-100 transition-all shrink-0" />
+      <Sparkles className="hidden sm:block w-3.5 h-3.5 text-gold/40 group-hover:text-gold opacity-0 group-hover:opacity-100 transition-all shrink-0" />
     </button>
   )
 }
@@ -539,7 +539,7 @@ export function ProfileStoreCardButton({
       type="button"
       onClick={onClick}
       className={cn(
-        "group relative flex items-center justify-start gap-3 p-3.5 rounded-2xl w-full text-left select-none outline-none min-h-[52px]",
+        "group relative flex items-center justify-start gap-2.5 p-3 sm:p-3.5 rounded-2xl w-full text-left select-none outline-none min-h-[64px] h-full",
         "bg-gradient-to-br from-purple-950/30 via-secondary/70 to-secondary/40",
         "hover:from-purple-900/40 hover:via-secondary hover:to-purple-950/50",
         "border border-purple-500/25 hover:border-gold/60",
@@ -585,10 +585,10 @@ export function ProfileStoreCardButton({
         />
       </div>
 
-      <div className="flex flex-col items-start min-w-0 flex-1">
+      <div className="flex flex-col items-start min-w-0 flex-1 overflow-hidden">
         <span
           className={cn(
-            "font-bold text-sm text-foreground tracking-tight transition-colors truncate w-full",
+            "font-bold text-xs sm:text-sm text-foreground tracking-tight leading-snug transition-colors line-clamp-2 w-full",
             isGoldVariant
               ? "group-hover:text-gold"
               : "group-hover:text-primary dark:group-hover:text-purple-300",
@@ -597,13 +597,13 @@ export function ProfileStoreCardButton({
           {title}
         </span>
         {subtitle && (
-          <span className="text-[11px] text-muted-foreground truncate w-full">
+          <span className="text-[10.5px] sm:text-[11px] text-muted-foreground leading-tight line-clamp-2 mt-0.5 break-words w-full">
             {subtitle}
           </span>
         )}
       </div>
 
-      <ChevronRight className="w-4 h-4 text-muted-foreground/60 group-hover:text-gold group-hover:translate-x-0.5 transition-all shrink-0" />
+      <ChevronRight className="hidden sm:block w-4 h-4 text-muted-foreground/60 group-hover:text-gold group-hover:translate-x-0.5 transition-all shrink-0" />
     </button>
   )
 }
@@ -695,7 +695,7 @@ export function ProfilePassportButton({
       type="button"
       onClick={onClick}
       className={cn(
-        "group relative flex items-center justify-start gap-3 p-3.5 rounded-2xl w-full text-left select-none outline-none",
+        "group relative flex items-center justify-start gap-2.5 p-3 sm:p-3.5 rounded-2xl w-full text-left select-none outline-none min-h-[72px] h-full",
         "bg-gradient-to-br from-purple-950/40 via-blue-950/20 to-secondary/60",
         "hover:from-purple-900/50 hover:via-blue-900/30 hover:to-secondary/80",
         "border border-purple-500/30 hover:border-gold/60",
@@ -723,20 +723,20 @@ export function ProfilePassportButton({
         <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-gold shadow-[0_0_8px_rgba(251,191,36,0.9)]" />
       </div>
 
-      <div className="flex flex-col items-start min-w-0 flex-1">
+      <div className="flex flex-col items-start min-w-0 flex-1 overflow-hidden">
         <div className="flex items-center gap-1.5 w-full">
-          <span className="font-bold text-sm text-foreground tracking-tight group-hover:text-primary dark:group-hover:text-purple-300 transition-colors truncate">
+          <span className="font-bold text-xs sm:text-sm text-foreground tracking-tight leading-snug group-hover:text-primary dark:group-hover:text-purple-300 transition-colors line-clamp-2">
             {title}
           </span>
         </div>
         {subtitle && (
-          <span className="text-[11px] text-muted-foreground truncate">
+          <span className="text-[10.5px] sm:text-[11px] text-muted-foreground leading-tight line-clamp-2 mt-0.5 break-words">
             {subtitle}
           </span>
         )}
       </div>
 
-      <Sparkles className="w-3.5 h-3.5 text-gold/40 group-hover:text-gold opacity-0 group-hover:opacity-100 transition-all shrink-0" />
+      <Sparkles className="hidden sm:block w-3.5 h-3.5 text-gold/40 group-hover:text-gold opacity-0 group-hover:opacity-100 transition-all shrink-0" />
     </button>
   )
 }
@@ -761,7 +761,7 @@ export function ProfileEvolutionButton({
       type="button"
       onClick={onClick}
       className={cn(
-        "group relative flex items-center justify-start gap-3 p-3.5 rounded-2xl w-full text-left select-none outline-none",
+        "group relative flex items-center justify-start gap-2.5 p-3 sm:p-3.5 rounded-2xl w-full text-left select-none outline-none min-h-[72px] h-full",
         "bg-gradient-to-br from-emerald-950/25 via-secondary/70 to-purple-950/30",
         "hover:from-emerald-900/35 hover:via-secondary hover:to-purple-900/40",
         "border border-emerald-500/25 hover:border-gold/60",
@@ -788,18 +788,18 @@ export function ProfileEvolutionButton({
         <TrendingUp className="w-5 h-5 text-emerald-400 group-hover:text-gold transition-colors" />
       </div>
 
-      <div className="flex flex-col items-start min-w-0 flex-1">
-        <span className="font-bold text-sm text-foreground tracking-tight group-hover:text-emerald-400 dark:group-hover:text-emerald-300 transition-colors truncate">
+      <div className="flex flex-col items-start min-w-0 flex-1 overflow-hidden">
+        <span className="font-bold text-xs sm:text-sm text-foreground tracking-tight leading-snug group-hover:text-emerald-400 dark:group-hover:text-emerald-300 transition-colors line-clamp-2">
           {title}
         </span>
         {subtitle && (
-          <span className="text-[11px] text-muted-foreground truncate">
+          <span className="text-[10.5px] sm:text-[11px] text-muted-foreground leading-tight line-clamp-2 mt-0.5 break-words">
             {subtitle}
           </span>
         )}
       </div>
 
-      <Sparkles className="w-3.5 h-3.5 text-gold/40 group-hover:text-gold opacity-0 group-hover:opacity-100 transition-all shrink-0" />
+      <Sparkles className="hidden sm:block w-3.5 h-3.5 text-gold/40 group-hover:text-gold opacity-0 group-hover:opacity-100 transition-all shrink-0" />
     </button>
   )
 }
@@ -957,7 +957,7 @@ export function ProfileBotTruthButton({
       type="button"
       onClick={onClick}
       className={cn(
-        "group relative flex items-center justify-start gap-3 p-3.5 rounded-2xl w-full text-left select-none outline-none",
+        "group relative flex items-center justify-start gap-2.5 p-3 sm:p-3.5 rounded-2xl w-full text-left select-none outline-none min-h-[72px] h-full",
         "bg-gradient-to-br from-rose-950/30 via-purple-950/40 to-secondary/60",
         "hover:from-rose-900/40 hover:via-purple-900/50 hover:to-secondary/80",
         "border border-rose-500/30 hover:border-gold/60",
@@ -988,18 +988,18 @@ export function ProfileBotTruthButton({
         </span>
       </div>
 
-      <div className="flex flex-col items-start min-w-0 flex-1">
-        <span className="font-bold text-sm text-foreground tracking-tight group-hover:text-rose-400 dark:group-hover:text-rose-300 transition-colors truncate">
+      <div className="flex flex-col items-start min-w-0 flex-1 overflow-hidden">
+        <span className="font-bold text-xs sm:text-sm text-foreground tracking-tight leading-snug group-hover:text-rose-400 dark:group-hover:text-rose-300 transition-colors line-clamp-2">
           {title}
         </span>
         {subtitle && (
-          <span className="text-[11px] text-muted-foreground truncate">
+          <span className="text-[10.5px] sm:text-[11px] text-muted-foreground leading-tight line-clamp-2 mt-0.5 break-words">
             {subtitle}
           </span>
         )}
       </div>
 
-      <Sparkles className="w-3.5 h-3.5 text-gold/40 group-hover:text-gold opacity-0 group-hover:opacity-100 transition-all shrink-0" />
+      <Sparkles className="hidden sm:block w-3.5 h-3.5 text-gold/40 group-hover:text-gold opacity-0 group-hover:opacity-100 transition-all shrink-0" />
     </button>
   )
 }
@@ -1024,7 +1024,7 @@ export function ProfileAiAvatarButton({
       type="button"
       onClick={onClick}
       className={cn(
-        "group relative flex items-center justify-start gap-3 p-3.5 rounded-2xl w-full text-left select-none outline-none",
+        "group relative flex items-center justify-start gap-2.5 p-3 sm:p-3.5 rounded-2xl w-full text-left select-none outline-none min-h-[72px] h-full",
         "bg-gradient-to-br from-purple-950/40 via-cyan-950/20 to-secondary/60",
         "hover:from-purple-900/50 hover:via-cyan-900/30 hover:to-secondary/80",
         "border border-cyan-500/30 hover:border-gold/60",
@@ -1052,18 +1052,18 @@ export function ProfileAiAvatarButton({
         <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-gold shadow-[0_0_8px_rgba(251,191,36,0.9)]" />
       </div>
 
-      <div className="flex flex-col items-start min-w-0 flex-1">
-        <span className="font-bold text-sm text-foreground tracking-tight group-hover:text-cyan-400 dark:group-hover:text-cyan-300 transition-colors truncate">
+      <div className="flex flex-col items-start min-w-0 flex-1 overflow-hidden">
+        <span className="font-bold text-xs sm:text-sm text-foreground tracking-tight leading-snug group-hover:text-cyan-400 dark:group-hover:text-cyan-300 transition-colors line-clamp-2">
           {title}
         </span>
         {subtitle && (
-          <span className="text-[11px] text-muted-foreground truncate">
+          <span className="text-[10.5px] sm:text-[11px] text-muted-foreground leading-tight line-clamp-2 mt-0.5 break-words">
             {subtitle}
           </span>
         )}
       </div>
 
-      <Sparkles className="w-3.5 h-3.5 text-gold/40 group-hover:text-gold opacity-0 group-hover:opacity-100 transition-all shrink-0" />
+      <Sparkles className="hidden sm:block w-3.5 h-3.5 text-gold/40 group-hover:text-gold opacity-0 group-hover:opacity-100 transition-all shrink-0" />
     </button>
   )
 }
