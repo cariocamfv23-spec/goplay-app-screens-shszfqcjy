@@ -970,10 +970,9 @@ export default function CreateLiveBroadcast() {
             )}
 
             <Button
-              variant="live"
               onClick={handleStartBroadcast}
               disabled={isCreatingLive}
-              className="w-full rounded-full h-16 px-10 text-lg font-extrabold flex items-center justify-center gap-3 active:scale-95 shadow-[0_0_30px_rgba(220,38,38,0.65)] hover:shadow-[0_0_40px_rgba(220,38,38,0.85)]"
+              className="w-full rounded-full h-16 px-10 text-lg font-extrabold flex items-center justify-center gap-3 active:scale-95 bg-gradient-to-r from-red-600 via-rose-600 to-red-700 text-white hover:from-red-500 hover:via-rose-500 hover:to-red-600 border border-red-400/60 shadow-[0_0_30px_rgba(220,38,38,0.65)] hover:shadow-[0_0_40px_rgba(220,38,38,0.85)]"
             >
               <Radio className="w-6 h-6 animate-pulse" />
               {isCreatingLive
@@ -1476,9 +1475,8 @@ export default function CreateLiveBroadcast() {
                         </Button>
                         <Button
                           size="sm"
-                          variant="success"
                           onClick={() => handleApproveRequest(req)}
-                          className="h-8 px-3.5 text-xs font-bold rounded-full shadow-sm"
+                          className="h-8 px-3.5 text-xs font-bold rounded-full shadow-sm bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 text-white hover:from-emerald-500 hover:via-emerald-600 hover:to-teal-700 border border-emerald-400/40 shadow-[0_4px_16px_rgba(16,185,129,0.3)] hover:shadow-[0_6px_22px_rgba(16,185,129,0.45)]"
                         >
                           Autorizar
                         </Button>

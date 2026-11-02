@@ -50,10 +50,7 @@ export default function Wallet() {
             </h2>
 
             <div className="flex gap-3">
-              <Button
-                variant="gold"
-                className="flex-1 font-black shadow-md shadow-amber-500/25"
-              >
+              <Button className="flex-1 font-black bg-gradient-to-r from-amber-300 via-gold to-yellow-500 text-amber-950 hover:from-yellow-200 hover:via-amber-300 hover:to-amber-400 border border-amber-200/70 hover:border-white/80 shadow-[0_4px_18px_rgba(245,158,11,0.35)] hover:shadow-[0_6px_24px_rgba(245,158,11,0.55)]">
                 <Plus className="mr-2 h-4 w-4" /> Adicionar
               </Button>
               <Button

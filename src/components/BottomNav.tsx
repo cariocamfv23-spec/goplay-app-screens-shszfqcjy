@@ -38,9 +38,11 @@ export function BottomNav() {
 
           return (
             <Link
-              key={item.id}
+              key={item.path}
               to={item.path}
-              aria-label={item.translationKey ? t(item.translationKey) : item.label || ""}
+              aria-label={
+                item.translationKey ? t(item.translationKey) : item.label || ""
+              }
               className={cn(
                 "flex flex-col items-center justify-center flex-1 h-full py-1 transition-all duration-200 group active:scale-95 select-none",
                 isActive
@@ -49,7 +51,9 @@ export function BottomNav() {
                     : "text-primary font-bold"
                   : "text-muted-foreground hover:text-foreground",
               )}
-            >              {IconComponent ? (
+            >
+              {" "}
+              {IconComponent ? (
                 <IconComponent
                   className={cn(
                     "h-5 w-5 transition-all duration-300 group-active:scale-95",

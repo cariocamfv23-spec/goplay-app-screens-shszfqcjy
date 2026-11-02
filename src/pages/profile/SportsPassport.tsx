@@ -242,10 +242,9 @@ export default function SportsPassport() {
           )}
 
           <Button
-            variant="gold"
             size="sm"
             onClick={handleShare}
-            className="gap-1.5 h-10 px-5 flex-1 sm:flex-none text-xs font-black shadow-md shadow-amber-500/20 rounded-full"
+            className="gap-1.5 h-10 px-5 flex-1 sm:flex-none text-xs font-black bg-gradient-to-r from-amber-300 via-gold to-yellow-500 text-amber-950 hover:from-yellow-200 hover:via-amber-300 hover:to-amber-400 border border-amber-200/70 hover:border-white/80 shadow-[0_4px_18px_rgba(245,158,11,0.35)] hover:shadow-[0_6px_24px_rgba(245,158,11,0.55)] rounded-full"
           >
             <Share2 className="h-4 w-4" /> Compartilhar
           </Button>

@@ -604,7 +604,9 @@ export function PostCard({ post, onDeleted }: PostProps) {
                 <Heart
                   className={cn(
                     "h-5 w-5 transition-transform duration-200",
-                    effectiveLiked ? "fill-current scale-110 drop-shadow-[0_0_6px_rgba(239,68,68,0.5)]" : "",
+                    effectiveLiked
+                      ? "fill-current scale-110 drop-shadow-[0_0_6px_rgba(239,68,68,0.5)]"
+                      : "",
                   )}
                 />
                 <span className="text-[10px] font-semibold">
@@ -619,7 +621,9 @@ export function PostCard({ post, onDeleted }: PostProps) {
                 className="flex flex-col items-center gap-0 h-auto py-1.5 px-2.5 rounded-2xl text-muted-foreground hover:text-gold hover:bg-gold/10 active:scale-90 transition-all duration-200"
               >
                 <Hand className="h-5 w-5" />
-                <span className="text-[10px] font-semibold">{post.applauds}</span>
+                <span className="text-[10px] font-semibold">
+                  {post.applauds}
+                </span>
               </Button>
 
               {/* Cool (🤙) - New Reaction */}
@@ -645,7 +649,9 @@ export function PostCard({ post, onDeleted }: PostProps) {
                 className="flex flex-col items-center gap-0 h-auto py-1.5 px-2.5 rounded-2xl text-muted-foreground hover:text-purple-400 hover:bg-purple-500/10 active:scale-90 transition-all duration-200"
               >
                 <HeartHandshake className="h-5 w-5" />
-                <span className="text-[10px] font-semibold">{post.supports}</span>
+                <span className="text-[10px] font-semibold">
+                  {post.supports}
+                </span>
               </Button>
 
               {/* Comment (Comentar) */}
@@ -656,7 +662,9 @@ export function PostCard({ post, onDeleted }: PostProps) {
                 onClick={() => setShowComments(true)}
               >
                 <MessageCircle className="h-5 w-5" />
-                <span className="text-[10px] font-semibold">{post.comments}</span>
+                <span className="text-[10px] font-semibold">
+                  {post.comments}
+                </span>
               </Button>
             </div>
 

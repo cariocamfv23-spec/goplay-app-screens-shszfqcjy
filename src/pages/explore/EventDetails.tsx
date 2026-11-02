@@ -1067,8 +1067,7 @@ export default function EventDetails() {
             </Button>
           ) : (
             <Button
-              variant="gold"
-              className="px-6 sm:px-8 h-11 font-black text-xs sm:text-sm shadow-lg shadow-amber-500/25 transition-all active:scale-95 shrink-0 rounded-full"
+              className="px-6 sm:px-8 h-11 font-black text-xs sm:text-sm bg-gradient-to-r from-amber-300 via-gold to-yellow-500 text-amber-950 hover:from-yellow-200 hover:via-amber-300 hover:to-amber-400 border border-amber-200/70 hover:border-white/80 shadow-[0_4px_18px_rgba(245,158,11,0.35)] hover:shadow-[0_6px_24px_rgba(245,158,11,0.55)] transition-all active:scale-95 shrink-0 rounded-full"
               onClick={handleRegister}
               disabled={submitting}
             >

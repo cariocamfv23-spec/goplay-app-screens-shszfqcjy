@@ -209,10 +209,7 @@ export default function ProductDetails() {
             price={product.price}
             pointsPrice={product.pointsPrice}
           >
-            <Button
-              variant="gold"
-              className="flex-1 h-12 rounded-full font-black text-xs shadow-lg shadow-amber-500/25 active:scale-95 transition-all"
-            >
+            <Button className="flex-1 h-12 rounded-full font-black text-xs bg-gradient-to-r from-amber-300 via-gold to-yellow-500 text-amber-950 hover:from-yellow-200 hover:via-amber-300 hover:to-amber-400 border border-amber-200/70 hover:border-white/80 shadow-[0_4px_18px_rgba(245,158,11,0.35)] hover:shadow-[0_6px_24px_rgba(245,158,11,0.55)] active:scale-95 transition-all">
               <ShieldCheck className="mr-2 h-4 w-4" />
               Comprar Agora
             </Button>

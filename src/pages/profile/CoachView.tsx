@@ -340,10 +340,7 @@ export default function CoachView({
           </div>
         </div>
 
-        <Button
-          variant="gold"
-          className="w-full mt-6 h-13 rounded-full text-base font-extrabold shadow-md shadow-amber-500/20"
-        >
+        <Button className="w-full mt-6 h-13 rounded-full text-base font-extrabold bg-gradient-to-r from-amber-300 via-gold to-yellow-500 text-amber-950 hover:from-yellow-200 hover:via-amber-300 hover:to-amber-400 border border-amber-200/70 hover:border-white/80 shadow-[0_4px_18px_rgba(245,158,11,0.35)] hover:shadow-[0_6px_24px_rgba(245,158,11,0.55)]">
           <Calendar className="mr-2 h-5 w-5" /> Agendar Mentoria
         </Button>
 
