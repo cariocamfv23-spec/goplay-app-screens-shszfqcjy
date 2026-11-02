@@ -994,9 +994,10 @@ export default function EventDetails() {
           <Button
             variant="outline"
             size="icon"
-            className="h-11 w-11 rounded-xl shrink-0 border-primary/40 text-primary hover:bg-primary/10"
+            className="h-11 w-11 rounded-full shrink-0 border-purple-500/40 text-purple-400 hover:text-gold hover:border-gold/60"
             onClick={() => setIsShareOpen(true)}
             title="Compartilhar Peneira via WhatsApp"
+            aria-label="Compartilhar Peneira"
           >
             <Share2 className="w-5 h-5" />
           </Button>
@@ -1026,7 +1027,7 @@ export default function EventDetails() {
           {isRegistered ? (
             <Button
               variant="outline"
-              className="border-emerald-600 text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-destructive/10 hover:text-destructive hover:border-destructive transition-colors text-xs sm:text-sm h-11 px-4 sm:px-5 font-semibold shrink-0"
+              className="border-emerald-600 text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-destructive/10 hover:text-destructive hover:border-destructive transition-colors text-xs sm:text-sm h-11 px-4 sm:px-5 font-bold shrink-0 rounded-full"
               onClick={handleCancelRegistration}
               disabled={submitting}
             >
@@ -1044,7 +1045,7 @@ export default function EventDetails() {
             <Button
               variant="outline"
               disabled
-              className="px-5 sm:px-6 h-11 font-bold text-muted-foreground border-border shrink-0 text-xs sm:text-sm"
+              className="px-5 sm:px-6 h-11 font-bold text-muted-foreground border-border shrink-0 text-xs sm:text-sm rounded-full"
             >
               {t("events.registrationsClosed")}
             </Button>
@@ -1052,7 +1053,7 @@ export default function EventDetails() {
             <Button
               variant="outline"
               disabled
-              className="px-5 sm:px-6 h-11 font-bold text-muted-foreground border-border shrink-0 text-xs sm:text-sm"
+              className="px-5 sm:px-6 h-11 font-bold text-muted-foreground border-border shrink-0 text-xs sm:text-sm rounded-full"
             >
               {t("events.deadlinePassed")}
             </Button>
@@ -1060,13 +1061,14 @@ export default function EventDetails() {
             <Button
               variant="outline"
               disabled
-              className="px-5 sm:px-6 h-11 font-bold text-muted-foreground border-border shrink-0 text-xs sm:text-sm"
+              className="px-5 sm:px-6 h-11 font-bold text-muted-foreground border-border shrink-0 text-xs sm:text-sm rounded-full"
             >
               {t("events.registrationsClosed")}
             </Button>
           ) : (
             <Button
-              className="px-6 sm:px-8 h-11 font-bold text-xs sm:text-sm shadow-lg shadow-primary/25 bg-primary hover:bg-primary/90 text-white transition-all active:scale-95 shrink-0"
+              variant="gold"
+              className="px-6 sm:px-8 h-11 font-black text-xs sm:text-sm shadow-lg shadow-amber-500/25 transition-all active:scale-95 shrink-0 rounded-full"
               onClick={handleRegister}
               disabled={submitting}
             >

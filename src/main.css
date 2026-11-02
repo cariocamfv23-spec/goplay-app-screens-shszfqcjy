@@ -153,6 +153,104 @@
     transition: transform 0.3s ease;
   }
 
+  /* ==========================================================================
+     SISTEMA DE BOTÕES PREMIUM GOPLAY (Universo Serenity + Dourado Soft)
+     ========================================================================== */
+  .goplay-zenith-reflection {
+    position: absolute;
+    top: 2px;
+    left: 12px;
+    right: 12px;
+    height: 3px;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+    pointer-events: none;
+    opacity: 0.6;
+    transition: opacity 0.3s ease;
+  }
+
+  .goplay-zenith-reflection-gold {
+    position: absolute;
+    top: 2px;
+    left: 12px;
+    right: 12px;
+    height: 3px;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+    pointer-events: none;
+    opacity: 0.75;
+    transition: opacity 0.3s ease;
+  }
+
+  .goplay-btn-press {
+    transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s ease, background 0.3s ease, border-color 0.2s ease;
+  }
+  .goplay-btn-press:active {
+    transform: scale(0.96) translateY(1px);
+  }
+
+  /* Classes utilitárias universais para botões Goplay */
+  .goplay-btn-primary {
+    @apply relative inline-flex items-center justify-center gap-2 rounded-full font-bold select-none outline-none transition-all duration-300 ease-out cursor-pointer;
+    @apply bg-gradient-to-r from-purple-700 via-primary to-purple-600 text-white;
+    @apply hover:from-purple-600 hover:via-purple-500 hover:to-indigo-600;
+    @apply border border-purple-400/40 hover:border-gold/60;
+    @apply shadow-[0_4px_18px_rgba(124,58,237,0.32)] hover:shadow-[0_6px_24px_rgba(124,58,237,0.48)];
+    @apply active:scale-[0.96] active:shadow-[0_2px_10px_rgba(124,58,237,0.3)];
+  }
+
+  .goplay-btn-gold {
+    @apply relative inline-flex items-center justify-center gap-2 rounded-full font-black select-none outline-none transition-all duration-300 ease-out cursor-pointer;
+    @apply bg-gradient-to-r from-amber-300 via-gold to-yellow-500 text-amber-950;
+    @apply hover:from-yellow-200 hover:via-amber-300 hover:to-amber-400;
+    @apply border border-amber-200/70 hover:border-white/80;
+    @apply shadow-[0_4px_18px_rgba(245,158,11,0.35)] hover:shadow-[0_6px_24px_rgba(245,158,11,0.55)];
+    @apply active:scale-[0.96];
+  }
+
+  .goplay-btn-secondary {
+    @apply relative inline-flex items-center justify-center gap-2 rounded-full font-semibold select-none outline-none transition-all duration-300 ease-out cursor-pointer;
+    @apply bg-secondary/75 text-foreground hover:bg-secondary hover:text-foreground;
+    @apply border border-border/70 hover:border-primary/40 shadow-xs hover:shadow-sm backdrop-blur-sm;
+    @apply active:scale-[0.96];
+  }
+
+  .goplay-btn-outline {
+    @apply relative inline-flex items-center justify-center gap-2 rounded-full font-semibold select-none outline-none transition-all duration-300 ease-out cursor-pointer;
+    @apply border border-border/80 bg-background/80 hover:bg-secondary/60 text-foreground hover:border-primary/50;
+    @apply shadow-xs backdrop-blur-sm active:scale-[0.96];
+  }
+
+  .goplay-btn-ghost {
+    @apply relative inline-flex items-center justify-center gap-2 rounded-full font-medium select-none outline-none transition-all duration-200 ease-out cursor-pointer;
+    @apply text-muted-foreground hover:text-foreground hover:bg-purple-500/10 border border-transparent hover:border-purple-500/20;
+    @apply active:scale-[0.96];
+  }
+
+  .goplay-btn-destructive {
+    @apply relative inline-flex items-center justify-center gap-2 rounded-full font-bold select-none outline-none transition-all duration-300 ease-out cursor-pointer;
+    @apply bg-gradient-to-r from-red-600 via-red-500 to-rose-600 text-white;
+    @apply hover:from-red-500 hover:via-red-600 hover:to-rose-700;
+    @apply border border-red-400/40 shadow-[0_4px_16px_rgba(239,68,68,0.3)] hover:shadow-[0_6px_22px_rgba(239,68,68,0.45)];
+    @apply active:scale-[0.96];
+  }
+
+  .goplay-btn-live {
+    @apply relative inline-flex items-center justify-center gap-2 rounded-full font-bold select-none outline-none transition-all duration-300 ease-out cursor-pointer;
+    @apply bg-gradient-to-r from-red-600 via-rose-600 to-red-700 text-white;
+    @apply hover:from-red-500 hover:via-rose-500 hover:to-red-600;
+    @apply border border-red-400/60 shadow-[0_0_20px_rgba(220,38,38,0.5)] hover:shadow-[0_0_28px_rgba(220,38,38,0.7)];
+    @apply active:scale-[0.96];
+  }
+
+  .goplay-btn-success {
+    @apply relative inline-flex items-center justify-center gap-2 rounded-full font-bold select-none outline-none transition-all duration-300 ease-out cursor-pointer;
+    @apply bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 text-white;
+    @apply hover:from-emerald-500 hover:via-emerald-600 hover:to-teal-700;
+    @apply border border-emerald-400/40 shadow-[0_4px_16px_rgba(16,185,129,0.3)] hover:shadow-[0_6px_22px_rgba(16,185,129,0.45)];
+    @apply active:scale-[0.96];
+  }
+
   .group:hover .depth-element-hover {
     transform: translateZ(20px);
   }

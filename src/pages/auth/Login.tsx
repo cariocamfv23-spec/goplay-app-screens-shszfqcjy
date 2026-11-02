@@ -442,7 +442,8 @@ export default function Login() {
 
               <Button
                 type="submit"
-                className="w-full font-bold h-11"
+                size="lg"
+                className="w-full font-black text-base shadow-[0_4px_20px_rgba(124,58,237,0.35)]"
                 disabled={
                   loading ||
                   googleLoading ||
@@ -452,13 +453,13 @@ export default function Login() {
               >
                 {loading ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                     {t("auth.login.submittingButton")}
                   </>
                 ) : (
                   <>
                     {t("auth.login.submitButton")}
-                    <ArrowRight className="ml-2 h-4 w-4" />
+                    <ArrowRight className="ml-2 h-5 w-5" />
                   </>
                 )}
               </Button>

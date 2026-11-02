@@ -594,20 +594,20 @@ export function PostCard({ post, onDeleted }: PostProps) {
                 variant="ghost"
                 size="sm"
                 className={cn(
-                  "flex flex-col items-center gap-0 h-auto py-1 px-2 transition-colors active:scale-90",
+                  "flex flex-col items-center gap-0 h-auto py-1.5 px-2.5 rounded-2xl transition-all duration-200 active:scale-90",
                   effectiveLiked
-                    ? "text-red-500"
-                    : "text-muted-foreground hover:text-red-400",
+                    ? "text-red-500 bg-red-500/10 shadow-[0_0_12px_rgba(239,68,68,0.25)]"
+                    : "text-muted-foreground hover:text-red-400 hover:bg-red-500/5",
                 )}
                 onClick={onLikeClick}
               >
                 <Heart
                   className={cn(
-                    "h-5 w-5 transition-all",
-                    effectiveLiked ? "fill-current scale-110" : "",
+                    "h-5 w-5 transition-transform duration-200",
+                    effectiveLiked ? "fill-current scale-110 drop-shadow-[0_0_6px_rgba(239,68,68,0.5)]" : "",
                   )}
                 />
-                <span className="text-[10px] font-medium">
+                <span className="text-[10px] font-semibold">
                   {effectiveLikeCount}
                 </span>
               </Button>
@@ -616,10 +616,10 @@ export function PostCard({ post, onDeleted }: PostProps) {
               <Button
                 variant="ghost"
                 size="sm"
-                className="flex flex-col items-center gap-0 h-auto py-1 px-2 text-muted-foreground hover:text-gold active:scale-90"
+                className="flex flex-col items-center gap-0 h-auto py-1.5 px-2.5 rounded-2xl text-muted-foreground hover:text-gold hover:bg-gold/10 active:scale-90 transition-all duration-200"
               >
                 <Hand className="h-5 w-5" />
-                <span className="text-[10px] font-medium">{post.applauds}</span>
+                <span className="text-[10px] font-semibold">{post.applauds}</span>
               </Button>
 
               {/* Cool (🤙) - New Reaction */}
@@ -627,36 +627,36 @@ export function PostCard({ post, onDeleted }: PostProps) {
                 variant="ghost"
                 size="sm"
                 className={cn(
-                  "flex flex-col items-center gap-0 h-auto py-1 px-2 transition-colors active:scale-90",
+                  "flex flex-col items-center gap-0 h-auto py-1.5 px-2.5 rounded-2xl transition-all duration-200 active:scale-90",
                   isCool
-                    ? "text-orange-500"
-                    : "text-muted-foreground hover:text-orange-400",
+                    ? "text-orange-500 bg-orange-500/10 shadow-[0_0_12px_rgba(249,115,22,0.25)]"
+                    : "text-muted-foreground hover:text-orange-400 hover:bg-orange-500/5",
                 )}
                 onClick={handleCool}
               >
                 <span className="text-lg leading-none mb-0.5">🤙</span>
-                <span className="text-[10px] font-medium">{coolCount}</span>
+                <span className="text-[10px] font-semibold">{coolCount}</span>
               </Button>
 
               {/* Support (Apoiar) */}
               <Button
                 variant="ghost"
                 size="sm"
-                className="flex flex-col items-center gap-0 h-auto py-1 px-2 text-muted-foreground hover:text-primary active:scale-90"
+                className="flex flex-col items-center gap-0 h-auto py-1.5 px-2.5 rounded-2xl text-muted-foreground hover:text-purple-400 hover:bg-purple-500/10 active:scale-90 transition-all duration-200"
               >
                 <HeartHandshake className="h-5 w-5" />
-                <span className="text-[10px] font-medium">{post.supports}</span>
+                <span className="text-[10px] font-semibold">{post.supports}</span>
               </Button>
 
               {/* Comment (Comentar) */}
               <Button
                 variant="ghost"
                 size="sm"
-                className="flex flex-col items-center gap-0 h-auto py-1 px-2 text-muted-foreground hover:text-blue-500 active:scale-90"
+                className="flex flex-col items-center gap-0 h-auto py-1.5 px-2.5 rounded-2xl text-muted-foreground hover:text-blue-400 hover:bg-blue-500/10 active:scale-90 transition-all duration-200"
                 onClick={() => setShowComments(true)}
               >
                 <MessageCircle className="h-5 w-5" />
-                <span className="text-[10px] font-medium">{post.comments}</span>
+                <span className="text-[10px] font-semibold">{post.comments}</span>
               </Button>
             </div>
 
@@ -664,7 +664,8 @@ export function PostCard({ post, onDeleted }: PostProps) {
             <Button
               variant="ghost"
               size="icon"
-              className="text-muted-foreground hover:text-primary active:scale-90 rounded-full"
+              className="text-muted-foreground hover:text-gold hover:bg-gold/10 active:scale-90 rounded-full transition-all duration-200"
+              aria-label="Compartilhar publicação"
             >
               <Share2 className="h-5 w-5" />
             </Button>

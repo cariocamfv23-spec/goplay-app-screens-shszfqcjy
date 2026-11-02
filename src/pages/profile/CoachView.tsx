@@ -313,9 +313,9 @@ export default function CoachView({
               <Button
                 size="sm"
                 onClick={() => navigate("/organizer")}
-                className="bg-primary text-white shadow-md text-xs font-semibold gap-1.5 shrink-0"
+                className="shadow-md text-xs font-bold gap-1.5 shrink-0"
               >
-                <Trophy className="w-3.5 h-3.5" />
+                <Trophy className="w-3.5 h-3.5 text-gold" />
                 Abrir Painel do Organizador
               </Button>
             </CardContent>
@@ -341,8 +341,8 @@ export default function CoachView({
         </div>
 
         <Button
-          variant="secondary"
-          className="w-full mt-6 h-14 rounded-xl text-lg font-bold shadow-sm"
+          variant="gold"
+          className="w-full mt-6 h-13 rounded-full text-base font-extrabold shadow-md shadow-amber-500/20"
         >
           <Calendar className="mr-2 h-5 w-5" /> Agendar Mentoria
         </Button>

@@ -51,14 +51,15 @@ export default function Wallet() {
 
             <div className="flex gap-3">
               <Button
-                variant="secondary"
-                className="bg-white/20 hover:bg-white/30 text-white border-none flex-1 backdrop-blur-sm"
+                variant="gold"
+                className="flex-1 font-black shadow-md shadow-amber-500/25"
               >
                 <Plus className="mr-2 h-4 w-4" /> Adicionar
               </Button>
               <Button
-                variant="secondary"
-                className="bg-white/20 hover:bg-white/30 text-white border-none flex-1 backdrop-blur-sm"
+                variant="outline"
+                className="bg-white/10 hover:bg-white/20 text-white border-white/30 hover:border-white/60 flex-1 backdrop-blur-sm font-bold"
+                onClick={() => navigate("/wallet/withdraw-pix")}
               >
                 <ArrowUpRight className="mr-2 h-4 w-4" /> Sacar
               </Button>

@@ -250,7 +250,8 @@ export default function Register() {
                 </div>
                 <Button
                   type="submit"
-                  className="w-full h-11 font-bold"
+                  size="lg"
+                  className="w-full font-black text-base shadow-[0_4px_20px_rgba(124,58,237,0.35)]"
                   disabled={loading || googleLoading}
                 >
                   {loading ? (

@@ -915,7 +915,7 @@ export default function CreateLiveBroadcast() {
             <Button
               size="sm"
               variant="destructive"
-              className="rounded-full font-bold shadow-lg shrink-0"
+              className="rounded-full font-extrabold shadow-[0_4px_18px_rgba(239,68,68,0.45)] shrink-0 px-4"
               disabled={isEndingLive}
               onClick={handleEndBroadcast}
             >
@@ -970,9 +970,10 @@ export default function CreateLiveBroadcast() {
             )}
 
             <Button
+              variant="live"
               onClick={handleStartBroadcast}
               disabled={isCreatingLive}
-              className="w-full bg-red-600 hover:bg-red-700 text-white rounded-full h-16 px-10 text-lg font-bold shadow-[0_0_20px_rgba(220,38,38,0.5)] flex items-center justify-center gap-3 transition-transform active:scale-95"
+              className="w-full rounded-full h-16 px-10 text-lg font-extrabold flex items-center justify-center gap-3 active:scale-95 shadow-[0_0_30px_rgba(220,38,38,0.65)] hover:shadow-[0_0_40px_rgba(220,38,38,0.85)]"
             >
               <Radio className="w-6 h-6 animate-pulse" />
               {isCreatingLive
@@ -1467,16 +1468,17 @@ export default function CreateLiveBroadcast() {
                       <div className="flex items-center gap-1.5 shrink-0">
                         <Button
                           size="sm"
-                          variant="ghost"
+                          variant="destructive"
                           onClick={() => handleRejectRequest(req)}
-                          className="h-8 px-2.5 text-xs text-zinc-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg"
+                          className="h-8 px-3 text-xs font-bold rounded-full shadow-sm"
                         >
                           Recusar
                         </Button>
                         <Button
                           size="sm"
+                          variant="success"
                           onClick={() => handleApproveRequest(req)}
-                          className="h-8 px-3 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-md"
+                          className="h-8 px-3.5 text-xs font-bold rounded-full shadow-sm"
                         >
                           Autorizar
                         </Button>

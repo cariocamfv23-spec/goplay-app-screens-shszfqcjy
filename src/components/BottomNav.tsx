@@ -38,18 +38,18 @@ export function BottomNav() {
 
           return (
             <Link
-              key={item.path}
+              key={item.id}
               to={item.path}
+              aria-label={item.translationKey ? t(item.translationKey) : item.label || ""}
               className={cn(
-                "flex flex-col items-center justify-center min-w-[56px] flex-1 h-14 space-y-1 rounded-lg transition-colors group",
+                "flex flex-col items-center justify-center flex-1 h-full py-1 transition-all duration-200 group active:scale-95 select-none",
                 isActive
                   ? isHighlight
-                    ? `${highlightColorClass} drop-shadow-sm`
-                    : "text-primary"
-                  : "text-muted-foreground hover:text-foreground hover:bg-secondary/30",
+                    ? highlightColorClass
+                    : "text-primary font-bold"
+                  : "text-muted-foreground hover:text-foreground",
               )}
-            >
-              {IconComponent ? (
+            >              {IconComponent ? (
                 <IconComponent
                   className={cn(
                     "h-5 w-5 transition-all duration-300 group-active:scale-95",

@@ -198,10 +198,10 @@ export default function ProductDetails() {
         <div className="flex gap-3 max-w-lg mx-auto w-full">
           <Button
             variant="outline"
-            className="flex-1 h-11 rounded-xl font-bold border-2 border-primary/20 hover:border-primary hover:bg-primary/5 transition-all text-xs active:scale-95"
+            className="flex-1 h-12 rounded-full font-bold border-2 border-primary/30 hover:border-gold/50 transition-all text-xs active:scale-95"
             onClick={() => addToCart(product)}
           >
-            <ShoppingCart className="mr-2 h-4 w-4" />
+            <ShoppingCart className="mr-2 h-4 w-4 text-primary" />
             Adicionar
           </Button>
           <PaymentDialog
@@ -209,7 +209,10 @@ export default function ProductDetails() {
             price={product.price}
             pointsPrice={product.pointsPrice}
           >
-            <Button className="flex-1 h-11 rounded-xl font-bold text-xs shadow-lg bg-primary hover:bg-primary/90 text-primary-foreground active:scale-95 transition-all">
+            <Button
+              variant="gold"
+              className="flex-1 h-12 rounded-full font-black text-xs shadow-lg shadow-amber-500/25 active:scale-95 transition-all"
+            >
               <ShieldCheck className="mr-2 h-4 w-4" />
               Comprar Agora
             </Button>

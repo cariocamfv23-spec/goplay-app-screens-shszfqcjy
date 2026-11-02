@@ -596,11 +596,12 @@ export default function Home() {
                 <Button
                   variant="outline"
                   size="icon"
-                  className="rounded-xl border-dashed border-2 shrink-0 hover:border-primary/50"
+                  className="rounded-full border border-purple-500/30 bg-secondary/80 shrink-0 hover:border-gold/60 shadow-sm hover:shadow-[0_0_15px_rgba(124,58,237,0.3)] transition-all"
                   onClick={() => navigate("/explore")}
                   title="Scan / Explorar"
+                  aria-label="Scan e Explorar"
                 >
-                  <Scan className="h-5 w-5 text-muted-foreground" />
+                  <Scan className="h-5 w-5 text-purple-400 group-hover:text-gold" />
                 </Button>
               </div>
 
@@ -805,16 +806,16 @@ export default function Home() {
                 <div className="pt-2">
                   <Button
                     variant="outline"
-                    className="w-full h-12 rounded-2xl border-2 border-dashed border-primary/30 hover:border-gold/50 bg-gradient-to-r from-primary/5 via-secondary/30 to-gold/5 hover:from-primary/10 hover:to-gold/10 group shadow-sm hover:shadow-lg transition-all duration-300 active:scale-[0.99]"
+                    className="w-full h-12 rounded-full border border-purple-500/40 hover:border-gold/60 bg-gradient-to-r from-purple-950/40 via-card to-amber-950/20 hover:from-purple-900/50 hover:to-amber-900/30 group shadow-[0_4px_16px_rgba(124,58,237,0.15)] hover:shadow-[0_6px_22px_rgba(124,58,237,0.35)] transition-all duration-300 active:scale-[0.98]"
                     onClick={() => navigate("/explore")}
                   >
-                    <div className="w-7 h-7 rounded-xl bg-gradient-to-tr from-primary to-gold/80 flex items-center justify-center text-white shadow-sm mr-2 group-hover:scale-105 transition-transform">
+                    <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-purple-600 via-primary to-gold flex items-center justify-center text-white shadow-md mr-2 group-hover:scale-110 transition-transform">
                       <Search className="w-3.5 h-3.5" />
                     </div>
                     <span className="font-semibold text-xs sm:text-sm text-foreground/90 group-hover:text-foreground transition-colors">
                       {t("home.exploreAllPrompt")}
                     </span>
-                    <ArrowRight className="w-4 h-4 ml-auto text-gold group-hover:translate-x-1 transition-transform" />
+                    <ArrowRight className="w-4 h-4 ml-auto text-gold group-hover:translate-x-1.5 transition-transform" />
                   </Button>
                 </div>
               </div>

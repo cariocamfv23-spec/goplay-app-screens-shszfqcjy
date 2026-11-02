@@ -335,9 +335,10 @@ export function ChatInput({
               <Button
                 size="icon"
                 disabled={uploading || disabled}
-                className="rounded-full shrink-0 animate-in zoom-in duration-200 bg-primary hover:bg-primary/90 text-primary-foreground touch-manipulation"
+                className="rounded-full shrink-0 animate-in zoom-in duration-200 shadow-[0_4px_16px_rgba(124,58,237,0.4)] touch-manipulation"
                 onClick={handleSend}
                 title="Enviar"
+                aria-label="Enviar mensagem"
               >
                 {uploading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -353,6 +354,7 @@ export function ChatInput({
                 className="shrink-0 text-muted-foreground hover:text-primary transition-colors touch-manipulation"
                 onClick={toggleRecording}
                 title="Gravar áudio"
+                aria-label="Gravar áudio"
               >
                 <Mic className="h-5 w-5" />
               </Button>

@@ -235,16 +235,17 @@ export default function SportsPassport() {
               variant="outline"
               size="sm"
               onClick={() => setIsEventLinkOpen(true)}
-              className="gap-1.5 h-9 flex-1 sm:flex-none text-xs font-semibold"
+              className="gap-1.5 h-10 px-4 flex-1 sm:flex-none text-xs font-bold rounded-full"
             >
-              <Calendar className="h-4 w-4" /> Vincular Evento
+              <Calendar className="h-4 w-4 text-primary" /> Vincular Evento
             </Button>
           )}
 
           <Button
+            variant="gold"
             size="sm"
             onClick={handleShare}
-            className="gap-1.5 h-9 flex-1 sm:flex-none text-xs font-semibold shadow-sm"
+            className="gap-1.5 h-10 px-5 flex-1 sm:flex-none text-xs font-black shadow-md shadow-amber-500/20 rounded-full"
           >
             <Share2 className="h-4 w-4" /> Compartilhar
           </Button>

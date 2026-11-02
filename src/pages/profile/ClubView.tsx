@@ -255,9 +255,9 @@ export default function ClubView({
               <Button
                 size="sm"
                 onClick={() => navigate("/organizer")}
-                className="bg-primary text-white shadow-md text-xs font-semibold gap-1.5 shrink-0"
+                className="shadow-md text-xs font-bold gap-1.5 shrink-0"
               >
-                <Trophy className="w-3.5 h-3.5" />
+                <Trophy className="w-3.5 h-3.5 text-gold" />
                 Abrir Painel do Organizador
               </Button>
             </CardContent>

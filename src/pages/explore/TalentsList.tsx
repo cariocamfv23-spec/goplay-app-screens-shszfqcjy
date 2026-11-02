@@ -442,7 +442,7 @@ export default function TalentsList() {
                       <div className="flex items-center justify-end mt-3 pt-2 border-t border-border/50">
                         <Button
                           size="sm"
-                          className="h-7 text-xs px-3 bg-indigo-600 hover:bg-indigo-700"
+                          className="h-8 text-xs px-4 font-bold shadow-sm"
                         >
                           Ver Perfil
                         </Button>
@@ -562,7 +562,8 @@ export default function TalentsList() {
 
           <SheetFooter className="pt-4 border-t border-border/40 flex-col sm:flex-col gap-2">
             <Button
-              className="w-full"
+              size="lg"
+              className="w-full font-bold"
               onClick={() => setIsFilterSheetOpen(false)}
             >
               Aplicar Filtros

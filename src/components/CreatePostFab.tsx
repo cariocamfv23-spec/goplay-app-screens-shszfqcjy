@@ -466,7 +466,7 @@ export function CreatePostFab({
                 </Button>
               </div>
             </div>
-            <div className="flex justify-end">
+            <div className="flex justify-end pt-2">
               <Button
                 onClick={handlePost}
                 disabled={
@@ -476,7 +476,8 @@ export function CreatePostFab({
                     !selectedMusicLink) ||
                   isSubmitting
                 }
-                className="font-bold gap-1.5"
+                size="lg"
+                className="w-full sm:w-auto font-black text-sm px-8 shadow-[0_4px_20px_rgba(124,58,237,0.4)]"
               >
                 {isSubmitting ? (
                   <>
@@ -484,7 +485,7 @@ export function CreatePostFab({
                     Publicando...
                   </>
                 ) : (
-                  "Publicar"
+                  "Publicar no GoPlay"
                 )}
               </Button>
             </div>
