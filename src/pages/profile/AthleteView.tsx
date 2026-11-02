@@ -399,15 +399,21 @@ export default function AthleteView({
 
           <div className="flex gap-2 mb-3 items-center">
             {isMe ? (
-              <ProfileActionButton
-                variant="secondary"
-                size="sm"
-                icon={<Edit2 className="h-3.5 w-3.5 text-primary" />}
-                className="bg-background/80 backdrop-blur-sm shadow-sm hover:bg-background border-primary/20"
-                onClick={() => setIsEditDialogOpen(true)}
-              >
-                {t("profile.editProfile")}
-              </ProfileActionButton>
+              <>
+                <ProfileActionButton
+                  variant="secondary"
+                  size="sm"
+                  icon={<Edit2 className="h-3.5 w-3.5 text-primary" />}
+                  className="bg-background/80 backdrop-blur-sm shadow-sm hover:bg-background border-primary/20"
+                  onClick={() => setIsEditDialogOpen(true)}
+                >
+                  {t("profile.editProfile")}
+                </ProfileActionButton>
+                <ProfileMessageButton
+                  label="Mensagens"
+                  onClick={() => navigate("/messages")}
+                />
+              </>
             ) : (
               <div className="flex items-center gap-2">
                 {isBlockedByMe ? (

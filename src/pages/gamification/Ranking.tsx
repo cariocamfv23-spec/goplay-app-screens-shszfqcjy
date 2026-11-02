@@ -430,7 +430,26 @@ export default function Ranking() {
                 </Button>
 
                 {myRank ? (
-                  <div className="bg-gradient-to-r from-primary to-purple-600 text-white rounded-xl px-3 py-1 flex items-center gap-1.5 shadow-sm">
+                  <div
+                    onClick={() =>
+                      navigate(`/profile/${myRank.userId}`, {
+                        state: {
+                          initialProfile: {
+                            id: myRank.userId,
+                            name: myRank.fullName,
+                            avatar: myRank.avatarUrl || undefined,
+                            sport: myRank.sport || selectedSport,
+                            location:
+                              [myRank.city, myRank.state]
+                                .filter(Boolean)
+                                .join(", ") || undefined,
+                            type: "athlete",
+                          },
+                        },
+                      })
+                    }
+                    className="bg-gradient-to-r from-primary to-purple-600 text-white rounded-xl px-3 py-1 flex items-center gap-1.5 shadow-sm cursor-pointer hover:opacity-95 active:scale-95 transition-all"
+                  >
                     <span className="text-[10px] uppercase font-bold opacity-80">
                       Você
                     </span>
@@ -567,7 +586,23 @@ export default function Ranking() {
                 return (
                   <div
                     key={rank.userId}
-                    onClick={() => navigate(`/profile/${rank.userId}`)}
+                    onClick={() =>
+                      navigate(`/profile/${rank.userId}`, {
+                        state: {
+                          initialProfile: {
+                            id: rank.userId,
+                            name: rank.fullName,
+                            avatar: rank.avatarUrl || undefined,
+                            sport: rank.sport || selectedSport,
+                            location:
+                              [rank.city, rank.state]
+                                .filter(Boolean)
+                                .join(", ") || undefined,
+                            type: "athlete",
+                          },
+                        },
+                      })
+                    }
                     className={cn(
                       "relative flex items-center gap-3.5 p-3 pr-4 rounded-2xl border transition-all duration-200 cursor-pointer active:scale-[0.99] group",
                       isTop3
