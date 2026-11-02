@@ -14,6 +14,10 @@ import {
   History,
   Bot,
   ChevronRight,
+  Gift,
+  ShoppingBag,
+  Package,
+  FileText,
   type LucideIcon,
 } from "lucide-react"
 
@@ -425,6 +429,248 @@ export function ProfileRankingButton({
       </div>
 
       <Sparkles className="w-3.5 h-3.5 text-gold/40 group-hover:text-gold opacity-0 group-hover:opacity-100 transition-all shrink-0" />
+    </button>
+  )
+}
+
+/**
+ * 1. Botão INDICAR AMIGOS (Universo GoPlay / Loja & Benefícios):
+ * Destaque premium hero da seção — Roxo Serenity vibrante mesclado com Dourado Soft,
+ * halo cósmico suave, luz zenital especular superior, badge "+260 pts" em pílula
+ * dourada reluzente e micro-interação ao toque (scale-down active:scale-[0.97]).
+ */
+export function ProfileReferralBannerButton({
+  title,
+  subtitle,
+  badgeText = "+260 pts",
+  onClick,
+  className,
+}: {
+  title: string
+  subtitle?: string
+  badgeText?: string
+  onClick?: () => void
+  className?: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "group relative flex items-center justify-between p-4 sm:p-4.5 rounded-2xl w-full text-left select-none outline-none",
+        "bg-gradient-to-r from-purple-900/90 via-primary/80 to-purple-800/90 text-white",
+        "hover:from-purple-800 hover:via-purple-600 hover:to-indigo-700",
+        "border border-purple-400/50 hover:border-gold/70",
+        "shadow-[0_4px_22px_rgba(124,58,237,0.35)] hover:shadow-[0_8px_30px_rgba(124,58,237,0.55)]",
+        "transition-all duration-300 ease-out hover:scale-[1.015] active:scale-[0.97]",
+        "focus-visible:ring-2 focus-visible:ring-gold/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        className,
+      )}
+    >
+      {/* Halo de luz cósmica Serenity + Dourado */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 rounded-2xl bg-gradient-to-r from-purple-600/30 via-primary/25 to-gold/25 opacity-40 group-hover:opacity-85 transition-opacity blur-md pointer-events-none"
+      />
+
+      {/* Luz Zenital Especular Superior (relevo 3D orgânico oficial GoPlay) */}
+      <span
+        aria-hidden="true"
+        className="absolute top-0.5 inset-x-4 h-1 rounded-full bg-gradient-to-r from-transparent via-white/60 to-transparent pointer-events-none opacity-60 group-hover:opacity-100 transition-opacity"
+      />
+
+      {/* Lado esquerdo: Ícone de presente em cápsula cósmica + título */}
+      <div className="relative z-10 flex items-center gap-3.5 min-w-0">
+        <div className="relative flex items-center justify-center w-11 h-11 rounded-xl bg-gradient-to-tr from-purple-950/90 via-purple-800/60 to-amber-900/40 border border-gold/50 shadow-md group-hover:scale-110 group-hover:border-gold transition-all shrink-0">
+          <Gift className="w-5 h-5 text-gold group-hover:rotate-6 transition-transform" />
+          <span className="absolute -top-1 -right-1 flex h-2 w-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-gold opacity-75" />
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-gold shadow-[0_0_6px_rgba(251,191,36,0.9)]" />
+          </span>
+        </div>
+        <div className="flex flex-col items-start min-w-0">
+          <span className="font-black text-sm sm:text-base text-white tracking-tight group-hover:text-amber-100 transition-colors truncate">
+            {title}
+          </span>
+          {subtitle && (
+            <span className="text-[11px] text-purple-200/80 font-medium truncate">
+              {subtitle}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Lado direito: Selo de pontos reluzente em cápsula dourada */}
+      <div className="relative z-10 flex items-center gap-2 shrink-0">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black tracking-wide uppercase bg-gradient-to-r from-amber-300 via-gold to-yellow-500 text-amber-950 border border-amber-200/80 shadow-[0_2px_10px_rgba(245,158,11,0.45)] group-hover:scale-105 transition-transform">
+          <Sparkles className="w-3 h-3 text-amber-950 animate-pulse shrink-0" />
+          <span>{badgeText}</span>
+        </span>
+        <ChevronRight className="w-5 h-5 text-white/70 group-hover:text-gold group-hover:translate-x-0.5 transition-all" />
+      </div>
+    </button>
+  )
+}
+
+/**
+ * 2 & 3. Cartões Lado a Lado: LOJA GOPLAY e MEUS PEDIDOS (Universo GoPlay):
+ * Formato orgânico rounded-2xl, vidro/gradiente translúcido Serenity,
+ * cápsula 3D para os ícones originais (sacola / pacote), luz zenital e respiração ao toque.
+ */
+export function ProfileStoreCardButton({
+  title,
+  subtitle,
+  icon: IconComponent = ShoppingBag,
+  iconVariant = "purple",
+  onClick,
+  className,
+}: {
+  title: string
+  subtitle?: string
+  icon?: LucideIcon
+  iconVariant?: "purple" | "gold"
+  onClick?: () => void
+  className?: string
+}) {
+  const isGoldVariant = iconVariant === "gold"
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "group relative flex items-center justify-start gap-3 p-3.5 rounded-2xl w-full text-left select-none outline-none min-h-[52px]",
+        "bg-gradient-to-br from-purple-950/30 via-secondary/70 to-secondary/40",
+        "hover:from-purple-900/40 hover:via-secondary hover:to-purple-950/50",
+        "border border-purple-500/25 hover:border-gold/60",
+        "shadow-xs hover:shadow-md hover:shadow-purple-950/30",
+        "transition-all duration-300 ease-out hover:scale-[1.02] active:scale-[0.97]",
+        "focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        className,
+      )}
+    >
+      {/* Halo de luz cósmica no hover */}
+      <span
+        aria-hidden="true"
+        className={cn(
+          "absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity blur-md pointer-events-none",
+          isGoldVariant
+            ? "bg-gradient-to-r from-amber-500/15 via-gold/15 to-primary/15"
+            : "bg-gradient-to-r from-purple-600/15 via-primary/15 to-gold/15",
+        )}
+      />
+
+      {/* Luz Zenital especular superior (relevo 3D orgânico) */}
+      <span
+        aria-hidden="true"
+        className="absolute top-0.5 inset-x-3 h-0.5 rounded-full bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none opacity-40 group-hover:opacity-90 transition-opacity"
+      />
+
+      {/* Cápsula do Ícone com Serenity / Dourado Soft */}
+      <div
+        className={cn(
+          "relative flex items-center justify-center w-10 h-10 rounded-xl shadow-xs group-hover:scale-110 transition-transform shrink-0",
+          isGoldVariant
+            ? "bg-gradient-to-tr from-amber-950/60 via-amber-900/40 to-yellow-900/30 border border-gold/40 text-gold"
+            : "bg-gradient-to-tr from-purple-900/60 via-primary/30 to-purple-800/40 border border-purple-400/40 text-primary dark:text-purple-300 group-hover:border-gold/60",
+        )}
+      >
+        <IconComponent
+          className={cn(
+            "w-5 h-5 transition-colors",
+            isGoldVariant
+              ? "text-gold group-hover:text-amber-300"
+              : "text-primary dark:text-purple-300 group-hover:text-gold",
+          )}
+        />
+      </div>
+
+      <div className="flex flex-col items-start min-w-0 flex-1">
+        <span
+          className={cn(
+            "font-bold text-sm text-foreground tracking-tight transition-colors truncate w-full",
+            isGoldVariant
+              ? "group-hover:text-gold"
+              : "group-hover:text-primary dark:group-hover:text-purple-300",
+          )}
+        >
+          {title}
+        </span>
+        {subtitle && (
+          <span className="text-[11px] text-muted-foreground truncate w-full">
+            {subtitle}
+          </span>
+        )}
+      </div>
+
+      <ChevronRight className="w-4 h-4 text-muted-foreground/60 group-hover:text-gold group-hover:translate-x-0.5 transition-all shrink-0" />
+    </button>
+  )
+}
+
+/**
+ * 4. Linha EXTRATO FINANCEIRO (Universo GoPlay / Loja & Benefícios):
+ * Acabamento premium moderno em formato pílula ultra-arredondada (rounded-2xl),
+ * área de toque generosa (≥44px), vidro translúcido Serenity, ícone de documento estilizado
+ * com cápsula brilhante, chevron elegante e respiração ao toque.
+ */
+export function ProfileFinancialStatementRow({
+  title,
+  subtitle,
+  onClick,
+  className,
+}: {
+  title: string
+  subtitle?: string
+  onClick?: () => void
+  className?: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "group relative flex items-center justify-between p-3.5 px-4 rounded-2xl w-full text-left select-none outline-none min-h-[48px]",
+        "bg-gradient-to-r from-purple-950/25 via-secondary/70 to-secondary/40",
+        "hover:from-purple-900/35 hover:via-secondary hover:to-purple-950/40",
+        "border border-purple-500/20 hover:border-gold/50",
+        "shadow-xs hover:shadow-md hover:shadow-purple-950/20",
+        "transition-all duration-300 ease-out hover:scale-[1.01] active:scale-[0.98]",
+        "focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        className,
+      )}
+    >
+      {/* Halo de luz cósmica sutil */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 rounded-2xl bg-gradient-to-r from-purple-500/10 via-primary/10 to-gold/10 opacity-0 group-hover:opacity-100 transition-opacity blur-sm pointer-events-none"
+      />
+
+      {/* Luz Zenital */}
+      <span
+        aria-hidden="true"
+        className="absolute top-0.5 inset-x-4 h-0.5 rounded-full bg-gradient-to-r from-transparent via-white/30 to-transparent pointer-events-none opacity-40 group-hover:opacity-85 transition-opacity"
+      />
+
+      <div className="relative z-10 flex items-center gap-3.5 min-w-0">
+        <div className="relative flex items-center justify-center w-9 h-9 rounded-xl bg-purple-900/30 border border-purple-400/30 text-purple-300 group-hover:scale-105 group-hover:border-gold/50 transition-all shrink-0">
+          <FileText className="w-4 h-4 text-purple-300 group-hover:text-gold transition-colors" />
+        </div>
+        <div className="flex flex-col items-start min-w-0">
+          <span className="font-bold text-sm text-foreground tracking-tight group-hover:text-primary dark:group-hover:text-purple-300 transition-colors truncate">
+            {title}
+          </span>
+          {subtitle && (
+            <span className="text-[11px] text-muted-foreground truncate">
+              {subtitle}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="relative z-10 flex items-center gap-1 shrink-0 text-muted-foreground group-hover:text-gold transition-colors">
+        <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+      </div>
     </button>
   )
 }

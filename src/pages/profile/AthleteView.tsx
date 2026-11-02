@@ -14,6 +14,9 @@ import {
   ProfileTimelineButton,
   ProfileBotTruthButton,
   ProfileAiAvatarButton,
+  ProfileReferralBannerButton,
+  ProfileStoreCardButton,
+  ProfileFinancialStatementRow,
 } from "@/components/profile/ProfileActionButton"
 import {
   MapPin,
@@ -867,57 +870,44 @@ export default function AthleteView({
 
             <div className="space-y-3">
               <div className="flex items-center gap-2 px-1">
-                <Store className="h-4 w-4 text-emerald-500" />
+                <Store className="h-4 w-4 text-gold" />
                 <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                   {t("profile.storeBenefits")}
                 </h3>
               </div>
-              <Button
-                className="w-full bg-gradient-to-r from-emerald-500/10 to-teal-500/10 text-emerald-600 dark:text-emerald-400 hover:from-emerald-500/20 border border-emerald-500/20 justify-between shadow-sm font-medium"
-                onClick={() => navigate("/profile/referral")}
-              >
-                <span className="flex items-center">
-                  <Gift className="mr-3 h-5 w-5" />
-                  {t("profile.referFriends")}
-                </span>
-                <Badge
-                  variant="secondary"
-                  className="bg-emerald-500/20 text-emerald-600 border-none"
-                >
-                  +200 pts
-                </Badge>
-              </Button>
 
+              {/* 1. Banner largo Indicar Amigos — Destaque hero com Roxo Serenity + Dourado Soft e badge '+260 pts' */}
+              <ProfileReferralBannerButton
+                title={t("profile.referFriends")}
+                subtitle="Convide seus amigos para o Goplay"
+                badgeText="+260 pts"
+                onClick={() => navigate("/profile/referral")}
+              />
+
+              {/* 2 & 3. Cartões Loja Goplay e Meus Pedidos lado a lado com identidade orgânica e luz zenital */}
               <div className="grid grid-cols-2 gap-3">
-                <Button
-                  variant="outline"
-                  className="justify-start bg-secondary/20 hover:bg-secondary/40 border-border/50"
+                <ProfileStoreCardButton
+                  title={t("profile.goplayStore")}
+                  subtitle="Itens e produtos"
+                  icon={ShoppingBag}
+                  iconVariant="purple"
                   onClick={() => navigate("/marketplace")}
-                >
-                  <ShoppingBag className="mr-2 h-4 w-4 text-muted-foreground" />
-                  {t("profile.goplayStore")}
-                </Button>
-                <Button
-                  variant="outline"
-                  className="justify-start bg-secondary/20 hover:bg-secondary/40 border-border/50"
+                />
+                <ProfileStoreCardButton
+                  title={t("profile.myOrders")}
+                  subtitle="Histórico e status"
+                  icon={Package}
+                  iconVariant="gold"
                   onClick={() => navigate("/marketplace/orders")}
-                >
-                  <Package className="mr-2 h-4 w-4 text-muted-foreground" />
-                  {t("profile.myOrders")}
-                </Button>
+                />
               </div>
 
-              <Button
-                variant="ghost"
-                className="w-full justify-between hover:bg-secondary/30 text-muted-foreground"
+              {/* 4. Linha Extrato Financeiro com chevron elegante, área de toque generosa e respiração ao toque */}
+              <ProfileFinancialStatementRow
+                title={t("profile.financialStatement")}
+                subtitle="Movimentações e saldo da conta"
                 onClick={() => navigate("/profile/financial-statement")}
-              >
-                <span className="flex items-center">
-                  <FileText className="mr-3 h-4 w-4" />
-                  {t("profile.financialStatement")}
-                </span>
-                <ChevronRight className="h-4 w-4 opacity-50" />
-              </Button>
+              />
             </div>
           </div>
         ) : (
