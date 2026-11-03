@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useNavigate, useLocation, Link } from "react-router-dom"
 import { analyticsService } from "@/services/analytics"
 import { Button } from "@/components/ui/button"
@@ -40,6 +40,23 @@ export default function Register() {
   const [password, setPassword] = useState("")
   const [awaitingEmailConfirmation, setAwaitingEmailConfirmation] =
     useState(false)
+
+  // Captura código de convite da URL (?ref= ou ?code=) e preserva no localStorage
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    const codeParam =
+      params.get("ref") || params.get("code") || params.get("invite")
+    if (codeParam) {
+      try {
+        localStorage.setItem(
+          "goplay_referral_code",
+          codeParam.trim().toUpperCase(),
+        )
+      } catch {
+        // safe fallback
+      }
+    }
+  }, [location.search])
 
   const handleGoogleSignup = async () => {
     setGoogleLoading(true)
@@ -96,10 +113,37 @@ export default function Register() {
     setLoading(true)
 
     try {
-      const { data, error } = await signUp(cleanEmail, cleanPassword, {
+      // Obtém código de convite da URL ou do localStorage
+      const searchParams = new URLSearchParams(location.search)
+      const urlCode =
+        searchParams.get("ref") ||
+        searchParams.get("code") ||
+        searchParams.get("invite")
+      let referralCode: string | undefined = urlCode
+        ? urlCode.trim().toUpperCase()
+        : undefined
+      if (!referralCode) {
+        try {
+          const stored = localStorage.getItem("goplay_referral_code")
+          if (stored) referralCode = stored.trim().toUpperCase()
+        } catch {
+          // safe
+        }
+      }
+
+      const signupMetadata: Record<string, any> = {
         full_name: cleanName,
         account_type: "athlete",
-      })
+      }
+      if (referralCode) {
+        signupMetadata.referral_code = referralCode
+      }
+
+      const { data, error } = await signUp(
+        cleanEmail,
+        cleanPassword,
+        signupMetadata as any,
+      )
 
       if (error) {
         if (
@@ -113,8 +157,7 @@ export default function Register() {
         return
       }
 
-      const params = new URLSearchParams(location.search)
-      const redirectUrl = params.get("redirect")
+      const redirectUrl = searchParams.get("redirect")
 
       // Record signup telemetry event
       analyticsService.trackEvent({
@@ -128,6 +171,15 @@ export default function Register() {
 
       // If user session is created immediately (e-mail confirmation disabled or confirmed)
       if (data?.session) {
+        // Se houver código de convite persistido e a sessão já foi aberta imediatamente,
+        // aciona claimReferralCode por garantia idempotente (caso o trigger já tenha processado, retorna already_processed)
+        if (referralCode) {
+          import("@/services/my-points")
+            .then(({ myPointsService }) => {
+              myPointsService.claimReferralCode(referralCode!)
+            })
+            .catch(() => {})
+        }
         toast.success(t("auth.register.accountCreatedSuccess"))
         if (redirectUrl && redirectUrl.startsWith("/")) {
           navigate(redirectUrl, { replace: true })

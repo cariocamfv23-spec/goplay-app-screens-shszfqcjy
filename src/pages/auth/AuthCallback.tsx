@@ -169,6 +169,18 @@ export default function AuthCallback() {
           useAuthStore.getState().setProfile(existingProfile)
         }
 
+        // 4.1 Resgate seguro de código de convite para cadastros OAuth
+        try {
+          const pendingRefCode = localStorage.getItem("goplay_referral_code")
+          if (pendingRefCode) {
+            const { myPointsService } = await import("@/services/my-points")
+            await myPointsService.claimReferralCode(pendingRefCode)
+            localStorage.removeItem("goplay_referral_code")
+          }
+        } catch {
+          // safe
+        }
+
         // 5. Clean up OAuth URL fragment (#access_token=...) and query parameters from history
         if (window.history.replaceState) {
           window.history.replaceState(null, "", window.location.pathname)

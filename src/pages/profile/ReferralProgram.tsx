@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { mockCurrentUser, referralLevels } from "@/lib/data"
+import { referralLevels } from "@/lib/data"
 import {
   ArrowLeft,
   Copy,
@@ -9,6 +9,7 @@ import {
   MessageCircle,
   TrendingUp,
   Award,
+  Loader2,
 } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { ShareDialog } from "@/components/ShareDialog"
@@ -17,37 +18,52 @@ import { toast } from "sonner"
 import { ReferralLevelProgress } from "@/components/ReferralLevelProgress"
 import useNotificationStore from "@/stores/useNotificationStore"
 import { ReferralStatusList } from "@/components/ReferralStatusList"
-import {
-  mockReferrals,
-  Referral,
-  mockPromotions,
-  Promotion,
-} from "@/lib/referral-data"
+import { mockReferrals, Referral, mockPromotions } from "@/lib/referral-data"
 import { ActivePromotions } from "@/components/ActivePromotions"
 import { isWithinInterval } from "date-fns"
 import { useAlbumStore } from "@/stores/useAlbumStore"
+import { myPointsService, type MyPointsSummary } from "@/services/my-points"
+import { useAuthStore } from "@/stores/useAuthStore"
 
 export default function ReferralProgram() {
   const navigate = useNavigate()
   const { addNotification } = useNotificationStore()
+  const profile = useAuthStore((state) => state.profile)
   const [isShareOpen, setIsShareOpen] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [summary, setSummary] = useState<MyPointsSummary | null>(null)
+  const [loadingSummary, setLoadingSummary] = useState(true)
 
-  // Local state for referrals list and count
+  // Local state for referrals list and count (preserva compatibilidade nesta etapa)
   const [referralsList, setReferralsList] = useState<Referral[]>(mockReferrals)
-  const [referralsCount, setReferralsCount] = useState(
-    mockCurrentUser.referralStats?.invited || referralsList.length,
-  )
-  const [totalEarned, setTotalEarned] = useState(
-    mockCurrentUser.referralStats?.earned || 0,
-  )
+  const [referralsCount, setReferralsCount] = useState(0)
+  const [totalEarned, setTotalEarned] = useState(0)
 
   // Track previous level to show notifications on level up
   const [prevLevelId, setPrevLevelId] = useState<string>("")
 
-  const referralCode = mockCurrentUser.referralCode || "GOPLAY2024"
-  const inviteLink = `https://goplay.app/invite/${referralCode}`
-  const inviteMessage = `Baixe o Goplay com meu código ${referralCode} e ganhe 500 pontos na hora! ${inviteLink}`
+  // Carrega código real e pontos do usuário logado do Supabase
+  useEffect(() => {
+    let isMounted = true
+    myPointsService.getSummary().then(({ data }) => {
+      if (!isMounted) return
+      if (data) {
+        setSummary(data)
+        setTotalEarned(data.points_from_referrals || 0)
+        setReferralsCount(data.referral_count || 0)
+      }
+      setLoadingSummary(false)
+    })
+    return () => {
+      isMounted = false
+    }
+  }, [])
+
+  // Código real exclusivo do usuário logado (com fallback seguro do profile ou gerado)
+  const referralCode =
+    summary?.referral_code || profile?.referral_code || "GOPLAY"
+  const inviteLink = `${window.location.origin}/invite/${referralCode}`
+  const inviteMessage = `Junte-se a mim no Goplay! Use meu código ${referralCode} ao cadastrar e participe da maior rede de talentos esportivos: ${inviteLink}`
 
   const handleCopyCode = () => {
     navigator.clipboard.writeText(referralCode)
@@ -59,6 +75,25 @@ export default function ReferralProgram() {
   const handleWhatsappShare = () => {
     const text = encodeURIComponent(inviteMessage)
     window.open(`https://wa.me/?text=${text}`, "_blank")
+  }
+
+  const handleNativeShare = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: "Convite Goplay",
+          text: inviteMessage,
+          url: inviteLink,
+        })
+        return
+      } catch (err: any) {
+        if (err.name !== "AbortError") {
+          setIsShareOpen(true)
+        }
+      }
+    } else {
+      setIsShareOpen(true)
+    }
   }
 
   // Calculate Current Level ID
@@ -231,8 +266,12 @@ export default function ReferralProgram() {
               className="w-full bg-secondary/50 rounded-xl p-4 flex items-center justify-between border border-dashed border-primary/30 cursor-pointer group hover:border-primary/60 transition-colors"
               onClick={handleCopyCode}
             >
-              <span className="text-2xl font-black text-primary tracking-widest font-mono">
-                {referralCode}
+              <span className="text-2xl font-black text-primary tracking-widest font-mono flex items-center gap-2">
+                {loadingSummary ? (
+                  <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                ) : (
+                  referralCode
+                )}
               </span>
               <Button
                 size="icon"
@@ -265,10 +304,10 @@ export default function ReferralProgram() {
           <Button
             variant="outline"
             className="w-full h-12 font-bold rounded-xl border-2 hover:bg-secondary/50"
-            onClick={() => setIsShareOpen(true)}
+            onClick={handleNativeShare}
           >
             <Share2 className="mr-2 h-4 w-4" />
-            Outras opções
+            Outras opções de compartilhamento
           </Button>
         </div>
 

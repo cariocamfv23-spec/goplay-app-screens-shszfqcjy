@@ -35,6 +35,7 @@ export interface ProfileRow {
   is_admin?: boolean
   is_demo?: boolean
   pro_info_enabled?: boolean
+  referral_code?: string | null
 }
 export type ProfileUpdate = Partial<Omit<ProfileRow, "id" | "created_at" | "updated_at">>
 
