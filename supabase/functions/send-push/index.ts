@@ -175,6 +175,55 @@ Deno.serve(async (req: Request) => {
       )
     }
 
+    // ETAPA 2.3 — Central admin de testes de notificação de crédito por indicação:
+    // push do tipo "referralTest" (modo B) é autorizado APENAS no servidor para
+    // perfis com is_admin=true, e o alvo é SEMPRE a própria conta do admin.
+    // Usuário comum recebe 403 mesmo chamando a função direto com token próprio.
+    if (
+      isTest &&
+      (interactionTypeParam === "referralTest" ||
+        interactionType === "referralTest")
+    ) {
+      if (callerUser.id !== "service-role" && callerUser.id !== userId) {
+        return new Response(
+          JSON.stringify({
+            error:
+              "Push referralTest só pode ser disparado para a própria conta do admin autenticado.",
+            code: "REFERRAL_TEST_NOT_SELF",
+          }),
+          {
+            status: 403,
+            headers: { "Content-Type": "application/json", ...corsHeaders },
+          },
+        )
+      }
+      if (callerUser.id !== "service-role") {
+        const adminDbCheck = createClient(
+          supabaseUrl,
+          serviceRoleKey || supabaseAnonKey || "",
+          { auth: { persistSession: false } },
+        )
+        const { data: adminProfile } = await adminDbCheck
+          .from("profiles")
+          .select("is_admin")
+          .eq("id", callerUser.id)
+          .maybeSingle()
+        if (!adminProfile?.is_admin) {
+          return new Response(
+            JSON.stringify({
+              error:
+                "Somente administradores podem disparar o push de teste de crédito por indicação.",
+              code: "REFERRAL_TEST_FORBIDDEN",
+            }),
+            {
+              status: 403,
+              headers: { "Content-Type": "application/json", ...corsHeaders },
+            },
+          )
+        }
+      }
+    }
+
     // - If NOT a test, anti-self-notification prevents echoing author's own actions
     if (!isTest && callerUser.id === userId) {
       return new Response(

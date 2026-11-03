@@ -1,6 +1,6 @@
 {
   "_versions": {
-    "send-push": 68,
+    "send-push": 69,
     "send-mass-email": 13,
     "create-unlock-payment": 13,
     "mercadopago-webhook": 13,
