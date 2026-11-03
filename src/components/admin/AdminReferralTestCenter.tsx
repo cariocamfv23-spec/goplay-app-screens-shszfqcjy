@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react"
 import { supabase } from "@/lib/supabase/client"
 import { useAuth } from "@/hooks/use-auth"
+import { pushNotificationService } from "@/services/push-notifications"
 import { toast } from "sonner"
 import {
   Card,
@@ -112,6 +113,9 @@ export function AdminReferralTestCenter() {
     useState<"delivered" | "failed" | "unavailable_no_subscription" | "permission_denied" | null>(
       null,
     )
+  const [lastPushStatusCode, setLastPushStatusCode] = useState<number | null>(
+    null,
+  )
   const [lastPushReports, setLastPushReports] = useState<PushDeliveryReport[]>(
     [],
   )
@@ -239,6 +243,7 @@ export function AdminReferralTestCenter() {
     setLastExecutionId(null)
     setLastInternalNotifStatus(null)
     setLastPushStatus(null)
+    setLastPushStatusCode(null)
     setLastPushReports([])
     setLastPushMessage(null)
 
@@ -280,26 +285,28 @@ export function AdminReferralTestCenter() {
 
       const points = typedRpc?.notification?.points || 200
 
-      // 2. Dispara Edge Function send-push
-      const pushBody = {
-        userId: user.id,
-        title: `[TESTE ADMIN] Você ganhou pontos! 🎉`,
-        message: `[SIMULAÇÃO CONTROLADA] Seu convite foi aceito! (+${points} pts simulados, saldo inalterado).`,
-        interactionType: "referralTest",
-        isTest: true,
-        route: "/gamification/my-points",
-        data: {
-          testMode: "controlled_simulation",
-          points,
-          executionId: currentExecId,
-        },
-      }
+      // 2. Dispara Edge Function send-push reutilizando pushNotificationService.triggerServerPush
+      // Garante renovação de sessão, header Authorization Bearer <jwt> e contrato body/url
+      const pushTitle = `[TESTE ADMIN] Você ganhou pontos! 🎉`
+      const pushMessage = `[SIMULAÇÃO CONTROLADA] Seu convite foi aceito! (+${points} pts simulados, saldo inalterado).`
+      const pushDestinationUrl = "/gamification/my-points"
 
-      const pushResponse = await supabase.functions.invoke("send-push", {
-        body: pushBody,
+      const pushResult = await pushNotificationService.triggerServerPush({
+        userId: user.id,
+        title: pushTitle,
+        body: pushMessage,
+        url: pushDestinationUrl,
+        interactionType: "referralTest",
+        type: "referralTest",
+        isTest: true,
+        tag: `admin-sim-${currentExecId || Date.now()}`,
+        actorId: user.id,
       })
 
-      const pushData = pushResponse.data as {
+      const httpCode = pushResult.statusCode ?? null
+      setLastPushStatusCode(httpCode)
+
+      const pushData = pushResult.data as {
         success?: boolean
         sentCount?: number
         totalDevices?: number
@@ -310,41 +317,55 @@ export function AdminReferralTestCenter() {
       let computedPushStatus: "delivered" | "failed" | "unavailable_no_subscription" | "permission_denied" =
         "failed"
 
-      if (pushResponse.error) {
-        computedPushStatus = "failed"
-        setLastPushMessage(
-          pushResponse.error.message || "Erro na Edge Function",
-        )
+      let diagnosticMessage = ""
+
+      if (!pushResult.success) {
+        // Falha no envio ou erro HTTP retornado pelo servidor
+        if (httpCode === 401) {
+          computedPushStatus = "permission_denied"
+          diagnosticMessage = `Falha de autenticação (HTTP 401): Sessão expirada ou token inválido. Renove seu login no app.`
+        } else if (httpCode === 403) {
+          computedPushStatus = "permission_denied"
+          diagnosticMessage = `Permissão negada (HTTP 403): Somente administradores com is_admin=true podem disparar o push de teste para a própria conta.`
+        } else if (httpCode === 503) {
+          computedPushStatus = "failed"
+          diagnosticMessage = `Configuração ausente (HTTP 503): Credenciais VAPID não configuradas no servidor Supabase.`
+        } else {
+          computedPushStatus = "failed"
+          const codePrefix = httpCode ? `[HTTP ${httpCode}] ` : ""
+          diagnosticMessage = `${codePrefix}${pushResult.error || pushData?.message || "Erro desconhecido na invocação da Edge Function send-push."}`
+        }
       } else if (pushData?.sentCount && pushData.sentCount > 0) {
         computedPushStatus = "delivered"
-        setLastPushMessage(
-          `${pushData.sentCount} aparelho(s) receberam o push via FCM Google (HTTP 201).`,
-        )
+        diagnosticMessage = `${pushData.sentCount} aparelho(s) notificado(s) com sucesso via FCM Google (HTTP 201).`
       } else if (pushData?.totalDevices === 0) {
         computedPushStatus = "unavailable_no_subscription"
-        setLastPushMessage(
-          "Nenhuma assinatura push ativa no banco para este usuário. Ative as notificações no PWA.",
-        )
+        diagnosticMessage =
+          "Nenhuma assinatura push ativa no banco para este usuário. Ative as notificações no PWA do dispositivo."
       } else {
         computedPushStatus = "failed"
-        setLastPushMessage(
+        diagnosticMessage =
           pushData?.message ||
-            "O gateway FCM rejeitou a entrega para as assinaturas.",
-        )
+          "O gateway Web Push/FCM não confirmou a entrega para as assinaturas registradas."
       }
 
-      const reports = pushData?.reports || []
+      const reports: PushDeliveryReport[] = Array.isArray(pushData?.reports)
+        ? pushData.reports
+        : []
+
       setLastPushStatus(computedPushStatus)
+      setLastPushMessage(diagnosticMessage)
       setLastPushReports(reports)
 
       // 3. Atualiza log de auditoria com resultado do push
       if (currentExecId) {
+        const httpSummary = httpCode ? ` [HTTP ${httpCode}]` : ""
         await supabase.rpc("admin_record_push_test_result", {
           p_execution_id: currentExecId,
           p_push_status: computedPushStatus,
           p_push_reports:
             reports as unknown as import("@/lib/supabase/types").Json,
-          p_summary: `Notificação interna: gravada. Push do dispositivo: ${computedPushStatus}.`,
+          p_summary: `Notificação interna: gravada. Push do dispositivo: ${computedPushStatus}${httpSummary}. ${diagnosticMessage.slice(0, 150)}`,
         })
       }
 
@@ -903,41 +924,73 @@ export function AdminReferralTestCenter() {
                           <Smartphone className="w-3.5 h-3.5 text-gold" />
                           B) Push do Dispositivo (Web Push/FCM)
                         </span>
-                        {lastPushStatus === "delivered" ? (
-                          <Badge className="bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-0 text-[10px]">
-                            Enviado com Sucesso (201)
-                          </Badge>
-                        ) : lastPushStatus === "unavailable_no_subscription" ? (
-                          <Badge className="bg-amber-500/20 text-amber-600 dark:text-amber-400 border-0 text-[10px]">
-                            Sem Assinatura Ativa
-                          </Badge>
-                        ) : (
-                          <Badge className="bg-destructive/20 text-destructive border-0 text-[10px]">
-                            Falha no Envio Push
-                          </Badge>
-                        )}
+                        <div className="flex items-center gap-1.5">
+                          {lastPushStatusCode && (
+                            <Badge
+                              variant="outline"
+                              className="font-mono text-[9px] px-1.5 py-0 h-4 border-border"
+                            >
+                              HTTP {lastPushStatusCode}
+                            </Badge>
+                          )}
+                          {lastPushStatus === "delivered" ? (
+                            <Badge className="bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-0 text-[10px]">
+                              Enviado com Sucesso (201)
+                            </Badge>
+                          ) : lastPushStatus ===
+                            "unavailable_no_subscription" ? (
+                            <Badge className="bg-amber-500/20 text-amber-600 dark:text-amber-400 border-0 text-[10px]">
+                              Sem Assinatura Ativa
+                            </Badge>
+                          ) : lastPushStatus === "permission_denied" ? (
+                            <Badge className="bg-destructive/20 text-destructive border-0 text-[10px]">
+                              Não Autorizado (401/403)
+                            </Badge>
+                          ) : (
+                            <Badge className="bg-destructive/20 text-destructive border-0 text-[10px]">
+                              Falha no Envio Push
+                            </Badge>
+                          )}
+                        </div>
                       </div>
                       <p className="text-[11px] text-muted-foreground leading-relaxed">
                         {lastPushMessage || "Aguardando diagnóstico..."}
                       </p>
                       {lastPushReports.length > 0 && (
-                        <div className="space-y-1 pt-1 font-mono text-[10px] text-muted-foreground">
+                        <div className="space-y-1.5 pt-1.5 border-t border-border/30 font-mono text-[10px] text-muted-foreground">
+                          <div className="text-[10px] font-semibold text-foreground/80 flex items-center justify-between pb-0.5">
+                            <span>Resumo por Dispositivo / Gateway FCM:</span>
+                            <span className="text-[9px] font-normal text-muted-foreground">
+                              {lastPushReports.length} assinatura(s)
+                            </span>
+                          </div>
                           {lastPushReports.map((r, idx) => (
                             <div
                               key={idx}
-                              className="flex items-center justify-between border-t border-border/20 pt-1"
+                              className="p-1.5 rounded bg-muted/40 border border-border/30 space-y-0.5 text-[10px]"
                             >
-                              <span>{r.host}</span>
-                              <span
-                                className={
-                                  r.status === "delivered"
-                                    ? "text-emerald-500"
-                                    : "text-destructive"
-                                }
-                              >
-                                {r.status}{" "}
-                                {r.statusCode ? `(${r.statusCode})` : ""}
-                              </span>
+                              <div className="flex items-center justify-between">
+                                <span className="font-semibold text-foreground/90 truncate max-w-[200px]">
+                                  {r.host}
+                                </span>
+                                <span
+                                  className={`font-semibold ${
+                                    r.status === "delivered"
+                                      ? "text-emerald-500"
+                                      : r.status === "pruned"
+                                        ? "text-amber-500"
+                                        : "text-destructive"
+                                  }`}
+                                >
+                                  {r.status.toUpperCase()}{" "}
+                                  {r.statusCode ? `(${r.statusCode})` : ""}
+                                </span>
+                              </div>
+                              {r.error && (
+                                <p className="text-[9.5px] text-destructive/90 break-words font-sans">
+                                  {r.error}
+                                </p>
+                              )}
                             </div>
                           ))}
                         </div>

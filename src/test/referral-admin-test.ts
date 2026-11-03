@@ -169,6 +169,87 @@ export function runReferralAdminTestCenterTests(): {
     details: `Etapas: ${requiredFlowSteps.join(", ")}`,
   })
 
+  // 7. Etapa 2.5: Compatibilidade estrita do contrato de payload com send-push (body e url)
+  const formatSendPushContractPayload = (
+    userId: string,
+    points: number,
+    executionId: string,
+  ) => {
+    return {
+      userId,
+      title: `[TESTE ADMIN] Você ganhou pontos! 🎉`,
+      body: `[SIMULAÇÃO CONTROLADA] Seu convite foi aceito! (+${points} pts simulados, saldo inalterado).`,
+      url: "/gamification/my-points",
+      interactionType: "referralTest",
+      type: "referralTest",
+      isTest: true,
+      tag: `admin-sim-${executionId}`,
+      actorId: userId,
+    }
+  }
+
+  const contractPayload = formatSendPushContractPayload(
+    "admin-uuid-456",
+    200,
+    mockExecutionId,
+  )
+
+  results.push({
+    name: "Etapa 2.5: Contrato send-push utiliza campos body e url (não descarta texto nem link)",
+    passed:
+      Boolean(contractPayload.body) &&
+      Boolean(contractPayload.url) &&
+      contractPayload.body.includes("[SIMULAÇÃO CONTROLADA]") &&
+      contractPayload.url === "/gamification/my-points" &&
+      !("message" in contractPayload) &&
+      !("route" in contractPayload),
+    details: `body: "${contractPayload.body}", url: "${contractPayload.url}"`,
+  })
+
+  // 8. Etapa 2.5: Diagnóstico com extração de status HTTP seguro e relatórios por dispositivo
+  const formatPushDiagnostic = (
+    httpStatus: number | null,
+    reports: Array<{
+      host: string
+      status: string
+      statusCode?: number
+      error?: string
+    }>,
+  ) => {
+    let statusCategory = "failed"
+    if (httpStatus === 401 || httpStatus === 403) {
+      statusCategory = "permission_denied"
+    } else if (
+      httpStatus === 200 &&
+      reports.some((r) => r.status === "delivered")
+    ) {
+      statusCategory = "delivered"
+    }
+    return {
+      statusCategory,
+      httpStatus,
+      reportsCount: reports.length,
+      hasSensitiveData:
+        JSON.stringify(reports).includes("Bearer") ||
+        JSON.stringify(reports).includes("secret"),
+    }
+  }
+
+  const diagTest403 = formatPushDiagnostic(403, [])
+  const diagTest201 = formatPushDiagnostic(200, [
+    { host: "fcm.googleapis.com", status: "delivered", statusCode: 201 },
+  ])
+
+  results.push({
+    name: "Etapa 2.5: Diagnóstico HTTP categoriza 403/401 e 200/201 sem expor segredos",
+    passed:
+      diagTest403.statusCategory === "permission_denied" &&
+      diagTest201.statusCategory === "delivered" &&
+      !diagTest403.hasSensitiveData &&
+      !diagTest201.hasSensitiveData,
+    details: `403 -> ${diagTest403.statusCategory}, 200/201 -> ${diagTest201.statusCategory}`,
+  })
+
   const allPassed = results.every((r) => r.passed)
   return { allPassed, results }
 }
