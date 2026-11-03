@@ -6,6 +6,12 @@ export interface MyPointsSummary {
   balance: number
   referral_count: number
   points_from_referrals: number
+  level_step: number
+  current_level: number
+  progress_pct: number
+  points_remaining: number
+  current_level_min: number
+  next_level_min: number
 }
 
 export interface InviterInfo {
@@ -33,6 +39,8 @@ export interface ReferralRow {
   points_awarded: number
   created_at: string
   registered_at: string
+  referred_name?: string
+  referred_avatar?: string | null
 }
 
 export const myPointsService = {
@@ -56,13 +64,35 @@ export const myPointsService = {
           error: new Error(parsed?.error || "Falha ao obter saldo MyPoints"),
         }
       }
+      const balance = Number(parsed.balance || 0)
+      const levelStep = Number(parsed.level_step || 100)
+      const fallbackLevel = Math.max(1, Math.floor(balance / levelStep) + 1)
+      const fallbackRemaining = Math.max(0, fallbackLevel * levelStep - balance)
+      const inLevelPoints = balance - (fallbackLevel - 1) * levelStep
+      const fallbackProgress = Math.max(
+        0,
+        Math.min(100, Math.floor((inLevelPoints / levelStep) * 100)),
+      )
+
       return {
         data: {
           user_id: parsed.user_id,
           referral_code: parsed.referral_code,
-          balance: Number(parsed.balance || 0),
+          balance,
           referral_count: Number(parsed.referral_count || 0),
           points_from_referrals: Number(parsed.points_from_referrals || 0),
+          level_step: levelStep,
+          current_level: Number(parsed.current_level ?? fallbackLevel),
+          progress_pct: Number(parsed.progress_pct ?? fallbackProgress),
+          points_remaining: Number(
+            parsed.points_remaining ?? fallbackRemaining,
+          ),
+          current_level_min: Number(
+            parsed.current_level_min ?? (fallbackLevel - 1) * levelStep,
+          ),
+          next_level_min: Number(
+            parsed.next_level_min ?? fallbackLevel * levelStep,
+          ),
         },
         error: null,
       }
@@ -184,6 +214,7 @@ export const myPointsService = {
 
   /**
    * Retorna as indicações realizadas pelo usuário autenticado.
+   * Busca também nome público e foto pública do indicado (em profiles).
    */
   async getMyReferrals(userId: string): Promise<{
     data: ReferralRow[]
@@ -202,7 +233,41 @@ export const myPointsService = {
       if (error) {
         return { data: [], error: new Error(error.message) }
       }
-      return { data: data as ReferralRow[] || [], error: null }
+      const rows = data as ReferralRow[] || []
+      if (rows.length === 0) {
+        return { data: [], error: null }
+      }
+
+      // Enriquecer com os dados públicos do perfil do indicado
+      const referredIds = Array.from(new Set(rows.map((r) => r.referred_id)))
+      const { data: profilesData } = await supabase
+        .from("profiles")
+        .select("id, full_name, avatar_url")
+        .in("id", referredIds)
+
+      const profileMap = new Map<string, {
+        full_name: string | null
+        avatar_url: string | null
+      }>()
+      if (profilesData) {
+        for (const p of profilesData) {
+          profileMap.set(p.id, {
+            full_name: p.full_name,
+            avatar_url: p.avatar_url,
+          })
+        }
+      }
+
+      const enriched: ReferralRow[] = rows.map((r) => {
+        const prof = profileMap.get(r.referred_id)
+        return {
+          ...r,
+          referred_name: prof?.full_name || "Atleta GoPlay",
+          referred_avatar: prof?.avatar_url || null,
+        }
+      })
+
+      return { data: enriched, error: null }
     } catch (err: any) {
       return {
         data: [],

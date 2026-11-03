@@ -18,8 +18,8 @@ export default function StickerAlbum() {
   const [isShareOpen, setIsShareOpen] = useState(false)
   const { toast } = useToast()
 
-  const referralCode = mockCurrentUser.referralCode || "GOPLAY2024"
-  const inviteLink = `https://goplay-app-screens-11312.goskip.app/invite/${referralCode}`
+  const referralCode = mockCurrentUser.referralCode || ""
+  const inviteLink = `${window.location.origin}/invite/${referralCode}`
   const inviteMessage = `Comece sua coleção no GoPlay! Use meu link para ganhar seu álbum da Copa 2026:`
 
   const handleShareAction = () => {

@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, useCallback } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { mockPointsHistory } from "@/lib/data"
 import {
   ArrowLeft,
   Trophy,
@@ -10,9 +9,13 @@ import {
   History,
   Star,
   Users,
+  RefreshCw,
+  Gift,
+  AlertCircle,
 } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { Progress } from "@/components/ui/progress"
+import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/hooks/use-auth"
 import {
@@ -21,46 +24,85 @@ import {
   type PointTransactionRow,
 } from "@/services/my-points"
 
+const getTransactionLabel = (reason: string): {
+  title: string
+  isCredit: boolean
+} => {
+  switch (reason) {
+    case "referral_reward":
+      return { title: "Indicação de Amigo", isCredit: true }
+    case "welcome_bonus":
+      return { title: "Bônus de Boas-Vindas", isCredit: true }
+    case "reward_redemption":
+      return { title: "Resgate de Recompensa", isCredit: false }
+    case "marketplace_purchase":
+      return { title: "Compra no Marketplace", isCredit: false }
+    default:
+      return { title: "Movimentação MyPoints", isCredit: true }
+  }
+}
+
 export default function MyPoints() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const [summary, setSummary] = useState<MyPointsSummary | null>(null)
   const [transactions, setTransactions] = useState<PointTransactionRow[]>([])
   const [loading, setLoading] = useState<boolean>(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [refreshing, setRefreshing] = useState<boolean>(false)
 
-  useEffect(() => {
-    let isMounted = true
-    const loadRealData = async () => {
+  const loadData = useCallback(
+    async (isManualRetry = false) => {
+      if (isManualRetry) {
+        setRefreshing(true)
+      } else {
+        setLoading(true)
+      }
+      setLoadError(null)
+
       try {
-        const { data: sumData } = await myPointsService.getSummary()
-        if (isMounted && sumData) {
-          setSummary(sumData)
-        }
-        if (user?.id) {
-          const { data: txData } = await myPointsService.getTransactionHistory(
-            user.id,
+        const { data: sumData, error: sumError } =
+          await myPointsService.getSummary()
+        if (sumError || !sumData) {
+          throw new Error(
+            sumError?.message || "Não foi possível carregar o saldo.",
           )
-          if (isMounted && txData) {
+        }
+        setSummary(sumData)
+
+        if (user?.id) {
+          const { data: txData, error: txError } =
+            await myPointsService.getTransactionHistory(user.id)
+          if (txError) {
+            // Erro no histórico não derruba a tela se o saldo foi carregado
+            console.warn("Falha ao carregar histórico de pontos:", txError)
+          } else if (txData) {
             setTransactions(txData)
           }
         }
-      } catch {
-        // Fallback gracioso mantendo o layout preservado
+      } catch (err: any) {
+        setLoadError(
+          err?.message || "Não foi possível carregar os dados de pontos.",
+        )
       } finally {
-        if (isMounted) setLoading(false)
+        setLoading(false)
+        setRefreshing(false)
       }
-    }
-    loadRealData()
-    return () => {
-      isMounted = false
-    }
-  }, [user?.id])
+    },
+    [user?.id],
+  )
 
-  // Saldo real vindo do ledger; fallback para mock enquanto não carregado
-  const displayedBalance = summary !== null ? summary.balance : 1250
+  useEffect(() => {
+    loadData()
+  }, [loadData])
 
-  // Se houver transações reais no ledger, apresenta-as no histórico sem quebrar o layout existente
-  const hasRealTransactions = transactions.length > 0
+  // Dados reais exclusivamente do servidor
+  const balance = summary ? summary.balance : 0
+  const currentLevel = summary ? summary.current_level : 1
+  const progressPct = summary ? summary.progress_pct : 0
+  const pointsRemaining = summary ? summary.points_remaining : 100
+  const nextLevel = currentLevel + 1
+  const nextLevelMin = summary ? summary.next_level_min : 100
 
   return (
     <div className="min-h-screen bg-background pb-20 animate-fade-in">
@@ -83,16 +125,50 @@ export default function MyPoints() {
             <div className="h-32 w-32 rounded-full border-4 border-white/20 flex items-center justify-center bg-white/10 backdrop-blur-md shadow-[0_0_40px_rgba(255,255,255,0.3)] animate-[pulse_3s_ease-in-out_infinite]">
               <Trophy className="h-16 w-16 text-gold drop-shadow-lg" />
             </div>
-            <div className="absolute -bottom-2 -right-2 bg-gold text-white text-xs font-bold px-2 py-1 rounded-full border-2 border-primary">
-              Nível {Math.max(1, Math.floor(displayedBalance / 100))}
-            </div>
+            {!loading && !loadError && (
+              <div className="absolute -bottom-2 -right-2 bg-gold text-white text-xs font-bold px-2.5 py-1 rounded-full border-2 border-primary shadow-sm">
+                Nível {currentLevel}
+              </div>
+            )}
           </div>
-          <h2 className="text-5xl font-black tracking-tighter mb-1 text-transparent bg-clip-text bg-gradient-to-b from-white to-white/70">
-            {displayedBalance.toLocaleString("pt-BR")}
-          </h2>
-          <p className="text-white/80 font-medium uppercase tracking-widest text-xs">
-            Goplay Points {summary ? "(Real)" : ""}
-          </p>
+
+          {loading ? (
+            <div className="flex flex-col items-center gap-2">
+              <Skeleton className="h-12 w-36 bg-white/20 rounded-lg" />
+              <Skeleton className="h-4 w-28 bg-white/20 rounded" />
+            </div>
+          ) : loadError ? (
+            <div className="flex flex-col items-center text-center px-4">
+              <div className="flex items-center gap-1.5 text-red-200 text-sm font-semibold mb-2">
+                <AlertCircle className="h-4 w-4" />
+                <span>Não foi possível carregar seu saldo</span>
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => loadData(true)}
+                disabled={refreshing}
+                className="bg-white/20 hover:bg-white/30 text-white border border-white/30 text-xs font-bold"
+              >
+                <RefreshCw
+                  className={cn(
+                    "h-3.5 w-3.5 mr-1.5",
+                    refreshing && "animate-spin",
+                  )}
+                />
+                Tentar novamente
+              </Button>
+            </div>
+          ) : (
+            <>
+              <h2 className="text-5xl font-black tracking-tighter mb-1 text-transparent bg-clip-text bg-gradient-to-b from-white to-white/70">
+                {balance.toLocaleString("pt-BR")}
+              </h2>
+              <p className="text-white/80 font-medium uppercase tracking-widest text-xs">
+                Goplay Points
+              </p>
+            </>
+          )}
         </div>
       </div>
 
@@ -124,118 +200,124 @@ export default function MyPoints() {
           </CardContent>
         </Card>
 
-        <div>
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-sm font-bold">Próximo Nível</span>
-            <span className="text-xs text-muted-foreground">
-              250 pts restantes
-            </span>
+        {/* Bloco de Nível e Progressão Real */}
+        {loading ? (
+          <div className="space-y-2">
+            <div className="flex justify-between items-center">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-4 w-28" />
+            </div>
+            <Skeleton className="h-3 w-full rounded-full" />
+            <Skeleton className="h-3 w-60" />
           </div>
-          <Progress value={85} className="h-3 bg-secondary" />
-          <p className="text-xs text-muted-foreground mt-2">
-            Desbloqueie o emblema "Lenda do Esporte" ao atingir 1.500 pontos.
-          </p>
-        </div>
+        ) : !loadError ? (
+          <div>
+            <div className="flex justify-between items-center mb-2">
+              <span className="text-sm font-bold">Nível {currentLevel}</span>
+              <span className="text-xs text-muted-foreground font-semibold">
+                {pointsRemaining} pts para Nível {nextLevel}
+              </span>
+            </div>
+            <Progress value={progressPct} className="h-3 bg-secondary" />
+            <p className="text-xs text-muted-foreground mt-2">
+              Alcance {nextLevelMin.toLocaleString("pt-BR")} pontos para
+              desbloquear o Nível {nextLevel}.
+            </p>
+          </div>
+        ) : null}
 
+        {/* Histórico Real de Pontos */}
         <div>
-          <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
-            <History className="h-5 w-5" /> Histórico
-          </h3>
-          <div className="space-y-3">
-            {hasRealTransactions
-              ? transactions.map((tx) => {
-                  const isEarned = tx.amount > 0
-                  const formattedDate = new Date(
-                    tx.created_at,
-                  ).toLocaleDateString("pt-BR")
-                  const title =
-                    tx.reason === "referral_reward"
-                      ? "Indicação de Amigo"
-                      : tx.reason === "welcome_bonus"
-                        ? "Bônus de Boas-Vindas"
-                        : "Movimentação MyPoints"
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-bold text-lg flex items-center gap-2">
+              <History className="h-5 w-5" /> Histórico
+            </h3>
+            {summary && (
+              <span className="text-xs text-muted-foreground">
+                {transactions.length}{" "}
+                {transactions.length === 1 ? "registro" : "registros"}
+              </span>
+            )}
+          </div>
 
-                  return (
-                    <div
-                      key={tx.id}
-                      className="flex items-center justify-between p-3 rounded-xl bg-card border border-border/50 shadow-sm"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div
-                          className={cn(
-                            "h-10 w-10 rounded-full flex items-center justify-center",
-                            isEarned
-                              ? "bg-primary/10 text-primary"
-                              : "bg-red-100 text-red-500",
-                          )}
-                        >
-                          {tx.reason === "referral_reward" ? (
-                            <Users className="h-5 w-5" />
-                          ) : isEarned ? (
-                            <Star className="h-5 w-5" />
-                          ) : (
-                            <ShoppingBag className="h-5 w-5" />
-                          )}
-                        </div>
-                        <div>
-                          <h4 className="font-semibold text-sm">{title}</h4>
-                          <p className="text-xs text-muted-foreground">
-                            {formattedDate}
-                          </p>
-                        </div>
-                      </div>
-                      <span
-                        className={cn(
-                          "font-bold text-sm",
-                          isEarned ? "text-green-600" : "text-red-500",
-                        )}
-                      >
-                        {tx.amount > 0 ? "+" : ""}
-                        {tx.amount}
-                      </span>
-                    </div>
-                  )
+          <div className="space-y-3">
+            {loading ? (
+              <div className="space-y-3">
+                <Skeleton className="h-16 w-full rounded-xl" />
+                <Skeleton className="h-16 w-full rounded-xl" />
+                <Skeleton className="h-16 w-full rounded-xl" />
+              </div>
+            ) : transactions.length > 0 ? (
+              transactions.map((tx) => {
+                const isEarned = tx.amount > 0
+                const formattedDate = new Date(
+                  tx.created_at,
+                ).toLocaleDateString("pt-BR", {
+                  day: "2-digit",
+                  month: "2-digit",
+                  year: "numeric",
                 })
-              : mockPointsHistory.map((item) => (
+                const { title } = getTransactionLabel(tx.reason)
+
+                return (
                   <div
-                    key={item.id}
+                    key={tx.id}
                     className="flex items-center justify-between p-3 rounded-xl bg-card border border-border/50 shadow-sm"
                   >
                     <div className="flex items-center gap-3">
                       <div
                         className={cn(
                           "h-10 w-10 rounded-full flex items-center justify-center",
-                          item.type === "earned"
+                          isEarned
                             ? "bg-primary/10 text-primary"
-                            : "bg-red-100 text-red-500",
+                            : "bg-red-100 text-red-500 dark:bg-red-950/40",
                         )}
                       >
-                        {item.type === "earned" ? (
+                        {tx.reason === "referral_reward" ? (
+                          <Users className="h-5 w-5" />
+                        ) : tx.reason === "welcome_bonus" ? (
+                          <Gift className="h-5 w-5" />
+                        ) : isEarned ? (
                           <Star className="h-5 w-5" />
                         ) : (
                           <ShoppingBag className="h-5 w-5" />
                         )}
                       </div>
                       <div>
-                        <h4 className="font-semibold text-sm">{item.title}</h4>
+                        <h4 className="font-semibold text-sm">{title}</h4>
                         <p className="text-xs text-muted-foreground">
-                          {item.date}
+                          {formattedDate}
                         </p>
                       </div>
                     </div>
                     <span
                       className={cn(
                         "font-bold text-sm",
-                        item.type === "earned"
-                          ? "text-green-600"
+                        isEarned
+                          ? "text-green-600 dark:text-green-400"
                           : "text-red-500",
                       )}
                     >
-                      {item.points > 0 ? "+" : ""}
-                      {item.points}
+                      {tx.amount > 0 ? "+" : ""}
+                      {tx.amount.toLocaleString("pt-BR")}
                     </span>
                   </div>
-                ))}
+                )
+              })
+            ) : (
+              <div className="p-8 text-center rounded-xl bg-card border border-border/50 shadow-sm">
+                <div className="h-12 w-12 rounded-full bg-secondary flex items-center justify-center mx-auto mb-3">
+                  <History className="h-6 w-6 text-muted-foreground" />
+                </div>
+                <p className="text-sm font-semibold text-foreground">
+                  Nenhuma movimentação registrada
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Seus pontos ganhos em indicações e atividades do GoPlay
+                  aparecerão aqui.
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </div>

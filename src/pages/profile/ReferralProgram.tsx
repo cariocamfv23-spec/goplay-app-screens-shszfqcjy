@@ -1,69 +1,105 @@
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { referralLevels } from "@/lib/data"
 import {
   ArrowLeft,
   Copy,
   Share2,
   Gift,
   MessageCircle,
-  TrendingUp,
-  Award,
   Loader2,
+  RefreshCw,
+  AlertCircle,
 } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { ShareDialog } from "@/components/ShareDialog"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { toast } from "sonner"
 import { ReferralLevelProgress } from "@/components/ReferralLevelProgress"
-import useNotificationStore from "@/stores/useNotificationStore"
 import { ReferralStatusList } from "@/components/ReferralStatusList"
-import { mockReferrals, Referral, mockPromotions } from "@/lib/referral-data"
-import { ActivePromotions } from "@/components/ActivePromotions"
-import { isWithinInterval } from "date-fns"
-import { useAlbumStore } from "@/stores/useAlbumStore"
-import { myPointsService, type MyPointsSummary } from "@/services/my-points"
+import {
+  myPointsService,
+  type MyPointsSummary,
+  type ReferralRow,
+} from "@/services/my-points"
+import { useAuth } from "@/hooks/use-auth"
 import { useAuthStore } from "@/stores/useAuthStore"
 
 export default function ReferralProgram() {
   const navigate = useNavigate()
-  const { addNotification } = useNotificationStore()
+  const { user } = useAuth()
   const profile = useAuthStore((state) => state.profile)
   const [isShareOpen, setIsShareOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   const [summary, setSummary] = useState<MyPointsSummary | null>(null)
   const [loadingSummary, setLoadingSummary] = useState(true)
+  const [summaryError, setSummaryError] = useState<string | null>(null)
 
-  // Local state for referrals list and count (preserva compatibilidade nesta etapa)
-  const [referralsList, setReferralsList] = useState<Referral[]>(mockReferrals)
-  const [referralsCount, setReferralsCount] = useState(0)
-  const [totalEarned, setTotalEarned] = useState(0)
+  // Estado das indicações reais
+  const [referralsList, setReferralsList] = useState<ReferralRow[]>([])
+  const [loadingReferrals, setLoadingReferrals] = useState(true)
+  const [referralsError, setReferralsError] = useState<string | null>(null)
 
-  // Track previous level to show notifications on level up
-  const [prevLevelId, setPrevLevelId] = useState<string>("")
-
-  // Carrega código real e pontos do usuário logado do Supabase
-  useEffect(() => {
-    let isMounted = true
-    myPointsService.getSummary().then(({ data }) => {
-      if (!isMounted) return
-      if (data) {
-        setSummary(data)
-        setTotalEarned(data.points_from_referrals || 0)
-        setReferralsCount(data.referral_count || 0)
+  const loadSummaryData = useCallback(async () => {
+    setLoadingSummary(true)
+    setSummaryError(null)
+    try {
+      const { data, error } = await myPointsService.getSummary()
+      if (error || !data) {
+        throw new Error(
+          error?.message ||
+            "Não foi possível carregar seu código de indicação.",
+        )
       }
+      setSummary(data)
+    } catch (err: any) {
+      setSummaryError(err?.message || "Erro ao carregar dados de indicação.")
+    } finally {
       setLoadingSummary(false)
-    })
-    return () => {
-      isMounted = false
     }
   }, [])
 
-  // Código real exclusivo do usuário logado (com fallback seguro do profile ou gerado)
-  const referralCode =
-    summary?.referral_code || profile?.referral_code || "GOPLAY"
-  const inviteLink = `${window.location.origin}/invite/${referralCode}`
-  const inviteMessage = `Junte-se a mim no Goplay! Use meu código ${referralCode} ao cadastrar e participe da maior rede de talentos esportivos: ${inviteLink}`
+  const loadReferralsData = useCallback(async () => {
+    if (!user?.id) {
+      setReferralsList([])
+      setLoadingReferrals(false)
+      return
+    }
+    setLoadingReferrals(true)
+    setReferralsError(null)
+    try {
+      const { data, error } = await myPointsService.getMyReferrals(user.id)
+      if (error) {
+        throw new Error(error.message)
+      }
+      setReferralsList(data || [])
+    } catch (err: any) {
+      setReferralsError(
+        err?.message || "Erro ao carregar histórico de indicações.",
+      )
+    } finally {
+      setLoadingReferrals(false)
+    }
+  }, [user?.id])
+
+  useEffect(() => {
+    loadSummaryData()
+  }, [loadSummaryData])
+
+  useEffect(() => {
+    loadReferralsData()
+  }, [loadReferralsData])
+
+  const totalEarned = summary ? summary.points_from_referrals : 0
+  const referralsCount = summary ? summary.referral_count : 0
+
+  // Código real exclusivo do usuário logado (sem fallback fictício)
+  const referralCode = summary?.referral_code || profile?.referral_code || ""
+  const inviteLink = referralCode
+    ? `${window.location.origin}/invite/${referralCode}`
+    : ""
+  const inviteMessage = referralCode
+    ? `Junte-se a mim no Goplay! Use meu código ${referralCode} ao cadastrar e participe da maior rede de talentos esportivos: ${inviteLink}`
+    : ""
 
   const handleCopyCode = () => {
     navigator.clipboard.writeText(referralCode)
@@ -94,124 +130,6 @@ export default function ReferralProgram() {
     } else {
       setIsShareOpen(true)
     }
-  }
-
-  // Calculate Current Level ID
-  const getCurrentLevelId = (count: number) => {
-    const levelIndex = referralLevels.findIndex((level, index) => {
-      const nextLevel = referralLevels[index + 1]
-      return (
-        count >= level.minReferrals &&
-        (!nextLevel || count < nextLevel.minReferrals)
-      )
-    })
-    return referralLevels[levelIndex]?.id || "rookie"
-  }
-
-  // Effect to check for level up
-  useEffect(() => {
-    const currentLevelId = getCurrentLevelId(referralsCount)
-
-    // Initial load
-    if (!prevLevelId) {
-      setPrevLevelId(currentLevelId)
-      return
-    }
-
-    // Check if level changed and improved
-    if (currentLevelId !== prevLevelId) {
-      const newLevel = referralLevels.find((l) => l.id === currentLevelId)
-      const oldLevelIndex = referralLevels.findIndex(
-        (l) => l.id === prevLevelId,
-      )
-      const newLevelIndex = referralLevels.findIndex(
-        (l) => l.id === currentLevelId,
-      )
-
-      if (newLevel && newLevelIndex > oldLevelIndex) {
-        // Level Up!
-        toast.success(`Parabéns! Você alcançou o nível ${newLevel.name}!`, {
-          description: "Novos benefícios foram desbloqueados em sua conta.",
-          icon: <Award className="h-5 w-5 text-gold" />,
-          duration: 5000,
-        })
-
-        addNotification({
-          title: "Novo Nível Alcançado!",
-          message: `Você agora é nível ${newLevel.name} no programa de indicação. Aproveite seus novos benefícios!`,
-          type: "system",
-          priority: "high",
-        })
-      }
-      setPrevLevelId(currentLevelId)
-    }
-  }, [referralsCount, prevLevelId, addNotification])
-
-  // Get active promotions
-  const getActivePromotions = () => {
-    const now = new Date()
-    return mockPromotions.filter((promo) =>
-      isWithinInterval(now, {
-        start: new Date(promo.startDate),
-        end: new Date(promo.endDate),
-      }),
-    )
-  }
-
-  const simulateReferral = () => {
-    // 1. Calculate points
-    const basePoints = 200
-    const activePromotions = getActivePromotions()
-    const bonusPoints = activePromotions.reduce(
-      (acc, promo) => acc + promo.bonusPoints,
-      0,
-    )
-    const totalPoints = basePoints + bonusPoints
-    const activePromoNames = activePromotions.map((p) => p.title).join(", ")
-
-    // 2. Update count and points
-    setReferralsCount((prev) => prev + 1)
-    setTotalEarned((prev) => prev + totalPoints)
-
-    // 3. Add new referral to list
-    const newReferral: Referral = {
-      id: Math.random().toString(36).substr(2, 9),
-      name: "Novo Usuário",
-      avatar: `https://img.usecurling.com/ppl/thumbnail?gender=male&seed=${Math.floor(Math.random() * 100)}`,
-      status: "registered",
-      date: "Agora",
-      pointsEarned: totalPoints,
-      bonusApplied: activePromoNames || undefined,
-    }
-    setReferralsList((prev) => [newReferral, ...prev])
-
-    // 4. Feedback
-    if (bonusPoints > 0) {
-      toast.success(`+${totalPoints} Pontos Recebidos!`, {
-        description: `${basePoints} (Padrão) + ${bonusPoints} (Bônus: ${activePromoNames})`,
-        icon: <Gift className="h-5 w-5 text-primary" />,
-        duration: 4000,
-      })
-    } else {
-      toast.success(`+${totalPoints} Pontos Recebidos!`, {
-        description: "Nova indicação confirmada.",
-        icon: <TrendingUp className="h-4 w-4 text-green-500" />,
-      })
-    }
-
-    // 5. Album Pack Reward Logic
-    useAlbumStore.getState().addPack()
-    addNotification({
-      title: "Pacote de Figurinhas Recebido!",
-      message:
-        "Um amigo entrou no GoPlay usando seu link! Você recebeu um pacote com 7 figurinhas para o seu Álbum da Copa de 2026.",
-      type: "system",
-      priority: "high",
-      link: "/album",
-    })
-    toast.success("Você ganhou 1 Pacote de Figurinhas!", {
-      icon: <Award className="h-5 w-5 text-green-500" />,
-    })
   }
 
   return (
@@ -253,41 +171,61 @@ export default function ReferralProgram() {
         {/* Level Progress Component */}
         <ReferralLevelProgress currentReferrals={referralsCount} />
 
-        {/* Active Promotions Component - New Feature */}
-        <ActivePromotions promotions={mockPromotions} />
-
         {/* Code Card */}
         <Card className="border-none shadow-lg bg-card overflow-hidden">
           <CardContent className="p-6 flex flex-col items-center">
             <p className="text-sm font-medium text-muted-foreground mb-3 uppercase tracking-wider">
               Seu código exclusivo
             </p>
-            <div
-              className="w-full bg-secondary/50 rounded-xl p-4 flex items-center justify-between border border-dashed border-primary/30 cursor-pointer group hover:border-primary/60 transition-colors"
-              onClick={handleCopyCode}
-            >
-              <span className="text-2xl font-black text-primary tracking-widest font-mono flex items-center gap-2">
-                {loadingSummary ? (
-                  <Loader2 className="w-5 h-5 animate-spin text-primary" />
-                ) : (
-                  referralCode
-                )}
-              </span>
-              <Button
-                size="icon"
-                variant="ghost"
-                className="text-muted-foreground group-hover:text-primary"
-              >
-                {copied ? (
-                  <span className="text-green-500 font-bold text-xs">OK</span>
-                ) : (
-                  <Copy className="h-5 w-5" />
-                )}
-              </Button>
-            </div>
-            <p className="text-xs text-muted-foreground mt-2">
-              Toque para copiar
-            </p>
+
+            {loadingSummary ? (
+              <div className="w-full h-16 bg-secondary/50 rounded-xl flex items-center justify-center">
+                <Loader2 className="w-6 h-6 animate-spin text-primary" />
+              </div>
+            ) : summaryError || !referralCode ? (
+              <div className="w-full bg-destructive/10 border border-destructive/30 rounded-xl p-4 text-center space-y-2">
+                <div className="flex items-center justify-center gap-1.5 text-xs text-destructive font-semibold">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>Não foi possível carregar seu código</span>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={loadSummaryData}
+                  className="text-xs font-bold"
+                >
+                  <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+                  Tentar novamente
+                </Button>
+              </div>
+            ) : (
+              <>
+                <div
+                  className="w-full bg-secondary/50 rounded-xl p-4 flex items-center justify-between border border-dashed border-primary/30 cursor-pointer group hover:border-primary/60 transition-colors"
+                  onClick={handleCopyCode}
+                >
+                  <span className="text-2xl font-black text-primary tracking-widest font-mono flex items-center gap-2">
+                    {referralCode}
+                  </span>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="text-muted-foreground group-hover:text-primary"
+                  >
+                    {copied ? (
+                      <span className="text-green-500 font-bold text-xs">
+                        OK
+                      </span>
+                    ) : (
+                      <Copy className="h-5 w-5" />
+                    )}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground mt-2">
+                  Toque para copiar
+                </p>
+              </>
+            )}
           </CardContent>
         </Card>
 
@@ -296,6 +234,7 @@ export default function ReferralProgram() {
           <Button
             className="w-full h-14 text-base font-bold rounded-xl bg-[#25D366] hover:bg-[#128C7E] text-white shadow-md transition-all active:scale-[0.98]"
             onClick={handleWhatsappShare}
+            disabled={!referralCode}
           >
             <MessageCircle className="mr-2 h-6 w-6" />
             Convidar via WhatsApp
@@ -305,29 +244,20 @@ export default function ReferralProgram() {
             variant="outline"
             className="w-full h-12 font-bold rounded-xl border-2 hover:bg-secondary/50"
             onClick={handleNativeShare}
+            disabled={!referralCode}
           >
             <Share2 className="mr-2 h-4 w-4" />
             Outras opções de compartilhamento
           </Button>
         </div>
 
-        {/* Referral Status List */}
-        <ReferralStatusList referrals={referralsList} />
-
-        {/* Developer Tool: Simulation Button */}
-        <div className="pt-4 border-t border-dashed border-border/50">
-          <p className="text-xs text-muted-foreground text-center mb-2">
-            Área de Simulação (Dev)
-          </p>
-          <Button
-            variant="secondary"
-            className="w-full border border-primary/20 bg-primary/5 text-primary"
-            onClick={simulateReferral}
-          >
-            <TrendingUp className="mr-2 h-4 w-4" />
-            Simular +1 Indicação (com bônus)
-          </Button>
-        </div>
+        {/* Referral Status List (conectado ao getMyReferrals() real) */}
+        <ReferralStatusList
+          referrals={referralsList}
+          loading={loadingReferrals}
+          error={referralsError}
+          onRetry={loadReferralsData}
+        />
       </div>
 
       <ShareDialog

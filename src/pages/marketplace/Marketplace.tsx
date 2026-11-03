@@ -125,14 +125,17 @@ export default function Marketplace() {
           <div className="flex gap-2 mb-4">
             <div className="flex-1 bg-secondary/50 rounded-lg p-2 flex items-center gap-2 border border-border/50">
               <Wallet className="h-4 w-4 text-primary" />
-              <span className="text-xs font-bold">
-                R$ {(mockFinancialSummary?.balance ?? 0).toFixed(2)}
+              <span className="text-xs font-bold text-muted-foreground">
+                Pagamentos Seguros
               </span>
             </div>
-            <div className="flex-1 bg-secondary/50 rounded-lg p-2 flex items-center gap-2 border border-border/50">
+            <div
+              className="flex-1 bg-secondary/50 rounded-lg p-2 flex items-center gap-2 border border-border/50 cursor-pointer hover:bg-secondary transition-colors"
+              onClick={() => navigate("/my-points")}
+            >
               <Trophy className="h-4 w-4 text-gold" />
-              <span className="text-xs font-bold">
-                {mockFinancialSummary?.pointsBalance ?? 0} pts
+              <span className="text-xs font-bold text-foreground">
+                Meus Pontos
               </span>
             </div>
           </div>

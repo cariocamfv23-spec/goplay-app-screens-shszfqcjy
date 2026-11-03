@@ -1,59 +1,97 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
-import { Referral, ReferralStatus } from "@/lib/referral-data"
-import {
-  Mail,
-  Smartphone,
-  UserCheck,
-  Clock,
-  Users,
-  Plus,
-  Zap,
-} from "lucide-react"
+import { type ReferralRow } from "@/services/my-points"
+import { UserCheck, Clock, Users, Plus, RefreshCw } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 
 interface ReferralStatusListProps {
-  referrals: Referral[]
+  referrals: ReferralRow[]
+  loading?: boolean
+  error?: string | null
+  onRetry?: () => void
 }
 
-const getStatusConfig = (status: ReferralStatus) => {
+const getStatusConfig = (status: string) => {
   switch (status) {
-    case "registered":
+    case "completed":
       return {
-        label: "Cadastro Completo",
+        label: "Cadastro Confirmado",
         icon: UserCheck,
         color:
           "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800",
-        iconColor: "text-green-600",
       }
-    case "downloaded":
+    case "pending":
       return {
-        label: "App Instalado",
-        icon: Smartphone,
+        label: "Aguardando Confirmação",
+        icon: Clock,
         color:
           "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800",
-        iconColor: "text-amber-600",
-      }
-    case "sent":
-      return {
-        label: "Convite Enviado",
-        icon: Mail,
-        color:
-          "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700",
-        iconColor: "text-slate-500",
       }
     default:
       return {
-        label: "Desconhecido",
-        icon: Clock,
-        color: "bg-gray-100",
-        iconColor: "text-gray-500",
+        label: "Confirmado",
+        icon: UserCheck,
+        color:
+          "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800",
       }
   }
 }
 
-export function ReferralStatusList({ referrals }: ReferralStatusListProps) {
+export function ReferralStatusList({
+  referrals,
+  loading = false,
+  error = null,
+  onRetry,
+}: ReferralStatusListProps) {
+  if (loading) {
+    return (
+      <Card className="border-none shadow-lg bg-card overflow-hidden">
+        <CardHeader className="pb-3 border-b border-border/50">
+          <CardTitle className="text-lg flex items-center gap-2">
+            <Users className="h-5 w-5 text-primary" />
+            Minhas Indicações
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-4 space-y-3">
+          <Skeleton className="h-14 w-full rounded-xl" />
+          <Skeleton className="h-14 w-full rounded-xl" />
+        </CardContent>
+      </Card>
+    )
+  }
+
+  if (error) {
+    return (
+      <Card className="border-none shadow-lg bg-card overflow-hidden">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-lg flex items-center gap-2">
+            <Users className="h-5 w-5 text-primary" />
+            Minhas Indicações
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-6 text-center space-y-3">
+          <p className="text-sm text-red-500 font-semibold">
+            Não foi possível carregar suas indicações.
+          </p>
+          {onRetry && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={onRetry}
+              className="text-xs font-bold"
+            >
+              <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+              Tentar novamente
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+    )
+  }
+
   if (!referrals || referrals.length === 0) {
     return (
       <Card className="border-none shadow-lg bg-card overflow-hidden">
@@ -64,9 +102,12 @@ export function ReferralStatusList({ referrals }: ReferralStatusListProps) {
           </CardTitle>
         </CardHeader>
         <CardContent className="p-6 text-center text-muted-foreground">
-          <p className="text-sm">Você ainda não indicou ninguém.</p>
+          <p className="text-sm font-semibold text-foreground">
+            Você ainda não tem indicações confirmadas.
+          </p>
           <p className="text-xs mt-1">
-            Compartilhe seu código para começar a ganhar pontos!
+            Compartilhe seu código com amigos. Quando eles se cadastrarem e
+            confirmarem a conta, seus pontos aparecerão aqui!
           </p>
         </CardContent>
       </Card>
@@ -79,8 +120,9 @@ export function ReferralStatusList({ referrals }: ReferralStatusListProps) {
         <CardTitle className="text-lg flex items-center gap-2">
           <Users className="h-5 w-5 text-primary" />
           Minhas Indicações
-          <Badge variant="secondary" className="ml-auto">
-            {referrals.length}
+          <Badge variant="secondary" className="ml-auto font-bold">
+            {referrals.length}{" "}
+            {referrals.length === 1 ? "indicado" : "indicados"}
           </Badge>
         </CardTitle>
       </CardHeader>
@@ -89,7 +131,15 @@ export function ReferralStatusList({ referrals }: ReferralStatusListProps) {
           {referrals.map((referral) => {
             const statusConfig = getStatusConfig(referral.status)
             const StatusIcon = statusConfig.icon
-            const hasBonus = !!referral.bonusApplied
+            const name = referral.referred_name || "Atleta GoPlay"
+            const avatar = referral.referred_avatar || undefined
+            const formattedDate = new Date(
+              referral.registered_at || referral.created_at,
+            ).toLocaleDateString("pt-BR", {
+              day: "2-digit",
+              month: "2-digit",
+              year: "numeric",
+            })
 
             return (
               <div
@@ -98,33 +148,28 @@ export function ReferralStatusList({ referrals }: ReferralStatusListProps) {
               >
                 <div className="flex items-center gap-4">
                   <Avatar className="h-10 w-10 border border-border">
-                    <AvatarImage src={referral.avatar} alt={referral.name} />
-                    <AvatarFallback>{referral.name.charAt(0)}</AvatarFallback>
+                    <AvatarImage src={avatar} alt={name} />
+                    <AvatarFallback>{name.charAt(0)}</AvatarFallback>
                   </Avatar>
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <p className="text-sm font-bold text-foreground truncate">
-                        {referral.name}
+                        {name}
                       </p>
-                      {referral.pointsEarned && (
+                      {referral.points_awarded > 0 && (
                         <Badge
                           variant="secondary"
-                          className={cn(
-                            "h-5 px-1.5 text-[10px] gap-0.5",
-                            hasBonus
-                              ? "bg-primary/10 text-primary hover:bg-primary/20"
-                              : "bg-green-500/10 text-green-600 hover:bg-green-500/20",
-                          )}
+                          className="h-5 px-1.5 text-[10px] gap-0.5 bg-green-500/10 text-green-600 hover:bg-green-500/20"
                         >
                           <Plus className="h-2.5 w-2.5" />
-                          {referral.pointsEarned} pts
+                          {referral.points_awarded} pts
                         </Badge>
                       )}
                     </div>
                     <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
                       <Clock className="h-3 w-3" />
-                      {referral.date}
+                      {formattedDate}
                     </p>
                   </div>
 
@@ -140,15 +185,6 @@ export function ReferralStatusList({ referrals }: ReferralStatusListProps) {
                     </div>
                   </div>
                 </div>
-
-                {hasBonus && (
-                  <div className="mt-2 ml-14 flex items-center gap-1.5 text-[10px] text-primary bg-primary/5 w-fit px-2 py-1 rounded-md">
-                    <Zap className="h-3 w-3 fill-primary" />
-                    <span className="font-medium">
-                      Bônus aplicado: {referral.bonusApplied}
-                    </span>
-                  </div>
-                )}
               </div>
             )
           })}
