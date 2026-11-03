@@ -268,6 +268,13 @@ export default function AdminDashboard() {
             E-mails em Massa
           </TabsTrigger>
           <TabsTrigger
+            value="rewards"
+            className="gap-2 text-xs font-semibold text-primary bg-primary/5 border border-primary/20 data-[state=active]:bg-primary/20"
+          >
+            <Gift className="w-4 h-4 text-primary" />
+            Recompensas & Pedidos
+          </TabsTrigger>
+          <TabsTrigger
             value="referral-tests"
             className="gap-2 text-xs font-semibold text-gold bg-gold/5 border border-gold/20 data-[state=active]:bg-gold/20"
           >
@@ -751,7 +758,15 @@ export default function AdminDashboard() {
           <MassEmailManager />
         </TabsContent>
 
-        {/* Tab 5: Central de Testes de Notificação MyPoints (Etapa 2.3) */}
+        {/* Tab 5: Recompensas & Marketplace (Etapa 2.4) */}
+        <TabsContent
+          value="rewards"
+          className="space-y-4 animate-fade-in"
+        >
+          <AdminRewardsManager />
+        </TabsContent>
+
+        {/* Tab 6: Central de Testes de Notificação MyPoints (Etapa 2.3) */}
         <TabsContent
           value="referral-tests"
           className="space-y-4 animate-fade-in"
