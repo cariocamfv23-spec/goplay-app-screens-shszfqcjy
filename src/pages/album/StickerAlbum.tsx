@@ -23,16 +23,7 @@ export default function StickerAlbum() {
   const inviteMessage = `Comece sua coleção no GoPlay! Use meu link para ganhar seu álbum da Copa 2026:`
 
   const handleShareAction = () => {
-    // Simulate reward loop after returning from share
-    setTimeout(() => {
-      addPack()
-      toast({
-        title: "🎉 Novo amigo cadastrado!",
-        description:
-          "Alguém se cadastrou com seu link! Você ganhou 1 pacote de figurinhas.",
-        duration: 6000,
-      })
-    }, 4500)
+    // Compartilhamento real: o pacote e pontos são creditados apenas após confirmação real no backend
   }
 
   const totalStickers = mockStickers.length
