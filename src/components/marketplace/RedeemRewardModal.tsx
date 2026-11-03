@@ -21,7 +21,11 @@ import {
   Loader2,
   ArrowRight,
 } from "lucide-react"
-import { Reward, redeemReward, RedeemRewardResult } from "@/services/marketplace"
+import {
+  Reward,
+  redeemReward,
+  RedeemRewardResult,
+} from "@/services/marketplace"
 import { toast } from "sonner"
 import { useNavigate } from "react-router-dom"
 
@@ -42,7 +46,8 @@ export function RedeemRewardModal({
 }: RedeemRewardModalProps) {
   const navigate = useNavigate()
   const [isRedeeming, setIsRedeeming] = useState(false)
-  const [redeemedResult, setRedeemedResult] = useState<RedeemRewardResult | null>(null)
+  const [redeemedResult, setRedeemedResult] =
+    useState<RedeemRewardResult | null>(null)
 
   if (!reward) return null
 
@@ -98,7 +103,8 @@ export function RedeemRewardModal({
                     variant="outline"
                     className="border-amber-500/30 text-amber-500 bg-amber-500/10 text-xs"
                   >
-                    {reward.stock} {reward.stock === 1 ? "disponível" : "disponíveis"}
+                    {reward.stock}{" "}
+                    {reward.stock === 1 ? "disponível" : "disponíveis"}
                   </Badge>
                 )}
               </div>
@@ -106,7 +112,8 @@ export function RedeemRewardModal({
                 {reward.name}
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground line-clamp-3">
-                {reward.description || "Recompensa exclusiva do programa Goplay Rewards."}
+                {reward.description ||
+                  "Recompensa exclusiva do programa Goplay Rewards."}
               </DialogDescription>
             </DialogHeader>
 
@@ -130,7 +137,8 @@ export function RedeemRewardModal({
                   <div className="flex items-start gap-1.5 text-muted-foreground">
                     <FileText className="w-3.5 h-3.5 mt-0.5 text-primary shrink-0" />
                     <span>
-                      <strong className="text-foreground">Regras:</strong> {reward.rules}
+                      <strong className="text-foreground">Regras:</strong>{" "}
+                      {reward.rules}
                     </span>
                   </div>
                 )}
@@ -171,7 +179,9 @@ export function RedeemRewardModal({
               <Separator className="bg-border/60" />
 
               <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Saldo após o resgate:</span>
+                <span className="text-muted-foreground">
+                  Saldo após o resgate:
+                </span>
                 <span
                   className={`font-black ${
                     hasEnoughPoints ? "text-emerald-500" : "text-destructive"
@@ -189,7 +199,10 @@ export function RedeemRewardModal({
                   <span>
                     Faltam{" "}
                     <strong>
-                      {(reward.points_cost - userBalance).toLocaleString("pt-BR")} pontos
+                      {(reward.points_cost - userBalance).toLocaleString(
+                        "pt-BR",
+                      )}{" "}
+                      pontos
                     </strong>{" "}
                     para você resgatar este item.
                   </span>
@@ -199,7 +212,9 @@ export function RedeemRewardModal({
               {isOutOfStock && (
                 <div className="flex items-center gap-2 p-2.5 rounded-lg bg-destructive/10 text-destructive border border-destructive/20 text-xs">
                   <Package className="w-4 h-4 shrink-0" />
-                  <span>Esta recompensa está temporariamente com o estoque esgotado.</span>
+                  <span>
+                    Esta recompensa está temporariamente com o estoque esgotado.
+                  </span>
                 </div>
               )}
             </div>
@@ -244,7 +259,8 @@ export function RedeemRewardModal({
                 Resgate Confirmado!
               </DialogTitle>
               <p className="text-sm text-muted-foreground">
-                Seu pedido foi registrado e os pontos foram debitados no saldo MyPoints.
+                Seu pedido foi registrado e os pontos foram debitados no saldo
+                MyPoints.
               </p>
             </div>
 
@@ -262,7 +278,9 @@ export function RedeemRewardModal({
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Pontos Utilizados:</span>
+                <span className="text-muted-foreground">
+                  Pontos Utilizados:
+                </span>
                 <span className="font-bold text-amber-500">
                   -{reward.points_cost} pts
                 </span>
@@ -275,7 +293,10 @@ export function RedeemRewardModal({
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Status Atual:</span>
-                <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/30">
+                <Badge
+                  variant="outline"
+                  className="bg-amber-500/10 text-amber-500 border-amber-500/30"
+                >
                   Aguardando aprovação
                 </Badge>
               </div>

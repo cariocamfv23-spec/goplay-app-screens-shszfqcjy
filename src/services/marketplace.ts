@@ -10,7 +10,7 @@ export const REWARD_CATEGORIES = [
   "Cupons de parceiros",
 ] as const
 
-export type RewardCategory = (typeof REWARD_CATEGORIES)[number]
+export type RewardCategory = typeof REWARD_CATEGORIES[number]
 
 export const REWARD_ORDER_STATUSES = [
   "Aguardando aprovação",
@@ -23,7 +23,7 @@ export const REWARD_ORDER_STATUSES = [
   "Cancelado",
 ] as const
 
-export type RewardOrderStatus = (typeof REWARD_ORDER_STATUSES)[number]
+export type RewardOrderStatus = typeof REWARD_ORDER_STATUSES[number]
 
 export interface Reward {
   id: string
@@ -99,7 +99,9 @@ export interface AdminUpdateOrderStatusResult {
 /**
  * Busca catálogo de recompensas ativas para exibição ao usuário
  */
-export async function getActiveRewards(category?: string | null): Promise<Reward[]> {
+export async function getActiveRewards(
+  category?: string | null,
+): Promise<Reward[]> {
   let query = supabase
     .from("rewards")
     .select("*")
@@ -141,10 +143,12 @@ export async function getRewardById(id: string): Promise<Reward | null> {
  */
 export async function redeemReward(
   rewardId: string,
-  idempotencyKey?: string
+  idempotencyKey?: string,
 ): Promise<RedeemRewardResult> {
   try {
-    const key = idempotencyKey || `redeem-${rewardId}-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`
+    const key =
+      idempotencyKey ||
+      `redeem-${rewardId}-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`
     const { data, error } = await supabase.rpc("redeem_reward", {
       p_reward_id: rewardId,
       p_idempotency_key: key,
@@ -159,10 +163,13 @@ export async function redeemReward(
       }
     }
 
-    return data as RedeemRewardResult
+    return data as unknown as RedeemRewardResult
   } catch (err: unknown) {
     console.error("Exceção ao resgatar recompensa:", err)
-    const msg = err instanceof Error ? err.message : "Erro inesperado ao resgatar recompensa."
+    const msg =
+      err instanceof Error
+        ? err.message
+        : "Erro inesperado ao resgatar recompensa."
     return {
       success: false,
       error: "exception",
@@ -181,7 +188,10 @@ export async function getMyRewardOrders(): Promise<RewardOrder[]> {
       console.error("Erro ao buscar pedidos do usuário:", error)
       return []
     }
-    const res = data as { success: boolean; orders?: RewardOrder[] }
+    const res = data as unknown as {
+      success: boolean
+      orders?: RewardOrder[]
+    }
     return res?.orders || []
   } catch (err) {
     console.error("Exceção ao buscar pedidos:", err)
@@ -192,7 +202,9 @@ export async function getMyRewardOrders(): Promise<RewardOrder[]> {
 /**
  * Busca um pedido específico do usuário
  */
-export async function getMyRewardOrderById(orderId: string): Promise<RewardOrder | null> {
+export async function getMyRewardOrderById(
+  orderId: string,
+): Promise<RewardOrder | null> {
   const orders = await getMyRewardOrders()
   return orders.find((o) => o.id === orderId) || null
 }
@@ -232,7 +244,13 @@ export interface CreateRewardInput {
 /**
  * Admin: Cadastra nova recompensa
  */
-export async function adminCreateReward(input: CreateRewardInput): Promise<{ success: boolean; data?: Reward; error?: string }> {
+export async function adminCreateReward(
+  input: CreateRewardInput,
+): Promise<{
+  success: boolean
+  data?: Reward
+  error?: string
+}> {
   const { data, error } = await supabase
     .from("rewards")
     .insert({
@@ -260,8 +278,12 @@ export async function adminCreateReward(input: CreateRewardInput): Promise<{ suc
  */
 export async function adminUpdateReward(
   id: string,
-  input: Partial<CreateRewardInput>
-): Promise<{ success: boolean; data?: Reward; error?: string }> {
+  input: Partial<CreateRewardInput>,
+): Promise<{
+  success: boolean
+  data?: Reward
+  error?: string
+}> {
   const { data, error } = await supabase
     .from("rewards")
     .update({
@@ -281,11 +303,13 @@ export async function adminUpdateReward(
 /**
  * Admin: Deleta recompensa (ou desativa)
  */
-export async function adminDeleteReward(id: string): Promise<{ success: boolean; error?: string }> {
-  const { error } = await supabase
-    .from("rewards")
-    .delete()
-    .eq("id", id)
+export async function adminDeleteReward(
+  id: string,
+): Promise<{
+  success: boolean
+  error?: string
+}> {
+  const { error } = await supabase.from("rewards").delete().eq("id", id)
 
   if (error) {
     return { success: false, error: error.message }
@@ -296,7 +320,9 @@ export async function adminDeleteReward(id: string): Promise<{ success: boolean;
 /**
  * Admin: Lista pedidos de resgate com filtros
  */
-export async function adminListRewardOrders(statusFilter?: string | null): Promise<{
+export async function adminListRewardOrders(
+  statusFilter?: string | null,
+): Promise<{
   success: boolean
   total: number
   orders: RewardOrder[]
@@ -304,7 +330,8 @@ export async function adminListRewardOrders(statusFilter?: string | null): Promi
 }> {
   try {
     const { data, error } = await supabase.rpc("admin_list_reward_orders", {
-      p_status_filter: statusFilter && statusFilter !== "all" ? statusFilter : null,
+      p_status_filter:
+        statusFilter && statusFilter !== "all" ? statusFilter : null,
       p_limit: 100,
       p_offset: 0,
     })
@@ -313,7 +340,12 @@ export async function adminListRewardOrders(statusFilter?: string | null): Promi
       return { success: false, total: 0, orders: [], error: error.message }
     }
 
-    const res = data as { success: boolean; total: number; orders: RewardOrder[]; error?: string }
+    const res = data as unknown as {
+      success: boolean
+      total: number
+      orders: RewardOrder[]
+      error?: string
+    }
     return {
       success: res.success,
       total: res.total || 0,
@@ -321,7 +353,8 @@ export async function adminListRewardOrders(statusFilter?: string | null): Promi
       error: res.error,
     }
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "Erro ao listar pedidos (admin)"
+    const msg =
+      err instanceof Error ? err.message : "Erro ao listar pedidos (admin)"
     return { success: false, total: 0, orders: [], error: msg }
   }
 }
@@ -333,15 +366,18 @@ export async function adminUpdateOrderStatus(
   orderId: string,
   newStatus: RewardOrderStatus,
   note: string = "",
-  refundPoints: boolean = true
+  refundPoints: boolean = true,
 ): Promise<AdminUpdateOrderStatusResult> {
   try {
-    const { data, error } = await supabase.rpc("admin_update_reward_order_status", {
-      p_order_id: orderId,
-      p_new_status: newStatus,
-      p_note: note,
-      p_refund_points: refundPoints,
-    })
+    const { data, error } = await supabase.rpc(
+      "admin_update_reward_order_status",
+      {
+        p_order_id: orderId,
+        p_new_status: newStatus,
+        p_note: note,
+        p_refund_points: refundPoints,
+      },
+    )
 
     if (error) {
       return {
@@ -351,7 +387,7 @@ export async function adminUpdateOrderStatus(
       }
     }
 
-    return data as AdminUpdateOrderStatusResult
+    return data as unknown as AdminUpdateOrderStatusResult
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Erro inesperado."
     return {

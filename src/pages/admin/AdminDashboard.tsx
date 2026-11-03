@@ -32,6 +32,7 @@ import {
   ShieldAlert,
   Check,
   Loader2,
+  Gift,
 } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { format } from "date-fns"
@@ -47,6 +48,7 @@ import {
 import { supabase } from "@/lib/supabase/client"
 import MassEmailManager from "@/components/organizer/MassEmailManager"
 import { AdminReferralTestCenter } from "@/components/admin/AdminReferralTestCenter"
+import { AdminRewardsManager } from "@/components/admin/AdminRewardsManager"
 import { useT } from "@/context/LanguageContext"
 import { toast } from "sonner"
 
@@ -759,10 +761,7 @@ export default function AdminDashboard() {
         </TabsContent>
 
         {/* Tab 5: Recompensas & Marketplace (Etapa 2.4) */}
-        <TabsContent
-          value="rewards"
-          className="space-y-4 animate-fade-in"
-        >
+        <TabsContent value="rewards" className="space-y-4 animate-fade-in">
           <AdminRewardsManager />
         </TabsContent>
 

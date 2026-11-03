@@ -19,7 +19,11 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import { getMyRewardOrderById, RewardOrder, RewardOrderStatus } from "@/services/marketplace"
+import {
+  getMyRewardOrderById,
+  RewardOrder,
+  RewardOrderStatus,
+} from "@/services/marketplace"
 
 export default function OrderDetails() {
   const { id } = useParams<{ id: string }>()
@@ -43,6 +47,7 @@ export default function OrderDetails() {
 
   useEffect(() => {
     loadOrder()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
 
   const getStatusBadge = (status: RewardOrderStatus) => {
@@ -128,9 +133,12 @@ export default function OrderDetails() {
         <div className="w-16 h-16 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center">
           <AlertCircle className="w-8 h-8" />
         </div>
-        <h2 className="text-lg font-bold text-foreground">Pedido não encontrado</h2>
+        <h2 className="text-lg font-bold text-foreground">
+          Pedido não encontrado
+        </h2>
         <p className="text-xs text-muted-foreground">
-          O pedido solicitado não existe ou você não possui permissão para visualizá-lo.
+          O pedido solicitado não existe ou você não possui permissão para
+          visualizá-lo.
         </p>
         <Button onClick={() => navigate("/orders")} variant="outline" size="sm">
           Voltar para meus pedidos
@@ -155,7 +163,9 @@ export default function OrderDetails() {
             </Button>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-base font-black text-foreground">Detalhes do Pedido</h1>
+                <h1 className="text-base font-black text-foreground">
+                  Detalhes do Pedido
+                </h1>
                 <span className="font-mono text-xs font-bold text-primary">
                   {order.order_number}
                 </span>
@@ -227,7 +237,9 @@ export default function OrderDetails() {
                   {order.reward_name}
                 </h2>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-muted-foreground">Pontos Utilizados:</span>
+                  <span className="text-xs text-muted-foreground">
+                    Pontos Utilizados:
+                  </span>
                   <span className="text-base font-black text-amber-500 flex items-center gap-1">
                     <Coins className="w-4 h-4 text-amber-500" />
                     {order.points_cost.toLocaleString("pt-BR")} pts
@@ -245,7 +257,9 @@ export default function OrderDetails() {
                       <FileText className="w-3.5 h-3.5 text-primary" />
                       Observações da Equipe Goplay:
                     </span>
-                    <p className="text-muted-foreground pl-5">{order.admin_notes}</p>
+                    <p className="text-muted-foreground pl-5">
+                      {order.admin_notes}
+                    </p>
                   </div>
                 )}
                 {order.delivery_notes && (
@@ -254,7 +268,9 @@ export default function OrderDetails() {
                       <Truck className="w-3.5 h-3.5 text-blue-400" />
                       Instruções de Entrega / Retirada:
                     </span>
-                    <p className="text-muted-foreground pl-5">{order.delivery_notes}</p>
+                    <p className="text-muted-foreground pl-5">
+                      {order.delivery_notes}
+                    </p>
                   </div>
                 )}
               </div>
@@ -305,8 +321,9 @@ export default function OrderDetails() {
         <div className="rounded-xl bg-primary/5 border border-primary/20 p-4 flex items-center gap-3 text-xs text-muted-foreground">
           <ShieldCheck className="w-5 h-5 text-primary shrink-0" />
           <span>
-            Este resgate possui registro transacional atômico no ledger de pontos Goplay.
-            Em caso de dúvidas ou cancelamento pelo suporte, entre em contato através da central.
+            Este resgate possui registro transacional atômico no ledger de
+            pontos Goplay. Em caso de dúvidas ou cancelamento pelo suporte,
+            entre em contato através da central.
           </span>
         </div>
       </div>

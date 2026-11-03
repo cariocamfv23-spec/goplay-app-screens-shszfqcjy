@@ -25,7 +25,13 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card"
 import {
   Select,
   SelectContent,
@@ -72,7 +78,9 @@ export function AdminRewardsManager() {
   const [editingReward, setEditingReward] = useState<Reward | null>(null)
   const [formName, setFormName] = useState("")
   const [formDesc, setFormDesc] = useState("")
-  const [formCategory, setFormCategory] = useState<RewardCategory>("Produtos esportivos")
+  const [formCategory, setFormCategory] = useState<RewardCategory>(
+    "Produtos esportivos",
+  )
   const [formImage, setFormImage] = useState("")
   const [formPoints, setFormPoints] = useState<number>(500)
   const [formStock, setFormStock] = useState<number>(10)
@@ -136,10 +144,14 @@ export function AdminRewardsManager() {
     setFormName("")
     setFormDesc("")
     setFormCategory("Produtos esportivos")
-    setFormImage("https://img.usecurling.com/p/600/400?q=sportswear&color=purple")
+    setFormImage(
+      "https://img.usecurling.com/p/600/400?q=sportswear&color=purple",
+    )
     setFormPoints(500)
     setFormStock(10)
-    setFormRules("Válido para envio em todo território nacional. Prazo de entrega de 7 a 15 dias.")
+    setFormRules(
+      "Válido para envio em todo território nacional. Prazo de entrega de 7 a 15 dias.",
+    )
     setFormExpires("")
     setFormActive(true)
     setIsRewardModalOpen(true)
@@ -182,7 +194,8 @@ export function AdminRewardsManager() {
           name: formName.trim(),
           description: formDesc.trim(),
           category: formCategory,
-          image_url: formImage.trim() || "https://img.usecurling.com/p/600/400?q=sports",
+          image_url:
+            formImage.trim() || "https://img.usecurling.com/p/600/400?q=sports",
           points_cost: formPoints,
           stock: formStock,
           rules: formRules.trim(),
@@ -201,7 +214,8 @@ export function AdminRewardsManager() {
           name: formName.trim(),
           description: formDesc.trim(),
           category: formCategory,
-          image_url: formImage.trim() || "https://img.usecurling.com/p/600/400?q=sports",
+          image_url:
+            formImage.trim() || "https://img.usecurling.com/p/600/400?q=sports",
           points_cost: formPoints,
           stock: formStock,
           rules: formRules.trim(),
@@ -233,7 +247,7 @@ export function AdminRewardsManager() {
         toast.success(
           !reward.is_active
             ? `Recompensa "${reward.name}" ativada!`
-            : `Recompensa "${reward.name}" desativada!`
+            : `Recompensa "${reward.name}" desativada!`,
         )
         loadRewards()
       } else {
@@ -246,7 +260,11 @@ export function AdminRewardsManager() {
 
   // Excluir Recompensa
   const handleDeleteReward = async (id: string, name: string) => {
-    if (!confirm(`Tem certeza que deseja excluir a recompensa "${name}"? Se houver pedidos associados, recomenda-se apenas desativar.`)) {
+    if (
+      !confirm(
+        `Tem certeza que deseja excluir a recompensa "${name}"? Se houver pedidos associados, recomenda-se apenas desativar.`,
+      )
+    ) {
       return
     }
     try {
@@ -255,7 +273,10 @@ export function AdminRewardsManager() {
         toast.success("Recompensa excluída!")
         loadRewards()
       } else {
-        toast.error(res.error || "Não foi possível excluir (pode haver pedidos vinculados; tente desativar).")
+        toast.error(
+          res.error ||
+            "Não foi possível excluir (pode haver pedidos vinculados; tente desativar).",
+        )
       }
     } catch {
       toast.error("Erro ao excluir.")
@@ -281,7 +302,7 @@ export function AdminRewardsManager() {
         selectedOrder.id,
         newStatus,
         adminNote.trim(),
-        refundPoints
+        refundPoints,
       )
       if (res.success) {
         toast.success(res.message || "Pedido atualizado!")
@@ -298,28 +319,40 @@ export function AdminRewardsManager() {
   }
 
   // Filtros de busca
-  const filteredRewards = rewards.filter((r) =>
-    r.name.toLowerCase().includes(rewardSearch.toLowerCase()) ||
-    r.category.toLowerCase().includes(rewardSearch.toLowerCase())
+  const filteredRewards = rewards.filter(
+    (r) =>
+      r.name.toLowerCase().includes(rewardSearch.toLowerCase()) ||
+      r.category.toLowerCase().includes(rewardSearch.toLowerCase()),
   )
 
-  const filteredOrders = orders.filter((o) =>
-    o.order_number.toLowerCase().includes(orderSearch.toLowerCase()) ||
-    o.reward_name.toLowerCase().includes(orderSearch.toLowerCase()) ||
-    (o.user_name && o.user_name.toLowerCase().includes(orderSearch.toLowerCase()))
+  const filteredOrders = orders.filter(
+    (o) =>
+      o.order_number.toLowerCase().includes(orderSearch.toLowerCase()) ||
+      o.reward_name.toLowerCase().includes(orderSearch.toLowerCase()) ||
+      (o.user_name &&
+        o.user_name.toLowerCase().includes(orderSearch.toLowerCase())),
   )
 
   return (
     <div className="space-y-6">
       {/* Abas Superiores */}
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "catalog" | "orders")}>
+      <Tabs
+        value={activeTab}
+        onValueChange={(v) => setActiveTab(v as "catalog" | "orders")}
+      >
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-2">
           <TabsList className="bg-card border border-border/40">
-            <TabsTrigger value="catalog" className="text-xs flex items-center gap-1.5">
+            <TabsTrigger
+              value="catalog"
+              className="text-xs flex items-center gap-1.5"
+            >
               <Gift className="w-4 h-4 text-primary" />
               <span>Catálogo ({rewards.length})</span>
             </TabsTrigger>
-            <TabsTrigger value="orders" className="text-xs flex items-center gap-1.5">
+            <TabsTrigger
+              value="orders"
+              className="text-xs flex items-center gap-1.5"
+            >
               <Package className="w-4 h-4 text-amber-500" />
               <span>Pedidos ({orders.length})</span>
             </TabsTrigger>
@@ -376,9 +409,14 @@ export function AdminRewardsManager() {
                 Nenhuma recompensa cadastrada
               </p>
               <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                O catálogo inicia vazio por padrão. Cadastre a primeira recompensa real para disponibilizar no Marketplace aos atletas.
+                O catálogo inicia vazio por padrão. Cadastre a primeira
+                recompensa real para disponibilizar no Marketplace aos atletas.
               </p>
-              <Button onClick={handleOpenCreateModal} size="sm" className="text-xs font-bold">
+              <Button
+                onClick={handleOpenCreateModal}
+                size="sm"
+                className="text-xs font-bold"
+              >
                 <Plus className="w-4 h-4 mr-1.5" />
                 Cadastrar Primeira Recompensa
               </Button>
@@ -438,7 +476,13 @@ export function AdminRewardsManager() {
                         </span>
                         <span className="text-muted-foreground">
                           Estoque:{" "}
-                          <strong className={reward.stock > 0 ? "text-foreground" : "text-destructive"}>
+                          <strong
+                            className={
+                              reward.stock > 0
+                                ? "text-foreground"
+                                : "text-destructive"
+                            }
+                          >
                             {reward.stock}
                           </strong>
                         </span>
@@ -468,7 +512,9 @@ export function AdminRewardsManager() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => handleDeleteReward(reward.id, reward.name)}
+                          onClick={() =>
+                            handleDeleteReward(reward.id, reward.name)
+                          }
                           className="h-7 w-7 text-destructive hover:bg-destructive/10"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -523,7 +569,8 @@ export function AdminRewardsManager() {
                 Nenhum pedido de resgate encontrado
               </p>
               <p className="text-xs text-muted-foreground">
-                Quando os usuários realizarem resgates com pontos, eles aparecerão aqui para moderação e acompanhamento.
+                Quando os usuários realizarem resgates com pontos, eles
+                aparecerão aqui para moderação e acompanhamento.
               </p>
             </div>
           ) : (
@@ -552,7 +599,9 @@ export function AdminRewardsManager() {
                           <span className="font-mono text-xs font-bold text-primary">
                             {order.order_number}
                           </span>
-                          <span className="text-muted-foreground text-xs">•</span>
+                          <span className="text-muted-foreground text-xs">
+                            •
+                          </span>
                           <span className="text-xs text-foreground font-semibold">
                             {order.user_name || "Usuário"}
                           </span>
@@ -585,10 +634,11 @@ export function AdminRewardsManager() {
                           order.status === "Aguardando aprovação"
                             ? "bg-amber-500/10 text-amber-500 border-amber-500/30"
                             : order.status === "Concluído"
-                            ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
-                            : order.status === "Recusado" || order.status === "Cancelado"
-                            ? "bg-destructive/10 text-destructive border-destructive/30"
-                            : "bg-primary/10 text-primary border-primary/30"
+                              ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+                              : order.status === "Recusado" ||
+                                  order.status === "Cancelado"
+                                ? "bg-destructive/10 text-destructive border-destructive/30"
+                                : "bg-primary/10 text-primary border-primary/30"
                         }`}
                       >
                         {order.status}
@@ -619,13 +669,16 @@ export function AdminRewardsManager() {
               {editingReward ? "Editar Recompensa" : "Nova Recompensa"}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Preencha os dados oficiais do item que ficará disponível no Goplay Rewards.
+              Preencha os dados oficiais do item que ficará disponível no Goplay
+              Rewards.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3.5 py-2">
             <div className="space-y-1">
-              <Label className="text-xs font-semibold">Nome da Recompensa *</Label>
+              <Label className="text-xs font-semibold">
+                Nome da Recompensa *
+              </Label>
               <Input
                 placeholder="Ex: Camisa Oficial Goplay Pro"
                 value={formName}
@@ -639,7 +692,9 @@ export function AdminRewardsManager() {
                 <Label className="text-xs font-semibold">Categoria *</Label>
                 <Select
                   value={formCategory}
-                  onValueChange={(val) => setFormCategory(val as RewardCategory)}
+                  onValueChange={(val) =>
+                    setFormCategory(val as RewardCategory)
+                  }
                 >
                   <SelectTrigger className="text-xs">
                     <SelectValue />
@@ -655,12 +710,16 @@ export function AdminRewardsManager() {
               </div>
 
               <div className="space-y-1">
-                <Label className="text-xs font-semibold">Custo em Pontos *</Label>
+                <Label className="text-xs font-semibold">
+                  Custo em Pontos *
+                </Label>
                 <Input
                   type="number"
                   min="1"
                   value={formPoints}
-                  onChange={(e) => setFormPoints(Math.max(1, parseInt(e.target.value) || 0))}
+                  onChange={(e) =>
+                    setFormPoints(Math.max(1, parseInt(e.target.value) || 0))
+                  }
                   className="text-xs font-bold text-amber-500"
                 />
               </div>
@@ -668,18 +727,24 @@ export function AdminRewardsManager() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs font-semibold">Estoque Disponível *</Label>
+                <Label className="text-xs font-semibold">
+                  Estoque Disponível *
+                </Label>
                 <Input
                   type="number"
                   min="0"
                   value={formStock}
-                  onChange={(e) => setFormStock(Math.max(0, parseInt(e.target.value) || 0))}
+                  onChange={(e) =>
+                    setFormStock(Math.max(0, parseInt(e.target.value) || 0))
+                  }
                   className="text-xs"
                 />
               </div>
 
               <div className="space-y-1">
-                <Label className="text-xs font-semibold">Validade (opcional)</Label>
+                <Label className="text-xs font-semibold">
+                  Validade (opcional)
+                </Label>
                 <Input
                   type="date"
                   value={formExpires}
@@ -690,7 +755,9 @@ export function AdminRewardsManager() {
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs font-semibold">URL da Imagem * (Curling CDN)</Label>
+              <Label className="text-xs font-semibold">
+                URL da Imagem * (Curling CDN)
+              </Label>
               <Input
                 placeholder="https://img.usecurling.com/p/600/400?q=jersey&color=purple"
                 value={formImage}
@@ -700,7 +767,9 @@ export function AdminRewardsManager() {
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs font-semibold">Descrição Detalhada</Label>
+              <Label className="text-xs font-semibold">
+                Descrição Detalhada
+              </Label>
               <Textarea
                 placeholder="Descreva as especificações, tamanhos ou detalhes da recompensa..."
                 value={formDesc}
@@ -711,7 +780,9 @@ export function AdminRewardsManager() {
             </div>
 
             <div className="space-y-1">
-              <Label className="text-xs font-semibold">Regras e Instruções de Uso</Label>
+              <Label className="text-xs font-semibold">
+                Regras e Instruções de Uso
+              </Label>
               <Textarea
                 placeholder="Ex: Entrega em até 10 dias úteis; ou retire na sede parceira com RG..."
                 value={formRules}
@@ -723,7 +794,9 @@ export function AdminRewardsManager() {
 
             <div className="flex items-center justify-between p-3 rounded-xl bg-secondary/30 border border-border/40">
               <div>
-                <p className="text-xs font-bold text-foreground">Disponível no Marketplace</p>
+                <p className="text-xs font-bold text-foreground">
+                  Disponível no Marketplace
+                </p>
                 <p className="text-[11px] text-muted-foreground">
                   Se desativado, o item fica oculto para os usuários.
                 </p>
@@ -770,7 +843,9 @@ export function AdminRewardsManager() {
               <div className="p-3 rounded-xl bg-secondary/30 border border-border/40 space-y-1 text-xs">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Recompensa:</span>
-                  <span className="font-bold text-foreground">{selectedOrder.reward_name}</span>
+                  <span className="font-bold text-foreground">
+                    {selectedOrder.reward_name}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Usuário:</span>
@@ -779,7 +854,9 @@ export function AdminRewardsManager() {
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Pontos Utilizados:</span>
+                  <span className="text-muted-foreground">
+                    Pontos Utilizados:
+                  </span>
                   <span className="font-extrabold text-amber-500">
                     {selectedOrder.points_cost} pts
                   </span>
@@ -796,7 +873,9 @@ export function AdminRewardsManager() {
                 <Label className="text-xs font-semibold">Novo Status *</Label>
                 <Select
                   value={newStatus}
-                  onValueChange={(val) => setNewStatus(val as RewardOrderStatus)}
+                  onValueChange={(val) =>
+                    setNewStatus(val as RewardOrderStatus)
+                  }
                 >
                   <SelectTrigger className="text-xs">
                     <SelectValue />
@@ -819,7 +898,8 @@ export function AdminRewardsManager() {
                         Estornar {selectedOrder.points_cost} Pontos ao Usuário?
                       </p>
                       <p className="text-[10px] text-muted-foreground">
-                        Insere crédito compensatório no ledger e devolve 1 item ao estoque.
+                        Insere crédito compensatório no ledger e devolve 1 item
+                        ao estoque.
                       </p>
                     </div>
                     <Switch
@@ -831,7 +911,9 @@ export function AdminRewardsManager() {
               )}
 
               <div className="space-y-1">
-                <Label className="text-xs font-semibold">Observações / Nota da Equipe</Label>
+                <Label className="text-xs font-semibold">
+                  Observações / Nota da Equipe
+                </Label>
                 <Textarea
                   placeholder="Ex: Código de rastreio, horário de retirada ou motivo da recusa..."
                   value={adminNote}

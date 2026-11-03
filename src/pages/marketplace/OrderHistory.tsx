@@ -17,7 +17,11 @@ import {
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
-import { getMyRewardOrders, RewardOrder, RewardOrderStatus } from "@/services/marketplace"
+import {
+  getMyRewardOrders,
+  RewardOrder,
+  RewardOrderStatus,
+} from "@/services/marketplace"
 
 export default function OrderHistory() {
   const navigate = useNavigate()
@@ -129,7 +133,9 @@ export default function OrderHistory() {
               <ArrowLeft className="w-5 h-5" />
             </Button>
             <div>
-              <h1 className="text-lg font-black text-foreground">Meus Resgates</h1>
+              <h1 className="text-lg font-black text-foreground">
+                Meus Resgates
+              </h1>
               <p className="text-xs text-muted-foreground">
                 Histórico de recompensas resgatadas com Goplay Points
               </p>
@@ -171,8 +177,9 @@ export default function OrderHistory() {
                 Nenhum resgate realizado ainda
               </h3>
               <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                Explore o catálogo do Goplay Rewards e troque seus pontos acumulados por produtos,
-                uniformes ou experiências esportivas exclusivas.
+                Explore o catálogo do Goplay Rewards e troque seus pontos
+                acumulados por produtos, uniformes ou experiências esportivas
+                exclusivas.
               </p>
             </div>
             <Button
@@ -212,11 +219,14 @@ export default function OrderHistory() {
                         <span className="text-muted-foreground text-xs">•</span>
                         <span className="text-[11px] text-muted-foreground flex items-center gap-1">
                           <Calendar className="w-3 h-3" />
-                          {new Date(order.created_at).toLocaleDateString("pt-BR", {
-                            day: "2-digit",
-                            month: "short",
-                            year: "numeric",
-                          })}
+                          {new Date(order.created_at).toLocaleDateString(
+                            "pt-BR",
+                            {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            },
+                          )}
                         </span>
                       </div>
 

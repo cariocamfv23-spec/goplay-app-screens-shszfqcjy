@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { useAuth } from "@/hooks/use-auth"
-import { getMyPointsSummary } from "@/services/my-points"
+import { myPointsService } from "@/services/my-points"
 import {
   Reward,
   REWARD_CATEGORIES,
@@ -58,8 +58,8 @@ export default function Marketplace() {
       return
     }
     try {
-      const summary = await getMyPointsSummary()
-      setBalance(summary.balance || 0)
+      const res = await myPointsService.getSummary()
+      setBalance(res.data?.balance || 0)
     } catch (err) {
       console.error("Erro ao carregar saldo:", err)
       setBalance(0)
@@ -141,7 +141,9 @@ export default function Marketplace() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-lg font-black text-foreground">Goplay Rewards</h1>
+                <h1 className="text-lg font-black text-foreground">
+                  Goplay Rewards
+                </h1>
                 <Badge
                   variant="outline"
                   className="bg-primary/10 text-primary border-primary/30 text-[10px] px-2 py-0"
@@ -200,7 +202,9 @@ export default function Marketplace() {
                 <span className="text-3xl sm:text-4xl font-black tracking-tight text-foreground">
                   {isLoadingBalance ? "---" : balance.toLocaleString("pt-BR")}
                 </span>
-                <span className="text-sm font-bold text-amber-500">Goplay Points</span>
+                <span className="text-sm font-bold text-amber-500">
+                  Goplay Points
+                </span>
               </div>
               <p className="text-xs text-muted-foreground">
                 Consultado diretamente do seu extrato oficial no MyPoints.
@@ -337,7 +341,8 @@ export default function Marketplace() {
             <h2 className="text-base font-bold text-foreground flex items-center gap-2">
               <span>Catálogo Disponível</span>
               <span className="text-xs font-normal text-muted-foreground">
-                ({filteredRewards.length} {filteredRewards.length === 1 ? "item" : "itens"})
+                ({filteredRewards.length}{" "}
+                {filteredRewards.length === 1 ? "item" : "itens"})
               </span>
             </h2>
           </div>
@@ -367,8 +372,9 @@ export default function Marketplace() {
                   Catálogo em Preparação
                 </h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Novas recompensas oficiais do Goplay Rewards estão sendo cadastradas pela nossa equipe.
-                  Continue acumulando Goplay Points com suas atividades esportivas para resgatar primeiro!
+                  Novas recompensas oficiais do Goplay Rewards estão sendo
+                  cadastradas pela nossa equipe. Continue acumulando Goplay
+                  Points com suas atividades esportivas para resgatar primeiro!
                 </p>
               </div>
               <div className="pt-2 flex flex-wrap justify-center gap-2">
@@ -428,7 +434,10 @@ export default function Marketplace() {
                         </div>
                         <div className="absolute top-2.5 right-2.5">
                           {isOutOfStock ? (
-                            <Badge variant="destructive" className="text-[10px] shadow-sm">
+                            <Badge
+                              variant="destructive"
+                              className="text-[10px] shadow-sm"
+                            >
                               Esgotado
                             </Badge>
                           ) : (
@@ -449,7 +458,8 @@ export default function Marketplace() {
                             {reward.name}
                           </h3>
                           <p className="text-xs text-muted-foreground line-clamp-2">
-                            {reward.description || "Recompensa oficial do programa Goplay Rewards."}
+                            {reward.description ||
+                              "Recompensa oficial do programa Goplay Rewards."}
                           </p>
                         </div>
 
@@ -461,7 +471,9 @@ export default function Marketplace() {
                             <span className="text-base font-black text-amber-500 flex items-center gap-1">
                               <Coins className="w-4 h-4 text-amber-500" />
                               {reward.points_cost.toLocaleString("pt-BR")}
-                              <span className="text-[10px] font-normal text-muted-foreground">pts</span>
+                              <span className="text-[10px] font-normal text-muted-foreground">
+                                pts
+                              </span>
                             </span>
                           </div>
 
@@ -478,8 +490,8 @@ export default function Marketplace() {
                             {isOutOfStock
                               ? "Esgotado"
                               : canAfford
-                              ? "Resgatar"
-                              : "Pontos Insuficientes"}
+                                ? "Resgatar"
+                                : "Pontos Insuficientes"}
                           </Button>
                         </div>
                       </div>
