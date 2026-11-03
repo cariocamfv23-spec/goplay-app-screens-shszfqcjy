@@ -197,9 +197,13 @@ export default function AthleteView({
       }
 
       // Fetch real athlete stats strictly from Supabase
+      // Se isMe = true, busca dados próprios (ou RPC); se outro atleta, usa RPC pública segura
       setStatsLoading(true)
-      athleteStatsService
-        .getByUserId(user.id)
+      const fetchPromise = isMe
+        ? athleteStatsService.getOwnStats(user.id)
+        : athleteStatsService.getPublicStats(user.id)
+
+      fetchPromise
         .then((res) => {
           setRealStats(res.summary)
         })

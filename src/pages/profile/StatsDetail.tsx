@@ -89,8 +89,14 @@ export default function StatsDetail() {
     setLoading(true)
 
     try {
+      // Se for o dono (isMe), pode carregar diretamente com notes e permissão total.
+      // Se for visualização de terceiro, consome a RPC pública segura get_public_athlete_stats.
+      const statsPromise = isMe
+        ? athleteStatsService.getOwnStats(targetUserId)
+        : athleteStatsService.getPublicStats(targetUserId)
+
       const [statsRes, profileRes] = await Promise.all([
-        athleteStatsService.getByUserId(targetUserId),
+        statsPromise,
         profileService.getProfileById(targetUserId),
       ])
 
