@@ -38,12 +38,9 @@ import {
 } from "@/services/ranking"
 import { RankingHowWeCalculateDialog } from "@/components/RankingHowWeCalculateDialog"
 import { RankingScoreDetailDialog } from "@/components/RankingScoreDetailDialog"
-import ChallengesList from "./ChallengesList"
-import ChallengeRanking from "./ChallengeRanking"
 import EmotionalRanking from "./EmotionalRanking"
-import { mockChallenges } from "@/lib/data"
 
-type ViewMode = "global" | "challenges" | "emotional"
+type ViewMode = "global" | "emotional"
 
 const POPULAR_SPORTS = [
   "Futebol",
@@ -64,18 +61,14 @@ export default function Ranking() {
   const initialSeason = searchParams.get("season") || "all"
   const initialCity = searchParams.get("city") || "all"
   const initialState = searchParams.get("state") || "all"
-  const initialMode =
-    searchParams.get("mode") as ViewMode ||
-    (searchParams.get("challengeId") ? "challenges" : "global")
+  const rawMode = searchParams.get("mode")
+  const initialMode: ViewMode = rawMode === "emotional" ? "emotional" : "global"
 
   const [viewMode, setViewMode] = useState<ViewMode>(initialMode)
   const [selectedSport, setSelectedSport] = useState<string>(initialSport)
   const [selectedSeason, setSelectedSeason] = useState<string>(initialSeason)
   const [selectedCity, setSelectedCity] = useState<string>(initialCity)
   const [selectedState, setSelectedState] = useState<string>(initialState)
-  const [selectedChallengeId, setSelectedChallengeId] = useState<string | null>(
-    searchParams.get("challengeId") || null,
-  )
 
   // Estado para o Dialog de detalhe do cálculo real da pontuação
   const [scoreDetailAthlete, setScoreDetailAthlete] =
@@ -220,28 +213,10 @@ export default function Ranking() {
   }
 
   const handleModeChange = (mode: string) => {
-    setViewMode(mode as ViewMode)
-    if (mode === "global" || mode === "emotional") {
-      setSelectedChallengeId(null)
-      updateUrlParams({ mode })
-    } else {
-      updateUrlParams({ mode: "challenges" })
-    }
+    const nextMode = mode === "emotional" ? "emotional" : "global"
+    setViewMode(nextMode)
+    updateUrlParams({ mode: nextMode })
   }
-
-  const handleChallengeSelect = (id: string) => {
-    setSelectedChallengeId(id)
-    setSearchParams({ mode: "challenges", challengeId: id })
-  }
-
-  const handleBackToChallenges = () => {
-    setSelectedChallengeId(null)
-    setSearchParams({ mode: "challenges" })
-  }
-
-  const selectedChallenge = mockChallenges.find(
-    (c) => c.id === selectedChallengeId,
-  )
 
   const activeSportRule = RANKING_SPORT_RULES[selectedSport]
 
@@ -275,25 +250,19 @@ export default function Ranking() {
           </div>
         </div>
 
-        {/* View Mode Toggle (Global, Desafios, Emocional) */}
+        {/* View Mode Toggle (Global, Emocional) */}
         <div className="bg-background/70 p-1 rounded-2xl backdrop-blur-md shadow-sm border border-border/50 mb-4">
           <Tabs
             value={viewMode}
             onValueChange={handleModeChange}
             className="w-full"
           >
-            <TabsList className="grid w-full grid-cols-3 h-10 bg-transparent p-0 gap-1">
+            <TabsList className="grid w-full grid-cols-2 h-10 bg-transparent p-0 gap-1">
               <TabsTrigger
                 value="global"
                 className="text-xs font-bold h-full rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all"
               >
                 Global
-              </TabsTrigger>
-              <TabsTrigger
-                value="challenges"
-                className="text-xs font-bold h-full rounded-xl data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all"
-              >
-                Desafios
               </TabsTrigger>
               <TabsTrigger
                 value="emotional"
@@ -488,16 +457,7 @@ export default function Ranking() {
 
       {/* Main Content Area */}
       <div className="flex-1 bg-background px-4 pt-4 pb-6 min-h-[420px]">
-        {viewMode === "challenges" ? (
-          selectedChallenge ? (
-            <ChallengeRanking
-              challenge={selectedChallenge}
-              onBack={handleBackToChallenges}
-            />
-          ) : (
-            <ChallengesList onSelectChallenge={handleChallengeSelect} />
-          )
-        ) : viewMode === "emotional" ? (
+        {viewMode === "emotional" ? (
           <EmotionalRanking />
         ) : (
           /* Global Real Ranking View */
