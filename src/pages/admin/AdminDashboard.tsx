@@ -46,6 +46,7 @@ import {
 } from "@/services/moderation"
 import { supabase } from "@/lib/supabase/client"
 import MassEmailManager from "@/components/organizer/MassEmailManager"
+import { AdminReferralTestCenter } from "@/components/admin/AdminReferralTestCenter"
 import { useT } from "@/context/LanguageContext"
 import { toast } from "sonner"
 
@@ -265,6 +266,13 @@ export default function AdminDashboard() {
           >
             <Mail className="w-4 h-4" />
             E-mails em Massa
+          </TabsTrigger>
+          <TabsTrigger
+            value="referral-tests"
+            className="gap-2 text-xs font-semibold text-gold bg-gold/5 border border-gold/20 data-[state=active]:bg-gold/20"
+          >
+            <Sparkles className="w-4 h-4 text-gold" />
+            Testes MyPoints
           </TabsTrigger>
         </TabsList>
 
@@ -741,6 +749,14 @@ export default function AdminDashboard() {
         {/* Tab: E-mails em Massa */}
         <TabsContent value="emails" className="space-y-4 animate-fade-in">
           <MassEmailManager />
+        </TabsContent>
+
+        {/* Tab 5: Central de Testes de Notificação MyPoints (Etapa 2.3) */}
+        <TabsContent
+          value="referral-tests"
+          className="space-y-4 animate-fade-in"
+        >
+          <AdminReferralTestCenter />
         </TabsContent>
 
         {/* Tab 3: Usuários Registrados */}

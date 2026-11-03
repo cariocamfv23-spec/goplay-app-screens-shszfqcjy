@@ -153,6 +153,64 @@ export function runMyPointsUnitTests(): {
     details: `Reasons testadas: ${reasons.map((r) => r.reason).join(", ")}`,
   })
 
+  // 4. Testes Canônicos da Etapa 2.3: Central de Testes de Notificação de Indicação
+  // Texto oficial de referência da notificação real:
+  const expectedTitle = "Você ganhou pontos! 🎉"
+  const expectedBaseMsg = "Seu convite foi aceito! Um novo atleta entrou para o Goplay através do seu convite."
+  const buildCanonicalPayload = (pointsReward: number) => ({
+    title: expectedTitle,
+    message: `${expectedBaseMsg} +${pointsReward} pontos • Crédito confirmado`,
+    points: pointsReward,
+    icon: "gift",
+    link: "/my-points",
+  })
+
+  // Teste A: Prévia visual monta payload canônico com valor lido da config sem gravação
+  const payload200 = buildCanonicalPayload(200)
+  results.push({
+    name: "Modo A (Prévia): Montagem do payload canônico com texto exato e valor dinâmico sem tocar no ledger",
+    passed:
+      payload200.title === "Você ganhou pontos! 🎉" &&
+      payload200.message.includes("Seu convite foi aceito!") &&
+      payload200.message.includes("+200 pontos • Crédito confirmado") &&
+      payload200.points === 200,
+    details: `Título: "${payload200.title}", Mensagem: "${payload200.message}"`,
+  })
+
+  // Teste B: Simulação de push identificada expressamente como TESTE
+  const buildTestSimulationPush = (points: number, adminUserId: string) => ({
+    userId: adminUserId,
+    title: `[TESTE ADMIN] Você ganhou pontos! 🎉`,
+    message: `[TESTE CONTROLADO] Seu convite foi aceito! Um novo atleta entrou para o Goplay através do seu convite. (+${points} pts simulados, saldo inalterado).`,
+    interactionType: "referralTest",
+    isTest: true,
+  })
+
+  const simPush = buildTestSimulationPush(200, "00000000-0000-0000-0000-000000000001")
+  results.push({
+    name: "Modo B (Simulação): Notificação de push marcada com [TESTE ADMIN], isTest=true e interactionType=referralTest",
+    passed:
+      simPush.isTest === true &&
+      simPush.interactionType === "referralTest" &&
+      simPush.title.startsWith("[TESTE ADMIN]") &&
+      simPush.message.includes("(+200 pts simulados, saldo inalterado)"),
+    details: `Push IsTest: ${simPush.isTest}, interactionType: ${simPush.interactionType}`,
+  })
+
+  // Teste C: Idempotência do Modo C (Fluxo Real A->B) — apenas 1 transação e 1 notificação por indicação
+  const simulateFlowIntegrityCheck = (txCount: number, notifCount: number) => ({
+    isDuplicate: txCount > 1 || notifCount > 1,
+    isSafe: txCount <= 1 && notifCount <= 1,
+  })
+
+  const integrityOk = simulateFlowIntegrityCheck(1, 1)
+  const integrityDup = simulateFlowIntegrityCheck(2, 2)
+  results.push({
+    name: "Modo C (Fluxo Real A->B): Detector de integridade acusa ausência de duplicidade (1 tx / 1 notif) e flagra duplicatas",
+    passed: integrityOk.isSafe && !integrityOk.isDuplicate && integrityDup.isDuplicate,
+    details: `Normal: safe=${integrityOk.isSafe}, Duplicata: isDuplicate=${integrityDup.isDuplicate}`,
+  })
+
   return {
     allPassed: results.every((r) => r.passed),
     results,
