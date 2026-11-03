@@ -1469,37 +1469,30 @@ export type Database = {
   }
 }
 
-export type Tables<
-  T extends keyof (Database["public"]["Tables"] & Database["public"]["Views"]),
-> = (Database["public"]["Tables"] & Database["public"]["Views"])[T] extends {
+type PublicTables = Database["public"]["Tables"]
+type PublicViews = Database["public"]["Views"]
+
+export type Tables<T extends keyof PublicTables,> = PublicTables[T] extends {
   Row: infer R
 }
   ? R
   : never
 
-export type TablesInsert<
-  T extends keyof Database["public"]["Tables"],
-> = Database["public"]["Tables"][T] extends {
+export type TablesInsert<T extends keyof PublicTables,> = PublicTables[T] extends {
   Insert: infer I
 }
   ? I
   : never
 
-export type TablesUpdate<
-  T extends keyof Database["public"]["Tables"],
-> = Database["public"]["Tables"][T] extends {
+export type TablesUpdate<T extends keyof PublicTables,> = PublicTables[T] extends {
   Update: infer U
 }
   ? U
   : never
 
-export type Enums<
-  T extends keyof Database["public"]["Enums"],
-> = Database["public"]["Enums"][T]
+export type Enums<T extends keyof Database["public"]["Enums"],> = Database["public"]["Enums"][T]
 
-export type CompositeTypes<
-  T extends keyof Database["public"]["CompositeTypes"],
-> = Database["public"]["CompositeTypes"][T]
+export type CompositeTypes<T extends keyof Database["public"]["CompositeTypes"],> = Database["public"]["CompositeTypes"][T]
 
 export const Constants = {
   public: {

@@ -2,6 +2,7 @@ import { runRankingFormulasUnitTests } from "./ranking-v1-test"
 import { runRouteAndVisualAcceptanceTests } from "./profile-menu-navigation-test"
 import { runAllRegressionProtections } from "./regression-protections-test"
 import { runMyPointsUnitTests } from "./mypoints-unit-test"
+import { runReferralAdminTestCenterTests } from "./referral-admin-test"
 
 export function runAllQaVerificationTests() {
   const ranking = runRankingFormulasUnitTests()
@@ -21,7 +22,11 @@ export function runAllQaVerificationTests() {
   if (!myPoints.allPassed) {
     console.error("MyPoints tests failed:", myPoints.results)
   }
-  return { ranking, routeAndVisual, regressions, myPoints }
+  const referralAdmin = runReferralAdminTestCenterTests()
+  if (!referralAdmin.allPassed) {
+    console.error("Referral Admin tests failed:", referralAdmin.results)
+  }
+  return { ranking, routeAndVisual, regressions, myPoints, referralAdmin }
 }
 
 if (typeof window !== "undefined" && import.meta.env.DEV) {

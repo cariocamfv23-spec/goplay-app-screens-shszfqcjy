@@ -156,7 +156,8 @@ export function runMyPointsUnitTests(): {
   // 4. Testes Canônicos da Etapa 2.3: Central de Testes de Notificação de Indicação
   // Texto oficial de referência da notificação real:
   const expectedTitle = "Você ganhou pontos! 🎉"
-  const expectedBaseMsg = "Seu convite foi aceito! Um novo atleta entrou para o Goplay através do seu convite."
+  const expectedBaseMsg =
+    "Seu convite foi aceito! Um novo atleta entrou para o Goplay através do seu convite."
   const buildCanonicalPayload = (pointsReward: number) => ({
     title: expectedTitle,
     message: `${expectedBaseMsg} +${pointsReward} pontos • Crédito confirmado`,
@@ -186,7 +187,10 @@ export function runMyPointsUnitTests(): {
     isTest: true,
   })
 
-  const simPush = buildTestSimulationPush(200, "00000000-0000-0000-0000-000000000001")
+  const simPush = buildTestSimulationPush(
+    200,
+    "00000000-0000-0000-0000-000000000001",
+  )
   results.push({
     name: "Modo B (Simulação): Notificação de push marcada com [TESTE ADMIN], isTest=true e interactionType=referralTest",
     passed:
@@ -207,7 +211,10 @@ export function runMyPointsUnitTests(): {
   const integrityDup = simulateFlowIntegrityCheck(2, 2)
   results.push({
     name: "Modo C (Fluxo Real A->B): Detector de integridade acusa ausência de duplicidade (1 tx / 1 notif) e flagra duplicatas",
-    passed: integrityOk.isSafe && !integrityOk.isDuplicate && integrityDup.isDuplicate,
+    passed:
+      integrityOk.isSafe &&
+      !integrityOk.isDuplicate &&
+      integrityDup.isDuplicate,
     details: `Normal: safe=${integrityOk.isSafe}, Duplicata: isDuplicate=${integrityDup.isDuplicate}`,
   })
 

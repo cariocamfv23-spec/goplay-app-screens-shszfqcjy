@@ -169,8 +169,12 @@ export function AdminReferralTestCenter() {
           })
           return
         }
-        const notif = (fallbackData as { notification?: ReferralNotificationPayload })?.notification
-        setPreviewPayload(notif || (fallbackData as unknown as ReferralNotificationPayload))
+        const notif = (fallbackData as {
+          notification?: ReferralNotificationPayload
+        })?.notification
+        setPreviewPayload(
+          notif || fallbackData as unknown as ReferralNotificationPayload,
+        )
       } else {
         setPreviewPayload(data as unknown as ReferralNotificationPayload)
       }
