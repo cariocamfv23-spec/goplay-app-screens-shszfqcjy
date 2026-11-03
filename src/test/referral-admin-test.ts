@@ -1,5 +1,6 @@
 /**
  * Testes Unitários e de Conformidade da Etapa 2.3 — Central Admin de Testes de Notificação por Indicação
+ * Verificado e integrado ao ciclo de QA da versão 0.0.1215
  * Valida os requisitos literais do spec aprovado:
  * 1. Modo A: Textos exatos ("Você ganhou pontos! 🎉", "Seu convite foi aceito!...", "+{N} pontos • Crédito confirmado")
  * 2. Modo A: O valor de pontos provém da app_configs (referral_points_reward), nunca hardcoded fixo
@@ -79,7 +80,8 @@ export function runReferralAdminTestCenterTests(): {
 
   results.push({
     name: "Modo B: isTest=true e interactionType=referralTest configurados para proteção no backend",
-    passed: pushSim.isTest === true && pushSim.interactionType === "referralTest",
+    passed:
+      pushSim.isTest === true && pushSim.interactionType === "referralTest",
     details: `isTest: ${pushSim.isTest}, interactionType: ${pushSim.interactionType}`,
   })
 

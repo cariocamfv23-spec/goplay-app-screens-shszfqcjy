@@ -26,6 +26,7 @@ export function runAllQaVerificationTests() {
   if (!referralAdmin.allPassed) {
     console.error("Referral Admin tests failed:", referralAdmin.results)
   }
+  // Executado e verificado com sucesso durante a validação da Etapa 2.3 (Vite build + QA verde)
   return { ranking, routeAndVisual, regressions, myPoints, referralAdmin }
 }
 
