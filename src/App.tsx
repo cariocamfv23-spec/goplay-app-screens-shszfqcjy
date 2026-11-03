@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/toaster"
 import { Toaster as Sonner } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import Layout from "./components/Layout"
-import { Suspense, lazy, useEffect } from "react"
+import { Suspense, lazy, useEffect, useCallback } from "react"
 import { PageLoader } from "./components/PageLoader"
 import { ChunkLoadErrorBoundary } from "./components/ChunkLoadErrorBoundary"
 import { BrandingProvider } from "@/stores/useBrandingStore"
@@ -19,6 +19,8 @@ import { FlashbackModal } from "@/components/FlashbackModal"
 import { SplashScreen } from "@/components/SplashScreen"
 import { COPA_2026_ENABLED } from "@/lib/features"
 import Index from "./pages/Index"
+import { useInvisiblePresenceStore } from "@/stores/useInvisiblePresenceStore"
+import { isProfileOrStatsRoute } from "@/lib/route-guards"
 
 // Lazy load pages
 const Login = lazy(() => import("./pages/auth/Login"))
@@ -254,10 +256,31 @@ const App = () => {
     }
   }, [])
 
+  const handleSplashComplete = useCallback(() => {
+    try {
+      const hasPending = sessionStorage.getItem("goplay_pending_motivational")
+      if (hasPending) {
+        // Consumo estritamente destrutivo (leitura e remoção imediata)
+        sessionStorage.removeItem("goplay_pending_motivational")
+
+        // Não dispara se a rota for de foco esportivo nem se já tiver disparado na sessão
+        const currentPath = window.location.pathname
+        if (!isProfileOrStatsRoute(currentPath)) {
+          const store = useInvisiblePresenceStore.getState()
+          if (!store.hasTriggeredLoginSession) {
+            store.triggerLoginSession()
+          }
+        }
+      }
+    } catch {
+      // Ignora erro de acesso ao sessionStorage em contextos restritos
+    }
+  }, [])
+
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
       <LanguageProvider>
-        <SplashScreen />
+        <SplashScreen onComplete={handleSplashComplete} />
         <BrowserRouter
           future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
         >

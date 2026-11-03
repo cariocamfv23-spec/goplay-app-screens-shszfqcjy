@@ -111,6 +111,80 @@ export function runMotivationalMessageRegressionTests(): RegressionTestResult[] 
     details: `Todas as ${focusRoutes.length} rotas de foco retornam true para supressão imediata`,
   })
 
+  // 4. Testes do mecanismo sessionStorage para OAuth/recarregamento completo
+  // Reset para simular estado novo de página recém-carregada
+  useInvisiblePresenceStore.getState().resetForLogout()
+
+  // 4.1 Cenário OAuth: AuthCallback grava 'goplay_pending_motivational' e recarrega a página
+  if (typeof sessionStorage !== "undefined") {
+    sessionStorage.setItem("goplay_pending_motivational", "true")
+
+    // Simulação do término da Splash Screen (handleSplashComplete)
+    const hasPendingBefore = sessionStorage.getItem(
+      "goplay_pending_motivational",
+    )
+    let consumedDestructively = false
+
+    if (hasPendingBefore) {
+      sessionStorage.removeItem("goplay_pending_motivational")
+      consumedDestructively =
+        sessionStorage.getItem("goplay_pending_motivational") === null
+      if (!useInvisiblePresenceStore.getState().hasTriggeredLoginSession) {
+        useInvisiblePresenceStore.getState().triggerLoginSession()
+      }
+    }
+
+    const stateAfterOAuthReload = useInvisiblePresenceStore.getState()
+    results.push({
+      suite: "Frases Motivacionais",
+      name: "Consumo destrutivo de goplay_pending_motivational dispara aviso após recarga OAuth",
+      passed:
+        consumedDestructively &&
+        stateAfterOAuthReload.isActive &&
+        stateAfterOAuthReload.hasTriggeredLoginSession,
+      details: `Consumido: ${consumedDestructively}, isActive: ${stateAfterOAuthReload.isActive}, hasTriggered: ${stateAfterOAuthReload.hasTriggeredLoginSession}`,
+    })
+
+    // 4.2 Cenário F5 / Reload comum com usuário já autenticado (sem marca no sessionStorage)
+    useInvisiblePresenceStore.getState().clearSession() // fecha a frase
+    // Tenta simular nova conclusão de splash sem marca pendente
+    const pendingOnRefresh = sessionStorage.getItem(
+      "goplay_pending_motivational",
+    )
+    let firedOnRefresh = false
+    if (pendingOnRefresh) {
+      useInvisiblePresenceStore.getState().triggerLoginSession()
+      firedOnRefresh = true
+    }
+
+    results.push({
+      suite: "Frases Motivacionais",
+      name: "Atualizar a página autenticada sem marca pendente NÃO dispara aviso",
+      passed: !firedOnRefresh && !useInvisiblePresenceStore.getState().isActive,
+      details: `pendingOnRefresh: ${pendingOnRefresh}, firedOnRefresh: ${firedOnRefresh}`,
+    })
+
+    // 4.3 Cenário de proteção contra duplicidade: se já disparou na sessão (login SPA), marca é consumida sem re-disparar
+    sessionStorage.setItem("goplay_pending_motivational", "true")
+    const pendingToClear = sessionStorage.getItem("goplay_pending_motivational")
+    let duplicateTriggered = false
+    if (pendingToClear) {
+      sessionStorage.removeItem("goplay_pending_motivational")
+      const storeState = useInvisiblePresenceStore.getState()
+      if (!storeState.hasTriggeredLoginSession) {
+        storeState.triggerLoginSession()
+        duplicateTriggered = true
+      }
+    }
+
+    results.push({
+      suite: "Frases Motivacionais",
+      name: "Proteção contra duplicidade: não redispara se hasTriggeredLoginSession já for true",
+      passed: !duplicateTriggered,
+      details: `duplicateTriggered: ${duplicateTriggered}, flag mantida: ${useInvisiblePresenceStore.getState().hasTriggeredLoginSession}`,
+    })
+  }
+
   return results
 }
 

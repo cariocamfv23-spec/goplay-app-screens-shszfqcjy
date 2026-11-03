@@ -2,7 +2,11 @@ import { useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
 import { GoplayIcon } from "@/components/GoplayIcon"
 
-export function SplashScreen() {
+interface SplashScreenProps {
+  onComplete?: () => void
+}
+
+export function SplashScreen({ onComplete }: SplashScreenProps = {}) {
   const [isVisible, setIsVisible] = useState(true)
   const [isFadingOut, setIsFadingOut] = useState(false)
 
@@ -18,6 +22,7 @@ export function SplashScreen() {
     const hideTimer = setTimeout(() => {
       setIsVisible(false)
       document.body.style.overflow = ""
+      onComplete?.()
     }, 2500) // 500ms duration for fade out
 
     return () => {
@@ -25,7 +30,7 @@ export function SplashScreen() {
       clearTimeout(hideTimer)
       document.body.style.overflow = ""
     }
-  }, [])
+  }, [onComplete])
 
   if (!isVisible) return null
 

@@ -122,6 +122,11 @@ export default function AuthCallback() {
         // 3. Immediately hydrate Zustand store to prevent race conditions in ProtectedRoute
         useAuthStore.getState().setSession(activeSession)
         useAuthStore.getState().setHasHydrated(true)
+        try {
+          sessionStorage.setItem("goplay_pending_motivational", "true")
+        } catch {
+          // Fallback se sessionStorage estiver restrito
+        }
         import("@/stores/useInvisiblePresenceStore").then(
           ({ useInvisiblePresenceStore }) => {
             useInvisiblePresenceStore.getState().triggerLoginSession()
