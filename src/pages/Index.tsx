@@ -4,7 +4,6 @@ import { Logo } from "@/components/Logo"
 import { AppIcon } from "@/components/AppIcon"
 import { ArrowRight, Trophy, Users, Activity } from "lucide-react"
 import { useEffect } from "react"
-import { useInvisiblePresenceStore } from "@/stores/useInvisiblePresenceStore"
 import { useAuthStore } from "@/stores/useAuthStore"
 import { PageLoader } from "@/components/PageLoader"
 import { SportsWallpaper } from "@/components/SportsWallpaper"
@@ -12,14 +11,8 @@ import { useT } from "@/context/LanguageContext"
 
 export default function Index() {
   const navigate = useNavigate()
-  const { initializeSession } = useInvisiblePresenceStore()
   const { isAuthenticated, hasHydrated } = useAuthStore()
   const { t } = useT()
-
-  // Initialize invisible presence logic on landing page load
-  useEffect(() => {
-    initializeSession()
-  }, [initializeSession])
 
   // Se já hidratou o estado de autenticação e o usuário está logado,
   // redireciona imediatamente da landing "/" para a Home unificada "/home".

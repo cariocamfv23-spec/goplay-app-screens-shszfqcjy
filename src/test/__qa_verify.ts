@@ -1,5 +1,6 @@
 import { runRankingFormulasUnitTests } from "./ranking-v1-test"
 import { runRouteAndVisualAcceptanceTests } from "./profile-menu-navigation-test"
+import { runAllRegressionProtections } from "./regression-protections-test"
 
 export function runAllQaVerificationTests() {
   const ranking = runRankingFormulasUnitTests()
@@ -7,11 +8,15 @@ export function runAllQaVerificationTests() {
     console.error("Ranking V1 unit tests failed:", ranking.results)
   }
   const routeAndVisual = runRouteAndVisualAcceptanceTests()
-  const allPassed = routeAndVisual.every((r) => r.passed)
-  if (!allPassed) {
+  const allPassedVisual = routeAndVisual.every((r) => r.passed)
+  if (!allPassedVisual) {
     console.error("Route & Visual tests failed:", routeAndVisual)
   }
-  return { ranking, routeAndVisual }
+  const regressions = runAllRegressionProtections()
+  if (!regressions.allPassed) {
+    console.error("Regression protection tests failed:", regressions)
+  }
+  return { ranking, routeAndVisual, regressions }
 }
 
 if (typeof window !== "undefined" && import.meta.env.DEV) {

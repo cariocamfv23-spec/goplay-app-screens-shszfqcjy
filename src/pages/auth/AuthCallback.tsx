@@ -122,6 +122,11 @@ export default function AuthCallback() {
         // 3. Immediately hydrate Zustand store to prevent race conditions in ProtectedRoute
         useAuthStore.getState().setSession(activeSession)
         useAuthStore.getState().setHasHydrated(true)
+        import("@/stores/useInvisiblePresenceStore").then(
+          ({ useInvisiblePresenceStore }) => {
+            useInvisiblePresenceStore.getState().triggerLoginSession()
+          },
+        )
 
         // 4. Ensure profile exists in public.profiles
         const { data: existingProfile } = await profileService.getMyProfile(

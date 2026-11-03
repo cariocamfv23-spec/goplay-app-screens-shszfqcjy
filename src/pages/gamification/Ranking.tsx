@@ -79,9 +79,33 @@ export default function Ranking() {
     athlete: RealRankingAthlete,
     e: React.MouseEvent,
   ) => {
+    e.preventDefault()
     e.stopPropagation()
     setScoreDetailAthlete(athlete)
     setIsScoreDetailOpen(true)
+  }
+
+  const handleNavigateToProfile = (
+    rank: RealRankingAthlete,
+    e?: React.MouseEvent,
+  ) => {
+    if (e) {
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    navigate(`/profile/${rank.userId}`, {
+      state: {
+        initialProfile: {
+          id: rank.userId,
+          name: rank.fullName,
+          avatar: rank.avatarUrl || undefined,
+          sport: rank.sport || selectedSport,
+          location:
+            [rank.city, rank.state].filter(Boolean).join(", ") || undefined,
+          type: "athlete",
+        },
+      },
+    })
   }
 
   // Dados do ranking
@@ -561,23 +585,8 @@ export default function Ranking() {
                 return (
                   <div
                     key={rank.userId}
-                    onClick={() =>
-                      navigate(`/profile/${rank.userId}`, {
-                        state: {
-                          initialProfile: {
-                            id: rank.userId,
-                            name: rank.fullName,
-                            avatar: rank.avatarUrl || undefined,
-                            sport: rank.sport || selectedSport,
-                            location:
-                              [rank.city, rank.state]
-                                .filter(Boolean)
-                                .join(", ") || undefined,
-                            type: "athlete",
-                          },
-                        },
-                      })
-                    }
+                    data-testid={`ranking-card-${rank.userId}`}
+                    onClick={(e) => handleNavigateToProfile(rank, e)}
                     className={cn(
                       "relative flex items-center gap-3.5 p-3 pr-4 rounded-2xl border transition-all duration-200 cursor-pointer active:scale-[0.99] group",
                       isTop3
@@ -612,8 +621,12 @@ export default function Ranking() {
                       )}
                     </div>
 
-                    {/* Avatar do Atleta */}
-                    <div className="relative shrink-0">
+                    {/* Avatar do Atleta — clique explícito direciona para o perfil público */}
+                    <div
+                      data-testid={`ranking-avatar-${rank.userId}`}
+                      onClick={(e) => handleNavigateToProfile(rank, e)}
+                      className="relative shrink-0 cursor-pointer"
+                    >
                       <Avatar
                         className={cn(
                           "h-11 w-11 border-2 transition-transform group-hover:scale-105",
@@ -642,8 +655,12 @@ export default function Ranking() {
                       )}
                     </div>
 
-                    {/* Informações do Atleta */}
-                    <div className="flex-1 min-w-0 flex flex-col justify-center">
+                    {/* Informações do Atleta — clique no nome direciona para o perfil público */}
+                    <div
+                      data-testid={`ranking-info-${rank.userId}`}
+                      onClick={(e) => handleNavigateToProfile(rank, e)}
+                      className="flex-1 min-w-0 flex flex-col justify-center cursor-pointer"
+                    >
                       <div className="flex items-center gap-1.5 min-w-0">
                         <p
                           className={cn(
@@ -702,10 +719,14 @@ export default function Ranking() {
                       </div>
                     </div>
 
-                    {/* Pontuação Final Calculada — Chip interativo com e.stopPropagation() para abrir cálculo */}
-                    <div className="text-right flex flex-col items-end shrink-0 pl-1">
+                    {/* Pontuação Final Calculada — Chip interativo ISOLADO com e.stopPropagation() e e.preventDefault() para abrir cálculo SEM navegar */}
+                    <div
+                      className="text-right flex flex-col items-end shrink-0 pl-1 z-10"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <button
                         type="button"
+                        data-testid={`ranking-score-btn-${rank.userId}`}
                         onClick={(e) => handleOpenScoreDetail(rank, e)}
                         title="Ver detalhe do cálculo da pontuação"
                         className={cn(
@@ -731,10 +752,14 @@ export default function Ranking() {
                           Cálculo
                         </span>
                       </button>
-                      <span className="text-[9px] text-muted-foreground flex items-center gap-0.5 mt-1 opacity-70 group-hover:opacity-100 transition-opacity">
+                      <button
+                        type="button"
+                        onClick={(e) => handleNavigateToProfile(rank, e)}
+                        className="text-[9px] text-muted-foreground flex items-center gap-0.5 mt-1 opacity-70 group-hover:opacity-100 hover:text-primary transition-opacity cursor-pointer bg-transparent border-none p-0"
+                      >
                         <span>Ver Perfil</span>
                         <ChevronRight className="w-2.5 h-2.5" />
-                      </span>
+                      </button>
                     </div>
                   </div>
                 )

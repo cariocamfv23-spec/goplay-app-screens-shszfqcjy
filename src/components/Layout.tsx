@@ -12,7 +12,6 @@ import { NostalgiaFilter } from "@/components/NostalgiaFilter"
 import { SportsWallpaper } from "@/components/SportsWallpaper"
 import { useNostalgiaStore } from "@/stores/useNostalgiaStore"
 import { useEffect, useRef, useState } from "react"
-import { useInvisiblePresenceStore } from "@/stores/useInvisiblePresenceStore"
 import { InvisiblePresenceOverlay } from "@/components/InvisiblePresenceOverlay"
 import { useDepthStore } from "@/stores/useDepthStore"
 import { useAuthStore } from "@/stores/useAuthStore"
@@ -23,7 +22,6 @@ export default function Layout() {
   const { isEnabled, preset } = useNostalgiaStore()
   const { isEnabled: isDepthEnabled, intensity: depthIntensity } =
     useDepthStore()
-  const { initializeSession } = useInvisiblePresenceStore()
   const { isAuthenticated, hasHydrated } = useAuthStore()
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const [scrollY, setScrollY] = useState(0)
@@ -44,18 +42,8 @@ export default function Layout() {
 
   const pathname = location?.pathname || ""
 
-  // Initialize invisible presence logic (Silent Latent Trigger)
-  // Só inicializa em rotas fora do escopo de foco/perfil/estatísticas/ranking
-  useEffect(() => {
-    if (
-      !pathname.startsWith("/profile") &&
-      !pathname.startsWith("/passport") &&
-      !pathname.includes("/stats") &&
-      !pathname.includes("/ranking")
-    ) {
-      initializeSession()
-    }
-  }, [initializeSession, pathname])
+  // NENHUM disparo de frases motivacionais em troca de rota.
+  // Mensagens motivacionais automáticas são EXCLUSIVAS do contexto de entrada/pós-login.
 
   // Parallax Effect Handler - Listens to the main container scroll
   useEffect(() => {

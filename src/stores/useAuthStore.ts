@@ -32,6 +32,12 @@ export const useAuthStore = create<AuthState>((set) => ({
       import("@/stores/useFeedStore").then(({ useFeedStore }) => {
         useFeedStore.getState().clearFeed()
       })
+      // Reseta estado da mensagem motivacional para permitir nova saudação no próximo login
+      import("@/stores/useInvisiblePresenceStore").then(
+        ({ useInvisiblePresenceStore }) => {
+          useInvisiblePresenceStore.getState().resetForLogout()
+        },
+      )
     } catch {
       // Ignora falha de import dinâmica
     }

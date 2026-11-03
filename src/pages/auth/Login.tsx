@@ -24,6 +24,7 @@ import {
 import { toast } from "sonner"
 import { SportsWallpaper } from "@/components/SportsWallpaper"
 import { useAuthStore } from "@/stores/useAuthStore"
+import { useInvisiblePresenceStore } from "@/stores/useInvisiblePresenceStore"
 import { useAuth } from "@/hooks/use-auth"
 import { PageLoader } from "@/components/PageLoader"
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton"
@@ -173,6 +174,9 @@ export default function Login() {
         localStorage.removeItem("goplay_remember")
       }
 
+      // Dispara frase motivacional de boas-vindas EXCLUSIVAMENTE no contexto de login
+      useInvisiblePresenceStore.getState().triggerLoginSession()
+
       toast.success(t("auth.login.loginSuccess"))
       const params = new URLSearchParams(window.location.search)
       const redirectParam = params.get("redirect")
@@ -239,6 +243,8 @@ export default function Login() {
       setTimeout(() => {
         setSocialLoading(null)
         login()
+        // Dispara frase motivacional de boas-vindas EXCLUSIVAMENTE no contexto de login
+        useInvisiblePresenceStore.getState().triggerLoginSession()
         toast.success(`Login com ${provider} realizado com sucesso!`)
         navigate("/home", { replace: true })
       }, 0)
@@ -318,6 +324,9 @@ export default function Login() {
         activeSession.user?.user_metadata?.full_name ||
         result.data.userEmail.split("@")[0] ||
         "Atleta"
+
+      // Dispara frase motivacional de boas-vindas EXCLUSIVAMENTE no contexto de login
+      useInvisiblePresenceStore.getState().triggerLoginSession()
 
       toast.success(`Identidade confirmada! Bem-vindo, ${userName}.`, {
         description: "Acesso seguro liberado via sensor biométrico.",
