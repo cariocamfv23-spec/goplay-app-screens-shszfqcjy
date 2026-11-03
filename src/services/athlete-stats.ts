@@ -186,10 +186,7 @@ export const athleteStatsService = {
    * - Se o usuário for o dono autenticado da conta, consulta tabela direta (com notes).
    * - Se for visitante ou outro atleta, consulta a RPC pública segura get_public_athlete_stats (sem notes).
    */
-  async getByUserId(
-    userId: string,
-    options?: { isOwner?: boolean },
-  ): Promise<{
+  async getByUserId(userId: string, options?: { isOwner?: boolean }): Promise<{
     data: AthleteStatRecord[]
     summary: AthleteStatsSummary
     error: Error | null

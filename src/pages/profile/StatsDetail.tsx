@@ -113,7 +113,7 @@ export default function StatsDetail() {
     } finally {
       setLoading(false)
     }
-  }, [targetUserId])
+  }, [targetUserId, isMe])
 
   useEffect(() => {
     loadData()
