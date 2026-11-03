@@ -1,4 +1,4 @@
-import { useState, useEffect, useTransition } from "react"
+import { useState, useEffect } from "react"
 import { supabase } from "@/lib/supabase/client"
 import { useAuth } from "@/hooks/use-auth"
 import { toast } from "sonner"
@@ -24,14 +24,15 @@ import {
   AlertTriangle,
   RefreshCw,
   Trash2,
-  ExternalLink,
   MessageSquare,
   Smartphone,
   Eye,
   Info,
   Layers,
-  ArrowRight,
   Flame,
+  XCircle,
+  BellRing,
+  HelpCircle,
 } from "lucide-react"
 
 export interface ReferralNotificationPayload {
@@ -64,41 +65,59 @@ export interface ReferralFlowStatus {
   summary: string
 }
 
+export interface PushDeliveryReport {
+  subId: string
+  host: string
+  status: "delivered" | "failed" | "pruned"
+  statusCode?: number
+  error?: string
+}
+
 export interface ReferralTestRunRecord {
   id: string
-  admin_id: string
-  mode: "preview" | "controlled_simulation" | "real_ab_test"
-  status: "success" | "partial" | "error"
-  payload: Record<string, unknown>
-  result: Record<string, unknown>
+  admin_user_id: string
+  mode: "preview" | "controlled_simulation" | "dispatch_test" | "flow_start" | "flow_cleanup" | "real_ab_test"
+  execution_id: string | null
   target_user_id: string | null
   referrer_id: string | null
   referred_id: string | null
+  internal_notification_status: "recorded" | "failed" | "na" | string
+  push_delivery_status: "delivered" | "partial" | "failed" | "unavailable_no_subscription" | "pending_dispatch" | "na" | string
+  push_reports: PushDeliveryReport[] | null
+  result_summary: string | null
   points_reward: number
-  notes: string | null
+  is_test_data: boolean
+  payload: Record<string, unknown> | null
   created_at: string
 }
 
 export function AdminReferralTestCenter() {
   const { user, profile } = useAuth()
-  const [, startTransition] = useTransition()
 
-  // State
+  // State de permissão
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null)
   const [isCheckingAdmin, setIsCheckingAdmin] = useState(true)
 
-  // Mode A: Preview
+  // Modo A: Prévia
   const [previewPayload, setPreviewPayload] =
     useState<ReferralNotificationPayload | null>(null)
   const [isLoadingPreview, setIsLoadingPreview] = useState(false)
 
-  // Mode B: Controlled simulation
+  // Modo B: Simulação
   const [isDispatchingSim, setIsDispatchingSim] = useState(false)
-  const [simResult, setSimResult] = useState<Record<string, unknown> | null>(
-    null,
+  const [lastExecutionId, setLastExecutionId] = useState<string | null>(null)
+  const [lastInternalNotifStatus, setLastInternalNotifStatus] =
+    useState<"recorded" | "failed" | null>(null)
+  const [lastPushStatus, setLastPushStatus] =
+    useState<"delivered" | "failed" | "unavailable_no_subscription" | "permission_denied" | null>(
+      null,
+    )
+  const [lastPushReports, setLastPushReports] = useState<PushDeliveryReport[]>(
+    [],
   )
+  const [lastPushMessage, setLastPushMessage] = useState<string | null>(null)
 
-  // Mode C: Real A->B flow
+  // Modo C: Teste Real A->B
   const [referrerId, setReferrerId] = useState<string>("")
   const [referredId, setReferredId] = useState<string>("")
   const [referrerCode, setReferrerCode] = useState<string>("")
@@ -106,7 +125,7 @@ export function AdminReferralTestCenter() {
   const [flowStatus, setFlowStatus] = useState<ReferralFlowStatus | null>(null)
   const [isCleaningUp, setIsCleaningUp] = useState(false)
 
-  // Audit list
+  // Auditoria
   const [auditRuns, setAuditRuns] = useState<ReferralTestRunRecord[]>([])
   const [isLoadingAudit, setIsLoadingAudit] = useState(false)
 
@@ -116,16 +135,11 @@ export function AdminReferralTestCenter() {
     const checkServerAdmin = async () => {
       setIsCheckingAdmin(true)
       try {
-        // Testa via RPC administrativa com assert_admin
         const { error } = await supabase.rpc(
           "admin_referral_tests_assert_admin",
         )
         if (isMounted) {
-          if (error) {
-            setIsAdmin(false)
-          } else {
-            setIsAdmin(true)
-          }
+          setIsAdmin(!error)
         }
       } catch {
         if (isMounted) setIsAdmin(false)
@@ -140,7 +154,7 @@ export function AdminReferralTestCenter() {
     }
   }, [user?.id])
 
-  // Inicializa inputs de teste com dados da conta logada
+  // Inicializa com dados do admin logado
   useEffect(() => {
     if (user?.id) {
       setReferrerId(user.id)
@@ -150,38 +164,31 @@ export function AdminReferralTestCenter() {
     }
   }, [user?.id, profile?.referral_code])
 
-  // Carrega Prévia Canônica do servidor (sem gravar nada)
+  // Busca Prévia Canônica do servidor
   const fetchPreview = async () => {
     setIsLoadingPreview(true)
     try {
-      // 1. Tenta a função canônica de payload sem escrita
       const { data, error } = await supabase.rpc(
         "admin_referral_notification_payload",
       )
       if (error) {
-        // Fallback para get_referral_notification_payload caso a primeira não esteja exposta
-        const { data: fallbackData, error: fallbackError } = await supabase.rpc(
+        const { data: fbData, error: fbErr } = await supabase.rpc(
           "admin_get_referral_notification_payload",
         )
-        if (fallbackError) {
+        if (fbErr) {
           toast.error("Erro ao obter payload canônico:", {
-            description: fallbackError.message,
+            description: fbErr.message,
           })
           return
         }
-        const notif = (fallbackData as {
-          notification?: ReferralNotificationPayload
-        })?.notification
+        const notif = (fbData as { notification?: ReferralNotificationPayload })
+          ?.notification
         setPreviewPayload(
-          notif || fallbackData as unknown as ReferralNotificationPayload,
+          notif || fbData as unknown as ReferralNotificationPayload,
         )
       } else {
         setPreviewPayload(data as unknown as ReferralNotificationPayload)
       }
-      toast.success("Prévia canônica carregada!", {
-        description:
-          "Payload montado com a regra oficial do app_configs sem nenhuma gravação no ledger.",
-      })
     } catch (err) {
       toast.error("Erro inesperado ao buscar prévia.")
       console.error(err)
@@ -190,7 +197,7 @@ export function AdminReferralTestCenter() {
     }
   }
 
-  // Carrega histórico de auditoria
+  // Busca logs de auditoria
   const fetchAuditLogs = async () => {
     setIsLoadingAudit(true)
     try {
@@ -198,7 +205,7 @@ export function AdminReferralTestCenter() {
         .from("admin_referral_test_runs")
         .select("*")
         .order("created_at", { ascending: false })
-        .limit(20)
+        .limit(30)
 
       if (error) {
         toast.error("Erro ao carregar auditoria:", {
@@ -214,7 +221,6 @@ export function AdminReferralTestCenter() {
     }
   }
 
-  // Auto-carrega prévia e auditoria se for admin
   useEffect(() => {
     if (isAdmin) {
       fetchPreview()
@@ -222,7 +228,7 @@ export function AdminReferralTestCenter() {
     }
   }, [isAdmin])
 
-  // Disparo Modo B: Simulação controlada de Push (sem criar pontos, sem ledger)
+  // Disparo Modo B: Separa Notificação Interna e Push
   const handleDispatchSimulation = async () => {
     if (!user) {
       toast.error("Usuário não autenticado.")
@@ -230,41 +236,62 @@ export function AdminReferralTestCenter() {
     }
 
     setIsDispatchingSim(true)
-    setSimResult(null)
+    setLastExecutionId(null)
+    setLastInternalNotifStatus(null)
+    setLastPushStatus(null)
+    setLastPushReports([])
+    setLastPushMessage(null)
 
     try {
-      // 1. Chama a RPC que registra auditoria e prepara o push
+      // 1. Grava notificação interna marcada como teste e registra execution_id no banco
       const { data: rpcData, error: rpcError } = await supabase.rpc(
         "admin_dispatch_referral_test_notification",
       )
 
       if (rpcError) {
-        toast.error("Falha na simulação controlada:", {
+        toast.error("Falha na preparação da simulação:", {
           description: rpcError.message,
         })
         setIsDispatchingSim(false)
         return
       }
 
-      // 2. Dispara a Edge Function send-push com interactionType=referralTest e isTest=true
       const typedRpc = rpcData as {
+        execution_id?: string
         notification?: ReferralNotificationPayload
         target_user_id?: string
         push_subscriptions?: number
+        internal_notification?: {
+          recorded?: boolean
+          id?: string
+          title?: string
+        }
       }
+
+      const currentExecId = typedRpc.execution_id || null
+      setLastExecutionId(currentExecId)
+
+      // Notificação interna confirmada
+      if (typedRpc.internal_notification?.recorded) {
+        setLastInternalNotifStatus("recorded")
+      } else {
+        setLastInternalNotifStatus("failed")
+      }
+
       const points = typedRpc?.notification?.points || 200
 
+      // 2. Dispara Edge Function send-push
       const pushBody = {
         userId: user.id,
         title: `[TESTE ADMIN] Você ganhou pontos! 🎉`,
-        message: `[TESTE CONTROLADO] Seu convite foi aceito! Um novo atleta entrou para o Goplay através do seu convite. (+${points} pts simulados, saldo inalterado).`,
+        message: `[SIMULAÇÃO CONTROLADA] Seu convite foi aceito! (+${points} pts simulados, saldo inalterado).`,
         interactionType: "referralTest",
         isTest: true,
         route: "/gamification/my-points",
         data: {
           testMode: "controlled_simulation",
           points,
-          highlight: `+${points} pontos • Crédito confirmado (TESTE)`,
+          executionId: currentExecId,
         },
       }
 
@@ -272,18 +299,60 @@ export function AdminReferralTestCenter() {
         body: pushBody,
       })
 
-      const combinedResult = {
-        rpc: rpcData,
-        push: pushResponse.data || { error: pushResponse.error?.message },
-      }
-      setSimResult(combinedResult)
+      const pushData = pushResponse.data as {
+        success?: boolean
+        sentCount?: number
+        totalDevices?: number
+        message?: string
+        reports?: PushDeliveryReport[]
+      } | null
 
-      toast.success("Simulação de push disparada com sucesso! 🚀", {
+      let computedPushStatus: "delivered" | "failed" | "unavailable_no_subscription" | "permission_denied" =
+        "failed"
+
+      if (pushResponse.error) {
+        computedPushStatus = "failed"
+        setLastPushMessage(
+          pushResponse.error.message || "Erro na Edge Function",
+        )
+      } else if (pushData?.sentCount && pushData.sentCount > 0) {
+        computedPushStatus = "delivered"
+        setLastPushMessage(
+          `${pushData.sentCount} aparelho(s) receberam o push via FCM Google (HTTP 201).`,
+        )
+      } else if (pushData?.totalDevices === 0) {
+        computedPushStatus = "unavailable_no_subscription"
+        setLastPushMessage(
+          "Nenhuma assinatura push ativa no banco para este usuário. Ative as notificações no PWA.",
+        )
+      } else {
+        computedPushStatus = "failed"
+        setLastPushMessage(
+          pushData?.message ||
+            "O gateway FCM rejeitou a entrega para as assinaturas.",
+        )
+      }
+
+      const reports = pushData?.reports || []
+      setLastPushStatus(computedPushStatus)
+      setLastPushReports(reports)
+
+      // 3. Atualiza log de auditoria com resultado do push
+      if (currentExecId) {
+        await supabase.rpc("admin_record_push_test_result", {
+          p_execution_id: currentExecId,
+          p_push_status: computedPushStatus,
+          p_push_reports:
+            reports as unknown as import("@/lib/supabase/types").Json,
+          p_summary: `Notificação interna: gravada. Push do dispositivo: ${computedPushStatus}.`,
+        })
+      }
+
+      toast.success("Simulação executada!", {
         description:
-          "Notificação identificada como TESTE enviada ao seu aparelho. Nenhum ponto foi concedido ao seu saldo.",
+          "Notificação interna gravada no sininho. Push do dispositivo processado com status independente.",
       })
 
-      // Atualiza auditoria
       fetchAuditLogs()
     } catch (err) {
       console.error("Erro na simulação:", err)
@@ -321,7 +390,7 @@ export function AdminReferralTestCenter() {
     }
   }
 
-  // Limpeza de artefatos do Modo C
+  // Limpeza de artefatos com isolamento estrito
   const handleCleanupArtifacts = async () => {
     if (!referrerId.trim() || !referredId.trim()) {
       toast.error("Informe os UUIDs da Conta A e da Conta B para limpar.")
@@ -330,7 +399,7 @@ export function AdminReferralTestCenter() {
 
     if (
       !window.confirm(
-        "Atenção: deseja limpar os registros de teste criados entre estas duas contas (indicação, lançamento de pontos e notificação)?",
+        "Atenção: deseja limpar EXCLUSIVAMENTE os registros gerados por este teste entre Conta A e B (indicação, lançamento do ledger e notificação)? Nenhuma indicação legítima de outros usuários será afetada.",
       )
     ) {
       return
@@ -343,6 +412,7 @@ export function AdminReferralTestCenter() {
         {
           p_referrer_id: referrerId.trim(),
           p_referred_id: referredId.trim(),
+          p_execution_id: null,
         },
       )
 
@@ -354,10 +424,9 @@ export function AdminReferralTestCenter() {
           deleted_transactions?: number
           deleted_notifications?: number
         }
-        toast.success("Artefatos de teste removidos com sucesso!", {
-          description: `Registros limpos: ${res?.deleted_referrals ?? 0} indicações, ${res?.deleted_transactions ?? 0} transações do ledger, ${res?.deleted_notifications ?? 0} notificações.`,
+        toast.success("Limpeza segura executada com sucesso!", {
+          description: `Registros limpos: ${res?.deleted_referrals ?? 0} indicações, ${res?.deleted_transactions ?? 0} lançamentos no ledger, ${res?.deleted_notifications ?? 0} notificações.`,
         })
-        // Atualiza status e auditoria
         handleCheckFlowStatus()
         fetchAuditLogs()
       }
@@ -366,6 +435,34 @@ export function AdminReferralTestCenter() {
       toast.error("Erro ao limpar artefatos.")
     } finally {
       setIsCleaningUp(false)
+    }
+  }
+
+  // Limpeza específica de uma simulação (Modo B) por execution_id
+  const handleCleanupSimulationRun = async (execId: string) => {
+    if (!execId) return
+    try {
+      const { data, error } = await supabase.rpc(
+        "admin_cleanup_referral_test_artifacts",
+        {
+          p_referrer_id: null,
+          p_referred_id: null,
+          p_execution_id: execId,
+        },
+      )
+      if (error) {
+        toast.error("Falha ao limpar simulação:", {
+          description: error.message,
+        })
+      } else {
+        const res = data as { deleted_notifications?: number }
+        toast.success("Notificação da simulação limpa!", {
+          description: `${res?.deleted_notifications ?? 0} notificação(ões) de teste removida(s).`,
+        })
+        fetchAuditLogs()
+      }
+    } catch (err) {
+      console.error(err)
     }
   }
 
@@ -397,8 +494,7 @@ export function AdminReferralTestCenter() {
         <CardContent>
           <p className="text-xs text-muted-foreground">
             A checagem foi recusada no servidor pelas RPCs{" "}
-            <code>SECURITY DEFINER</code>. Se você é o proprietário,
-            certifique-se de estar conectado na conta administrativa oficial.
+            <code>SECURITY DEFINER</code>.
           </p>
         </CardContent>
       </Card>
@@ -409,7 +505,7 @@ export function AdminReferralTestCenter() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* Top Banner */}
+      {/* Top Banner Roxo Serenity + Dourado Soft */}
       <Card className="border-border/50 bg-gradient-to-br from-primary/15 via-gold/10 to-background shadow-sm overflow-hidden">
         <CardHeader className="pb-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -422,8 +518,8 @@ export function AdminReferralTestCenter() {
                   Central de Testes de Notificação • MyPoints
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Validação ponta a ponta do crédito de indicação sem
-                  contaminação do ledger de produção
+                  Validação ponta a ponta: Notificação Interna × Push do
+                  Dispositivo, auditoria administrativa e limpeza segura
                 </CardDescription>
               </div>
             </div>
@@ -446,9 +542,10 @@ export function AdminReferralTestCenter() {
             Esta central orquestra três modalidades seguras de teste da
             notificação de crédito por indicação:
             <strong> Prévia Visual</strong> (zero escrita),
-            <strong> Simulação Controlada</strong> (push para a conta admin
-            marcado como teste) e<strong> Teste Real A→B</strong> (orquestrador
-            com verificação de idempotência e limpeza).
+            <strong> Simulação Controlada</strong> (avalia Notificação Interna
+            In-App e Push FCM de forma 100% separada) e
+            <strong> Teste Real A→B</strong> (orquestrador oficial com limpeza
+            segura isolada).
           </p>
           <div className="flex flex-wrap items-center gap-4 pt-1 font-mono text-[11px] text-foreground/80">
             <span>
@@ -457,15 +554,15 @@ export function AdminReferralTestCenter() {
               (via <code>app_configs</code>)
             </span>
             <span>
-              • Notificação:{" "}
+              • Canais:{" "}
               <strong className="text-primary">
-                PUSH (Web Push/FCM) + In-App
+                In-App (Central) + Web Push FCM (Dispositivo)
               </strong>
             </span>
             <span>
               • Ícone SW:{" "}
               <strong className="text-emerald-500">
-                Oficial circular (sem banner grande)
+                Oficial circular 192×192 (sem banner grande)
               </strong>
             </span>
           </div>
@@ -473,7 +570,7 @@ export function AdminReferralTestCenter() {
       </Card>
 
       {/* Main Mode Tabs */}
-      <Tabs defaultValue="preview" className="w-full space-y-4">
+      <Tabs defaultValue="simulation" className="w-full space-y-4">
         <TabsList className="bg-secondary/60 p-1 rounded-xl grid grid-cols-2 md:grid-cols-4 w-full">
           <TabsTrigger
             value="preview"
@@ -534,11 +631,9 @@ export function AdminReferralTestCenter() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                {/* Visual card in Serenity/Gold style simulating push banner */}
                 <div className="p-4 rounded-2xl bg-gradient-to-r from-[#201035] via-[#2d124d] to-[#1a0c2e] border-2 border-gold/40 shadow-lg text-white space-y-3 relative overflow-hidden">
                   <div className="absolute -right-6 -bottom-6 w-24 h-24 bg-gold/10 rounded-full blur-xl pointer-events-none" />
 
-                  {/* System Header */}
                   <div className="flex items-center justify-between text-[11px] text-white/70">
                     <span className="flex items-center gap-1 font-semibold tracking-wide uppercase">
                       <span className="w-2 h-2 rounded-full bg-gold animate-pulse" />
@@ -547,7 +642,6 @@ export function AdminReferralTestCenter() {
                     <span>Agora</span>
                   </div>
 
-                  {/* Body */}
                   <div className="flex items-start gap-3">
                     <div className="h-12 w-12 rounded-xl bg-gold/20 border border-gold/40 flex items-center justify-center text-gold shrink-0 shadow-inner">
                       <Flame className="h-6 w-6" />
@@ -573,7 +667,6 @@ export function AdminReferralTestCenter() {
                   </div>
                 </div>
 
-                {/* Central In-App menu simulation */}
                 <div className="space-y-2 pt-2">
                   <Label className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">
                     Aparência na Central In-App (Sininho)
@@ -673,7 +766,7 @@ export function AdminReferralTestCenter() {
           </div>
         </TabsContent>
 
-        {/* MODALIDADE B: SIMULAÇÃO CONTROLADA */}
+        {/* MODALIDADE B: SIMULAÇÃO CONTROLADA (COM SEPARAÇÃO NOTIFICAÇÃO × PUSH) */}
         <TabsContent value="simulation" className="space-y-4 animate-fade-in">
           <Card className="border-border/60 bg-card shadow-sm">
             <CardHeader className="pb-3">
@@ -681,11 +774,13 @@ export function AdminReferralTestCenter() {
                 <div>
                   <CardTitle className="text-sm font-bold flex items-center gap-2">
                     <Send className="w-4 h-4 text-amber-500" />
-                    Disparo de Push Controlado (Somente para Conta do Admin)
+                    Simulação Controlada de Notificação (Somente para Conta do
+                    Admin)
                   </CardTitle>
                   <CardDescription className="text-xs">
-                    Envia um Web Push real para o seu aparelho atual marcado
-                    expressamente como [TESTE ADMIN].
+                    Dispara a notificação de teste avaliando separadamente a
+                    gravação interna no Goplay e a entrega de Web Push no
+                    aparelho.
                   </CardDescription>
                 </div>
                 <Badge className="border-amber-500/30 text-amber-500 bg-amber-500/10 text-xs">
@@ -697,27 +792,26 @@ export function AdminReferralTestCenter() {
               <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-300 space-y-2">
                 <div className="flex items-center gap-2 font-bold">
                   <AlertTriangle className="h-4 w-4 shrink-0" />
-                  Regras de Proteção da Simulação:
+                  Princípio de Isolamento e Separação Técnica:
                 </div>
                 <ul className="list-disc list-inside space-y-1 text-[11px] text-amber-700 dark:text-amber-400">
                   <li>
-                    O push usa <code>interactionType = 'referralTest'</code> e{" "}
-                    <code>isTest = true</code>.
+                    <strong>Notificação Interna (In-App):</strong> Confirma que
+                    o registro foi gravado na central do Goplay (tabela{" "}
+                    <code>notifications</code>).
                   </li>
                   <li>
-                    O backend (Edge Function <code>send-push</code>) valida que
-                    o usuário que chamou possui <code>is_admin = true</code> e
-                    que o alvo é <strong>exatamente a sua própria conta</strong>
-                    .
+                    <strong>Push do Dispositivo:</strong> Relata o status de
+                    envio pelo gateway Web Push FCM (enviado / falhou /
+                    indisponível).
+                    <strong className="text-foreground">
+                      {" "}
+                      Gravação no banco NUNCA é apresentada como prova de push.
+                    </strong>
                   </li>
                   <li>
-                    <strong>Nenhum registro</strong> é inserido em{" "}
-                    <code>point_transactions</code> (saldo permanece intacto).
-                  </li>
-                  <li>
-                    A ação é registrada na tabela de auditoria{" "}
-                    <code>admin_referral_test_runs</code> para fins de
-                    conformidade.
+                    <strong>Saldo Intacto:</strong> Nenhum registro é gravado em{" "}
+                    <code>point_transactions</code>.
                   </li>
                 </ul>
               </div>
@@ -742,19 +836,114 @@ export function AdminReferralTestCenter() {
                     }`}
                   />
                   {isDispatchingSim
-                    ? "Disparando Push..."
-                    : "Disparar Push de Teste"}
+                    ? "Executando Simulação..."
+                    : "Disparar Simulação de Notificação"}
                 </Button>
               </div>
 
-              {simResult && (
-                <div className="space-y-2 pt-2">
-                  <Label className="text-xs font-semibold text-muted-foreground">
-                    Resposta do Servidor / Gateway FCM:
-                  </Label>
-                  <pre className="p-3 rounded-xl bg-muted/60 border border-border/50 font-mono text-[11px] text-foreground overflow-x-auto max-h-60">
-                    {JSON.stringify(simResult, null, 2)}
-                  </pre>
+              {/* PAINEL DE RESULTADOS SEPARADOS (GAP PRINCIPAL AUDITADO) */}
+              {(lastInternalNotifStatus || lastPushStatus) && (
+                <div className="space-y-3 p-4 rounded-xl bg-muted/40 border border-border/60">
+                  <div className="flex items-center justify-between border-b border-border/40 pb-2">
+                    <span className="font-bold text-foreground text-xs flex items-center gap-2">
+                      <Sparkles className="h-4 w-4 text-gold" />
+                      Resultado Independente por Canal
+                    </span>
+                    {lastExecutionId && (
+                      <span className="text-[10px] font-mono text-muted-foreground">
+                        Exec ID: {lastExecutionId.slice(0, 8)}...
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                    {/* Canal A: Notificação Interna */}
+                    <div className="p-3 rounded-lg bg-background border border-border/50 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-foreground flex items-center gap-1.5 text-xs">
+                          <BellRing className="w-3.5 h-3.5 text-primary" />
+                          A) Notificação Interna (In-App)
+                        </span>
+                        {lastInternalNotifStatus === "recorded" ? (
+                          <Badge className="bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-0 text-[10px]">
+                            Gravada na Central
+                          </Badge>
+                        ) : (
+                          <Badge className="bg-destructive/20 text-destructive border-0 text-[10px]">
+                            Falha na Gravação
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-muted-foreground leading-relaxed">
+                        {lastInternalNotifStatus === "recorded"
+                          ? "Disponível no sininho do Goplay da sua conta admin. Marcada como [TESTE ADMIN]."
+                          : "Ocorreu uma falha ao persistir a notificação no banco de dados."}
+                      </p>
+                      {lastExecutionId && (
+                        <div className="pt-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 text-[10px] text-destructive hover:bg-destructive/10 px-2"
+                            onClick={() =>
+                              handleCleanupSimulationRun(lastExecutionId)
+                            }
+                          >
+                            <Trash2 className="w-3 h-3 mr-1" />
+                            Remover esta notificação de teste do sininho
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Canal B: Push do Dispositivo */}
+                    <div className="p-3 rounded-lg bg-background border border-border/50 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-foreground flex items-center gap-1.5 text-xs">
+                          <Smartphone className="w-3.5 h-3.5 text-gold" />
+                          B) Push do Dispositivo (Web Push/FCM)
+                        </span>
+                        {lastPushStatus === "delivered" ? (
+                          <Badge className="bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-0 text-[10px]">
+                            Enviado com Sucesso (201)
+                          </Badge>
+                        ) : lastPushStatus === "unavailable_no_subscription" ? (
+                          <Badge className="bg-amber-500/20 text-amber-600 dark:text-amber-400 border-0 text-[10px]">
+                            Sem Assinatura Ativa
+                          </Badge>
+                        ) : (
+                          <Badge className="bg-destructive/20 text-destructive border-0 text-[10px]">
+                            Falha no Envio Push
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-muted-foreground leading-relaxed">
+                        {lastPushMessage || "Aguardando diagnóstico..."}
+                      </p>
+                      {lastPushReports.length > 0 && (
+                        <div className="space-y-1 pt-1 font-mono text-[10px] text-muted-foreground">
+                          {lastPushReports.map((r, idx) => (
+                            <div
+                              key={idx}
+                              className="flex items-center justify-between border-t border-border/20 pt-1"
+                            >
+                              <span>{r.host}</span>
+                              <span
+                                className={
+                                  r.status === "delivered"
+                                    ? "text-emerald-500"
+                                    : "text-destructive"
+                                }
+                              >
+                                {r.status}{" "}
+                                {r.statusCode ? `(${r.statusCode})` : ""}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
               )}
             </CardContent>
@@ -772,9 +961,9 @@ export function AdminReferralTestCenter() {
                     Orquestrador do Teste Real A→B (Idempotência & Limpeza)
                   </CardTitle>
                   <CardDescription className="text-xs">
-                    Guia o teste entre Conta A (indicadora) e Conta B
-                    (convidada) usando a RPC oficial{" "}
-                    <code>award_referral_points</code>.
+                    Inspeciona o crédito real entre Conta A (indicador) e Conta
+                    B (convidado) e executa limpeza isolada exclusiva daquele
+                    teste.
                   </CardDescription>
                 </div>
                 <Badge className="border-emerald-500/30 text-emerald-500 bg-emerald-500/10 text-xs">
@@ -783,7 +972,6 @@ export function AdminReferralTestCenter() {
               </div>
             </CardHeader>
             <CardContent className="space-y-5 text-xs">
-              {/* Wizard Steps Banner */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div className="p-3 rounded-xl bg-secondary/40 border border-border/60 space-y-1">
                   <div className="flex items-center gap-2 font-bold text-foreground">
@@ -794,7 +982,7 @@ export function AdminReferralTestCenter() {
                   </div>
                   <p className="text-[11px] text-muted-foreground">
                     Copia o código de convite da Conta A. O crédito de +
-                    {effectivePoints} pts será enviado para cá.
+                    {effectivePoints} pts é concedido pelo banco.
                   </p>
                 </div>
                 <div className="p-3 rounded-xl bg-secondary/40 border border-border/60 space-y-1">
@@ -805,8 +993,8 @@ export function AdminReferralTestCenter() {
                     Conta B (Convidada)
                   </div>
                   <p className="text-[11px] text-muted-foreground">
-                    Cadastra-se usando o link ou insere o código da Conta A. A
-                    trigger ou a chamada concede os pontos uma única vez.
+                    Cadastra-se usando o link ou insere o código da Conta A. O
+                    crédito é idempotente (repetir não duplica).
                   </p>
                 </div>
                 <div className="p-3 rounded-xl bg-secondary/40 border border-border/60 space-y-1">
@@ -817,13 +1005,12 @@ export function AdminReferralTestCenter() {
                     Validação & Limpeza
                   </div>
                   <p className="text-[11px] text-muted-foreground">
-                    O admin inspeciona o status atômico e, ao concluir a
-                    homologação, executa a limpeza dos artefatos.
+                    Limpeza atinge estritamente os artefatos daquele par,
+                    preservando indicações legítimas.
                   </p>
                 </div>
               </div>
 
-              {/* Form Input Parameters */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-xl bg-secondary/20 border border-border/50">
                 <div className="space-y-2">
                   <Label className="text-xs font-semibold">
@@ -859,7 +1046,6 @@ export function AdminReferralTestCenter() {
                 </div>
               </div>
 
-              {/* Action Buttons */}
               <div className="flex flex-wrap items-center gap-3">
                 <Button
                   onClick={handleCheckFlowStatus}
@@ -885,11 +1071,10 @@ export function AdminReferralTestCenter() {
                       isCleaningUp ? "animate-spin" : ""
                     }`}
                   />
-                  Limpar Artefatos do Teste (Purge)
+                  Limpeza Segura (Purge Isolado A→B)
                 </Button>
               </div>
 
-              {/* Status Report Card */}
               {flowStatus && (
                 <div className="space-y-3 p-4 rounded-xl bg-muted/40 border border-border/60">
                   <div className="flex items-center justify-between border-b border-border/40 pb-2">
@@ -982,7 +1167,7 @@ export function AdminReferralTestCenter() {
 
         {/* MODALIDADE AUDITORIA & WHATSAPP / SMS */}
         <TabsContent value="audit" className="space-y-4 animate-fade-in">
-          {/* Audit Logs Table */}
+          {/* Audit Logs Table com Separação Notificação × Push */}
           <Card className="border-border/60 bg-card shadow-sm">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
@@ -992,8 +1177,8 @@ export function AdminReferralTestCenter() {
                     Trilha de Auditoria • admin_referral_test_runs
                   </CardTitle>
                   <CardDescription className="text-xs">
-                    Registro imutável de todas as execuções de prévia, simulação
-                    e limpeza efetuadas por administradores
+                    Registro imutável protegido por RLS: usuário comum não
+                    consegue ler nem gravar registros nesta tabela
                   </CardDescription>
                 </div>
                 <Button
@@ -1024,10 +1209,11 @@ export function AdminReferralTestCenter() {
                       <tr>
                         <th className="p-2.5">Horário</th>
                         <th className="p-2.5">Modalidade</th>
-                        <th className="p-2.5">Status</th>
+                        <th className="p-2.5">Notif. In-App</th>
+                        <th className="p-2.5">Push Dispositivo</th>
                         <th className="p-2.5">Pontos</th>
                         <th className="p-2.5">Admin ID</th>
-                        <th className="p-2.5">Notas</th>
+                        <th className="p-2.5">Resumo / Detalhes</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border/30">
@@ -1042,33 +1228,60 @@ export function AdminReferralTestCenter() {
                               className={
                                 run.mode === "controlled_simulation"
                                   ? "border-amber-500/40 text-amber-500 bg-amber-500/5 text-[10px]"
-                                  : run.mode === "real_ab_test"
-                                    ? "border-emerald-500/40 text-emerald-500 bg-emerald-500/5 text-[10px]"
-                                    : "border-blue-500/40 text-blue-500 text-[10px]"
+                                  : run.mode === "flow_cleanup"
+                                    ? "border-destructive/40 text-destructive bg-destructive/5 text-[10px]"
+                                    : run.mode === "real_ab_test"
+                                      ? "border-emerald-500/40 text-emerald-500 bg-emerald-500/5 text-[10px]"
+                                      : "border-blue-500/40 text-blue-500 text-[10px]"
                               }
                             >
                               {run.mode}
                             </Badge>
                           </td>
                           <td className="p-2.5">
-                            <Badge
-                              className={
-                                run.status === "success"
-                                  ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-0 text-[10px]"
-                                  : "bg-destructive/20 text-destructive border-0 text-[10px]"
-                              }
-                            >
-                              {run.status}
-                            </Badge>
+                            {run.internal_notification_status === "recorded" ? (
+                              <Badge className="bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-0 text-[10px]">
+                                Gravada
+                              </Badge>
+                            ) : run.internal_notification_status ===
+                              "failed" ? (
+                              <Badge className="bg-destructive/20 text-destructive border-0 text-[10px]">
+                                Falha
+                              </Badge>
+                            ) : (
+                              <span className="text-muted-foreground text-[10px]">
+                                —
+                              </span>
+                            )}
+                          </td>
+                          <td className="p-2.5">
+                            {run.push_delivery_status === "delivered" ? (
+                              <Badge className="bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-0 text-[10px]">
+                                Enviado (201)
+                              </Badge>
+                            ) : run.push_delivery_status ===
+                              "unavailable_no_subscription" ? (
+                              <Badge className="bg-amber-500/20 text-amber-600 dark:text-amber-400 border-0 text-[10px]">
+                                Sem Sub
+                              </Badge>
+                            ) : run.push_delivery_status === "failed" ? (
+                              <Badge className="bg-destructive/20 text-destructive border-0 text-[10px]">
+                                Falhou
+                              </Badge>
+                            ) : (
+                              <span className="text-muted-foreground text-[10px]">
+                                —
+                              </span>
+                            )}
                           </td>
                           <td className="p-2.5 font-bold text-gold">
                             +{run.points_reward}
                           </td>
                           <td className="p-2.5 font-mono text-[10px] text-muted-foreground truncate max-w-[100px]">
-                            {run.admin_id?.slice(0, 8)}...
+                            {run.admin_user_id?.slice(0, 8)}...
                           </td>
-                          <td className="p-2.5 text-muted-foreground text-[11px] max-w-[200px] truncate">
-                            {run.notes || "—"}
+                          <td className="p-2.5 text-muted-foreground text-[11px] max-w-[220px] truncate">
+                            {run.result_summary || "Execução registrada"}
                           </td>
                         </tr>
                       ))}
@@ -1083,17 +1296,16 @@ export function AdminReferralTestCenter() {
           <Card className="border-border/60 bg-card shadow-sm">
             <CardHeader className="pb-3">
               <CardTitle className="text-sm font-bold flex items-center gap-2">
-                <MessageSquare className="w-4 h-4 text-emerald-500" />
+                <MessageSquare className="h-4 w-4 text-emerald-500" />
                 Auditoria de Viabilidade • WhatsApp Business Platform & SMS
               </CardTitle>
               <CardDescription className="text-xs">
-                Parecer de arquitetura para expansão multicanal (sem contratação
-                de serviço ou tokens no frontend)
+                Parecer de arquitetura para expansão multicanal (documentado em{" "}
+                <code>docs/whatsapp-sms-auditoria.md</code>)
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 text-xs leading-relaxed text-muted-foreground">
               <div className="grid md:grid-cols-2 gap-4">
-                {/* Bloco WhatsApp */}
                 <div className="p-3.5 rounded-xl bg-secondary/30 border border-border/50 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-foreground flex items-center gap-1.5">
@@ -1104,43 +1316,36 @@ export function AdminReferralTestCenter() {
                       variant="outline"
                       className="text-[10px] border-emerald-500/30 text-emerald-500"
                     >
-                      Recomendado p/ Fase Futura
+                      Recomendado p/ Futuro
                     </Badge>
                   </div>
                   <ul className="list-disc list-inside space-y-1 text-[11px]">
                     <li>
-                      <strong>Arquitetura de Segurança:</strong> Segredos (
-                      <code>WHATSAPP_TOKEN</code>, <code>PHONE_NUMBER_ID</code>)
-                      residem <em>exclusivamente</em> nos segredos do Supabase
-                      (Deno Edge Function <code>send-whatsapp</code>). Jamais
-                      expostos no front.
+                      <strong>Segurança de Segredos:</strong> Tokens residem
+                      estritamente no servidor Supabase (Edge Functions). Zero
+                      exposição no front.
                     </li>
                     <li>
-                      <strong>Opt-In & LGPD:</strong> Consentimento obrigatório
-                      no cadastro (campo <code>opt_in_whatsapp</code> na tabela{" "}
-                      <code>profiles</code>).
+                      <strong>Opt-In & LGPD:</strong> Consentimento explícito
+                      mandatório; cadastrar telefone não autoriza disparo.
                     </li>
                     <li>
-                      <strong>Templates Aprovados:</strong> A Meta exige
-                      pré-aprovação de templates com variáveis, por exemplo "Olá
-                      &#123;&#123;1&#125;&#125;, seu amigo
-                      &#123;&#123;2&#125;&#125; entrou no Goplay...". Disparos
-                      fora da janela de 24h sem template são recusados pela API.
+                      <strong>Templates Pré-Aprovados:</strong> Categoria
+                      UTILITY exigida pela Meta para mensagens iniciadas pela
+                      empresa.
                     </li>
                     <li>
-                      <strong>Custo Aproximado:</strong> Categoria
-                      Marketing/Utility cobrado por conversa iniciada (aprox.
-                      $0.05 por conversa no Brasil).
+                      <strong>Custo Unitário:</strong> ~US$ 0,03 a US$ 0,04 por
+                      conversa de 24h no Brasil.
                     </li>
                   </ul>
                 </div>
 
-                {/* Bloco SMS */}
                 <div className="p-3.5 rounded-xl bg-secondary/30 border border-border/50 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-foreground flex items-center gap-1.5">
                       <Smartphone className="h-4 w-4 text-blue-500" />
-                      2. Gateway SMS Transacional (Twilio / Zenvia)
+                      2. Gateway SMS Transacional (Brasil)
                     </span>
                     <Badge
                       variant="outline"
@@ -1151,23 +1356,17 @@ export function AdminReferralTestCenter() {
                   </div>
                   <ul className="list-disc list-inside space-y-1 text-[11px]">
                     <li>
-                      <strong>Arquitetura:</strong> Edge Function intermediadora
-                      com rate limiting estrito por IP e por telefone para
-                      prevenir abuso de custos.
+                      <strong>Limitação Técnica:</strong> 160 caracteres (GSM-7)
+                      ou 70 com emojis (Unicode). Sem botões interativos.
                     </li>
                     <li>
-                      <strong>Limitações Técnicas:</strong> Limite de 160
-                      caracteres (GSM-7) ou 70 caracteres com emojis
-                      (Unicode/UCS-2). Não suporta botões interativos ricos.
+                      <strong>Filtros Anti-Spam:</strong> Requer Shortcode
+                      homologado Anatel para evitar bloqueios de operadoras em
+                      links.
                     </li>
                     <li>
-                      <strong>Taxa de Entrega & Bloqueios:</strong> Operadoras
-                      brasileiras aplicam filtros anti-spam pesados em links
-                      curtos. Requer Shortcode homologado pela Anatel.
-                    </li>
-                    <li>
-                      <strong>Custo Unitário:</strong> Custo fixo por segmento
-                      (aprox. R$ 0,08 a R$ 0,15 por SMS enviado).
+                      <strong>Custo Unitário:</strong> R$ 0,08 a R$ 0,16 por
+                      segmento de SMS enviado.
                     </li>
                   </ul>
                 </div>
@@ -1178,11 +1377,10 @@ export function AdminReferralTestCenter() {
                 <div>
                   <strong>Conclusão da Auditoria:</strong> O canal{" "}
                   <strong>Web Push FCM</strong> já implantado no Goplay é
-                  gratuito, instantâneo, com suporte a ações e sem custo por
-                  envio. Para a etapa de escala, o{" "}
-                  <strong>WhatsApp Cloud API</strong> é a melhor opção para
-                  mensagens acionáveis (resgates e convites), devendo ser
-                  ativado via Edge Function sem alterar a lógica de pontos.
+                  gratuito, instantâneo e totalmente funcional no PWA Samsung
+                  Galaxy. O WhatsApp Cloud API é a melhor alternativa para
+                  notificações acionáveis em fase futura com consentimento
+                  voluntário.
                 </div>
               </div>
             </CardContent>

@@ -1270,8 +1270,18 @@ export type Database = {
     Functions: {
       admin_cleanup_referral_test_artifacts: {
         Args: {
-          p_referred_id: string
-          p_referrer_id: string
+          p_execution_id?: string | null
+          p_referred_id?: string | null
+          p_referrer_id?: string | null
+        }
+        Returns: Json
+      }
+      admin_record_push_test_result: {
+        Args: {
+          p_execution_id: string
+          p_push_reports?: Json
+          p_push_status?: string
+          p_summary?: string
         }
         Returns: Json
       }
