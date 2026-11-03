@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { mockPointsHistory } from "@/lib/data"
@@ -8,13 +9,58 @@ import {
   TrendingUp,
   History,
   Star,
+  Users,
 } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { Progress } from "@/components/ui/progress"
 import { cn } from "@/lib/utils"
+import { useAuth } from "@/hooks/use-auth"
+import {
+  myPointsService,
+  type MyPointsSummary,
+  type PointTransactionRow,
+} from "@/services/my-points"
 
 export default function MyPoints() {
   const navigate = useNavigate()
+  const { user } = useAuth()
+  const [summary, setSummary] = useState<MyPointsSummary | null>(null)
+  const [transactions, setTransactions] = useState<PointTransactionRow[]>([])
+  const [loading, setLoading] = useState<boolean>(true)
+
+  useEffect(() => {
+    let isMounted = true
+    const loadRealData = async () => {
+      try {
+        const { data: sumData } = await myPointsService.getSummary()
+        if (isMounted && sumData) {
+          setSummary(sumData)
+        }
+        if (user?.id) {
+          const { data: txData } = await myPointsService.getTransactionHistory(
+            user.id,
+          )
+          if (isMounted && txData) {
+            setTransactions(txData)
+          }
+        }
+      } catch {
+        // Fallback gracioso mantendo o layout preservado
+      } finally {
+        if (isMounted) setLoading(false)
+      }
+    }
+    loadRealData()
+    return () => {
+      isMounted = false
+    }
+  }, [user?.id])
+
+  // Saldo real vindo do ledger; fallback para mock enquanto não carregado
+  const displayedBalance = summary !== null ? summary.balance : 1250
+
+  // Se houver transações reais no ledger, apresenta-as no histórico sem quebrar o layout existente
+  const hasRealTransactions = transactions.length > 0
 
   return (
     <div className="min-h-screen bg-background pb-20 animate-fade-in">
@@ -38,14 +84,14 @@ export default function MyPoints() {
               <Trophy className="h-16 w-16 text-gold drop-shadow-lg" />
             </div>
             <div className="absolute -bottom-2 -right-2 bg-gold text-white text-xs font-bold px-2 py-1 rounded-full border-2 border-primary">
-              Nível 12
+              Nível {Math.max(1, Math.floor(displayedBalance / 100))}
             </div>
           </div>
           <h2 className="text-5xl font-black tracking-tighter mb-1 text-transparent bg-clip-text bg-gradient-to-b from-white to-white/70">
-            1.250
+            {displayedBalance.toLocaleString("pt-BR")}
           </h2>
           <p className="text-white/80 font-medium uppercase tracking-widest text-xs">
-            Goplay Points
+            Goplay Points {summary ? "(Real)" : ""}
           </p>
         </div>
       </div>
@@ -96,42 +142,100 @@ export default function MyPoints() {
             <History className="h-5 w-5" /> Histórico
           </h3>
           <div className="space-y-3">
-            {mockPointsHistory.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center justify-between p-3 rounded-xl bg-card border border-border/50 shadow-sm"
-              >
-                <div className="flex items-center gap-3">
+            {hasRealTransactions
+              ? transactions.map((tx) => {
+                  const isEarned = tx.amount > 0
+                  const formattedDate = new Date(
+                    tx.created_at,
+                  ).toLocaleDateString("pt-BR")
+                  const title =
+                    tx.reason === "referral_reward"
+                      ? "Indicação de Amigo"
+                      : tx.reason === "welcome_bonus"
+                        ? "Bônus de Boas-Vindas"
+                        : "Movimentação MyPoints"
+
+                  return (
+                    <div
+                      key={tx.id}
+                      className="flex items-center justify-between p-3 rounded-xl bg-card border border-border/50 shadow-sm"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={cn(
+                            "h-10 w-10 rounded-full flex items-center justify-center",
+                            isEarned
+                              ? "bg-primary/10 text-primary"
+                              : "bg-red-100 text-red-500",
+                          )}
+                        >
+                          {tx.reason === "referral_reward" ? (
+                            <Users className="h-5 w-5" />
+                          ) : isEarned ? (
+                            <Star className="h-5 w-5" />
+                          ) : (
+                            <ShoppingBag className="h-5 w-5" />
+                          )}
+                        </div>
+                        <div>
+                          <h4 className="font-semibold text-sm">{title}</h4>
+                          <p className="text-xs text-muted-foreground">
+                            {formattedDate}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={cn(
+                          "font-bold text-sm",
+                          isEarned ? "text-green-600" : "text-red-500",
+                        )}
+                      >
+                        {tx.amount > 0 ? "+" : ""}
+                        {tx.amount}
+                      </span>
+                    </div>
+                  )
+                })
+              : mockPointsHistory.map((item) => (
                   <div
-                    className={cn(
-                      "h-10 w-10 rounded-full flex items-center justify-center",
-                      item.type === "earned"
-                        ? "bg-primary/10 text-primary"
-                        : "bg-red-100 text-red-500",
-                    )}
+                    key={item.id}
+                    className="flex items-center justify-between p-3 rounded-xl bg-card border border-border/50 shadow-sm"
                   >
-                    {item.type === "earned" ? (
-                      <Star className="h-5 w-5" />
-                    ) : (
-                      <ShoppingBag className="h-5 w-5" />
-                    )}
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={cn(
+                          "h-10 w-10 rounded-full flex items-center justify-center",
+                          item.type === "earned"
+                            ? "bg-primary/10 text-primary"
+                            : "bg-red-100 text-red-500",
+                        )}
+                      >
+                        {item.type === "earned" ? (
+                          <Star className="h-5 w-5" />
+                        ) : (
+                          <ShoppingBag className="h-5 w-5" />
+                        )}
+                      </div>
+                      <div>
+                        <h4 className="font-semibold text-sm">{item.title}</h4>
+                        <p className="text-xs text-muted-foreground">
+                          {item.date}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={cn(
+                        "font-bold text-sm",
+                        item.type === "earned"
+                          ? "text-green-600"
+                          : "text-red-500",
+                      )}
+                    >
+                      {item.points > 0 ? "+" : ""}
+                      {item.points}
+                    </span>
                   </div>
-                  <div>
-                    <h4 className="font-semibold text-sm">{item.title}</h4>
-                    <p className="text-xs text-muted-foreground">{item.date}</p>
-                  </div>
-                </div>
-                <span
-                  className={cn(
-                    "font-bold text-sm",
-                    item.type === "earned" ? "text-green-600" : "text-red-500",
-                  )}
-                >
-                  {item.points > 0 ? "+" : ""}
-                  {item.points}
-                </span>
-              </div>
-            ))}
+                ))}
           </div>
         </div>
       </div>

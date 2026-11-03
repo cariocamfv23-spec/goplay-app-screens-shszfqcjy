@@ -33,6 +33,7 @@ import {
   Eye,
   CheckCircle2,
   AlertCircle,
+  Gift,
 } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import useNotificationStore from "@/stores/useNotificationStore"
@@ -128,6 +129,10 @@ export function NotificationMenu() {
         return <Trophy className="h-4 w-4 text-gold" />
       case "invite":
         return <Calendar className="h-4 w-4 text-blue-500" />
+      case "referral_reward":
+      case "point_credit":
+      case "reward":
+        return <Gift className="h-4 w-4 text-gold" />
       case "like":
         return <Heart className="h-4 w-4 text-red-500" />
       case "weather":
@@ -352,6 +357,10 @@ export function NotificationMenu() {
                           : "bg-muted border-transparent",
                         notification.title.toLowerCase().includes("vip") &&
                           "bg-gold/10 border-gold/30",
+                        (notification.type === "referral_reward" ||
+                          notification.type === "point_credit" ||
+                          notification.type === "reward") &&
+                          "bg-amber-500/10 border-amber-500/30",
                         notification.type === "system_update" &&
                           "bg-primary/10 border-primary/30",
                         (notification.type === "time_travel" ||

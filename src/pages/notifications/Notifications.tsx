@@ -26,6 +26,7 @@ import {
   History,
   CheckCircle2,
   AlertCircle,
+  Gift,
 } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import useNotificationStore from "@/stores/useNotificationStore"
@@ -91,6 +92,10 @@ export default function Notifications() {
         return <Trophy className="h-5 w-5 text-gold" />
       case "invite":
         return <Calendar className="h-5 w-5 text-blue-500" />
+      case "referral_reward":
+      case "point_credit":
+      case "reward":
+        return <Gift className="h-5 w-5 text-gold" />
       case "like":
         return <Heart className="h-5 w-5 text-red-500" />
       case "weather":
@@ -188,6 +193,13 @@ export default function Notifications() {
 
     if (type === "registration_approved")
       return "border-l-4 border-l-emerald-500 bg-emerald-500/10 dark:bg-emerald-950/20"
+
+    if (
+      type === "referral_reward" ||
+      type === "point_credit" ||
+      type === "reward"
+    )
+      return "border-l-4 border-l-amber-500 bg-amber-500/10 dark:bg-amber-950/20"
 
     if (type === "registration_rejected")
       return "border-l-4 border-l-red-500 bg-red-500/10 dark:bg-red-950/20"
@@ -368,6 +380,10 @@ export default function Notifications() {
                         className={cn(
                           "mt-1 h-10 w-10 rounded-full flex items-center justify-center shrink-0 border border-border/50",
                           not.read ? "bg-secondary/50" : "bg-secondary",
+                          (not.type === "referral_reward" ||
+                            not.type === "point_credit" ||
+                            not.type === "reward") &&
+                            "bg-amber-500/10 border-amber-500/30",
                           isVipAlert(not.title, not.message) &&
                             "bg-gold/10 border-gold/30",
                           (not.title.toLowerCase().includes("scout") ||

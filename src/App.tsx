@@ -187,6 +187,7 @@ const PWASettings = lazy(() => import("./pages/settings/PWASettings"))
 const GoplayIdCapture = lazy(() => import("./pages/settings/GoplayIdCapture"))
 const NotFound = lazy(() => import("./pages/NotFound"))
 const Ranking = lazy(() => import("./pages/gamification/Ranking"))
+const MyPoints = lazy(() => import("./pages/gamification/MyPoints"))
 const Notifications = lazy(() => import("./pages/notifications/Notifications"))
 
 // AI
@@ -623,6 +624,7 @@ const App = () => {
                               element={<RecruiterDashboard />}
                             />
                             <Route path="/ranking" element={<Ranking />} />
+                            <Route path="/my-points" element={<MyPoints />} />
                             <Route
                               path="/notifications"
                               element={<Notifications />}
