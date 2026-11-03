@@ -71,6 +71,16 @@ export const profileService = {
         return { data: null, error: new Error("ID do usuário não fornecido.") }
       }
 
+      // 1. Tentar carregar via RPC segura get_my_private_profile para incluir dados de contato
+      const { data: rpcData, error: rpcError } = await supabase.rpc(
+        "get_my_private_profile" as any,
+      )
+
+      if (!rpcError && rpcData) {
+        return { data: rpcData as unknown as ProfileRow, error: null }
+      }
+
+      // Fallback padrão se a sessão não responder via RPC
       const { data, error } = await supabase
         .from("profiles")
         .select("*")
@@ -80,7 +90,23 @@ export const profileService = {
       if (error) {
         return { data: null, error: new Error(error.message) }
       }
-      return { data: data as unknown as ProfileRow ?? null, error: null }
+
+      // Se houver dados privados na tabela isolada, mesclar
+      const { data: privData } = await supabase
+        .from("profile_private_info" as any)
+        .select("phone, contact_info")
+        .eq("id", userId)
+        .maybeSingle()
+
+      const merged = data
+        ? {
+            ...data as unknown as ProfileRow,
+            phone: (privData as any)?.phone ?? null,
+            contact_info: (privData as any)?.contact_info ?? null,
+          }
+        : null
+
+      return { data: merged, error: null }
     } catch (err: any) {
       return {
         data: null,

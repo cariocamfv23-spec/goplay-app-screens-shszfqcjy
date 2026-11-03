@@ -302,7 +302,7 @@ export default function Marketplace() {
               {recentOrders.map((order) => (
                 <div
                   key={order.id}
-                  onClick={() => navigate(`/orders/${order.id}`)}
+                  onClick={() => navigate(`/marketplace/orders/${order.id}`)}
                   className="cursor-pointer p-3 rounded-xl bg-card/60 hover:bg-card border border-border/50 hover:border-primary/40 transition-all flex items-center gap-3"
                 >
                   <div className="w-10 h-10 rounded-lg overflow-hidden bg-secondary/40 shrink-0 flex items-center justify-center">

@@ -1,6 +1,8 @@
 import { mockCalls } from "@/lib/mock-calls"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { Sparkles } from "lucide-react"
 import {
   Phone,
   PhoneIncoming,
@@ -42,6 +44,18 @@ export function CallHistory() {
 
   return (
     <div className="space-y-1 p-4 pt-2 animate-fade-in-up">
+      <div className="flex items-center justify-between pb-2 mb-1 border-b border-border/20 px-1">
+        <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+          Chamadas Recentes
+        </span>
+        <Badge
+          variant="outline"
+          className="text-[9px] bg-amber-500/10 text-amber-500 border-amber-500/30 flex items-center gap-1 font-semibold"
+        >
+          <Sparkles className="w-2.5 h-2.5" />
+          Histórico Demonstrativo
+        </Badge>
+      </div>
       {mockCalls.map((call) => (
         <div
           key={call.id}

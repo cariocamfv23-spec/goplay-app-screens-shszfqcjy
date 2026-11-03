@@ -703,11 +703,19 @@ export default function Matchmaking() {
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div className="flex flex-col items-center">
-            <h1 className="text-lg font-black uppercase tracking-widest bg-clip-text text-transparent bg-gradient-to-r from-primary to-[hsl(var(--gold))]">
-              Matchmaking
-            </h1>
+            <div className="flex items-center gap-1.5">
+              <h1 className="text-lg font-black uppercase tracking-widest bg-clip-text text-transparent bg-gradient-to-r from-primary to-[hsl(var(--gold))]">
+                Matchmaking
+              </h1>
+              <Badge
+                variant="outline"
+                className="text-[8px] bg-amber-500/10 text-amber-500 border-amber-500/30 font-bold px-1.5 py-0"
+              >
+                Protótipo
+              </Badge>
+            </div>
             <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">
-              Smart Game Scheduler
+              Smart Game Scheduler (Demonstrativo)
             </span>
           </div>
           <div className="w-10 shrink-0" />

@@ -3,7 +3,8 @@ import { foodCategories, mockFoodPosts } from "./mockData"
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { Utensils, Image as ImageIcon, Send, X } from "lucide-react"
+import { Utensils, Image as ImageIcon, Send, X, Sparkles } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
 import { FoodHighlights } from "@/components/food-sport/FoodHighlights"
 import { FoodPostCard } from "@/components/food-sport/FoodPostCard"
 import { CreateFoodPostFab } from "@/components/food-sport/CreateFoodPostFab"
@@ -121,9 +122,18 @@ export default function FoodSport() {
             <div className="p-2 bg-orange-500/10 rounded-xl">
               <Utensils className="w-5 h-5 text-orange-500" />
             </div>
-            <h1 className="text-xl font-bold tracking-tight text-foreground">
-              Food <span className="text-orange-500">Sport</span>
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-bold tracking-tight text-foreground">
+                Food <span className="text-orange-500">Sport</span>
+              </h1>
+              <Badge
+                variant="outline"
+                className="text-[10px] bg-amber-500/10 text-amber-500 border-amber-500/30 flex items-center gap-1 font-semibold"
+              >
+                <Sparkles className="w-3 h-3" />
+                Demonstrativo
+              </Badge>
+            </div>
           </div>
         </div>
 

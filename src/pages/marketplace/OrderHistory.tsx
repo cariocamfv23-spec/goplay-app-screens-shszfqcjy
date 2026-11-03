@@ -194,7 +194,7 @@ export default function OrderHistory() {
             {orders.map((order) => (
               <Card
                 key={order.id}
-                onClick={() => navigate(`/orders/${order.id}`)}
+                onClick={() => navigate(`/marketplace/orders/${order.id}`)}
                 className="cursor-pointer group overflow-hidden rounded-2xl border border-border/50 hover:border-primary/50 bg-card hover:shadow-lg transition-all"
               >
                 <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

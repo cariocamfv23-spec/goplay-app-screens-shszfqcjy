@@ -1,3 +1,5 @@
+// Goplay Mock Data: Classificação R-03: (A) Mock interno legado
+// Mantido para compatibilidade e histórico de protótipo de e-commerce; na loja real os pedidos usam Supabase
 import { Product, mockProducts } from "@/lib/data"
 
 export interface OrderItem {
