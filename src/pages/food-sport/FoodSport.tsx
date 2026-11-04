@@ -12,6 +12,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { toast } from "sonner"
+import { DemoBadge } from "@/components/DemoBadge"
 import {
   Select,
   SelectContent,
@@ -163,6 +164,9 @@ export default function FoodSport() {
 
       {/* Main Content Area */}
       <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div className="px-4 pt-3 max-w-2xl mx-auto">
+          <DemoBadge messageKey="foodSport" />
+        </div>
         {/* Highlights Section */}
         {activeCategory === "Todos" && <FoodHighlights />}
 

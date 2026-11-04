@@ -19,6 +19,7 @@ import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { useAiCoachStore } from "@/stores/useAiCoachStore"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { DemoBadge } from "@/components/DemoBadge"
 
 export default function ArenaMode() {
   const navigate = useNavigate()
@@ -272,6 +273,11 @@ export default function ArenaMode() {
 
       {/* --- HUD Layer: UI --- */}
       <div className="relative z-20 flex-1 flex flex-col p-4 pointer-events-none">
+        {/* Demo Badge */}
+        <div className="relative z-30 pointer-events-none mb-2">
+          <DemoBadge messageKey="arenaMode" />
+        </div>
+
         {/* Top Bar */}
         <div className="flex justify-between items-start pointer-events-auto">
           <Button

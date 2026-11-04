@@ -3,6 +3,7 @@ import { Orbit } from "lucide-react"
 import { CreateTribeDialog } from "@/components/nexus/CreateTribeDialog"
 import { useNexusStore } from "@/stores/useNexusStore"
 import { mockUser } from "@/lib/data"
+import { DemoBadge } from "@/components/DemoBadge"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
 import { TribeCard } from "@/components/nexus/TribeCard"
@@ -72,6 +73,8 @@ export default function NexusHub() {
           </div>
           <CreateTribeDialog />
         </div>
+
+        <DemoBadge messageKey="nexus" />
 
         <Tabs value={mainTab} onValueChange={setMainTab} className="w-full">
           <TabsList className="w-full h-auto bg-secondary/50 rounded-2xl p-1.5 flex mb-6 shadow-inner">

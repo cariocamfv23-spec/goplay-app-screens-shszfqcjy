@@ -5,6 +5,7 @@ import { ArrowLeft, MapPin, CreditCard, Clock, Navigation } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Card, CardContent } from "@/components/ui/card"
 import { toast } from "sonner"
+import { DemoBadge } from "@/components/DemoBadge"
 
 export default function RideRequest() {
   const { driverId } = useParams()
@@ -46,6 +47,7 @@ export default function RideRequest() {
         >
           <ArrowLeft className="h-5 w-5" />
         </Button>
+        <DemoBadge messageKey="driver" className="mt-3" />
       </div>
 
       <div className="mt-auto relative z-10 bg-background rounded-t-3xl shadow-2xl p-6 border-t border-border/50 animate-slide-up">

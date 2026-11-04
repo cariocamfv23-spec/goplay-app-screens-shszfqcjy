@@ -18,6 +18,7 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { mockArenaArticles, type ArenaArticle } from "@/lib/data"
+import { DemoBadge } from "@/components/DemoBadge"
 
 const categories = [
   "Todos",
@@ -39,16 +40,17 @@ function ArticleDetail({
 }) {
   return (
     <div className="min-h-[calc(100vh-8rem)] bg-background pb-24 animate-in slide-in-from-right-4 duration-500">
-      <div className="sticky top-16 z-30 bg-background/90 backdrop-blur-md border-b border-border/40 px-5 py-4 flex items-center">
+      <div className="sticky top-16 z-30 bg-background/90 backdrop-blur-md border-b border-border/40 px-5 py-3 flex flex-col gap-2">
         <Button
           variant="ghost"
           size="sm"
           onClick={onBack}
-          className="-ml-2 text-muted-foreground hover:text-foreground"
+          className="-ml-2 text-muted-foreground hover:text-foreground self-start"
         >
           <ArrowLeft className="w-5 h-5 mr-2" />
           Voltar
         </Button>
+        <DemoBadge messageKey="arena" />
       </div>
 
       <div className="px-5 pt-6 max-w-3xl mx-auto space-y-6">
@@ -183,6 +185,7 @@ export default function ArenaGo() {
             </p>
           </div>
         </div>
+        <DemoBadge messageKey="arena" className="mb-2" />
 
         <div className="relative mb-4">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />

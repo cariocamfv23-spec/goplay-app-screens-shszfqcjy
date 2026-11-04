@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button"
 import { useNavigate } from "react-router-dom"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { DriverMetricsCard } from "@/components/DriverMetricsCard"
+import { DemoBadge } from "@/components/DemoBadge"
 
 const chartConfig = {
   rides: {
@@ -45,6 +46,8 @@ export default function DriverPerformance() {
         </Button>
         <h1 className="text-xl font-bold">Performance de Motoristas</h1>
       </div>
+
+      <DemoBadge messageKey="driver" className="mb-6" />
 
       <div className="grid grid-cols-2 gap-4 mb-6">
         <DriverMetricsCard

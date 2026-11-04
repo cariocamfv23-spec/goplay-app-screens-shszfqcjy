@@ -14,6 +14,7 @@ import { useNavigate, useParams } from "react-router-dom"
 import { mockRideRequests } from "@/lib/data"
 import { useState } from "react"
 import { toast } from "sonner"
+import { DemoBadge } from "@/components/DemoBadge"
 
 export default function ActiveRide() {
   const navigate = useNavigate()
@@ -56,16 +57,19 @@ export default function ActiveRide() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <div className="p-4 border-b flex items-center gap-4 sticky top-0 bg-background z-10">
-        <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-          <ArrowLeft className="h-5 w-5" />
-        </Button>
-        <div>
-          <h1 className="text-lg font-bold">Em Corrida</h1>
-          <p className="text-xs text-primary font-medium animate-pulse">
-            {getStatusLabel()}
-          </p>
+      <div className="p-4 border-b flex flex-col gap-2 sticky top-0 bg-background z-10">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div>
+            <h1 className="text-lg font-bold">Em Corrida</h1>
+            <p className="text-xs text-primary font-medium animate-pulse">
+              {getStatusLabel()}
+            </p>
+          </div>
         </div>
+        <DemoBadge messageKey="driver" />
       </div>
 
       <div className="flex-1 relative">

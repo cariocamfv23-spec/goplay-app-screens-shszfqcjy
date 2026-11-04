@@ -20,6 +20,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { PaymentDialog } from "@/components/PaymentDialog"
 import { useCartStore } from "@/stores/useCartStore"
+import { DemoBadge } from "@/components/DemoBadge"
 
 export default function ProductDetails() {
   const { id } = useParams()
@@ -118,6 +119,7 @@ export default function ProductDetails() {
       </div>
 
       <div className="px-5 pt-2 pb-6 space-y-6">
+        <DemoBadge messageKey="marketplaceProduct" className="mb-1" />
         <div className="flex justify-between items-start">
           <div className="space-y-2 flex-1 pr-4">
             <div className="flex gap-2">

@@ -6,6 +6,7 @@ import { ChatBubble } from "@/components/chat/ChatBubble"
 import { ChatInput } from "@/components/chat/ChatInput"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { useEffect, useRef } from "react"
+import { DemoBadge } from "@/components/DemoBadge"
 
 export default function BotDaVerdade() {
   const navigate = useNavigate()
@@ -61,6 +62,9 @@ export default function BotDaVerdade() {
         >
           <Trash2 className="h-4 w-4" />
         </Button>
+      </div>
+      <div className="relative z-10 px-4 pt-2">
+        <DemoBadge messageKey="botDaVerdade" />
       </div>
 
       {/* Chat Area */}

@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button"
 import { ArrowLeft } from "lucide-react"
 import { useNavigate } from "react-router-dom"
+import { DemoBadge } from "@/components/DemoBadge"
 
 export default function DriverRewards() {
   const navigate = useNavigate()
@@ -15,6 +16,7 @@ export default function DriverRewards() {
         <ArrowLeft className="h-5 w-5" />
       </Button>
       <h1 className="text-2xl font-bold mb-4">Prêmios do Motorista</h1>
+      <DemoBadge messageKey="driver" className="mb-4" />
       <p className="text-muted-foreground">Em breve.</p>
     </div>
   )
