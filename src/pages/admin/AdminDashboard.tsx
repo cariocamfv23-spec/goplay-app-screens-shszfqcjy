@@ -244,44 +244,55 @@ export default function AdminDashboard() {
       </div>
 
       <Tabs defaultValue="metrics" className="w-full space-y-6">
-        <TabsList className="bg-secondary/60 p-1 rounded-xl">
-          <TabsTrigger value="metrics" className="gap-2 text-xs font-semibold">
-            <Activity className="w-4 h-4" />
-            {t("admin.metricsTab")}
+        <TabsList className="bg-secondary/60 p-1 rounded-xl grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 h-auto w-full gap-1">
+          <TabsTrigger
+            value="metrics"
+            className="gap-1.5 text-xs font-semibold py-2 px-2.5 h-auto justify-center"
+          >
+            <Activity className="w-4 h-4 shrink-0" />
+            <span className="truncate">{t("admin.metricsTab")}</span>
           </TabsTrigger>
-          <TabsTrigger value="reports" className="gap-2 text-xs font-semibold">
-            <ShieldAlert className="w-4 h-4 text-amber-500" />
-            {t("admin.moderationTab")}
+          <TabsTrigger
+            value="reports"
+            className="gap-1.5 text-xs font-semibold py-2 px-2.5 h-auto justify-center"
+          >
+            <ShieldAlert className="w-4 h-4 text-amber-500 shrink-0" />
+            <span className="truncate">{t("admin.moderationTab")}</span>
             {reports.filter((r) => r.status === "pending").length > 0 && (
-              <Badge className="ml-1 px-1.5 py-0 h-4 bg-destructive text-white text-[10px]">
+              <Badge className="ml-1 px-1 py-0 h-4 bg-destructive text-white text-[10px] shrink-0">
                 {reports.filter((r) => r.status === "pending").length}
               </Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="users" className="gap-2 text-xs font-semibold">
-            <Users className="w-4 h-4" />
-            {t("admin.usersTab")} ({realProfiles.length})
+          <TabsTrigger
+            value="users"
+            className="gap-1.5 text-xs font-semibold py-2 px-2.5 h-auto justify-center"
+          >
+            <Users className="w-4 h-4 shrink-0" />
+            <span className="truncate">
+              {t("admin.usersTab")} ({realProfiles.length})
+            </span>
           </TabsTrigger>
           <TabsTrigger
             value="emails"
-            className="gap-2 text-xs font-semibold text-primary"
+            className="gap-1.5 text-xs font-semibold py-2 px-2.5 h-auto justify-center text-primary"
           >
-            <Mail className="w-4 h-4" />
-            E-mails em Massa
+            <Mail className="w-4 h-4 shrink-0" />
+            <span className="truncate">E-mails em Massa</span>
           </TabsTrigger>
           <TabsTrigger
             value="rewards"
-            className="gap-2 text-xs font-semibold text-primary bg-primary/5 border border-primary/20 data-[state=active]:bg-primary/20"
+            className="gap-1.5 text-xs font-semibold py-2 px-2.5 h-auto justify-center text-primary bg-primary/5 border border-primary/20 data-[state=active]:bg-primary/20"
           >
-            <Gift className="w-4 h-4 text-primary" />
-            Recompensas & Pedidos
+            <Gift className="w-4 h-4 text-primary shrink-0" />
+            <span className="truncate">Recompensas & Pedidos</span>
           </TabsTrigger>
           <TabsTrigger
             value="referral-tests"
-            className="gap-2 text-xs font-semibold text-gold bg-gold/5 border border-gold/20 data-[state=active]:bg-gold/20"
+            className="gap-1.5 text-xs font-semibold py-2 px-2.5 h-auto justify-center text-gold bg-gold/5 border border-gold/20 data-[state=active]:bg-gold/20"
           >
-            <Sparkles className="w-4 h-4 text-gold" />
-            Testes MyPoints
+            <Sparkles className="w-4 h-4 text-gold shrink-0" />
+            <span className="truncate">Testes MyPoints</span>
           </TabsTrigger>
         </TabsList>
 

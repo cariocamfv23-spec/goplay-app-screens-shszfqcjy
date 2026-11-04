@@ -323,17 +323,25 @@ export function AdminReferralTestCenter() {
         // Falha no envio ou erro HTTP retornado pelo servidor
         if (httpCode === 401) {
           computedPushStatus = "permission_denied"
-          diagnosticMessage = `Falha de autenticação (HTTP 401): Sessão expirada ou token inválido. Renove seu login no app.`
+          diagnosticMessage =
+            pushResult.error ||
+            `Falha de autenticação (HTTP 401): Sessão expirada ou token inválido. Renove seu login no app.`
         } else if (httpCode === 403) {
           computedPushStatus = "permission_denied"
-          diagnosticMessage = `Permissão negada (HTTP 403): Somente administradores com is_admin=true podem disparar o push de teste para a própria conta.`
+          diagnosticMessage =
+            pushResult.error ||
+            `Permissão negada (HTTP 403): Somente administradores com is_admin=true podem disparar o push de teste para a própria conta.`
         } else if (httpCode === 503) {
           computedPushStatus = "failed"
-          diagnosticMessage = `Configuração ausente (HTTP 503): Credenciais VAPID não configuradas no servidor Supabase.`
+          diagnosticMessage =
+            pushResult.error ||
+            `Configuração ausente (HTTP 503): Credenciais VAPID não configuradas no servidor Supabase.`
         } else {
           computedPushStatus = "failed"
           const codePrefix = httpCode ? `[HTTP ${httpCode}] ` : ""
-          diagnosticMessage = `${codePrefix}${pushResult.error || pushData?.message || "Erro desconhecido na invocação da Edge Function send-push."}`
+          diagnosticMessage =
+            pushResult.error ||
+            `${codePrefix}${pushData?.message || "Erro desconhecido na invocação da Edge Function send-push."}`
         }
       } else if (pushData?.sentCount && pushData.sentCount > 0) {
         computedPushStatus = "delivered"

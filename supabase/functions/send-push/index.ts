@@ -175,10 +175,11 @@ Deno.serve(async (req: Request) => {
       )
     }
 
-    // ETAPA 2.3 — Central admin de testes de notificação de crédito por indicação:
+    // ETAPA 2.3 / 2.5 — Central admin de testes de notificação de crédito por indicação:
     // push do tipo "referralTest" (modo B) é autorizado APENAS no servidor para
-    // perfis com is_admin=true, e o alvo é SEMPRE a própria conta do admin.
-    // Usuário comum recebe 403 mesmo chamando a função direto com token próprio.
+    // administradores (is_admin=true em profiles ou registro em admin_users), e o alvo
+    // é SEMPRE a própria conta do admin.
+    // Usuário comum recebe 403 explícito. Falhas de rede/banco retornam 500 explícito (nunca presumem silenciosamente não-admin).
     if (
       isTest &&
       (interactionTypeParam === "referralTest" ||
@@ -203,12 +204,70 @@ Deno.serve(async (req: Request) => {
           serviceRoleKey || supabaseAnonKey || "",
           { auth: { persistSession: false } },
         )
-        const { data: adminProfile } = await adminDbCheck
-          .from("profiles")
-          .select("is_admin")
-          .eq("id", callerUser.id)
-          .maybeSingle()
-        if (!adminProfile?.is_admin) {
+
+        // 1. Checa profiles.is_admin
+        const { data: adminProfile, error: profileCheckError } =
+          await adminDbCheck
+            .from("profiles")
+            .select("is_admin")
+            .eq("id", callerUser.id)
+            .maybeSingle()
+
+        if (profileCheckError) {
+          console.error(
+            "[send-push] Falha ao consultar privilégio de admin em profiles:",
+            profileCheckError,
+          )
+          return new Response(
+            JSON.stringify({
+              error:
+                "Falha ao verificar privilégios administrativos no banco de dados. Tente novamente.",
+              details: profileCheckError.message,
+              code: "ADMIN_VERIFICATION_QUERY_FAILED",
+            }),
+            {
+              status: 500,
+              headers: { "Content-Type": "application/json", ...corsHeaders },
+            },
+          )
+        }
+
+        let isCallerAdmin = Boolean(adminProfile?.is_admin)
+
+        // 2. Se falso em profiles, confere tabela canônica admin_users
+        if (!isCallerAdmin) {
+          const { data: adminUserRow, error: adminUserCheckError } =
+            await adminDbCheck
+              .from("admin_users")
+              .select("user_id")
+              .eq("user_id", callerUser.id)
+              .maybeSingle()
+
+          if (adminUserCheckError) {
+            console.error(
+              "[send-push] Falha ao consultar tabela admin_users:",
+              adminUserCheckError,
+            )
+            return new Response(
+              JSON.stringify({
+                error:
+                  "Falha de comunicação ao verificar registro na tabela admin_users.",
+                details: adminUserCheckError.message,
+                code: "ADMIN_USERS_QUERY_FAILED",
+              }),
+              {
+                status: 500,
+                headers: { "Content-Type": "application/json", ...corsHeaders },
+              },
+            )
+          }
+
+          if (adminUserRow?.user_id) {
+            isCallerAdmin = true
+          }
+        }
+
+        if (!isCallerAdmin) {
           return new Response(
             JSON.stringify({
               error:

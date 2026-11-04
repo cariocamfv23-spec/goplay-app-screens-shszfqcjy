@@ -1,8 +1,8 @@
 import { supabase } from "@/lib/supabase/client"
 
 // Centralized Service Worker version matching public/sw.js
-export const SW_VERSION = "2026.10.27-v20"
-export const SW_QUERY_VERSION = "20"
+export const SW_VERSION = "2026.11.04-v21"
+export const SW_QUERY_VERSION = "21"
 export const SW_SCRIPT_URL = `/sw.js?v=${SW_QUERY_VERSION}`
 
 // VAPID Public Key configurada para Web Push no GoPlay App
@@ -462,19 +462,27 @@ export const pushNotificationService = {
           detailedError = `${detailedError} [Resposta bruta: ${responsePayload.rawText.slice(0, 200)}]`
         }
 
-        // Clarify specific standard HTTP edge error cases
+        // Clarify specific standard HTTP edge error cases without erasing the server's specific reason/code
+        const serverCode = responsePayload?.code
+          ? ` [${responsePayload.code}]`
+          : ""
         if (statusCode === 401) {
-          detailedError =
-            detailedError.includes("AUTH_INVALID_TOKEN") ||
-            detailedError.includes("sessão")
-              ? detailedError
-              : "Sessão expirada ou não autorizada pelo servidor (HTTP 401). Faça logout e login novamente no app."
+          if (!responsePayload?.error) {
+            detailedError =
+              "Sessão expirada ou não autorizada pelo servidor (HTTP 401). Faça logout e login novamente no app."
+          }
         } else if (statusCode === 403) {
-          detailedError =
-            "Permissão negada pelo servidor para disparar teste neste aparelho (HTTP 403)."
+          if (responsePayload?.error) {
+            detailedError = `${responsePayload.error}${serverCode} (HTTP 403)`
+          } else {
+            detailedError =
+              "Permissão negada pelo servidor para disparar teste neste aparelho (HTTP 403)."
+          }
         } else if (statusCode === 503) {
-          detailedError =
-            "Chaves VAPID não configuradas no servidor Supabase (HTTP 503)."
+          if (!responsePayload?.error) {
+            detailedError =
+              "Chaves VAPID não configuradas no servidor Supabase (HTTP 503)."
+          }
         } else if (statusCode === 500 && !responsePayload?.error) {
           detailedError = `Erro interno da Edge Function send-push (HTTP 500): ${detailedError}`
         }
