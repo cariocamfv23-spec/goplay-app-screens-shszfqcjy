@@ -648,6 +648,15 @@ const App = () => {
                             />
                             <Route path="/ranking" element={<Ranking />} />
                             <Route path="/my-points" element={<MyPoints />} />
+                            {/* Aliases de compatibilidade para links legados de notificações /gamification */}
+                            <Route
+                              path="/gamification/my-points"
+                              element={<MyPoints />}
+                            />
+                            <Route
+                              path="/gamification/mypoints"
+                              element={<MyPoints />}
+                            />
                             <Route
                               path="/notifications"
                               element={<Notifications />}
