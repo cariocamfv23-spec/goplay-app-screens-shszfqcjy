@@ -70,7 +70,7 @@ export function runReferralAdminTestCenterTests(): {
       message: `[SIMULAÇÃO CONTROLADA] Seu convite foi aceito! (+${points} pts simulados, saldo inalterado).`,
       interactionType: "referralTest",
       isTest: true,
-      route: "/gamification/my-points",
+      route: "/my-points",
     }
   }
 
@@ -179,7 +179,7 @@ export function runReferralAdminTestCenterTests(): {
       userId,
       title: `[TESTE ADMIN] Você ganhou pontos! 🎉`,
       body: `[SIMULAÇÃO CONTROLADA] Seu convite foi aceito! (+${points} pts simulados, saldo inalterado).`,
-      url: "/gamification/my-points",
+      url: "/my-points",
       interactionType: "referralTest",
       type: "referralTest",
       isTest: true,
@@ -200,7 +200,7 @@ export function runReferralAdminTestCenterTests(): {
       Boolean(contractPayload.body) &&
       Boolean(contractPayload.url) &&
       contractPayload.body.includes("[SIMULAÇÃO CONTROLADA]") &&
-      contractPayload.url === "/gamification/my-points" &&
+      contractPayload.url === "/my-points" &&
       !("message" in contractPayload) &&
       !("route" in contractPayload),
     details: `body: "${contractPayload.body}", url: "${contractPayload.url}"`,

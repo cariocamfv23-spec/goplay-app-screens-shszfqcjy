@@ -215,7 +215,7 @@ export default function Marketplace() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => navigate("/gamification/mypoints")}
+                onClick={() => navigate("/my-points")}
                 className="text-xs border-amber-500/30 text-amber-500 hover:bg-amber-500/10"
               >
                 <Coins className="w-3.5 h-3.5 mr-1.5" />
@@ -381,7 +381,7 @@ export default function Marketplace() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => navigate("/gamification/mypoints")}
+                  onClick={() => navigate("/my-points")}
                   className="text-xs border-amber-500/30 text-amber-500"
                 >
                   <Coins className="w-3.5 h-3.5 mr-1.5" />

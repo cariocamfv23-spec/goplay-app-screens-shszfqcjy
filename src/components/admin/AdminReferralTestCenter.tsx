@@ -289,7 +289,7 @@ export function AdminReferralTestCenter() {
       // Garante renovação de sessão, header Authorization Bearer <jwt> e contrato body/url
       const pushTitle = `[TESTE ADMIN] Você ganhou pontos! 🎉`
       const pushMessage = `[SIMULAÇÃO CONTROLADA] Seu convite foi aceito! (+${points} pts simulados, saldo inalterado).`
-      const pushDestinationUrl = "/gamification/my-points"
+      const pushDestinationUrl = "/my-points"
 
       const pushResult = await pushNotificationService.triggerServerPush({
         userId: user.id,
@@ -689,7 +689,7 @@ export function AdminReferralTestCenter() {
                             `+${effectivePoints} pontos • Crédito confirmado`}
                         </Badge>
                         <span className="text-[10px] text-gold/80 font-medium">
-                          Destino: /gamification/my-points
+                          Destino: /my-points
                         </span>
                       </div>
                     </div>
@@ -775,7 +775,7 @@ export function AdminReferralTestCenter() {
                     <em>null (banner grande estritamente proibido)</em>
                   </div>
                   <div>
-                    <strong>route:</strong> "/gamification/my-points"
+                    <strong>route:</strong> "/my-points"
                   </div>
                 </div>
 
