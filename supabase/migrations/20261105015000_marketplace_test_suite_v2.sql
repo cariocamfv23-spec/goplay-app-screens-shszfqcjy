@@ -284,7 +284,9 @@ BEGIN
   SELECT COUNT(*) INTO v_cnt2 FROM public.store_orders
     WHERE user_id IN (v_user_a, v_user_b)
       AND created_at > now() - interval '2 hours'
-      AND paid_with_goplay_card_cents + paid_with_my_points + paid_with_external_cents
+      AND paid_with_goplay_card_cents
+            + paid_with_my_points * points_to_cents_rate
+            + paid_with_external_cents
           <> total_cents;
   v_results := jsonb_set(v_results, '{N_invariants}', jsonb_build_object(
     'negative_rows', to_jsonb(v_cnt),
