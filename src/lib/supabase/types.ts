@@ -1,11 +1,7 @@
 // AVOID UPDATING THIS FILE DIRECTLY. It is automatically generated.
-export type Json =
-  | string
-  | number
-  | boolean
-  | null
-  | { [key: string]: Json | undefined }
-  | Json[]
+export type Json = string | number | boolean | null | {
+  [key: string]: Json | undefined
+} | Json[]
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
@@ -15,24 +11,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      _mypoints_test_log: {
-        Row: {
-          executed_at: string
-          id: string
-          result: Json
-        }
-        Insert: {
-          executed_at?: string
-          id?: string
-          result: Json
-        }
-        Update: {
-          executed_at?: string
-          id?: string
-          result?: Json
-        }
-        Relationships: []
-      }
       admin_referral_test_runs: {
         Row: {
           admin_user_id: string
@@ -277,15 +255,13 @@ export type Database = {
           read_at?: string | null
           sender_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "direct_messages_conversation_id_fkey"
-            columns: ["conversation_id"]
-            isOneToOne: false
-            referencedRelation: "conversations"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: [{
+          foreignKeyName: "direct_messages_conversation_id_fkey"
+          columns: ["conversation_id"]
+          isOneToOne: false
+          referencedRelation: "conversations"
+          referencedColumns: ["id"]
+        }]
       }
       email_campaign_recipients: {
         Row: {
@@ -321,15 +297,13 @@ export type Database = {
           sent_at?: string | null
           status?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "email_campaign_recipients_campaign_id_fkey"
-            columns: ["campaign_id"]
-            isOneToOne: false
-            referencedRelation: "email_campaigns"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: [{
+          foreignKeyName: "email_campaign_recipients_campaign_id_fkey"
+          columns: ["campaign_id"]
+          isOneToOne: false
+          referencedRelation: "email_campaigns"
+          referencedColumns: ["id"]
+        }]
       }
       email_campaigns: {
         Row: {
@@ -389,15 +363,13 @@ export type Database = {
           total_recipients?: number
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "email_campaigns_target_event_id_fkey"
-            columns: ["target_event_id"]
-            isOneToOne: false
-            referencedRelation: "events"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: [{
+          foreignKeyName: "email_campaigns_target_event_id_fkey"
+          columns: ["target_event_id"]
+          isOneToOne: false
+          referencedRelation: "events"
+          referencedColumns: ["id"]
+        }]
       }
       event_evaluations: {
         Row: {
@@ -439,15 +411,13 @@ export type Database = {
           updated_at?: string
           visible_to_athlete?: boolean
         }
-        Relationships: [
-          {
-            foreignKeyName: "event_evaluations_event_id_fkey"
-            columns: ["event_id"]
-            isOneToOne: false
-            referencedRelation: "events"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: [{
+          foreignKeyName: "event_evaluations_event_id_fkey"
+          columns: ["event_id"]
+          isOneToOne: false
+          referencedRelation: "events"
+          referencedColumns: ["id"]
+        }]
       }
       event_registrations: {
         Row: {
@@ -483,15 +453,13 @@ export type Database = {
           status_updated_at?: string | null
           user_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "event_registrations_event_id_fkey"
-            columns: ["event_id"]
-            isOneToOne: false
-            referencedRelation: "events"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: [{
+          foreignKeyName: "event_registrations_event_id_fkey"
+          columns: ["event_id"]
+          isOneToOne: false
+          referencedRelation: "events"
+          referencedColumns: ["id"]
+        }]
       }
       events: {
         Row: {
@@ -623,15 +591,13 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "live_join_requests_live_stream_id_fkey"
-            columns: ["live_stream_id"]
-            isOneToOne: false
-            referencedRelation: "live_streams"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: [{
+          foreignKeyName: "live_join_requests_live_stream_id_fkey"
+          columns: ["live_stream_id"]
+          isOneToOne: false
+          referencedRelation: "live_streams"
+          referencedColumns: ["id"]
+        }]
       }
       live_participants: {
         Row: {
@@ -673,15 +639,13 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "live_participants_live_stream_id_fkey"
-            columns: ["live_stream_id"]
-            isOneToOne: false
-            referencedRelation: "live_streams"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: [{
+          foreignKeyName: "live_participants_live_stream_id_fkey"
+          columns: ["live_stream_id"]
+          isOneToOne: false
+          referencedRelation: "live_streams"
+          referencedColumns: ["id"]
+        }]
       }
       live_streams: {
         Row: {
@@ -732,15 +696,13 @@ export type Database = {
           title?: string
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "live_streams_event_id_fkey"
-            columns: ["event_id"]
-            isOneToOne: false
-            referencedRelation: "events"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: [{
+          foreignKeyName: "live_streams_event_id_fkey"
+          columns: ["event_id"]
+          isOneToOne: false
+          referencedRelation: "events"
+          referencedColumns: ["id"]
+        }]
       }
       notifications: {
         Row: {
@@ -947,15 +909,13 @@ export type Database = {
           post_id?: string
           user_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "post_comments_post_id_fkey"
-            columns: ["post_id"]
-            isOneToOne: false
-            referencedRelation: "posts"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: [{
+          foreignKeyName: "post_comments_post_id_fkey"
+          columns: ["post_id"]
+          isOneToOne: false
+          referencedRelation: "posts"
+          referencedColumns: ["id"]
+        }]
       }
       post_likes: {
         Row: {
@@ -976,15 +936,13 @@ export type Database = {
           post_id?: string
           user_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "post_likes_post_id_fkey"
-            columns: ["post_id"]
-            isOneToOne: false
-            referencedRelation: "posts"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: [{
+          foreignKeyName: "post_likes_post_id_fkey"
+          columns: ["post_id"]
+          isOneToOne: false
+          referencedRelation: "posts"
+          referencedColumns: ["id"]
+        }]
       }
       posts: {
         Row: {
@@ -1050,22 +1008,19 @@ export type Database = {
           phone?: string | null
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "profile_private_info_id_fkey"
-            columns: ["id"]
-            isOneToOne: true
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "profile_private_info_id_fkey"
-            columns: ["id"]
-            isOneToOne: true
-            referencedRelation: "public_profiles"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: [{
+          foreignKeyName: "profile_private_info_id_fkey"
+          columns: ["id"]
+          isOneToOne: true
+          referencedRelation: "profiles"
+          referencedColumns: ["id"]
+        }, {
+          foreignKeyName: "profile_private_info_id_fkey"
+          columns: ["id"]
+          isOneToOne: true
+          referencedRelation: "public_profiles"
+          referencedColumns: ["id"]
+        }]
       }
       profile_unlocks: {
         Row: {
@@ -1344,15 +1299,13 @@ export type Database = {
           order_id?: string
           previous_status?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "reward_order_history_order_id_fkey"
-            columns: ["order_id"]
-            isOneToOne: false
-            referencedRelation: "reward_orders"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: [{
+          foreignKeyName: "reward_order_history_order_id_fkey"
+          columns: ["order_id"]
+          isOneToOne: false
+          referencedRelation: "reward_orders"
+          referencedColumns: ["id"]
+        }]
       }
       reward_orders: {
         Row: {
@@ -1409,29 +1362,25 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "reward_orders_point_transaction_id_fkey"
-            columns: ["point_transaction_id"]
-            isOneToOne: false
-            referencedRelation: "point_transactions"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "reward_orders_refund_transaction_id_fkey"
-            columns: ["refund_transaction_id"]
-            isOneToOne: false
-            referencedRelation: "point_transactions"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "reward_orders_reward_id_fkey"
-            columns: ["reward_id"]
-            isOneToOne: false
-            referencedRelation: "rewards"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: [{
+          foreignKeyName: "reward_orders_point_transaction_id_fkey"
+          columns: ["point_transaction_id"]
+          isOneToOne: false
+          referencedRelation: "point_transactions"
+          referencedColumns: ["id"]
+        }, {
+          foreignKeyName: "reward_orders_refund_transaction_id_fkey"
+          columns: ["refund_transaction_id"]
+          isOneToOne: false
+          referencedRelation: "point_transactions"
+          referencedColumns: ["id"]
+        }, {
+          foreignKeyName: "reward_orders_reward_id_fkey"
+          columns: ["reward_id"]
+          isOneToOne: false
+          referencedRelation: "rewards"
+          referencedColumns: ["id"]
+        }]
       }
       rewards: {
         Row: {
@@ -1506,15 +1455,13 @@ export type Database = {
           order_id?: string
           previous_status?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "store_order_events_order_id_fkey"
-            columns: ["order_id"]
-            isOneToOne: false
-            referencedRelation: "store_orders"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: [{
+          foreignKeyName: "store_order_events_order_id_fkey"
+          columns: ["order_id"]
+          isOneToOne: false
+          referencedRelation: "store_orders"
+          referencedColumns: ["id"]
+        }]
       }
       store_orders: {
         Row: {
@@ -1586,15 +1533,13 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "store_orders_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "store_products"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: [{
+          foreignKeyName: "store_orders_product_id_fkey"
+          columns: ["product_id"]
+          isOneToOne: false
+          referencedRelation: "store_products"
+          referencedColumns: ["id"]
+        }]
       }
       store_products: {
         Row: {
@@ -1874,24 +1819,34 @@ export type Database = {
     }
     Functions: {
       admin_cancel_store_order: {
-        Args: { p_note?: string; p_order_id: string }
+        Args: {
+          p_note?: string
+          p_order_id: string
+        }
         Returns: Json
       }
-      admin_cleanup_referral_test_artifacts:
-        | {
-            Args: {
-              p_execution_id?: string
-              p_referred_id?: string
-              p_referrer_id?: string
-            }
-            Returns: Json
-          }
-        | {
-            Args: { p_referred_id: string; p_referrer_id: string }
-            Returns: Json
-          }
-      admin_dispatch_referral_test_notification: { Args: never; Returns: Json }
-      admin_get_referral_notification_payload: { Args: never; Returns: Json }
+      admin_cleanup_referral_test_artifacts: {
+        Args: {
+          p_execution_id?: string
+          p_referred_id?: string
+          p_referrer_id?: string
+        }
+        Returns: Json
+      } | {
+        Args: {
+          p_referred_id: string
+          p_referrer_id: string
+        }
+        Returns: Json
+      }
+      admin_dispatch_referral_test_notification: {
+        Args: never
+        Returns: Json
+      }
+      admin_get_referral_notification_payload: {
+        Args: never
+        Returns: Json
+      }
       admin_grant_wallet_credit: {
         Args: {
           p_amount_cents: number
@@ -1901,11 +1856,19 @@ export type Database = {
         Returns: Json
       }
       admin_list_reward_orders: {
-        Args: { p_limit?: number; p_offset?: number; p_status_filter?: string }
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_status_filter?: string
+        }
         Returns: Json
       }
       admin_list_store_orders: {
-        Args: { p_limit?: number; p_offset?: number; p_status_filter?: string }
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_status_filter?: string
+        }
         Returns: Json
       }
       admin_record_push_test_result: {
@@ -1918,14 +1881,29 @@ export type Database = {
         Returns: Json
       }
       admin_referral_flow_status: {
-        Args: { p_referred_id: string; p_referrer_id: string }
+        Args: {
+          p_referred_id: string
+          p_referrer_id: string
+        }
         Returns: Json
       }
-      admin_referral_notification_payload: { Args: never; Returns: Json }
-      admin_referral_test_center_enabled: { Args: never; Returns: boolean }
-      admin_referral_tests_assert_admin: { Args: never; Returns: undefined }
+      admin_referral_notification_payload: {
+        Args: never
+        Returns: Json
+      }
+      admin_referral_test_center_enabled: {
+        Args: never
+        Returns: boolean
+      }
+      admin_referral_tests_assert_admin: {
+        Args: never
+        Returns: undefined
+      }
       admin_refund_store_order: {
-        Args: { p_note?: string; p_order_id: string }
+        Args: {
+          p_note?: string
+          p_order_id: string
+        }
         Returns: Json
       }
       admin_update_reward_order_status: {
@@ -1938,21 +1916,51 @@ export type Database = {
         Returns: Json
       }
       award_referral_points: {
-        Args: { p_code: string; p_referred_id: string }
+        Args: {
+          p_code: string
+          p_referred_id: string
+        }
         Returns: Json
       }
-      can_manage_email_campaigns: { Args: never; Returns: boolean }
-      claim_referral_code: { Args: { p_code: string }; Returns: Json }
-      cleanup_security_test_artifacts: { Args: never; Returns: undefined }
+      can_manage_email_campaigns: {
+        Args: never
+        Returns: boolean
+      }
+      claim_referral_code: {
+        Args: { p_code: string }
+        Returns: Json
+      }
+      cleanup_security_test_artifacts: {
+        Args: never
+        Returns: undefined
+      }
       decide_event_registration: {
-        Args: { p_new_status: string; p_registration_id: string }
+        Args: {
+          p_new_status: string
+          p_registration_id: string
+        }
         Returns: Json
       }
-      execute_full_security_audit: { Args: never; Returns: Json }
-      generate_reward_order_number: { Args: never; Returns: string }
-      generate_store_order_number: { Args: never; Returns: string }
-      generate_unique_referral_code: { Args: never; Returns: string }
-      get_athlete_pro_details: { Args: { p_athlete_id: string }; Returns: Json }
+      execute_full_security_audit: {
+        Args: never
+        Returns: Json
+      }
+      generate_reward_order_number: {
+        Args: never
+        Returns: string
+      }
+      generate_store_order_number: {
+        Args: never
+        Returns: string
+      }
+      generate_unique_referral_code: {
+        Args: never
+        Returns: string
+      }
+      get_athlete_pro_details: {
+        Args: { p_athlete_id: string }
+        Returns: Json
+      }
       get_audience_count: {
         Args: {
           p_audience: string
@@ -1961,17 +1969,38 @@ export type Database = {
         }
         Returns: number
       }
-      get_inviter_info: { Args: { p_code: string }; Returns: Json }
-      get_my_points_summary: { Args: never; Returns: Json }
-      get_my_private_profile: { Args: never; Returns: Json }
-      get_my_reward_orders: { Args: never; Returns: Json }
-      get_my_store_orders: { Args: never; Returns: Json }
-      get_my_wallet: { Args: never; Returns: Json }
+      get_inviter_info: {
+        Args: { p_code: string }
+        Returns: Json
+      }
+      get_my_points_summary: {
+        Args: never
+        Returns: Json
+      }
+      get_my_private_profile: {
+        Args: never
+        Returns: Json
+      }
+      get_my_reward_orders: {
+        Args: never
+        Returns: Json
+      }
+      get_my_store_orders: {
+        Args: never
+        Returns: Json
+      }
+      get_my_wallet: {
+        Args: never
+        Returns: Json
+      }
       get_or_create_conversation: {
         Args: { other_user_id: string }
         Returns: string
       }
-      get_points_conversion_rate: { Args: never; Returns: number }
+      get_points_conversion_rate: {
+        Args: never
+        Returns: number
+      }
       get_public_athlete_stats: {
         Args: { p_athlete_id: string }
         Returns: {
@@ -2018,10 +2047,22 @@ export type Database = {
           wins: number
         }[]
       }
-      get_ranking_filters: { Args: { p_sport?: string }; Returns: Json }
-      get_store_catalog: { Args: never; Returns: Json }
-      immutable_unaccent: { Args: { "": string }; Returns: string }
-      is_current_user_admin: { Args: never; Returns: boolean }
+      get_ranking_filters: {
+        Args: { p_sport?: string }
+        Returns: Json
+      }
+      get_store_catalog: {
+        Args: never
+        Returns: Json
+      }
+      immutable_unaccent: {
+        Args: { "": string }
+        Returns: string
+      }
+      is_current_user_admin: {
+        Args: never
+        Returns: boolean
+      }
       populate_campaign_recipients: {
         Args: { p_campaign_id: string }
         Returns: Json
@@ -2038,14 +2079,32 @@ export type Database = {
         Returns: Json
       }
       redeem_reward: {
-        Args: { p_idempotency_key?: string; p_reward_id: string }
+        Args: {
+          p_idempotency_key?: string
+          p_reward_id: string
+        }
         Returns: Json
       }
-      request_pro_contact: { Args: { p_athlete_id: string }; Returns: Json }
-      request_pro_unlock: { Args: { p_athlete_id: string }; Returns: Json }
-      run_purchase_security_test_suite: { Args: never; Returns: Json }
-      test_run_marketplace_concurrency: { Args: never; Returns: Json }
-      unaccent: { Args: { "": string }; Returns: string }
+      request_pro_contact: {
+        Args: { p_athlete_id: string }
+        Returns: Json
+      }
+      request_pro_unlock: {
+        Args: { p_athlete_id: string }
+        Returns: Json
+      }
+      run_purchase_security_test_suite: {
+        Args: never
+        Returns: Json
+      }
+      test_run_marketplace_concurrency: {
+        Args: never
+        Returns: Json
+      }
+      unaccent: {
+        Args: { "": string }
+        Returns: string
+      }
       unsubscribe_user_email: {
         Args: { target_user_id: string }
         Returns: Json
@@ -2053,23 +2112,11 @@ export type Database = {
     }
     Enums: {
       account_type_enum: "athlete" | "club" | "coach"
-      live_join_request_status:
-        | "pending"
-        | "approved"
-        | "rejected"
-        | "cancelled"
-      live_participant_status:
-        | "invited"
-        | "accepted"
-        | "active"
-        | "left"
-        | "removed"
-        | "declined"
+      live_join_request_status: "pending" | "approved" | "rejected" | "cancelled"
+      live_participant_status: "invited" | "accepted" | "active" | "left" | "removed" | "declined"
       live_stream_status: "scheduled" | "created" | "live" | "ended" | "failed"
     }
-    CompositeTypes: {
-      [_ in never]: never
-    }
+    CompositeTypes: { [_ in never]: never }
   }
 }
 
@@ -2077,95 +2124,87 @@ type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
 
 type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
-export type Tables<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
+type DefaultSchemaTablesAndViews = DefaultSchema["Tables"] & DefaultSchema["Views"]
+
+type SchemaTablesAndViews<S extends keyof DatabaseWithoutInternals,> = DatabaseWithoutInternals[S]["Tables"] & DatabaseWithoutInternals[S]["Views"]
+
+export type Tables<DefaultSchemaTableNameOrOptions extends keyof DefaultSchemaTablesAndViews | {
+  schema: keyof DatabaseWithoutInternals
+},
+TableName extends DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+  ? keyof SchemaTablesAndViews<DefaultSchemaTableNameOrOptions["schema"]>
+  : never = never,> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? SchemaTablesAndViews<DefaultSchemaTableNameOrOptions["schema"]>[TableName] extends {
+    Row: infer R
+  }
+  ? R
+  : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchemaTablesAndViews
+    ? DefaultSchemaTablesAndViews[DefaultSchemaTableNameOrOptions] extends {
       Row: infer R
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-        Row: infer R
-      }
-      ? R
-      : never
     : never
 
-export type TablesInsert<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
+export type TablesInsert<DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | {
+  schema: keyof DatabaseWithoutInternals
+},
+TableName extends DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+  : never = never,> = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+    Insert: infer I
+  }
+  ? I
+  : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
       Insert: infer I
     }
     ? I
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Insert: infer I
-      }
-      ? I
-      : never
     : never
 
-export type TablesUpdate<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
+export type TablesUpdate<DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | {
+  schema: keyof DatabaseWithoutInternals
+},
+TableName extends DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+  : never = never,> = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+    Update: infer U
+  }
+  ? U
+  : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
       Update: infer U
     }
     ? U
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Update: infer U
-      }
-      ? U
-      : never
     : never
 
-export type Enums<
-  DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never) = never,
-> = DefaultSchemaEnumNameOrOptions extends {
+export type Enums<DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"] | {
+  schema: keyof DatabaseWithoutInternals
+},
+EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+  : never = never,> = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
@@ -2173,16 +2212,14 @@ export type Enums<
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
     : never
 
-export type CompositeTypes<
-  PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never) = never,
-> = PublicCompositeTypeNameOrOptions extends {
+export type CompositeTypes<PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"] | {
+  schema: keyof DatabaseWithoutInternals
+},
+CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+  : never = never,> = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
@@ -2212,4 +2249,3 @@ export const Constants = {
     },
   },
 } as const
-

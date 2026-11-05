@@ -1,0 +1,25 @@
+-- Migration: 20261105224000_cleanup_mypoints_test_log.sql
+-- Goplay Etapa 3.3 — Fase 2: Auditoria e remoção segura de _mypoints_test_log
+--
+-- JUSTIFICATIVA:
+-- A tabela public._mypoints_test_log foi criada em 03/11/2026 pelas migrations de testes temporários
+-- (20261103042000, 20261103051000 e 20261103051500) para registrar o resultado em JSON de suítes de teste
+-- de referral/notificações daquela fase.
+-- Auditoria confirmou:
+-- 1. Possui exatamente 3 registros de testes executados em 03/11/2026.
+-- 2. Não possui políticas RLS (tabela de log de teste órfã).
+-- 3. NENHUMA função, trigger, view ou RPC ativa no banco faz referência a _mypoints_test_log
+--    (verificado via information_schema.routines).
+-- 4. NENHUM código TypeScript/React do app faz referência a essa tabela (apenas a tipagem gerada em types.ts).
+-- 5. NENHUMA Edge Function faz referência a essa tabela.
+-- 6. O ledger real 'point_transactions', a tabela 'referrals', a tabela 'rewards' e 'reward_orders' permanecem 100% intactos e intocados.
+--
+-- PLANO DE REVERSÃO:
+-- Caso algum log de teste venha a ser requerido no futuro:
+--   CREATE TABLE IF NOT EXISTS public._mypoints_test_log (
+--     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+--     result jsonb NOT NULL,
+--     executed_at timestamp with time zone NOT NULL DEFAULT now()
+--   );
+
+DROP TABLE IF EXISTS public._mypoints_test_log;
