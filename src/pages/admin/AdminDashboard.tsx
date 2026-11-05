@@ -33,6 +33,7 @@ import {
   Check,
   Loader2,
   Gift,
+  ShoppingBag,
 } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { format } from "date-fns"
@@ -49,6 +50,7 @@ import { supabase } from "@/lib/supabase/client"
 import MassEmailManager from "@/components/organizer/MassEmailManager"
 import { AdminReferralTestCenter } from "@/components/admin/AdminReferralTestCenter"
 import { AdminRewardsManager } from "@/components/admin/AdminRewardsManager"
+import AdminStoreManager from "@/components/admin/AdminStoreManager"
 import { useT } from "@/context/LanguageContext"
 import { toast } from "sonner"
 
@@ -293,6 +295,13 @@ export default function AdminDashboard() {
           >
             <Sparkles className="w-4 h-4 text-gold shrink-0" />
             <span className="truncate">Testes MyPoints</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="store"
+            className="gap-1.5 text-xs font-semibold py-2 px-2.5 h-auto justify-center text-emerald-600 bg-emerald-500/5 border border-emerald-500/20 data-[state=active]:bg-emerald-500/20"
+          >
+            <ShoppingBag className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span className="truncate">Loja</span>
           </TabsTrigger>
         </TabsList>
 
@@ -782,6 +791,11 @@ export default function AdminDashboard() {
           className="space-y-4 animate-fade-in"
         >
           <AdminReferralTestCenter />
+        </TabsContent>
+
+        {/* Tab 7: Gestão da Loja (Marketplace Unificado 1.0) */}
+        <TabsContent value="store" className="space-y-4 animate-fade-in">
+          <AdminStoreManager />
         </TabsContent>
 
         {/* Tab 3: Usuários Registrados */}
