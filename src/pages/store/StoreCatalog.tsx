@@ -70,41 +70,41 @@ export default function StoreCatalog() {
         <div className="max-w-7xl mx-auto px-4 py-3 space-y-2.5">
           {/* Linha 1: Título da Loja + Ações (Cadastrar Produto se admin, Cartão Goplay, Refresh) */}
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-amber-500/80 flex items-center justify-center text-primary-foreground shadow-md shadow-primary/20 shrink-0">
-                <ShoppingBag className="w-5 h-5" />
+            <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 min-w-0">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-primary to-amber-500/80 flex items-center justify-center text-primary-foreground shadow-md shadow-primary/20 shrink-0">
+                <ShoppingBag className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
               </div>
-              <div className="min-w-0">
+              <div className="shrink-0">
                 <div className="flex items-center gap-1.5">
-                  <h1 className="text-lg font-black text-foreground truncate">
-                    Loja
+                  <h1 className="text-base sm:text-lg font-black text-foreground whitespace-nowrap">
+                    Goplay Loja
                   </h1>
                   <Badge
                     variant="outline"
-                    className="bg-primary/10 text-primary border-primary/30 text-[10px] px-2 py-0 shrink-0"
+                    className="hidden sm:inline-flex bg-primary/10 text-primary border-primary/30 text-[10px] px-2 py-0 shrink-0"
                   >
-                    Goplay
+                    Oficial
                   </Badge>
                 </div>
-                <p className="text-[11px] sm:text-xs text-muted-foreground truncate hidden xs:block">
+                <p className="text-[11px] sm:text-xs text-muted-foreground truncate hidden md:block">
                   Produtos e equipamentos esportivos oficiais
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
               {/* Acesso exclusivo do administrador: atalho direto para /admin?tab=store */}
               {isAdmin && (
                 <Button
                   variant="default"
                   size="sm"
                   onClick={() => navigate("/admin?tab=store")}
-                  className="text-xs flex items-center gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-sm shadow-primary/20 h-8 px-2.5 sm:px-3"
+                  className="text-xs flex items-center gap-1 sm:gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-sm shadow-primary/20 h-8 px-2 sm:px-3"
                   title="Cadastrar produto no Painel Admin"
                 >
-                  <PlusCircle className="w-4 h-4 shrink-0" />
-                  <span className="hidden sm:inline">Cadastrar produto</span>
-                  <span className="sm:hidden text-[11px]">Cadastrar</span>
+                  <PlusCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                  <span className="hidden md:inline">Cadastrar produto</span>
+                  <span className="md:hidden text-[11px]">Cadastrar</span>
                 </Button>
               )}
 
@@ -113,12 +113,12 @@ export default function StoreCatalog() {
                 variant="outline"
                 size="sm"
                 onClick={() => navigate("/goplay-card")}
-                className="text-xs flex items-center gap-1.5 border-border/60 hover:border-primary/50 h-8 px-2.5 sm:px-3"
+                className="text-xs flex items-center gap-1 sm:gap-1.5 border-border/60 hover:border-primary/50 h-8 px-2 sm:px-3"
                 title="Acessar Cartão Goplay"
               >
-                <Wallet className="w-4 h-4 text-primary shrink-0" />
-                <span className="hidden sm:inline">Cartão Goplay</span>
-                <span className="sm:hidden text-[11px]">Cartão</span>
+                <Wallet className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary shrink-0" />
+                <span className="hidden md:inline">Cartão Goplay</span>
+                <span className="md:hidden text-[11px]">Cartão</span>
               </Button>
 
               <Button

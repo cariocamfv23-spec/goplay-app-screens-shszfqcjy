@@ -138,38 +138,38 @@ export default function Marketplace() {
         <div className="max-w-7xl mx-auto px-4 py-3 space-y-2.5">
           {/* Linha 1: Título de Recompensas + Ações (Meus Pedidos, Atualizar) */}
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-amber-500/80 flex items-center justify-center text-primary-foreground shadow-md shadow-primary/20 shrink-0">
-                <Gift className="w-5 h-5" />
+            <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 min-w-0">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-primary to-amber-500/80 flex items-center justify-center text-primary-foreground shadow-md shadow-primary/20 shrink-0">
+                <Gift className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
               </div>
-              <div className="min-w-0">
+              <div className="shrink-0">
                 <div className="flex items-center gap-1.5">
-                  <h1 className="text-lg font-black text-foreground truncate">
+                  <h1 className="text-base sm:text-lg font-black text-foreground whitespace-nowrap">
                     Goplay Rewards
                   </h1>
                   <Badge
                     variant="outline"
-                    className="bg-primary/10 text-primary border-primary/30 text-[10px] px-2 py-0 shrink-0"
+                    className="hidden sm:inline-flex bg-primary/10 text-primary border-primary/30 text-[10px] px-2 py-0 shrink-0"
                   >
                     Marketplace
                   </Badge>
                 </div>
-                <p className="text-[11px] sm:text-xs text-muted-foreground truncate hidden xs:block">
+                <p className="text-[11px] sm:text-xs text-muted-foreground truncate hidden md:block">
                   Troque seus Goplay Points por recompensas reais
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => navigate("/orders")}
-                className="relative text-xs flex items-center gap-1.5 border-border/60 hover:border-primary/50 h-8 px-2.5 sm:px-3"
+                className="relative text-xs flex items-center gap-1 sm:gap-1.5 border-border/60 hover:border-primary/50 h-8 px-2 sm:px-3"
               >
-                <History className="w-4 h-4 text-primary shrink-0" />
-                <span className="hidden sm:inline">Meus Pedidos</span>
-                <span className="sm:hidden text-[11px]">Pedidos</span>
+                <History className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary shrink-0" />
+                <span className="hidden md:inline">Meus Pedidos</span>
+                <span className="md:hidden text-[11px]">Pedidos</span>
                 {recentOrders.length > 0 && (
                   <span className="w-2 h-2 rounded-full bg-amber-500" />
                 )}
