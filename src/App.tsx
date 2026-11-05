@@ -169,6 +169,15 @@ const Cart = lazy(() => import("./pages/marketplace/Cart"))
 const OrderHistory = lazy(() => import("./pages/marketplace/OrderHistory"))
 const OrderDetails = lazy(() => import("./pages/marketplace/OrderDetails"))
 
+// Loja Oficial Goplay & Cartão Goplay
+const StoreCatalog = lazy(() => import("./pages/store/StoreCatalog"))
+const StoreProductDetails = lazy(
+  () => import("./pages/store/StoreProductDetails"),
+)
+const StoreOrderHistory = lazy(() => import("./pages/store/StoreOrderHistory"))
+const StoreOrderDetails = lazy(() => import("./pages/store/StoreOrderDetails"))
+const GoplayCardWallet = lazy(() => import("./pages/store/GoplayCardWallet"))
+
 // Jobs
 const JobsList = lazy(() => import("./pages/jobs/JobsList"))
 const JobDetails = lazy(() => import("./pages/jobs/JobDetails"))
@@ -639,6 +648,24 @@ const App = () => {
                             <Route
                               path="/marketplace/orders/:id"
                               element={<OrderDetails />}
+                            />
+                            {/* Rotas da Loja Oficial & Cartão Goplay */}
+                            <Route path="/store" element={<StoreCatalog />} />
+                            <Route
+                              path="/store/product/:id"
+                              element={<StoreProductDetails />}
+                            />
+                            <Route
+                              path="/store/orders"
+                              element={<StoreOrderHistory />}
+                            />
+                            <Route
+                              path="/store/orders/:id"
+                              element={<StoreOrderDetails />}
+                            />
+                            <Route
+                              path="/goplay-card"
+                              element={<GoplayCardWallet />}
                             />
                             <Route path="/jobs" element={<JobsList />} />
                             <Route path="/jobs/:id" element={<JobDetails />} />

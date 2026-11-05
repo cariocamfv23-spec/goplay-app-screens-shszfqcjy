@@ -152,7 +152,10 @@ function normalizeMethods(raw: unknown): StorePaymentMethod[] {
   )
 }
 
-type RpcError = { message?: string code?: string }
+type RpcError = {
+  message?: string
+  code?: string
+}
 
 type RpcFn = (
   name: string,
@@ -175,7 +178,10 @@ function isMissingFunctionError(error: RpcError | null): boolean {
 async function callFirstRpc<T = unknown>(
   candidates: string[],
   args: Record<string, unknown>,
-): Promise<{ data: T | null error: string | null }> {
+): Promise<{
+  data: T | null
+  error: string | null
+}> {
   const rpcFn = supabase.rpc.bind(supabase) as unknown as RpcFn
   let lastError = "Nenhuma função administrativa disponível."
   for (const name of candidates) {
