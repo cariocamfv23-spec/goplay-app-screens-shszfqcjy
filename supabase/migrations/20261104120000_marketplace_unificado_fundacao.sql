@@ -634,6 +634,7 @@ DECLARE
   v_admin_id UUID := auth.uid();
   v_order RECORD;
   v_wallet_before RECORD;
+  v_wallet_tx_id UUID;
 BEGIN
   IF v_admin_id IS NULL OR NOT public.is_current_user_admin() THEN
     RETURN jsonb_build_object('success', false, 'error', 'permission_denied',
@@ -1006,6 +1007,8 @@ GRANT EXECUTE ON FUNCTION public.generate_store_order_number() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_points_conversion_rate() TO anon, authenticated;
 
 GRANT SELECT ON public.store_products TO anon, authenticated;
+-- Escrita no catálogo somente para admin — RLS store_products_admin_write é a barreira real
+GRANT INSERT, UPDATE, DELETE ON public.store_products TO authenticated;
 GRANT SELECT ON public.goplay_wallets TO authenticated;
 GRANT SELECT ON public.wallet_transactions TO authenticated;
 GRANT SELECT ON public.store_orders TO authenticated;
