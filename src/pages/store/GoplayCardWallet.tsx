@@ -23,7 +23,8 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ErrorState } from "@/components/ErrorState"
-import { useWallet, useBRL } from "@/hooks/use-store"
+import { useBRL } from "@/hooks/use-store"
+import { useWallet } from "@/hooks/use-goplay-card-wallet"
 import { formatBRL, type WalletTransaction } from "@/services/store"
 
 const TX_TYPE_ICONS: Record<string, typeof Wallet> = {

@@ -152,17 +152,17 @@ function normalizeMethods(raw: unknown): StorePaymentMethod[] {
   )
 }
 
+type RpcError = { message?: string code?: string }
+
 type RpcFn = (
   name: string,
   args?: Record<string, unknown>,
 ) => Promise<{
   data: unknown
-  error: { message?: string code?: string } | null
+  error: RpcError | null
 }>
 
-function isMissingFunctionError(
-  error: { message?: string code?: string } | null,
-): boolean {
+function isMissingFunctionError(error: RpcError | null): boolean {
   if (!error) return false
   const msg = error.message || ""
   return (
@@ -217,7 +217,10 @@ function extractPointsBalance(data: unknown): number {
 
 export const storeService = {
   /** Catálogo público: apenas produtos ativos e dentro do prazo. */
-  async listProducts(): Promise<{ data: StoreProduct[] error: string | null }> {
+  async listProducts(): Promise<{
+    data: StoreProduct[]
+    error: string | null
+  }> {
     const { data, error } = await supabase
       .from("store_products")
       .select("*")
@@ -471,10 +474,10 @@ export const storeService = {
       .toString(36)
       .slice(2, 8)}.${ext}`
     const { error } = await supabase.storage
-      .from("products")
+      .from("public-assets")
       .upload(path, file, { contentType: file.type, upsert: true })
     if (error) return { url: null, error: error.message }
-    const { data } = supabase.storage.from("products").getPublicUrl(path)
+    const { data } = supabase.storage.from("public-assets").getPublicUrl(path)
     return { url: data.publicUrl, error: null }
   },
 
@@ -498,71 +501,37 @@ export const storeService = {
     return { data: (data || []) as unknown as StoreOrder[], error: null }
   },
 
-  async adminCancelOrder(orderId: string): Promise<{
+  async adminCancelOrder(orderId: string, note?: string): Promise<{
     error: string | null
   }> {
-    const res = await callFirstRpc(
-      ["admin_cancel", "admin_cancel_store_order", "admin_cancel_order"],
-      {
-        p_order_id: orderId,
-      },
-    )
-    if (res.error === null) return { error: null }
-    // Tenta variação de nome de argumento usada em outras versões da RPC.
-    const res2 = await callFirstRpc(
-      ["admin_cancel", "admin_cancel_store_order", "admin_cancel_order"],
-      {
-        order_id: orderId,
-      },
-    )
-    return { error: res2.error === null ? null : res.error }
+    const res = await callFirstRpc(["admin_cancel_store_order"], {
+      p_order_id: orderId,
+      p_note: note ?? null,
+    })
+    return { error: res.error }
   },
 
-  async adminRefundOrder(orderId: string): Promise<{
+  async adminRefundOrder(orderId: string, note?: string): Promise<{
     error: string | null
   }> {
-    const res = await callFirstRpc(
-      ["admin_refund", "admin_refund_store_order", "admin_refund_order"],
-      {
-        p_order_id: orderId,
-      },
-    )
-    if (res.error === null) return { error: null }
-    const res2 = await callFirstRpc(
-      ["admin_refund", "admin_refund_store_order", "admin_refund_order"],
-      {
-        order_id: orderId,
-      },
-    )
-    return { error: res2.error === null ? null : res.error }
+    const res = await callFirstRpc(["admin_refund_store_order"], {
+      p_order_id: orderId,
+      p_note: note ?? null,
+    })
+    return { error: res.error }
   },
 
   async adminGrantCredit(input: {
     userId: string
     amountCents: number
-    kind: "promo" | "purchased"
-    note: string
+    description: string
   }): Promise<{ error: string | null }> {
-    const args = {
-      p_user_id: input.userId,
+    // RPC real: admin_grant_wallet_credit(p_target_user_id, p_amount_cents, p_description)
+    const res = await callFirstRpc(["admin_grant_wallet_credit"], {
+      p_target_user_id: input.userId,
       p_amount_cents: input.amountCents,
-      p_kind: input.kind,
-      p_note: input.note,
-    }
-    const res = await callFirstRpc(
-      ["admin_grant_credit", "admin_grant_store_credit"],
-      args,
-    )
-    if (res.error === null) return { error: null }
-    const res2 = await callFirstRpc(
-      ["admin_grant_credit", "admin_grant_store_credit"],
-      {
-        user_id: input.userId,
-        amount_cents: input.amountCents,
-        kind: input.kind,
-        note: input.note,
-      },
-    )
-    return { error: res2.error === null ? null : res.error }
+      p_description: input.description,
+    })
+    return { error: res.error }
   },
 }
