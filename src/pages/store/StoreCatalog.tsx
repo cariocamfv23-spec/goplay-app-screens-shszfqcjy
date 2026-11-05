@@ -1,0 +1,323 @@
+import { useState, useEffect, useCallback } from "react"
+import { useNavigate } from "react-router-dom"
+import {
+  Search,
+  ShoppingBag,
+  Wallet,
+  Loader2,
+  Sparkles,
+  RefreshCw,
+  ArrowRight,
+  PackageOpen,
+} from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Badge } from "@/components/ui/badge"
+import { Card, CardContent } from "@/components/ui/card"
+import { useAuth } from "@/hooks/use-auth"
+import { useStoreCatalog } from "@/hooks/use-store"
+import { useWallet } from "@/hooks/use-goplay-card-wallet"
+import {
+  STORE_CATEGORIES,
+  PAYMENT_METHOD_BADGES,
+  PAYMENT_METHOD_LABELS,
+  formatBRL,
+  type StoreProduct,
+} from "@/services/store"
+
+export default function StoreCatalog() {
+  const navigate = useNavigate()
+  const { user } = useAuth()
+  const { products, loading, error, reload } = useStoreCatalog()
+  const { wallet, loading: walletLoading, reload: reloadWallet } = useWallet()
+
+  const [searchQuery, setSearchQuery] = useState("")
+  const [selectedCategory, setSelectedCategory] = useState<string>("all")
+  const [refreshing, setRefreshing] = useState(false)
+
+  // Categorias presentes no catálogo real (sem inventar categorias)
+  const availableCategories = Array.from(
+    new Set(products.map((p) => p.category)),
+  )
+
+  const filteredProducts = products.filter((p) => {
+    const matchCategory =
+      selectedCategory === "all" || p.category === selectedCategory
+    const matchSearch =
+      !searchQuery ||
+      p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (p.description || "").toLowerCase().includes(searchQuery.toLowerCase())
+    return matchCategory && matchSearch
+  })
+
+  const handleRefresh = async () => {
+    setRefreshing(true)
+    await Promise.all([reload(), reloadWallet()])
+    setRefreshing(false)
+  }
+
+  const openProduct = (product: StoreProduct) => {
+    navigate(`/store/product/${product.id}`)
+  }
+
+  return (
+    <div className="min-h-screen bg-background pb-28">
+      {/* Header */}
+      <div className="sticky top-0 z-20 backdrop-blur-xl bg-background/80 border-b border-border/40">
+        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-amber-500/80 flex items-center justify-center text-primary-foreground shadow-md shadow-primary/20">
+              <ShoppingBag className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-lg font-black text-foreground">Loja</h1>
+                <Badge
+                  variant="outline"
+                  className="bg-primary/10 text-primary border-primary/30 text-[10px] px-2 py-0"
+                >
+                  Goplay
+                </Badge>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Produtos e equipamentos esportivos oficiais
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate("/goplay-card")}
+              className="text-xs flex items-center gap-1.5 border-border/60 hover:border-primary/50"
+            >
+              <Wallet className="w-4 h-4 text-primary" />
+              <span className="hidden sm:inline">Cartão Goplay</span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleRefresh}
+              title="Atualizar catálogo"
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <RefreshCw
+                className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`}
+              />
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
+        {/* Banner de saldo real do Cartão Goplay */}
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary/20 via-card to-amber-500/10 border border-primary/20 p-5 sm:p-6 shadow-xl">
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-amber-500" />
+                <span className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
+                  Saldo do Cartão Goplay
+                </span>
+              </div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-3xl sm:text-4xl font-black tracking-tight text-foreground">
+                  {walletLoading
+                    ? "---"
+                    : formatBRL(
+                        wallet.promoBalanceCents + wallet.purchasedBalanceCents,
+                      )}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {user
+                  ? "Saldo real: saldo promocional + saldo adquirido, consultado da sua carteira."
+                  : "Faça login para consultar seu saldo do Cartão Goplay."}
+              </p>
+            </div>
+            <Button
+              variant="default"
+              size="sm"
+              onClick={() => navigate("/goplay-card")}
+              className="text-xs bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-md shadow-primary/20"
+            >
+              <Wallet className="w-3.5 h-3.5 mr-1.5" />
+              Ver Extrato
+            </Button>
+          </div>
+        </div>
+
+        {/* Busca e Categorias */}
+        <div className="space-y-3">
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Buscar produtos, equipamentos..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9 bg-card/60 border-border/60 focus-visible:ring-primary text-sm"
+              />
+            </div>
+          </div>
+          {availableCategories.length > 0 && (
+            <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none">
+              <Button
+                variant={selectedCategory === "all" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setSelectedCategory("all")}
+                className="rounded-full text-xs font-semibold whitespace-nowrap"
+              >
+                Todos
+              </Button>
+              {availableCategories.map((cat) => (
+                <Button
+                  key={cat}
+                  variant={selectedCategory === cat ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setSelectedCategory(cat)}
+                  className="rounded-full text-xs font-semibold whitespace-nowrap"
+                >
+                  {cat}
+                </Button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Conteúdo */}
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {[1, 2, 3, 4].map((i) => (
+              <div
+                key={i}
+                className="rounded-2xl border border-border/40 bg-card p-4 space-y-3 animate-pulse"
+              >
+                <div className="h-44 rounded-xl bg-muted/40" />
+                <div className="h-4 bg-muted/40 rounded w-3/4" />
+                <div className="h-3 bg-muted/30 rounded w-1/2" />
+                <div className="h-8 bg-muted/40 rounded" />
+              </div>
+            ))}
+          </div>
+        ) : error ? (
+          <div className="rounded-2xl border border-destructive/20 bg-destructive/5 p-8 text-center space-y-3 max-w-lg mx-auto my-8">
+            <PackageOpen className="w-10 h-10 text-destructive mx-auto" />
+            <p className="text-sm text-destructive font-semibold">
+              Não foi possível carregar o catálogo: {error}
+            </p>
+            <Button variant="outline" size="sm" onClick={reload}>
+              Tentar novamente
+            </Button>
+          </div>
+        ) : filteredProducts.length === 0 ? (
+          /* Estado Vazio — mensagens exatas conforme requisito do escopo */
+          <div className="rounded-2xl border border-dashed border-primary/20 bg-card/40 p-10 text-center space-y-4 max-w-lg mx-auto my-8">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-primary/10 to-amber-500/10 border border-primary/20 flex items-center justify-center mx-auto text-primary">
+              <PackageOpen className="w-8 h-8" />
+            </div>
+            <div className="space-y-1.5">
+              <h3 className="text-lg font-black text-foreground">
+                Catálogo em Preparação
+              </h3>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Estamos preparando uma seleção especial de produtos esportivos
+                para você.
+              </p>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Em breve, você poderá encontrar produtos, equipamentos e
+                acessórios esportivos no Goplay.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {filteredProducts.map((product) => {
+              const outOfStock =
+                product.stock <= 0 || product.status === "esgotado"
+              return (
+                <Card
+                  key={product.id}
+                  className="group overflow-hidden rounded-2xl border border-border/50 hover:border-primary/50 bg-card hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 cursor-pointer flex flex-col"
+                  onClick={() => openProduct(product)}
+                >
+                  <CardContent className="p-0 flex flex-col h-full">
+                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-secondary/30">
+                      {product.images?.[0] ? (
+                        <img
+                          src={product.images[0]}
+                          alt={product.name}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-primary/30">
+                          <ShoppingBag className="w-16 h-16" />
+                        </div>
+                      )}
+                      <div className="absolute top-2.5 left-2.5">
+                        <Badge
+                          variant="secondary"
+                          className="bg-card/85 backdrop-blur-md text-[10px] font-semibold text-foreground border border-border/40"
+                        >
+                          {product.category}
+                        </Badge>
+                      </div>
+                      <div className="absolute top-2.5 right-2.5">
+                        {outOfStock ? (
+                          <Badge
+                            variant="destructive"
+                            className="text-[10px] shadow-sm"
+                          >
+                            Esgotado
+                          </Badge>
+                        ) : (
+                          <Badge
+                            variant="outline"
+                            className="bg-card/85 backdrop-blur-md text-[10px] border-amber-500/40 text-amber-500 font-semibold"
+                          >
+                            {product.stock} rest.
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+                    <div className="p-4 flex flex-col flex-1 justify-between space-y-3">
+                      <div className="space-y-1">
+                        <h3 className="font-bold text-sm text-foreground line-clamp-1 group-hover:text-primary transition-colors">
+                          {product.name}
+                        </h3>
+                        <p className="text-xs text-muted-foreground line-clamp-2">
+                          {product.description || "Produto oficial Goplay."}
+                        </p>
+                      </div>
+                      <div className="pt-2 border-t border-border/50 flex items-center justify-between">
+                        <div>
+                          <span className="text-[10px] text-muted-foreground block uppercase font-medium">
+                            Preço
+                          </span>
+                          <span className="text-base font-black text-primary">
+                            {formatBRL(product.price_cents)}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-1 justify-end max-w-[55%]">
+                          {(product.accepted_payment_methods || []).map((m) => (
+                            <Badge
+                              key={m}
+                              variant="outline"
+                              className={`text-[9px] px-1.5 py-0 ${PAYMENT_METHOD_BADGES[m] || ""}`}
+                            >
+                              {PAYMENT_METHOD_LABELS[m]}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
