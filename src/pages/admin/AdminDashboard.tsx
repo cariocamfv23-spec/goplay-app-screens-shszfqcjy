@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react"
+import { useSearchParams } from "react-router-dom"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Table,
@@ -74,6 +75,10 @@ export default function AdminDashboard() {
   const [updatingReportId, setUpdatingReportId] = useState<string | null>(null)
 
   const isAdmin = Boolean(authProfile?.is_admin)
+
+  // Aba inicial via deep-link (?tab=store), ex.: botão "Cadastrar produto" da Loja
+  const [searchParams] = useSearchParams()
+  const initialTab = searchParams.get("tab") || "metrics"
 
   // 1. Fetch Real Users from Supabase
   useEffect(() => {
@@ -245,7 +250,7 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      <Tabs defaultValue="metrics" className="w-full space-y-6">
+      <Tabs defaultValue={initialTab} className="w-full space-y-6">
         <TabsList className="bg-secondary/60 p-1 rounded-xl grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 h-auto w-full gap-1">
           <TabsTrigger
             value="metrics"

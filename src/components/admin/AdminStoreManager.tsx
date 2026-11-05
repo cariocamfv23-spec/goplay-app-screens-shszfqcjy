@@ -406,7 +406,7 @@ export default function AdminStoreManager() {
               className="text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground flex items-center gap-1.5 shadow-sm"
             >
               <Plus className="w-4 h-4" />
-              Novo Produto
+              Cadastrar novo produto
             </Button>
           </div>
         </CardHeader>
