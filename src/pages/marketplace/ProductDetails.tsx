@@ -20,7 +20,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { PaymentDialog } from "@/components/PaymentDialog"
 import { useCartStore } from "@/stores/useCartStore"
-import { DemoBadge } from "@/components/DemoBadge"
+import { DemoBadge, DEMO_MESSAGES } from "@/components/DemoBadge"
 
 export default function ProductDetails() {
   const { id } = useParams()
@@ -29,6 +29,10 @@ export default function ProductDetails() {
 
   // Improved Safety Check
   const product = mockProducts.find((p) => p.id === id)
+
+  // Produto demonstrativo: qualquer produto exibido aqui vem de mockProducts
+  // (dados ilustrativos) e não pode iniciar operações fictícias de compra.
+  const isDemoProduct = mockProducts.some((p) => p.id === id)
 
   if (!product) {
     return (
@@ -197,25 +201,53 @@ export default function ProductDetails() {
       </div>
 
       <div className="fixed bottom-0 left-0 right-0 p-4 pb-6 bg-background/90 backdrop-blur-xl border-t border-border shadow-[0_-5px_20px_rgba(0,0,0,0.05)] z-50">
-        <div className="flex gap-3 max-w-lg mx-auto w-full">
-          <Button
-            variant="outline"
-            className="flex-1 h-12 rounded-full font-bold border-2 border-primary/30 hover:border-gold/50 transition-all text-xs active:scale-95"
-            onClick={() => addToCart(product)}
-          >
-            <ShoppingCart className="mr-2 h-4 w-4 text-primary" />
-            Adicionar
-          </Button>
-          <PaymentDialog
-            title={product.name}
-            price={product.price}
-            pointsPrice={product.pointsPrice}
-          >
-            <Button className="flex-1 h-12 rounded-full font-black text-xs bg-gradient-to-r from-amber-300 via-gold to-yellow-500 text-amber-950 hover:from-yellow-200 hover:via-amber-300 hover:to-amber-400 border border-amber-200/70 hover:border-white/80 shadow-[0_4px_18px_rgba(245,158,11,0.35)] hover:shadow-[0_6px_24px_rgba(245,158,11,0.55)] active:scale-95 transition-all">
-              <ShieldCheck className="mr-2 h-4 w-4" />
-              Comprar Agora
+        <div className="max-w-lg mx-auto w-full">
+          {isDemoProduct && (
+            <p
+              role="note"
+              aria-label={`Demonstração: ${DEMO_MESSAGES.marketplaceProduct}`}
+              className="mb-2 text-center text-[10px] font-medium leading-tight text-primary sm:text-[11px]"
+            >
+              {DEMO_MESSAGES.marketplaceProduct}
+            </p>
+          )}
+          <div className="flex gap-3">
+            <Button
+              variant="outline"
+              disabled={isDemoProduct}
+              className="flex-1 h-12 rounded-full font-bold border-2 border-primary/30 hover:border-gold/50 transition-all text-xs active:scale-95 disabled:opacity-60"
+              onClick={() => {
+                if (isDemoProduct) return
+                addToCart(product)
+              }}
+            >
+              <ShoppingCart className="mr-2 h-4 w-4 text-primary" />
+              Adicionar
             </Button>
-          </PaymentDialog>
+            {isDemoProduct ? (
+              // Produto demonstrativo: o PaymentDialog não é montado, então o
+              // checkout fictício nunca pode ser aberto por este produto.
+              <Button
+                disabled
+                aria-label={DEMO_MESSAGES.marketplaceProduct}
+                className="flex-1 h-12 rounded-full font-black text-xs bg-gradient-to-r from-amber-300 via-gold to-yellow-500 text-amber-950 border border-amber-200/70 shadow-[0_4px_18px_rgba(245,158,11,0.35)] disabled:opacity-60"
+              >
+                <ShieldCheck className="mr-2 h-4 w-4" />
+                Comprar Agora
+              </Button>
+            ) : (
+              <PaymentDialog
+                title={product.name}
+                price={product.price}
+                pointsPrice={product.pointsPrice}
+              >
+                <Button className="flex-1 h-12 rounded-full font-black text-xs bg-gradient-to-r from-amber-300 via-gold to-yellow-500 text-amber-950 hover:from-yellow-200 hover:via-amber-300 hover:to-amber-400 border border-amber-200/70 hover:border-white/80 shadow-[0_4px_18px_rgba(245,158,11,0.35)] hover:shadow-[0_6px_24px_rgba(245,158,11,0.55)] active:scale-95 transition-all">
+                  <ShieldCheck className="mr-2 h-4 w-4" />
+                  Comprar Agora
+                </Button>
+              </PaymentDialog>
+            )}
+          </div>
         </div>
       </div>
     </div>
