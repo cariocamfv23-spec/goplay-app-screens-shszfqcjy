@@ -9,7 +9,15 @@ import { cn } from "@/lib/utils"
  * Points) continue acessível a partir da Loja real em /store — e vice-versa —
  * sem remover telas, rotas ou o fluxo de resgate por MyPoints.
  */
-export function StoreModeSwitcher() {
+interface StoreModeSwitcherProps {
+  variant?: "standalone" | "inline"
+  className?: string
+}
+
+export function StoreModeSwitcher({
+  variant = "standalone",
+  className,
+}: StoreModeSwitcherProps = {}) {
   const location = useLocation()
   const isRewards = location.pathname.startsWith("/marketplace")
 
@@ -36,32 +44,42 @@ export function StoreModeSwitcher() {
     },
   ]
 
+  const tabList = (
+    <div
+      role="tablist"
+      aria-label="Alternar entre Loja Oficial e Recompensas"
+      className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-card/70 backdrop-blur-md p-1 shrink-0"
+    >
+      {tabs.map((tab) => {
+        const Icon = tab.icon
+        return (
+          <Link
+            key={tab.to}
+            to={tab.to}
+            role="tab"
+            aria-selected={tab.active}
+            className={cn(
+              "flex items-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 text-xs font-semibold transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-primary whitespace-nowrap",
+              tab.active ? tab.activeClass : tab.inactiveClass,
+            )}
+          >
+            <Icon className="w-3.5 h-3.5 shrink-0" />
+            <span>{tab.label}</span>
+          </Link>
+        )
+      })}
+    </div>
+  )
+
+  if (variant === "inline") {
+    return (
+      <div className={cn("inline-flex shrink-0", className)}>{tabList}</div>
+    )
+  }
+
   return (
-    <div className="max-w-7xl mx-auto px-4 pt-3">
-      <div
-        role="tablist"
-        aria-label="Alternar entre Loja Oficial e Recompensas"
-        className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-card/70 backdrop-blur-md p-1"
-      >
-        {tabs.map((tab) => {
-          const Icon = tab.icon
-          return (
-            <Link
-              key={tab.to}
-              to={tab.to}
-              role="tab"
-              aria-selected={tab.active}
-              className={cn(
-                "flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                tab.active ? tab.activeClass : tab.inactiveClass,
-              )}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              {tab.label}
-            </Link>
-          )
-        })}
-      </div>
+    <div className={cn("max-w-7xl mx-auto px-4 pt-3", className)}>
+      {tabList}
     </div>
   )
 }

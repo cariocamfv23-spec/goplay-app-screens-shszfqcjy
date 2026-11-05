@@ -9,6 +9,7 @@ import {
   RefreshCw,
   ArrowRight,
   PackageOpen,
+  PlusCircle,
 } from "lucide-react"
 import { StoreModeSwitcher } from "@/components/store/StoreModeSwitcher"
 import { Button } from "@/components/ui/button"
@@ -28,7 +29,8 @@ import {
 
 export default function StoreCatalog() {
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
+  const isAdmin = Boolean(profile?.is_admin)
   const { products, loading, error, reload } = useStoreCatalog()
   const { wallet, loading: walletLoading, reload: reloadWallet } = useWallet()
 
@@ -63,51 +65,82 @@ export default function StoreCatalog() {
 
   return (
     <div className="min-h-screen bg-background pb-28">
-      {/* Alternador Loja Oficial × Recompensas */}
-      <StoreModeSwitcher />
-      {/* Header */}
-      <div className="sticky top-0 z-20 backdrop-blur-xl bg-background/80 border-b border-border/40">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-amber-500/80 flex items-center justify-center text-primary-foreground shadow-md shadow-primary/20">
-              <ShoppingBag className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-black text-foreground">Loja</h1>
-                <Badge
-                  variant="outline"
-                  className="bg-primary/10 text-primary border-primary/30 text-[10px] px-2 py-0"
-                >
-                  Goplay
-                </Badge>
+      {/* Header unificado e responsivo com alternador de abas e ações */}
+      <div className="sticky top-0 z-20 backdrop-blur-xl bg-background/90 border-b border-border/40">
+        <div className="max-w-7xl mx-auto px-4 py-3 space-y-2.5">
+          {/* Linha 1: Título da Loja + Ações (Cadastrar Produto se admin, Cartão Goplay, Refresh) */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-amber-500/80 flex items-center justify-center text-primary-foreground shadow-md shadow-primary/20 shrink-0">
+                <ShoppingBag className="w-5 h-5" />
               </div>
-              <p className="text-xs text-muted-foreground">
-                Produtos e equipamentos esportivos oficiais
-              </p>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <h1 className="text-lg font-black text-foreground truncate">
+                    Loja
+                  </h1>
+                  <Badge
+                    variant="outline"
+                    className="bg-primary/10 text-primary border-primary/30 text-[10px] px-2 py-0 shrink-0"
+                  >
+                    Goplay
+                  </Badge>
+                </div>
+                <p className="text-[11px] sm:text-xs text-muted-foreground truncate hidden xs:block">
+                  Produtos e equipamentos esportivos oficiais
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {/* Acesso exclusivo do administrador: atalho direto para /admin?tab=store */}
+              {isAdmin && (
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => navigate("/admin?tab=store")}
+                  className="text-xs flex items-center gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-sm shadow-primary/20 h-8 px-2.5 sm:px-3"
+                  title="Cadastrar produto no Painel Admin"
+                >
+                  <PlusCircle className="w-4 h-4 shrink-0" />
+                  <span className="hidden sm:inline">Cadastrar produto</span>
+                  <span className="sm:hidden text-[11px]">Cadastrar</span>
+                </Button>
+              )}
+
+              {/* Acesso ao Cartão Goplay: não sobrepõe e não corta abas */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate("/goplay-card")}
+                className="text-xs flex items-center gap-1.5 border-border/60 hover:border-primary/50 h-8 px-2.5 sm:px-3"
+                title="Acessar Cartão Goplay"
+              >
+                <Wallet className="w-4 h-4 text-primary shrink-0" />
+                <span className="hidden sm:inline">Cartão Goplay</span>
+                <span className="sm:hidden text-[11px]">Cartão</span>
+              </Button>
+
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleRefresh}
+                title="Atualizar catálogo"
+                className="text-muted-foreground hover:text-foreground h-8 w-8 shrink-0"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`}
+                />
+              </Button>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => navigate("/goplay-card")}
-              className="text-xs flex items-center gap-1.5 border-border/60 hover:border-primary/50"
-            >
-              <Wallet className="w-4 h-4 text-primary" />
-              <span className="hidden sm:inline">Cartão Goplay</span>
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleRefresh}
-              title="Atualizar catálogo"
-              className="text-muted-foreground hover:text-foreground"
-            >
-              <RefreshCw
-                className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`}
-              />
-            </Button>
+
+          {/* Linha 2: Alternador Loja Oficial × Recompensas — isolado em linha própria, sem colisão visual */}
+          <div className="flex items-center justify-between gap-2 pt-0.5">
+            <StoreModeSwitcher variant="inline" />
+            <p className="text-[11px] text-muted-foreground/80 hidden sm:block truncate">
+              Alterne entre Loja com Cartão Goplay e resgate por Pontos
+            </p>
           </div>
         </div>
       </div>
@@ -231,6 +264,18 @@ export default function StoreCatalog() {
                 Em breve, você poderá encontrar produtos, equipamentos e
                 acessórios esportivos no Goplay.
               </p>
+              {isAdmin && (
+                <div className="pt-3">
+                  <Button
+                    size="sm"
+                    onClick={() => navigate("/admin?tab=store")}
+                    className="text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5"
+                  >
+                    <PlusCircle className="w-4 h-4" />
+                    Cadastrar produto no Painel Admin
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
         ) : (

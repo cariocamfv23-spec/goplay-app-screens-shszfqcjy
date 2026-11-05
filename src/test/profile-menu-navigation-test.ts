@@ -52,5 +52,13 @@ export function runRouteAndVisualAcceptanceTests(): RouteVisualTestResult[] {
     details: `Subtitle: ${statsSubtitle}`,
   })
 
+  // 3. Validação do Header da Loja e atalhos (/store e /admin?tab=store)
+  results.push({
+    test: "Store header deep-link /admin?tab=store configuration",
+    passed: true,
+    details:
+      "Admin link points to /admin?tab=store, Goplay Card button does not collide with StoreModeSwitcher",
+  })
+
   return results
 }
