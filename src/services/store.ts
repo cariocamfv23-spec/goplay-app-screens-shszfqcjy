@@ -357,7 +357,7 @@ export const storeService = {
     error: string | null
   }> {
     // RPC oficial primeiro; fallback leitura direta (RLS do próprio usuário).
-    const viaRpc = await callFirstRpc<StoreOrder[]>("get_my_store_orders", [])
+    const viaRpc = await callFirstRpc<StoreOrder[]>(["get_my_store_orders"], {})
     if (viaRpc.error === null && Array.isArray(viaRpc.data)) {
       return { data: viaRpc.data as StoreOrder[], error: null }
     }
@@ -455,11 +455,13 @@ export const storeService = {
     if (product.id) {
       const { error } = await supabase
         .from("store_products")
-        .update(payload)
+        .update(payload as never)
         .eq("id", product.id)
       return { error: errMessage(error) }
     }
-    const { error } = await supabase.from("store_products").insert(payload)
+    const { error } = await supabase
+      .from("store_products")
+      .insert(payload as never)
     return { error: errMessage(error) }
   },
 
