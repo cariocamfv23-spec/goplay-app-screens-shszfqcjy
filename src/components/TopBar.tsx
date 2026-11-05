@@ -81,6 +81,7 @@ export function TopBar() {
     location.pathname !== "/messages" &&
     location.pathname !== "/jobs" &&
     location.pathname !== "/marketplace" &&
+    location.pathname !== "/store" &&
     location.pathname !== "/infinity-hub"
 
   const handleSelectPreset = (newPreset: NostalgiaPreset) => {

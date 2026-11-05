@@ -619,7 +619,7 @@ export const navigationItems = [
   { icon: Home, label: "Home", path: "/home" },
   { icon: Zap, label: "Move", path: "/move" },
   { icon: Search, label: "Explorar", path: "/explore" },
-  { icon: ShoppingBag, label: "Loja", path: "/marketplace" },
+  { icon: ShoppingBag, label: "Loja", path: "/store" },
   { icon: User, label: "Perfil", path: "/profile/me" },
 ]
 

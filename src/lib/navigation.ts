@@ -31,7 +31,7 @@ export interface ConfigurableNavItem extends NavItem {
  * 1. Home (/home) — experiência unificada com Stories, Feed e universo de serviços
  * 2. MOVE (/move)
  * 3. Explorar (/explore)
- * 4. Loja (/marketplace)
+ * 4. Loja (/store)
  * 5. Nexus (/nexus)
  * 6. Painel Clube (/organizer)
  * 7. Perfil (/profile/me)
@@ -62,7 +62,7 @@ const ALL_GOPLAY_NAV_ITEMS: readonly ConfigurableNavItem[] = [
     icon: ShoppingBag,
     label: "Loja",
     translationKey: "nav.store",
-    path: "/marketplace",
+    path: "/store",
   },
   {
     icon: Orbit,
@@ -136,6 +136,15 @@ export function isNavItemActive(
   if (
     itemPath === "/home" &&
     (currentPath === "/feed" || currentPath.startsWith("/feed/"))
+  ) {
+    return true
+  }
+  // Aba Loja ativa tanto para a Loja real (/store) quanto para Recompensas (/marketplace) e Cartão Goplay (/goplay-card)
+  if (
+    itemPath === "/store" &&
+    (currentPath.startsWith("/store") ||
+      currentPath.startsWith("/marketplace") ||
+      currentPath.startsWith("/goplay-card"))
   ) {
     return true
   }

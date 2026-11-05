@@ -27,6 +27,7 @@ import {
   RewardOrder,
 } from "@/services/marketplace"
 import { RedeemRewardModal } from "@/components/marketplace/RedeemRewardModal"
+import { StoreModeSwitcher } from "@/components/store/StoreModeSwitcher"
 
 export default function Marketplace() {
   const navigate = useNavigate()
@@ -132,6 +133,8 @@ export default function Marketplace() {
 
   return (
     <div className="min-h-screen bg-background pb-28">
+      {/* Alternador Loja Oficial × Recompensas */}
+      <StoreModeSwitcher />
       {/* Header com identidade Roxo Serenity + Dourado Soft */}
       <div className="sticky top-0 z-20 backdrop-blur-xl bg-background/80 border-b border-border/40">
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4">

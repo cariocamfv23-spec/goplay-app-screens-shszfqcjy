@@ -111,7 +111,7 @@ export default function Universe() {
     {
       label: t("home.shortcuts.store"),
       icon: ShoppingBag,
-      path: "/marketplace",
+      path: "/store",
       iconColor: "text-primary",
       glowColor: "shadow-purple-950/25",
       containerBg:

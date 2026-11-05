@@ -10,6 +10,7 @@ import {
   ArrowRight,
   PackageOpen,
 } from "lucide-react"
+import { StoreModeSwitcher } from "@/components/store/StoreModeSwitcher"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
@@ -62,6 +63,8 @@ export default function StoreCatalog() {
 
   return (
     <div className="min-h-screen bg-background pb-28">
+      {/* Alternador Loja Oficial × Recompensas */}
+      <StoreModeSwitcher />
       {/* Header */}
       <div className="sticky top-0 z-20 backdrop-blur-xl bg-background/80 border-b border-border/40">
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
