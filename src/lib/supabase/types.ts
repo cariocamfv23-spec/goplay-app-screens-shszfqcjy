@@ -568,6 +568,30 @@ export type Database = {
         }
         Relationships: []
       }
+      goplay_wallets: {
+        Row: {
+          created_at: string
+          promo_balance_cents: number
+          purchased_balance_cents: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          promo_balance_cents?: number
+          purchased_balance_cents?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          promo_balance_cents?: number
+          purchased_balance_cents?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       live_join_requests: {
         Row: {
           created_at: string
@@ -1454,6 +1478,178 @@ export type Database = {
         }
         Relationships: []
       }
+      store_order_events: {
+        Row: {
+          changed_by: string | null
+          created_at: string
+          id: string
+          new_status: string
+          note: string
+          order_id: string
+          previous_status: string | null
+        }
+        Insert: {
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          new_status: string
+          note?: string
+          order_id: string
+          previous_status?: string | null
+        }
+        Update: {
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          new_status?: string
+          note?: string
+          order_id?: string
+          previous_status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_order_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "store_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_orders: {
+        Row: {
+          created_at: string
+          external_payment_method: string | null
+          external_payment_ref: string | null
+          external_payment_status: string
+          id: string
+          idempotency_key: string | null
+          order_number: string
+          paid_with_external_cents: number
+          paid_with_goplay_card_cents: number
+          paid_with_my_points: number
+          points_to_cents_rate: number
+          product_category: string
+          product_id: string
+          product_image: string
+          product_name: string
+          quantity: number
+          status: string
+          total_cents: number
+          unit_price_cents: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          external_payment_method?: string | null
+          external_payment_ref?: string | null
+          external_payment_status?: string
+          id?: string
+          idempotency_key?: string | null
+          order_number: string
+          paid_with_external_cents?: number
+          paid_with_goplay_card_cents?: number
+          paid_with_my_points?: number
+          points_to_cents_rate?: number
+          product_category: string
+          product_id: string
+          product_image?: string
+          product_name: string
+          quantity?: number
+          status?: string
+          total_cents: number
+          unit_price_cents: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          external_payment_method?: string | null
+          external_payment_ref?: string | null
+          external_payment_status?: string
+          id?: string
+          idempotency_key?: string | null
+          order_number?: string
+          paid_with_external_cents?: number
+          paid_with_goplay_card_cents?: number
+          paid_with_my_points?: number
+          points_to_cents_rate?: number
+          product_category?: string
+          product_id?: string
+          product_image?: string
+          product_name?: string
+          quantity?: number
+          status?: string
+          total_cents?: number
+          unit_price_cents?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_orders_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_products: {
+        Row: {
+          accepted_payment_methods: Json
+          available_from: string | null
+          available_until: string | null
+          category: string
+          created_at: string
+          description: string
+          id: string
+          images: Json
+          min_my_points: number
+          name: string
+          points_conversion_factor: string | null
+          price_cents: number
+          status: string
+          stock: number
+          updated_at: string
+        }
+        Insert: {
+          accepted_payment_methods?: Json
+          available_from?: string | null
+          available_until?: string | null
+          category: string
+          created_at?: string
+          description?: string
+          id?: string
+          images?: Json
+          min_my_points?: number
+          name: string
+          points_conversion_factor?: string | null
+          price_cents: number
+          status?: string
+          stock?: number
+          updated_at?: string
+        }
+        Update: {
+          accepted_payment_methods?: Json
+          available_from?: string | null
+          available_until?: string | null
+          category?: string
+          created_at?: string
+          description?: string
+          id?: string
+          images?: Json
+          min_my_points?: number
+          name?: string
+          points_conversion_factor?: string | null
+          price_cents?: number
+          status?: string
+          stock?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       unlock_payments: {
         Row: {
           accessor_id: string
@@ -1535,6 +1731,51 @@ export type Database = {
           follower_id?: string
           following_id?: string
           id?: string
+        }
+        Relationships: []
+      }
+      wallet_transactions: {
+        Row: {
+          amount_cents: number
+          balance_after_promo_cents: number | null
+          balance_after_purchased_cents: number | null
+          created_at: string
+          description: string
+          entry_kind: string
+          id: string
+          origin: string
+          reference_id: string
+          reference_table: string
+          user_id: string
+          wallet_kind: string
+        }
+        Insert: {
+          amount_cents: number
+          balance_after_promo_cents?: number | null
+          balance_after_purchased_cents?: number | null
+          created_at?: string
+          description?: string
+          entry_kind: string
+          id?: string
+          origin: string
+          reference_id: string
+          reference_table: string
+          user_id: string
+          wallet_kind: string
+        }
+        Update: {
+          amount_cents?: number
+          balance_after_promo_cents?: number | null
+          balance_after_purchased_cents?: number | null
+          created_at?: string
+          description?: string
+          entry_kind?: string
+          id?: string
+          origin?: string
+          reference_id?: string
+          reference_table?: string
+          user_id?: string
+          wallet_kind?: string
         }
         Relationships: []
       }
@@ -1632,6 +1873,10 @@ export type Database = {
       }
     }
     Functions: {
+      admin_cancel_store_order: {
+        Args: { p_note?: string; p_order_id: string }
+        Returns: Json
+      }
       admin_cleanup_referral_test_artifacts:
         | {
             Args: {
@@ -1647,7 +1892,19 @@ export type Database = {
           }
       admin_dispatch_referral_test_notification: { Args: never; Returns: Json }
       admin_get_referral_notification_payload: { Args: never; Returns: Json }
+      admin_grant_wallet_credit: {
+        Args: {
+          p_amount_cents: number
+          p_description?: string
+          p_target_user_id: string
+        }
+        Returns: Json
+      }
       admin_list_reward_orders: {
+        Args: { p_limit?: number; p_offset?: number; p_status_filter?: string }
+        Returns: Json
+      }
+      admin_list_store_orders: {
         Args: { p_limit?: number; p_offset?: number; p_status_filter?: string }
         Returns: Json
       }
@@ -1667,6 +1924,10 @@ export type Database = {
       admin_referral_notification_payload: { Args: never; Returns: Json }
       admin_referral_test_center_enabled: { Args: never; Returns: boolean }
       admin_referral_tests_assert_admin: { Args: never; Returns: undefined }
+      admin_refund_store_order: {
+        Args: { p_note?: string; p_order_id: string }
+        Returns: Json
+      }
       admin_update_reward_order_status: {
         Args: {
           p_new_status: string
@@ -1688,6 +1949,7 @@ export type Database = {
       }
       execute_full_security_audit: { Args: never; Returns: Json }
       generate_reward_order_number: { Args: never; Returns: string }
+      generate_store_order_number: { Args: never; Returns: string }
       generate_unique_referral_code: { Args: never; Returns: string }
       get_athlete_pro_details: { Args: { p_athlete_id: string }; Returns: Json }
       get_audience_count: {
@@ -1702,10 +1964,13 @@ export type Database = {
       get_my_points_summary: { Args: never; Returns: Json }
       get_my_private_profile: { Args: never; Returns: Json }
       get_my_reward_orders: { Args: never; Returns: Json }
+      get_my_store_orders: { Args: never; Returns: Json }
+      get_my_wallet: { Args: never; Returns: Json }
       get_or_create_conversation: {
         Args: { other_user_id: string }
         Returns: string
       }
+      get_points_conversion_rate: { Args: never; Returns: number }
       get_public_athlete_stats: {
         Args: { p_athlete_id: string }
         Returns: {
@@ -1753,10 +2018,22 @@ export type Database = {
         }[]
       }
       get_ranking_filters: { Args: { p_sport?: string }; Returns: Json }
+      get_store_catalog: { Args: never; Returns: Json }
       immutable_unaccent: { Args: { "": string }; Returns: string }
       is_current_user_admin: { Args: never; Returns: boolean }
       populate_campaign_recipients: {
         Args: { p_campaign_id: string }
+        Returns: Json
+      }
+      purchase_store_product: {
+        Args: {
+          p_external_method?: string
+          p_idempotency_key?: string
+          p_product_id: string
+          p_quantity?: number
+          p_use_goplay_card?: boolean
+          p_use_my_points?: number
+        }
         Returns: Json
       }
       redeem_reward: {
