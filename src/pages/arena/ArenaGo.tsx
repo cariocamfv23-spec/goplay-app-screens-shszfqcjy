@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react"
+import { useState, useMemo, useEffect, useCallback } from "react"
 import {
   Search,
   Newspaper,
@@ -256,7 +256,7 @@ export default function ArenaGo() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const loadPublishedArticles = async () => {
+  const loadPublishedArticles = useCallback(async () => {
     setLoading(true)
     setError(null)
     const { data, error: fetchErr } = await arenaService.getPublishedArticles()
@@ -266,11 +266,11 @@ export default function ArenaGo() {
       setArticles(data)
     }
     setLoading(false)
-  }
+  }, [])
 
   useEffect(() => {
-    loadPublishedArticles()
-  }, [])
+    void loadPublishedArticles()
+  }, [loadPublishedArticles])
 
   const availableBroadcasters = useMemo(() => {
     const broadcasters = new Set(

@@ -108,36 +108,36 @@ export function AdminArenaManager() {
   const [deleteSourceId, setDeleteSourceId] = useState<string | null>(null)
 
   const loadAll = useCallback(async () => {
-  setLoading(true)
-  const [artsRes, srcsRes] = await Promise.all([
-    arenaService.adminListArticles(),
-    arenaService.adminListSources(),
-  ])
-  if (artsRes.error) {
-    toast({
-      title: "Erro ao carregar notícias",
-      description: artsRes.error,
-      variant: "destructive",
-    })
-  } else {
-    setArticles(artsRes.data)
-  }
+    setLoading(true)
+    const [artsRes, srcsRes] = await Promise.all([
+      arenaService.adminListArticles(),
+      arenaService.adminListSources(),
+    ])
+    if (artsRes.error) {
+      toast({
+        title: "Erro ao carregar notícias",
+        description: artsRes.error,
+        variant: "destructive",
+      })
+    } else {
+      setArticles(artsRes.data)
+    }
 
-  if (srcsRes.error) {
-    toast({
-      title: "Erro ao carregar fontes",
-      description: srcsRes.error,
-      variant: "destructive",
-    })
-  } else {
-    setSources(srcsRes.data)
-  }
-  setLoading(false)
-}, [toast])
+    if (srcsRes.error) {
+      toast({
+        title: "Erro ao carregar fontes",
+        description: srcsRes.error,
+        variant: "destructive",
+      })
+    } else {
+      setSources(srcsRes.data)
+    }
+    setLoading(false)
+  }, [toast])
 
-useEffect(() => {
-  void loadAll()
-}, [loadAll])
+  useEffect(() => {
+    void loadAll()
+  }, [loadAll])
 
   // --------------------------------------------------------------------------
   // Ações de Artigos
@@ -958,7 +958,10 @@ useEffect(() => {
                 <Select
                   value={articleForm.category}
                   onValueChange={(val) =>
-                    setArticleForm({ ...articleForm, category: val as NewsCategory })
+                    setArticleForm({
+                      ...articleForm,
+                      category: val as NewsCategory,
+                    })
                   }
                 >
                   <SelectTrigger>
