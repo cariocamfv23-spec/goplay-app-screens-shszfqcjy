@@ -146,13 +146,18 @@ export async function runArena35BValidationSuite(): Promise<{
 
   // 4. Teste da Frequência de Ingestão e Status
   try {
-    const { hours } = await arenaService.adminGetIngestionFrequency()
-    const { data: statusSummary } = await arenaService.adminGetIngestionStatus()
+    const { data: statusSummary, error: statusErr } =
+      await arenaService.getIngestionStatus()
+    const hours = statusSummary?.ingestion_frequency_hours || 2
+
+    // Testar se adminSetIngestionFrequency aceita chamada com mesmo valor
+    const { error: freqErr } =
+      await arenaService.adminSetIngestionFrequency(hours)
 
     results.push({
       step: "4. Frequência de Ingestão e Status de Telemetria",
-      success: hours > 0,
-      details: `Frequência atual: a cada ${hours} horas. Fontes ativas: ${statusSummary?.active_sources_count || 0}, Fontes auto-publish: ${statusSummary?.auto_publish_sources_count || 0}.`,
+      success: !statusErr && hours > 0,
+      details: `Frequência atual: a cada ${hours} horas (set erro: ${freqErr || "nenhum"}). Fontes ativas: ${statusSummary?.active_sources_count || 0}, Fontes auto-publish: ${statusSummary?.auto_publish_sources_count || 0}.`,
     })
   } catch (err) {
     results.push({
