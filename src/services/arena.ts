@@ -309,6 +309,7 @@ export const arenaService = {
         feed_url: input.feed_url?.trim() || null,
         sport_categories: input.sport_categories || [],
         is_active: input.is_active ?? true,
+        auto_publish: input.auto_publish ?? true,
       }
 
       const { data, error } = await supabase
@@ -344,6 +345,7 @@ export const arenaService = {
       if (input.sport_categories !== undefined)
         payload.sport_categories = input.sport_categories
       if (input.is_active !== undefined) payload.is_active = input.is_active
+      if (input.auto_publish !== undefined) payload.auto_publish = input.auto_publish
 
       const { data, error } = await supabase
         .from("news_sources")
@@ -373,6 +375,113 @@ export const arenaService = {
       return { error: error ? errMessage(error) : null }
     } catch (err) {
       return { error: errMessage(err) }
+    }
+  },
+
+  async adminToggleSourceAutoPublish(id: string, currentAutoPublish: boolean): Promise<{
+    error: string | null
+  }> {
+    try {
+      const { error } = await supabase
+        .from("news_sources")
+        .update({ auto_publish: !currentAutoPublish } as never)
+        .eq("id", id)
+      return { error: error ? errMessage(error) : null }
+    } catch (err) {
+      return { error: errMessage(err) }
+    }
+  },
+
+  async getIngestionRuns(limit = 20): Promise<{
+    data: import("@/types/arena").NewsIngestionRun[]
+    error: string | null
+  }> {
+    try {
+      const { data, error } = await supabase
+        .from("news_ingestion_runs")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(limit)
+
+      if (error) {
+        return { data: [], error: errMessage(error) }
+      }
+      return { data: (data || []) as unknown as import("@/types/arena").NewsIngestionRun[], error: null }
+    } catch (err) {
+      return { data: [], error: errMessage(err) }
+    }
+  },
+
+  async getIngestionStatus(): Promise<{
+    data: import("@/types/arena").IngestionStatusSummary | null
+    error: string | null
+  }> {
+    try {
+      const { data, error } = await supabase.rpc("get_arena_ingestion_status")
+      if (error) {
+        return { data: null, error: errMessage(error) }
+      }
+      if (Array.isArray(data) && data.length > 0) {
+        return { data: data[0] as import("@/types/arena").IngestionStatusSummary, error: null }
+      }
+      return { data: data as import("@/types/arena").IngestionStatusSummary | null, error: null }
+    } catch (err) {
+      return { data: null, error: errMessage(err) }
+    }
+  },
+
+  async adminSetIngestionFrequency(hours: number): Promise<{ error: string | null }> {
+    try {
+      const { error } = await supabase
+        .from("app_configs")
+        .update({ value_int: hours, updated_at: new Date().toISOString() } as never)
+        .eq("key", "arena_news_ingest_frequency_hours")
+      return { error: error ? errMessage(error) : null }
+    } catch (err) {
+      return { error: errMessage(err) }
+    }
+  },
+
+  async adminTriggerIngestion(): Promise<{
+    data: import("@/types/arena").IngestionRunReport | null
+    error: string | null
+  }> {
+    try {
+      // 1. Tenta Edge Function
+      try {
+        const { data, error } = await supabase.functions.invoke("ingest-news", {
+          body: { triggered_by: "admin_manual" },
+        })
+        if (!error && data?.summary) {
+          return {
+            data: {
+              runId: data.runId || "edge-run",
+              startedAt: data.summary.startedAt || new Date().toISOString(),
+              completedAt: data.summary.completedAt,
+              durationMs: data.summary.durationMs,
+              status: data.summary.status || "completed",
+              totalSources: data.summary.totalSources || 0,
+              successfulSources: data.summary.successfulSources || 0,
+              failedSources: data.summary.failedSources || 0,
+              itemsCollected: data.summary.itemsCollected || 0,
+              itemsPublished: data.summary.itemsPublished || 0,
+              itemsDrafted: data.summary.itemsDrafted || 0,
+              itemsDuplicated: data.summary.itemsDuplicated || 0,
+              errorsSummary: data.summary.errorsSummary || [],
+            },
+            error: null,
+          }
+        }
+      } catch (e) {
+        console.warn("Edge function invoke failed, fallback to client-side runner:", e)
+      }
+
+      // 2. Fallback resiliente
+      const { executeNewsIngestion } = await import("./arena-ingest")
+      const report = await executeNewsIngestion("admin_manual")
+      return { data: report, error: null }
+    } catch (err) {
+      return { data: null, error: errMessage(err) }
     }
   },
 

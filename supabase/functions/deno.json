@@ -1,11 +1,12 @@
 {
   "_versions": {
-    "send-push": 70,
-    "send-mass-email": 13,
-    "create-unlock-payment": 13,
-    "mercadopago-webhook": 13,
-    "create-live": 18,
-    "end-live": 16,
-    "get-live-status": 18
+    "send-push": 71,
+    "send-mass-email": 14,
+    "create-unlock-payment": 14,
+    "mercadopago-webhook": 14,
+    "create-live": 19,
+    "end-live": 17,
+    "get-live-status": 19,
+    "ingest-news": 1
   }
 }

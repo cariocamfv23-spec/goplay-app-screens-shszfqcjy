@@ -1,0 +1,834 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts"
+import { createClient } from "npm:@supabase/supabase-js@2"
+import { corsHeaders } from "../_shared/cors.ts"
+
+interface RssItem {
+  title: string
+  link: string
+  description: string
+  pubDate: string | null
+  guid: string | null
+  imageUrl: string | null
+  author: string | null
+}
+
+interface IngestResult {
+  sourceId: string
+  sourceName: string
+  feedUrl: string
+  status: "success" | "error"
+  error?: string
+  totalParsed: number
+  inserted: number
+  published: number
+  drafted: number
+  duplicates: number
+}
+
+// Modalidades e Categorias suportadas pelo banco
+type ValidSport = "Futebol" | "Basquete" | "Vôlei" | "Tênis" | "MMA" | "Lutas" | "Natação" | "Atletismo" | "Judô" | "Automobilismo" | "Ciclismo" | "Skate" | "Surfe" | "Paralímpico" | "Ginástica" | "Handebol" | "eSports" | "Corrida" | "Amador/Várzea" | "Escolar/Universitário" | "Outros"
+
+type ValidCategory = "Futebol" | "Basquete" | "Vôlei" | "Tênis" | "MMA" | "Lutas" | "Natação" | "Atletismo" | "Judô" | "Automobilismo" | "Ciclismo" | "Skate" | "Surfe" | "Paralímpico" | "eSports" | "Corrida" | "Amador/Várzea" | "Escolar/Universitário" | "Geral" | "Outros"
+
+function stripHtml(input: string): string {
+  if (!input) return ""
+  return input
+    .replace(/<!\[CDATA\[(.*?)\]\]>/gis, "$1")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/\s+/g, " ")
+    .trim()
+}
+
+function cleanCanonicalUrl(rawUrl: string): string {
+  if (!rawUrl) return ""
+  try {
+    const parsed = new URL(rawUrl.trim())
+    // Remover parâmetros de rastreamento comuns
+    const trackingParams = [
+      "utm_source",
+      "utm_medium",
+      "utm_campaign",
+      "utm_term",
+      "utm_content",
+      "fbclid",
+      "gclid",
+      "cmpid",
+    ]
+    for (const p of trackingParams) {
+      parsed.searchParams.delete(p)
+    }
+    // Normalizar pathname
+    return parsed.toString().replace(/\/+$/, "")
+  } catch {
+    return rawUrl.trim()
+  }
+}
+
+async function computeDedupeHash(
+  canonicalUrl: string,
+  title: string,
+  sourceName: string,
+): Promise<string> {
+  const base = canonicalUrl
+    ? canonicalUrl.toLowerCase()
+    : `${sourceName.toLowerCase()}|${title.toLowerCase().trim()}`
+  const data = new TextEncoder().encode(base)
+  const hashBuffer = await crypto.subtle.digest("SHA-256", data)
+  const hashArray = Array.from(new Uint8Array(hashBuffer))
+  return hashArray
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("")
+    .slice(0, 32)
+}
+
+function classifySportAndCategory(
+  title: string,
+  summary: string,
+  feedCategories: string[] = [],
+): {
+  sport: ValidSport
+  category: ValidCategory
+  isRegional: boolean
+  regionalScope: string | null
+} {
+  const text = `${title} ${summary} ${feedCategories.join(" ")}`.toLowerCase()
+
+  // Amador e Regional
+  const regionalKeywords = [
+    "várzea",
+    "varzea",
+    "amador",
+    "futebol amador",
+    "campeonato amador",
+    "torneio regional",
+    "liga de bairro",
+    "clube de bairro",
+    "campeonato municipal",
+    "torneio comunitário",
+    "comunitario",
+    "intercolegial",
+    "universitário",
+    "universitario",
+  ]
+  const isRegional = regionalKeywords.some((k) => text.includes(k))
+  let regionalScope: string | null = null
+  if (isRegional) {
+    if (text.includes("várzea") || text.includes("varzea"))
+      regionalScope = "Várzea"
+    else if (
+      text.includes("universitário") ||
+      text.includes("universitario") ||
+      text.includes("intercolegial")
+    )
+      regionalScope = "Escolar/Universitário"
+    else regionalScope = "Esporte Comunitário/Regional"
+  }
+
+  // Mapeamento por palavras-chave especializadas
+  if (
+    text.includes("paralímp") ||
+    text.includes("paralimp") ||
+    text.includes("paradesporto") ||
+    text.includes("cpb ")
+  ) {
+    return {
+      sport: "Paralímpico",
+      category: "Paralímpico",
+      isRegional,
+      regionalScope,
+    }
+  }
+
+  if (
+    text.includes("fórmula 1") ||
+    text.includes("formula 1") ||
+    text.includes(" f1 ") ||
+    text.includes("f1:") ||
+    text.includes("stock car") ||
+    text.includes("motogp") ||
+    text.includes("kart") ||
+    text.includes("automobilismo")
+  ) {
+    return {
+      sport: "Automobilismo",
+      category: "Automobilismo",
+      isRegional,
+      regionalScope,
+    }
+  }
+
+  if (
+    text.includes("ufc") ||
+    text.includes("mma") ||
+    text.includes("bellator") ||
+    text.includes("combate") ||
+    text.includes("poatan") ||
+    text.includes("octógono") ||
+    text.includes("octogono")
+  ) {
+    return { sport: "MMA", category: "MMA", isRegional, regionalScope }
+  }
+
+  if (
+    text.includes("judô") ||
+    text.includes("judo") ||
+    text.includes("jiu-jitsu") ||
+    text.includes("boxe") ||
+    text.includes("karatê") ||
+    text.includes("taekwondo") ||
+    text.includes("tatame")
+  ) {
+    return { sport: "Judô", category: "Judô", isRegional, regionalScope }
+  }
+
+  if (
+    text.includes("basquete") ||
+    text.includes("nba") ||
+    text.includes("nbb") ||
+    text.includes("lebron") ||
+    text.includes("curry") ||
+    text.includes("celtics") ||
+    text.includes("lakers") ||
+    text.includes("euroleague")
+  ) {
+    return {
+      sport: "Basquete",
+      category: "Basquete",
+      isRegional,
+      regionalScope,
+    }
+  }
+
+  if (
+    text.includes("vôlei") ||
+    text.includes("volei") ||
+    text.includes("superliga") ||
+    text.includes("voleibol") ||
+    (text.includes("praia") && text.includes("vôlei"))
+  ) {
+    return { sport: "Vôlei", category: "Vôlei", isRegional, regionalScope }
+  }
+
+  if (
+    text.includes("tênis") ||
+    text.includes("tenis") ||
+    text.includes("wimbledon") ||
+    text.includes("roland garros") ||
+    text.includes("atp") ||
+    text.includes("wta") ||
+    text.includes("alcaraz") ||
+    text.includes("djokovic") ||
+    text.includes("sinner") ||
+    text.includes("nadal")
+  ) {
+    return { sport: "Tênis", category: "Tênis", isRegional, regionalScope }
+  }
+
+  if (
+    text.includes("surfe") ||
+    text.includes("surf") ||
+    text.includes("wsl") ||
+    text.includes("medina") ||
+    text.includes("italo ferreira") ||
+    text.includes("ondas")
+  ) {
+    return { sport: "Surfe", category: "Surfe", isRegional, regionalScope }
+  }
+
+  if (
+    text.includes("skate") ||
+    text.includes("street league") ||
+    text.includes("rayssa leal")
+  ) {
+    return { sport: "Skate", category: "Skate", isRegional, regionalScope }
+  }
+
+  if (
+    text.includes("natação") ||
+    text.includes("natacao") ||
+    text.includes("piscina") ||
+    text.includes("nado")
+  ) {
+    return { sport: "Natação", category: "Natação", isRegional, regionalScope }
+  }
+
+  if (
+    text.includes("atletismo") ||
+    text.includes("maratona") ||
+    text.includes("salto em altura") ||
+    text.includes("meia maratona") ||
+    text.includes("corrida de rua")
+  ) {
+    return {
+      sport: "Atletismo",
+      category: "Atletismo",
+      isRegional,
+      regionalScope,
+    }
+  }
+
+  if (
+    text.includes("ciclismo") ||
+    text.includes("bicicleta") ||
+    text.includes("tour de france") ||
+    text.includes("mountain bike")
+  ) {
+    return {
+      sport: "Ciclismo",
+      category: "Ciclismo",
+      isRegional,
+      regionalScope,
+    }
+  }
+
+  if (
+    text.includes("esports") ||
+    text.includes("e-sports") ||
+    text.includes("cblol") ||
+    text.includes("cs:go") ||
+    text.includes("counter-strike") ||
+    text.includes("valorant") ||
+    text.includes("dota") ||
+    text.includes("league of legends")
+  ) {
+    return { sport: "eSports", category: "eSports", isRegional, regionalScope }
+  }
+
+  if (
+    text.includes("futebol") ||
+    text.includes("brasileirão") ||
+    text.includes("brasileirao") ||
+    text.includes("libertadores") ||
+    text.includes("copa do brasil") ||
+    text.includes("champions") ||
+    text.includes("premier league") ||
+    text.includes("flamengo") ||
+    text.includes("palmeiras") ||
+    text.includes("corinthians") ||
+    text.includes("santos") ||
+    text.includes("são paulo") ||
+    text.includes("vasco") ||
+    text.includes("grêmio") ||
+    text.includes("internacional") ||
+    text.includes("cruzeiro") ||
+    text.includes("atlético-mg") ||
+    text.includes("botafogo") ||
+    text.includes("fluminense") ||
+    text.includes("gol") ||
+    text.includes("zagueiro") ||
+    text.includes("lateral") ||
+    text.includes("atacante") ||
+    text.includes("técnico") ||
+    text.includes("treinador")
+  ) {
+    return {
+      sport: isRegional ? "Amador/Várzea" : "Futebol",
+      category: isRegional ? "Amador/Várzea" : "Futebol",
+      isRegional,
+      regionalScope,
+    }
+  }
+
+  return {
+    sport: isRegional ? "Amador/Várzea" : "Outros",
+    category: isRegional ? "Amador/Várzea" : "Geral",
+    isRegional,
+    regionalScope,
+  }
+}
+
+function parseXmlFeed(xmlText: string): RssItem[] {
+  const items: RssItem[] = []
+
+  // Suporte a RSS 2.0 (<item>) e Atom (<entry>)
+  const isAtom = xmlText.includes("<feed") && xmlText.includes("<entry")
+  const blockRegex = isAtom
+    ? /<entry\b[^>]*>(.*?)<\/entry>/gis
+    : /<item\b[^>]*>(.*?)<\/item>/gis
+
+  let match: RegExpExecArray | null
+  while ((match = blockRegex.exec(xmlText)) !== null) {
+    const block = match[1]
+
+    // Title
+    const titleMatch = block.match(/<title\b[^>]*>(.*?)<\/title>/is)
+    const rawTitle = titleMatch ? titleMatch[1] : ""
+    const title = stripHtml(rawTitle)
+    if (!title) continue
+
+    // Link
+    let link = ""
+    if (isAtom) {
+      const atomLink = block.match(/<link\b[^>]*href=["']([^"']+)["'][^>]*>/i)
+      if (atomLink) link = atomLink[1]
+    }
+    if (!link) {
+      const linkMatch = block.match(/<link\b[^>]*>(.*?)<\/link>/is)
+      if (linkMatch) link = stripHtml(linkMatch[1])
+    }
+
+    // Description / Summary / Content
+    const descMatch =
+      block.match(/<description\b[^>]*>(.*?)<\/description>/is) ||
+      block.match(/<summary\b[^>]*>(.*?)<\/summary>/is) ||
+      block.match(/<content\b[^>]*>(.*?)<\/content>/is)
+    const rawDesc = descMatch ? descMatch[1] : ""
+    let description = stripHtml(rawDesc)
+
+    // Limpar resumos muito longos para modelo agregador ético (máx ~300 chars)
+    if (description.length > 320) {
+      description = description.slice(0, 317).trim() + "..."
+    }
+
+    // PubDate
+    const dateMatch =
+      block.match(/<pubDate\b[^>]*>(.*?)<\/pubDate>/is) ||
+      block.match(/<published\b[^>]*>(.*?)<\/published>/is) ||
+      block.match(/<updated\b[^>]*>(.*?)<\/updated>/is) ||
+      block.match(/<dc:date\b[^>]*>(.*?)<\/dc:date>/is)
+    const pubDate = dateMatch ? stripHtml(dateMatch[1]) : null
+
+    // GUID / ID
+    const guidMatch =
+      block.match(/<guid\b[^>]*>(.*?)<\/guid>/is) ||
+      block.match(/<id\b[^>]*>(.*?)<\/id>/is)
+    const guid = guidMatch ? stripHtml(guidMatch[1]) : null
+
+    // Author
+    const authorMatch =
+      block.match(/<dc:creator\b[^>]*>(.*?)<\/dc:creator>/is) ||
+      block.match(/<author\b[^>]*>(.*?)<\/author>/is)
+    const author = authorMatch ? stripHtml(authorMatch[1]) : null
+
+    // Imagem: apenas se fornecida no próprio feed (<enclosure>, <media:content>, <media:thumbnail>)
+    let imageUrl: string | null = null
+    const enclosureMatch = block.match(
+      /<enclosure\b[^>]*url=["']([^"']+)["'][^>]*type=["']image\/[^"']+["']/i,
+    )
+    if (enclosureMatch) {
+      imageUrl = enclosureMatch[1]
+    } else {
+      const mediaMatch =
+        block.match(/<media:content\b[^>]*url=["']([^"']+)["'][^>]*>/i) ||
+        block.match(/<media:thumbnail\b[^>]*url=["']([^"']+)["'][^>]*>/i)
+      if (mediaMatch) {
+        imageUrl = mediaMatch[1]
+      }
+    }
+
+    items.push({
+      title,
+      link: cleanCanonicalUrl(link),
+      description,
+      pubDate,
+      guid,
+      imageUrl,
+      author,
+    })
+  }
+
+  return items
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 200, headers: corsHeaders })
+  }
+
+  const startTime = Date.now()
+
+  try {
+    if (req.method !== "POST" && req.method !== "GET") {
+      return new Response(
+        JSON.stringify({
+          error: "Method not allowed",
+          code: "method_not_allowed",
+        }),
+        {
+          status: 405,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
+      )
+    }
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")
+
+    if (!supabaseUrl || !serviceRoleKey) {
+      return new Response(
+        JSON.stringify({
+          error: "Supabase não configurado.",
+          code: "env_missing",
+        }),
+        {
+          status: 500,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
+      )
+    }
+
+    // Autenticação: aceita service_role_key direto OU token de admin autenticado OU chamada cron
+    let triggeredBy = "cron"
+    const authHeader =
+      req.headers.get("Authorization") || req.headers.get("authorization")
+
+    if (authHeader) {
+      const token = authHeader.replace(/^Bearer\s+/i, "").trim()
+      // Se for a própria service role key
+      if (token === serviceRoleKey) {
+        triggeredBy = "service_role"
+      } else {
+        // Verificar se usuário é admin
+        const authClient = createClient(supabaseUrl, anonKey || serviceRoleKey)
+        const {
+          data: { user },
+        } = await authClient.auth.getUser(token)
+        if (user) {
+          const adminCheck = createClient(supabaseUrl, serviceRoleKey)
+          const { data: isAdmin } = await adminCheck.rpc(
+            "is_current_user_admin",
+          )
+          // Também checar diretamente tabela admin_users
+          const { data: adminRow } = await adminCheck
+            .from("admin_users")
+            .select("user_id")
+            .eq("user_id", user.id)
+            .maybeSingle()
+
+          const { data: profileRow } = await adminCheck
+            .from("profiles")
+            .select("is_admin")
+            .eq("id", user.id)
+            .maybeSingle()
+
+          if (!isAdmin && !adminRow && !profileRow?.is_admin) {
+            return new Response(
+              JSON.stringify({
+                error: "Acesso restrito a administradores.",
+                code: "forbidden",
+              }),
+              {
+                status: 403,
+                headers: { "Content-Type": "application/json", ...corsHeaders },
+              },
+            )
+          }
+          triggeredBy = `manual:${user.id}`
+        }
+      }
+    }
+
+    const adminClient = createClient(supabaseUrl, serviceRoleKey)
+
+    // Obter parâmetros de configuração
+    const { data: configs } = await adminClient
+      .from("app_configs")
+      .select("key, value_int")
+      .in("key", [
+        "news_ingestion_max_items_per_feed",
+        "news_ingestion_max_age_days",
+      ])
+
+    let maxItemsPerFeed = 20
+    let maxAgeDays = 7
+    for (const c of configs || []) {
+      if (c.key === "news_ingestion_max_items_per_feed" && c.value_int)
+        maxItemsPerFeed = c.value_int
+      if (c.key === "news_ingestion_max_age_days" && c.value_int)
+        maxAgeDays = c.value_int
+    }
+
+    // Criar registro da execução (status running)
+    const { data: runRecord, error: runCreateErr } = await adminClient
+      .from("news_ingestion_runs")
+      .insert({
+        triggered_by: triggeredBy,
+        status: "running",
+        started_at: new Date().toISOString(),
+      })
+      .select("id")
+      .single()
+
+    const runId = runRecord?.id
+
+    // Buscar fontes ativas
+    const { data: sources, error: sourcesErr } = await adminClient
+      .from("news_sources")
+      .select(
+        "id, name, source_type, feed_url, sport_categories, is_active, auto_publish",
+      )
+      .eq("is_active", true)
+
+    if (sourcesErr) {
+      throw new Error(`Erro ao buscar fontes: ${sourcesErr.message}`)
+    }
+
+    const activeSources = (sources || []).filter(
+      (s) => s.feed_url && s.feed_url.trim().length > 0,
+    )
+
+    const results: IngestResult[] = []
+    let totalItemsCollected = 0
+    let totalItemsPublished = 0
+    let totalItemsDrafted = 0
+    let totalItemsDuplicated = 0
+    let successfulSources = 0
+    let failedSources = 0
+
+    const cutoffDate = new Date(Date.now() - maxAgeDays * 24 * 60 * 60 * 1000)
+
+    // Processamento sequencial e resiliente por fonte: uma falha NÃO derruba as demais
+    for (const source of activeSources) {
+      const feedUrl = source.feed_url!.trim()
+      const sourceResult: IngestResult = {
+        sourceId: source.id,
+        sourceName: source.name,
+        feedUrl,
+        status: "success",
+        totalParsed: 0,
+        inserted: 0,
+        published: 0,
+        drafted: 0,
+        duplicates: 0,
+      }
+
+      try {
+        const controller = new AbortController()
+        const timeoutId = setTimeout(() => controller.abort(), 12000)
+
+        const res = await fetch(feedUrl, {
+          signal: controller.signal,
+          headers: {
+            "User-Agent": "Goplay-ArenaGo-Aggregator/1.0 (+https://goplay.app)",
+            Accept:
+              "application/rss+xml, application/xml, text/xml, application/atom+xml, */*",
+          },
+        })
+        clearTimeout(timeoutId)
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}: ${res.statusText}`)
+        }
+
+        const xmlText = await res.text()
+        const parsedItems = parseXmlFeed(xmlText)
+        sourceResult.totalParsed = parsedItems.length
+
+        const limitedItems = parsedItems.slice(0, maxItemsPerFeed)
+
+        for (const item of limitedItems) {
+          // Validar data se presente
+          let publishedAt: string = new Date().toISOString()
+          if (item.pubDate) {
+            const parsedDate = new Date(item.pubDate)
+            if (!isNaN(parsedDate.getTime())) {
+              if (parsedDate < cutoffDate) {
+                // Notícia anterior à janela configurada, ignorar
+                continue
+              }
+              publishedAt = parsedDate.toISOString()
+            }
+          }
+
+          // Dedupe Hash
+          const dedupeHash = await computeDedupeHash(
+            item.link,
+            item.title,
+            source.name,
+          )
+
+          // Checar se já existe no banco
+          const { data: existing } = await adminClient
+            .from("news_articles")
+            .select("id")
+            .eq("dedupe_hash", dedupeHash)
+            .maybeSingle()
+
+          if (existing) {
+            sourceResult.duplicates++
+            totalItemsDuplicated++
+            continue
+          }
+
+          // Se tiver link canonical, checar também por canonical_url
+          if (item.link) {
+            const { data: existingByUrl } = await adminClient
+              .from("news_articles")
+              .select("id")
+              .eq("canonical_url", item.link)
+              .maybeSingle()
+
+            if (existingByUrl) {
+              sourceResult.duplicates++
+              totalItemsDuplicated++
+              continue
+            }
+          }
+
+          // Classificar esporte e categoria
+          const classification = classifySportAndCategory(
+            item.title,
+            item.description,
+            source.sport_categories || [],
+          )
+
+          // Regra de publicação: se fonte for auto_publish=true e dados válidos, publica automaticamente
+          const shouldPublish = source.auto_publish === true
+          const articleStatus = shouldPublish ? "published" : "draft"
+
+          const payload = {
+            title: item.title,
+            summary:
+              item.description ||
+              "Consulte a matéria completa na fonte original.",
+            content: item.description || "",
+            image_url: item.imageUrl || null,
+            category: classification.category,
+            sport: classification.sport,
+            source_name: source.name,
+            source_url: item.link || null,
+            canonical_url: item.link || null,
+            dedupe_hash: dedupeHash,
+            raw_guid: item.guid,
+            author: item.author || source.name,
+            status: articleStatus,
+            is_featured: false,
+            is_regional: classification.isRegional,
+            regional_scope: classification.regionalScope,
+            source_id: source.id,
+            published_at: articleStatus === "published" ? publishedAt : null,
+          }
+
+          const { error: insertErr } = await adminClient
+            .from("news_articles")
+            .insert(payload)
+
+          if (insertErr) {
+            // Se erro for violação de chave única de dedupe (race condition), conta como duplicado
+            if (insertErr.code === "23505") {
+              sourceResult.duplicates++
+              totalItemsDuplicated++
+            } else {
+              console.warn(
+                `[ingest-news] Erro ao inserir artigo de ${source.name}:`,
+                insertErr.message,
+              )
+            }
+          } else {
+            sourceResult.inserted++
+            totalItemsCollected++
+            if (shouldPublish) {
+              sourceResult.published++
+              totalItemsPublished++
+            } else {
+              sourceResult.drafted++
+              totalItemsDrafted++
+            }
+          }
+        }
+
+        // Atualizar telemetria da fonte (sucesso)
+        await adminClient
+          .from("news_sources")
+          .update({
+            last_fetched_at: new Date().toISOString(),
+            last_status: "success",
+            last_error: null,
+            consecutive_errors: 0,
+          })
+          .eq("id", source.id)
+
+        successfulSources++
+      } catch (err: unknown) {
+        const errorMsg = err instanceof Error ? err.message : String(err)
+        sourceResult.status = "error"
+        sourceResult.error = errorMsg
+        failedSources++
+
+        // Atualizar telemetria da fonte com erro
+        await adminClient
+          .from("news_sources")
+          .update({
+            last_fetched_at: new Date().toISOString(),
+            last_status: "error",
+            last_error: errorMsg,
+            consecutive_errors: 1,
+          })
+          .eq("id", source.id)
+      }
+
+      results.push(sourceResult)
+    }
+
+    const durationMs = Date.now() - startTime
+    const finalStatus =
+      failedSources === 0
+        ? "success"
+        : successfulSources > 0
+          ? "partial_error"
+          : "failed"
+
+    // Atualizar registro da run
+    if (runId) {
+      await adminClient
+        .from("news_ingestion_runs")
+        .update({
+          status: finalStatus,
+          total_sources: activeSources.length,
+          successful_sources: successfulSources,
+          failed_sources: failedSources,
+          items_collected: totalItemsCollected,
+          items_published: totalItemsPublished,
+          items_drafted: totalItemsDrafted,
+          items_duplicated: totalItemsDuplicated,
+          errors_summary: results.filter((r) => r.status === "error"),
+          duration_ms: durationMs,
+          completed_at: new Date().toISOString(),
+        })
+        .eq("id", runId)
+    }
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        runId,
+        status: finalStatus,
+        durationMs,
+        summary: {
+          totalSources: activeSources.length,
+          successfulSources,
+          failedSources,
+          itemsCollected: totalItemsCollected,
+          itemsPublished: totalItemsPublished,
+          itemsDrafted: totalItemsDrafted,
+          itemsDuplicated: totalItemsDuplicated,
+        },
+        results,
+      }),
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      },
+    )
+  } catch (err: unknown) {
+    const errorMsg = err instanceof Error ? err.message : String(err)
+    return new Response(
+      JSON.stringify({
+        success: false,
+        error: errorMsg,
+        durationMs: Date.now() - startTime,
+      }),
+      {
+        status: 500,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      },
+    )
+  }
+})

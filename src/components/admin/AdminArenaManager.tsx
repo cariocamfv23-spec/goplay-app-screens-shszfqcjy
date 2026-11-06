@@ -39,6 +39,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { useToast } from "@/hooks/use-toast"
+import { AdminArenaIngestionTab } from "./AdminArenaIngestionTab"
 import {
   arenaService,
   ARENA_CATEGORIES,
@@ -57,7 +58,7 @@ import {
 
 export function AdminArenaManager() {
   const { toast } = useToast()
-  const [activeTab, setActiveTab] = useState<"articles" | "sources">("articles")
+  const [activeTab, setActiveTab] = useState<"articles" | "sources" | "ingestion">("articles")
   const [loading, setLoading] = useState(true)
 
   // Artigos
@@ -103,6 +104,7 @@ export function AdminArenaManager() {
     feed_url: "",
     sport_categories: [],
     is_active: true,
+    auto_publish: true,
   })
   const [savingSource, setSavingSource] = useState(false)
   const [deleteSourceId, setDeleteSourceId] = useState<string | null>(null)
@@ -376,6 +378,7 @@ export function AdminArenaManager() {
       feed_url: src.feed_url || "",
       sport_categories: src.sport_categories || [],
       is_active: src.is_active,
+      auto_publish: src.auto_publish ?? true,
     })
     setSourceModalOpen(true)
   }
@@ -430,7 +433,7 @@ export function AdminArenaManager() {
     )
     if (error) {
       toast({
-        title: "Erro ao alterar status da fonte",
+        title: "Erro ao alterar fonte",
         description: error,
         variant: "destructive",
       })
@@ -442,6 +445,26 @@ export function AdminArenaManager() {
     loadAll()
   }
 
+  const handleToggleSourceAutoPublish = async (src: NewsSource) => {
+    const { error } = await arenaService.adminToggleSourceAutoPublish(
+      src.id,
+      src.auto_publish,
+    )
+    if (error) {
+      toast({
+        title: "Erro ao alterar publicação automática",
+        description: error,
+        variant: "destructive",
+      })
+      return
+    }
+    toast({
+      title: !src.auto_publish
+        ? "Publicação automática ativada"
+        : "Publicação automática desativada (ficam como rascunho)",
+    })
+    loadAll()
+  }
   const handleDeleteSource = async () => {
     if (!deleteSourceId) return
     const { error } = await arenaService.adminDeleteSource(deleteSourceId)
@@ -522,9 +545,9 @@ export function AdminArenaManager() {
       {/* Tabs: Notícias / Fontes */}
       <Tabs
         value={activeTab}
-        onValueChange={(v) => setActiveTab(v as "articles" | "sources")}
+        onValueChange={(v) => setActiveTab(v as "articles" | "sources" | "ingestion")}
       >
-        <TabsList className="grid grid-cols-2 max-w-md">
+        <TabsList className="grid grid-cols-3 max-w-lg">
           <TabsTrigger value="articles" className="gap-2">
             <Newspaper className="w-4 h-4" />
             Notícias ({articles.length})
@@ -532,6 +555,10 @@ export function AdminArenaManager() {
           <TabsTrigger value="sources" className="gap-2">
             <Rss className="w-4 h-4" />
             Fontes & RSS ({sources.length})
+          </TabsTrigger>
+          <TabsTrigger value="ingestion" className="gap-2 text-primary font-semibold">
+            <Activity className="w-4 h-4" />
+            Ingestão Automática
           </TabsTrigger>
         </TabsList>
 
@@ -836,14 +863,27 @@ export function AdminArenaManager() {
                           {src.is_active ? "Ativa" : "Inativa"}
                         </Badge>
                         <Badge
-                          variant="outline"
-                          className="uppercase text-[10px]"
+                          variant={src.auto_publish ? "outline" : "secondary"}
+                          className={`text-[10px] ${
+                            src.auto_publish
+                              ? "border-emerald-500/40 text-emerald-500"
+                              : "text-amber-500"
+                          }`}
                         >
-                          {src.source_type}
+                          {src.auto_publish ? "Auto-Publica" : "Rascunho p/ Revisão"}
                         </Badge>
                       </div>
 
                       <div className="flex items-center gap-1">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleToggleSourceAutoPublish(src)}
+                          className="text-xs text-muted-foreground"
+                          title="Alternar publicação direta ou rascunho"
+                        >
+                          {src.auto_publish ? "Tornar Rascunho" : "Auto-Publicar"}
+                        </Button>
                         <Button
                           size="sm"
                           variant="ghost"
@@ -900,6 +940,13 @@ export function AdminArenaManager() {
               ))}
             </div>
           )}
+        </TabsContent>
+
+        {/* ================================================================== */}
+        {/* ABA INGESTÃO AUTOMÁTICA */}
+        {/* ================================================================== */}
+        <TabsContent value="ingestion" className="mt-4">
+          <AdminArenaIngestionTab onIngestionComplete={loadAll} />
         </TabsContent>
       </Tabs>
 
