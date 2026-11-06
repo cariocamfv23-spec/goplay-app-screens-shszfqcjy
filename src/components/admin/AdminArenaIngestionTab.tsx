@@ -8,7 +8,13 @@ import {
 } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { useToast } from "@/hooks/use-toast"
 import {
   arenaService,
@@ -34,11 +40,14 @@ interface IngestionTabProps {
   onIngestionComplete?: () => void
 }
 
-export function AdminArenaIngestionTab({ onIngestionComplete }: IngestionTabProps) {
+export function AdminArenaIngestionTab({
+  onIngestionComplete,
+}: IngestionTabProps) {
   const { toast } = useToast()
   const [loading, setLoading] = useState(true)
   const [triggering, setTriggering] = useState(false)
-  const [statusSummary, setStatusSummary] = useState<IngestionStatusSummary | null>(null)
+  const [statusSummary, setStatusSummary] =
+    useState<IngestionStatusSummary | null>(null)
   const [runs, setRuns] = useState<NewsIngestionRun[]>([])
   const [lastReport, setLastReport] = useState<IngestionRunReport | null>(null)
   const [frequencyHours, setFrequencyHours] = useState<string>("2")
@@ -71,7 +80,8 @@ export function AdminArenaIngestionTab({ onIngestionComplete }: IngestionTabProp
     setTriggering(true)
     toast({
       title: "Central de Ingestão Acionada",
-      description: "Consultando feeds RSS ativos, processando dedupe e regras editoriais...",
+      description:
+        "Consultando feeds RSS ativos, processando dedupe e regras editoriais...",
     })
 
     const { data, error } = await arenaService.adminTriggerIngestion()
@@ -143,14 +153,20 @@ export function AdminArenaIngestionTab({ onIngestionComplete }: IngestionTabProp
             <div>
               <div className="flex items-center gap-2">
                 <Activity className="w-5 h-5 text-primary" />
-                <CardTitle className="text-lg">Central Automática de Ingestão de Notícias</CardTitle>
-                <Badge variant="outline" className="border-primary/40 text-primary">
+                <CardTitle className="text-lg">
+                  Central Automática de Ingestão de Notícias
+                </CardTitle>
+                <Badge
+                  variant="outline"
+                  className="border-primary/40 text-primary"
+                >
                   100% Autônomo
                 </Badge>
               </div>
               <CardDescription className="mt-1">
-                Coleta contínua de feeds RSS esportivos reais, com deduplicação atômica por URL/hash,
-                classificação de modalidades e publicação automática de fontes autorizadas.
+                Coleta contínua de feeds RSS esportivos reais, com deduplicação
+                atômica por URL/hash, classificação de modalidades e publicação
+                automática de fontes autorizadas.
               </CardDescription>
             </div>
 
@@ -162,7 +178,9 @@ export function AdminArenaIngestionTab({ onIngestionComplete }: IngestionTabProp
                 disabled={loading || triggering}
                 className="gap-2"
               >
-                <RotateCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+                <RotateCw
+                  className={`w-4 h-4 ${loading ? "animate-spin" : ""}`}
+                />
                 Atualizar Telemetria
               </Button>
               <Button
@@ -171,8 +189,14 @@ export function AdminArenaIngestionTab({ onIngestionComplete }: IngestionTabProp
                 disabled={triggering}
                 className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
               >
-                <Play className={`w-4 h-4 fill-current ${triggering ? "animate-pulse" : ""}`} />
-                {triggering ? "Processando Feeds..." : "Executar Ingestão Agora"}
+                <Play
+                  className={`w-4 h-4 fill-current ${
+                    triggering ? "animate-pulse" : ""
+                  }`}
+                />
+                {triggering
+                  ? "Processando Feeds..."
+                  : "Executar Ingestão Agora"}
               </Button>
             </div>
           </div>
@@ -190,7 +214,8 @@ export function AdminArenaIngestionTab({ onIngestionComplete }: IngestionTabProp
                 {statusSummary?.active_sources_count ?? 0}
               </div>
               <p className="text-[11px] text-muted-foreground">
-                {statusSummary?.auto_publish_sources_count ?? 0} com auto-publicação
+                {statusSummary?.auto_publish_sources_count ?? 0} com
+                auto-publicação
               </p>
             </div>
 
@@ -202,7 +227,9 @@ export function AdminArenaIngestionTab({ onIngestionComplete }: IngestionTabProp
               <div className="text-2xl font-bold text-emerald-500">
                 {statusSummary?.total_published_articles ?? 0}
               </div>
-              <p className="text-[11px] text-muted-foreground">Publicadas e visíveis na Arena</p>
+              <p className="text-[11px] text-muted-foreground">
+                Publicadas e visíveis na Arena
+              </p>
             </div>
 
             <div className="p-3 rounded-xl border bg-background/60 space-y-1">
@@ -213,7 +240,9 @@ export function AdminArenaIngestionTab({ onIngestionComplete }: IngestionTabProp
               <div className="text-2xl font-bold text-amber-500">
                 {statusSummary?.total_draft_articles ?? 0}
               </div>
-              <p className="text-[11px] text-muted-foreground">Fontes novas/não autorizadas</p>
+              <p className="text-[11px] text-muted-foreground">
+                Fontes novas/não autorizadas
+              </p>
             </div>
 
             <div className="p-3 rounded-xl border bg-background/60 space-y-1">
@@ -240,7 +269,9 @@ export function AdminArenaIngestionTab({ onIngestionComplete }: IngestionTabProp
                   </SelectContent>
                 </Select>
               </div>
-              <p className="text-[11px] text-muted-foreground">Agendamento autônomo</p>
+              <p className="text-[11px] text-muted-foreground">
+                Agendamento autônomo
+              </p>
             </div>
           </div>
 
@@ -251,32 +282,55 @@ export function AdminArenaIngestionTab({ onIngestionComplete }: IngestionTabProp
                 <span className="text-xs font-semibold uppercase tracking-wider text-primary">
                   Última Execução Disparada (Nesta Sessão)
                 </span>
-                <Badge variant="outline" className="text-xs border-primary/40 text-primary">
-                  {lastReport.durationMs ? `${lastReport.durationMs}ms` : "Concluído"}
+                <Badge
+                  variant="outline"
+                  className="text-xs border-primary/40 text-primary"
+                >
+                  {lastReport.durationMs
+                    ? `${lastReport.durationMs}ms`
+                    : "Concluído"}
                 </Badge>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
                 <div>
-                  <span className="text-muted-foreground block">Fontes OK:</span>
+                  <span className="text-muted-foreground block">
+                    Fontes OK:
+                  </span>
                   <span className="font-semibold text-emerald-500">
                     {lastReport.successfulSources} / {lastReport.totalSources}
                   </span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground block">Coletados:</span>
-                  <span className="font-semibold">{lastReport.itemsCollected}</span>
+                  <span className="text-muted-foreground block">
+                    Coletados:
+                  </span>
+                  <span className="font-semibold">
+                    {lastReport.itemsCollected}
+                  </span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground block">Publicados Auto:</span>
-                  <span className="font-semibold text-emerald-500">{lastReport.itemsPublished}</span>
+                  <span className="text-muted-foreground block">
+                    Publicados Auto:
+                  </span>
+                  <span className="font-semibold text-emerald-500">
+                    {lastReport.itemsPublished}
+                  </span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground block">Rascunhos:</span>
-                  <span className="font-semibold text-amber-500">{lastReport.itemsDrafted}</span>
+                  <span className="text-muted-foreground block">
+                    Rascunhos:
+                  </span>
+                  <span className="font-semibold text-amber-500">
+                    {lastReport.itemsDrafted}
+                  </span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground block">Duplicados (Dedupe):</span>
-                  <span className="font-semibold text-muted-foreground">{lastReport.itemsDuplicated}</span>
+                  <span className="text-muted-foreground block">
+                    Duplicados (Dedupe):
+                  </span>
+                  <span className="font-semibold text-muted-foreground">
+                    {lastReport.itemsDuplicated}
+                  </span>
                 </div>
               </div>
             </div>
@@ -286,18 +340,32 @@ export function AdminArenaIngestionTab({ onIngestionComplete }: IngestionTabProp
           {statusSummary?.last_run_started_at && (
             <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-muted/40 text-xs">
               <div className="flex items-center gap-2">
-                <span className="text-muted-foreground">Última execução do sistema:</span>
-                <span className="font-medium">{formatDateTime(statusSummary.last_run_started_at)}</span>
+                <span className="text-muted-foreground">
+                  Última execução do sistema:
+                </span>
+                <span className="font-medium">
+                  {formatDateTime(statusSummary.last_run_started_at)}
+                </span>
               </div>
               <div className="flex items-center gap-3">
                 <span className="text-muted-foreground">
-                  Coletadas: <strong className="text-foreground">{statusSummary.last_run_collected ?? 0}</strong>
+                  Coletadas:{" "}
+                  <strong className="text-foreground">
+                    {statusSummary.last_run_collected ?? 0}
+                  </strong>
                 </span>
                 <span className="text-muted-foreground">
-                  Publicadas: <strong className="text-emerald-500">{statusSummary.last_run_published ?? 0}</strong>
+                  Publicadas:{" "}
+                  <strong className="text-emerald-500">
+                    {statusSummary.last_run_published ?? 0}
+                  </strong>
                 </span>
                 <Badge
-                  variant={statusSummary.last_run_status === "failed" ? "destructive" : "outline"}
+                  variant={
+                    statusSummary.last_run_status === "failed"
+                      ? "destructive"
+                      : "outline"
+                  }
                   className="capitalize text-[11px]"
                 >
                   {statusSummary.last_run_status || "Concluído"}
@@ -313,9 +381,12 @@ export function AdminArenaIngestionTab({ onIngestionComplete }: IngestionTabProp
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-base">Histórico de Execuções e Telemetria</CardTitle>
+              <CardTitle className="text-base">
+                Histórico de Execuções e Telemetria
+              </CardTitle>
               <CardDescription>
-                Auditoria de execuções automáticas e manuais, itens coletados, deduplicações e falhas por fonte.
+                Auditoria de execuções automáticas e manuais, itens coletados,
+                deduplicações e falhas por fonte.
               </CardDescription>
             </div>
             <Badge variant="outline" className="text-xs">
@@ -330,7 +401,8 @@ export function AdminArenaIngestionTab({ onIngestionComplete }: IngestionTabProp
             </div>
           ) : runs.length === 0 ? (
             <div className="py-8 text-center text-sm text-muted-foreground">
-              Nenhuma execução registrada até o momento. Clique em &quot;Executar Ingestão Agora&quot; acima.
+              Nenhuma execução registrada até o momento. Clique em
+              &quot;Executar Ingestão Agora&quot; acima.
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -350,32 +422,46 @@ export function AdminArenaIngestionTab({ onIngestionComplete }: IngestionTabProp
                 </thead>
                 <tbody className="divide-y">
                   {runs.map((run) => {
-                    const isSuccess = run.status === "completed" || run.status === "success"
-                    const isPartial = run.status === "partial" || run.status === "partial_error"
+                    const isSuccess =
+                      run.status === "completed" || run.status === "success"
+                    const isPartial =
+                      run.status === "partial" || run.status === "partial_error"
                     const isFailed = run.status === "failed"
 
                     return (
-                      <tr key={run.id} className="hover:bg-muted/30 transition-colors">
+                      <tr
+                        key={run.id}
+                        className="hover:bg-muted/30 transition-colors"
+                      >
                         <td className="py-2.5 px-3 font-medium whitespace-nowrap">
                           {formatDateTime(run.started_at)}
                         </td>
                         <td className="py-2.5 px-3">
-                          <Badge variant="outline" className="text-[10px] font-mono">
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] font-mono"
+                          >
                             {run.triggered_by}
                           </Badge>
                         </td>
                         <td className="py-2.5 px-3">
                           <div className="flex items-center gap-1.5">
-                            {isSuccess && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />}
-                            {isPartial && <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />}
-                            {isFailed && <XCircle className="w-3.5 h-3.5 text-destructive" />}
+                            {isSuccess && (
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                            )}
+                            {isPartial && (
+                              <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+                            )}
+                            {isFailed && (
+                              <XCircle className="w-3.5 h-3.5 text-destructive" />
+                            )}
                             <span
                               className={`capitalize font-medium ${
                                 isSuccess
                                   ? "text-emerald-500"
                                   : isPartial
-                                  ? "text-amber-500"
-                                  : "text-destructive"
+                                    ? "text-amber-500"
+                                    : "text-destructive"
                               }`}
                             >
                               {run.status}

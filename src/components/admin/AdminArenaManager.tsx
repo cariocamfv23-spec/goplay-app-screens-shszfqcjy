@@ -58,7 +58,8 @@ import {
 
 export function AdminArenaManager() {
   const { toast } = useToast()
-  const [activeTab, setActiveTab] = useState<"articles" | "sources" | "ingestion">("articles")
+  const [activeTab, setActiveTab] =
+    useState<"articles" | "sources" | "ingestion">("articles")
   const [loading, setLoading] = useState(true)
 
   // Artigos
@@ -545,7 +546,9 @@ export function AdminArenaManager() {
       {/* Tabs: Notícias / Fontes */}
       <Tabs
         value={activeTab}
-        onValueChange={(v) => setActiveTab(v as "articles" | "sources" | "ingestion")}
+        onValueChange={(v) =>
+          setActiveTab(v as "articles" | "sources" | "ingestion")
+        }
       >
         <TabsList className="grid grid-cols-3 max-w-lg">
           <TabsTrigger value="articles" className="gap-2">
@@ -556,7 +559,10 @@ export function AdminArenaManager() {
             <Rss className="w-4 h-4" />
             Fontes & RSS ({sources.length})
           </TabsTrigger>
-          <TabsTrigger value="ingestion" className="gap-2 text-primary font-semibold">
+          <TabsTrigger
+            value="ingestion"
+            className="gap-2 text-primary font-semibold"
+          >
             <Activity className="w-4 h-4" />
             Ingestão Automática
           </TabsTrigger>
@@ -870,7 +876,9 @@ export function AdminArenaManager() {
                               : "text-amber-500"
                           }`}
                         >
-                          {src.auto_publish ? "Auto-Publica" : "Rascunho p/ Revisão"}
+                          {src.auto_publish
+                            ? "Auto-Publica"
+                            : "Rascunho p/ Revisão"}
                         </Badge>
                       </div>
 
@@ -882,7 +890,9 @@ export function AdminArenaManager() {
                           className="text-xs text-muted-foreground"
                           title="Alternar publicação direta ou rascunho"
                         >
-                          {src.auto_publish ? "Tornar Rascunho" : "Auto-Publicar"}
+                          {src.auto_publish
+                            ? "Tornar Rascunho"
+                            : "Auto-Publicar"}
                         </Button>
                         <Button
                           size="sm"

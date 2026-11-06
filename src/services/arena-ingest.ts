@@ -19,7 +19,11 @@ function normalizeText(text: string): string {
     .toLowerCase()
 }
 
-export function classifySportAndCategory(title: string, summary: string, sourceCategories?: string[] | null): {
+export function classifySportAndCategory(
+  title: string,
+  summary: string,
+  sourceCategories?: string[] | null,
+): {
   sport: string
   category: string
   isRegional: boolean
@@ -29,60 +33,110 @@ export function classifySportAndCategory(title: string, summary: string, sourceC
 
   const isRegional =
     /\b(varzea|amador|comunitari[oa]|campeonato municipal|liga amadora|copa de bairro|torneio regional|escolar|universitari[oa]|intercolegial|atleta independente)\b/.test(
-      combined
+      combined,
     )
 
   let regionalScope: string | undefined
   if (isRegional) {
     if (combined.includes("varzea")) regionalScope = "Várzea"
-    else if (combined.includes("municipal") || combined.includes("bairro")) regionalScope = "Municipal"
-    else if (combined.includes("escolar") || combined.includes("universitari")) regionalScope = "Escolar/Universitário"
+    else if (combined.includes("municipal") || combined.includes("bairro"))
+      regionalScope = "Municipal"
+    else if (combined.includes("escolar") || combined.includes("universitari"))
+      regionalScope = "Escolar/Universitário"
     else regionalScope = "Regional"
   }
 
   let sport = "Geral"
   let category = isRegional ? "Esporte Amador" : "Geral"
 
-  if (/\b(futebol|brasileirao|libertadores|champions|gol|santos|palmeiras|flamengo|corinthians|sao paulo|gremio|inter|vasco|atletico|cruzeiro|selecao|fifa|cbf|varzea)\b/.test(combined)) {
+  if (
+    /\b(futebol|brasileirao|libertadores|champions|gol|santos|palmeiras|flamengo|corinthians|sao paulo|gremio|inter|vasco|atletico|cruzeiro|selecao|fifa|cbf|varzea)\b/.test(
+      combined,
+    )
+  ) {
     sport = "Futebol"
     category = isRegional ? "Esporte Amador" : "Futebol Nacional"
-  } else if (/\b(basquete|nba|nbb|cbb|cesta|ala|pivo|lebron|curry|golden state|lakers)\b/.test(combined)) {
+  } else if (
+    /\b(basquete|nba|nbb|cbb|cesta|ala|pivo|lebron|curry|golden state|lakers)\b/.test(
+      combined,
+    )
+  ) {
     sport = "Basquete"
     category = "Basquete"
-  } else if (/\b(volei|superliga|cbv|saque|bloqueio|ponteiro|levantador|praia clube|minas tenis)\b/.test(combined)) {
+  } else if (
+    /\b(volei|superliga|cbv|saque|bloqueio|ponteiro|levantador|praia clube|minas tenis)\b/.test(
+      combined,
+    )
+  ) {
     sport = "Vôlei"
     category = "Vôlei"
-  } else if (/\b(tenis|atp|wta|roland garros|wimbledon|us open|australian open|grand slam|alcaraz|djokovic|bia haddad)\b/.test(combined)) {
+  } else if (
+    /\b(tenis|atp|wta|roland garros|wimbledon|us open|australian open|grand slam|alcaraz|djokovic|bia haddad)\b/.test(
+      combined,
+    )
+  ) {
     sport = "Tênis"
     category = "Tênis"
-  } else if (/\b(natacao|piscina|nado|borboleta|crawl|cbda|medley)\b/.test(combined)) {
+  } else if (
+    /\b(natacao|piscina|nado|borboleta|crawl|cbda|medley)\b/.test(combined)
+  ) {
     sport = "Natação"
     category = "Esportes Aquáticos"
-  } else if (/\b(atletismo|maratona|corrida de rua|100m|salto|arremesso|cbat)\b/.test(combined)) {
+  } else if (
+    /\b(atletismo|maratona|corrida de rua|100m|salto|arremesso|cbat)\b/.test(
+      combined,
+    )
+  ) {
     sport = "Atletismo"
     category = "Atletismo"
   } else if (/\b(judo|cbj|ippon|tatame|judoca)\b/.test(combined)) {
     sport = "Judô"
     category = "Lutas e Artes Marciais"
-  } else if (/\b(mma|ufc|octogono|nocaute|finalizacao|bellator|poatan|charles do bronx)\b/.test(combined)) {
+  } else if (
+    /\b(mma|ufc|octogono|nocaute|finalizacao|bellator|poatan|charles do bronx)\b/.test(
+      combined,
+    )
+  ) {
     sport = "MMA/Lutas"
     category = "Lutas e Artes Marciais"
-  } else if (/\b(f1|formula 1|automobilismo|stock car|gp|grid|pole position|verstappen|hamilton|ferrari)\b/.test(combined)) {
+  } else if (
+    /\b(f1|formula 1|automobilismo|stock car|gp|grid|pole position|verstappen|hamilton|ferrari)\b/.test(
+      combined,
+    )
+  ) {
     sport = "Automobilismo"
     category = "Velocidade"
-  } else if (/\b(ciclismo|bicicleta|tour de france|giro|mountain bike|velodromo)\b/.test(combined)) {
+  } else if (
+    /\b(ciclismo|bicicleta|tour de france|giro|mountain bike|velodromo)\b/.test(
+      combined,
+    )
+  ) {
     sport = "Ciclismo"
     category = "Ciclismo"
-  } else if (/\b(skate|street league|park|rayssa leal|skatista|pista)\b/.test(combined)) {
+  } else if (
+    /\b(skate|street league|park|rayssa leal|skatista|pista)\b/.test(combined)
+  ) {
     sport = "Skate"
     category = "Esportes Urbanos"
-  } else if (/\b(surfe|surf|wsl|onda|tubo|medina|italo ferreira|filipe toledo|prancha)\b/.test(combined)) {
+  } else if (
+    /\b(surfe|surf|wsl|onda|tubo|medina|italo ferreira|filipe toledo|prancha)\b/.test(
+      combined,
+    )
+  ) {
     sport = "Surfe"
     category = "Esportes Radicais"
-  } else if (/\b(paralimpic[oa]|paradesporto|cpb|bocha adaptada|atleta guia)\b/.test(combined)) {
+  } else if (
+    /\b(paralimpic[oa]|paradesporto|cpb|bocha adaptada|atleta guia)\b/.test(
+      combined,
+    )
+  ) {
     sport = "Paralímpico"
     category = "Paradesporto"
-  } else if (sourceCategories && sourceCategories.length > 0 && sourceCategories[0] !== "Geral") {
+  } else if (
+    sourceCategories &&
+    sourceCategories.length > 0 &&
+    sourceCategories[0] !== "Geral"
+  ) {
     sport = sourceCategories[0]
   }
 
@@ -105,11 +159,17 @@ function cleanHtmlTags(html: string): string {
 }
 
 function extractTag(xml: string, tagName: string): string {
-  const cdataRegex = new RegExp(`<${tagName}[^>]*><!\\[CDATA\\[(.*?)\\]\\]><\\/${tagName}>`, "is")
+  const cdataRegex = new RegExp(
+    `<${tagName}[^>]*><!\\[CDATA\\[(.*?)\\]\\]><\\/${tagName}>`,
+    "is",
+  )
   const cdataMatch = xml.match(cdataRegex)
   if (cdataMatch && cdataMatch[1]) return cdataMatch[1].trim()
 
-  const standardRegex = new RegExp(`<${tagName}[^>]*>(.*?)<\\/${tagName}>`, "is")
+  const standardRegex = new RegExp(
+    `<${tagName}[^>]*>(.*?)<\\/${tagName}>`,
+    "is",
+  )
   const standardMatch = xml.match(standardRegex)
   if (standardMatch && standardMatch[1]) return standardMatch[1].trim()
 
@@ -135,7 +195,9 @@ function extractImage(itemXml: string): string | undefined {
   const mediaContent = itemXml.match(/<media:content[^>]+url=["']([^"']+)["']/i)
   if (mediaContent && mediaContent[1]) return mediaContent[1].trim()
 
-  const enclosure = itemXml.match(/<enclosure[^>]+url=["']([^"']+)["'][^>]*type=["']image\/[^"']+["']/i)
+  const enclosure = itemXml.match(
+    /<enclosure[^>]+url=["']([^"']+)["'][^>]*type=["']image\/[^"']+["']/i,
+  )
   if (enclosure && enclosure[1]) return enclosure[1].trim()
 
   const imgMatch = itemXml.match(/<img[^>]+src=["']([^"']+)["']/i)
@@ -158,7 +220,8 @@ export function parseXmlFeed(xml: string): RssRawItem[] {
   for (const rawBlock of itemBlocks) {
     const endTag = isAtom ? "</entry>" : "</item>"
     const blockEndIndex = rawBlock.indexOf(endTag)
-    const block = blockEndIndex !== -1 ? rawBlock.substring(0, blockEndIndex) : rawBlock
+    const block =
+      blockEndIndex !== -1 ? rawBlock.substring(0, blockEndIndex) : rawBlock
 
     const rawTitle = extractTag(block, "title")
     const title = cleanHtmlTags(rawTitle)
@@ -173,8 +236,13 @@ export function parseXmlFeed(xml: string): RssRawItem[] {
       extractTag(block, "content")
 
     const summary = cleanHtmlTags(rawSummary).substring(0, 480)
-    const pubDate = extractTag(block, "pubDate") || extractTag(block, "published") || extractTag(block, "updated")
-    const author = cleanHtmlTags(extractTag(block, "dc:creator") || extractTag(block, "author"))
+    const pubDate =
+      extractTag(block, "pubDate") ||
+      extractTag(block, "published") ||
+      extractTag(block, "updated")
+    const author = cleanHtmlTags(
+      extractTag(block, "dc:creator") || extractTag(block, "author"),
+    )
     const imageUrl = extractImage(block)
     const guid = extractTag(block, "guid") || extractTag(block, "id") || link
 
@@ -229,16 +297,18 @@ async function simpleHash(str: string): Promise<string> {
   return Math.abs(h).toString(16).padStart(8, "0")
 }
 
-export async function executeNewsIngestion(triggeredBy = "manual"): Promise<IngestionRunReport> {
+export async function executeNewsIngestion(
+  triggeredBy = "manual",
+): Promise<IngestionRunReport> {
   const startedAt = new Date().toISOString()
-  const errorsSummary: Array<{ source: string; error: string; time: string }> = []
+  const errorsSummary: Array<{ source: string error: string time: string }> = []
 
   let runId: string | null = null
   try {
     const { data } = await supabase.rpc("record_ingestion_run_start", {
       p_triggered_by: triggeredBy,
     })
-    runId = data as string
+    runId = (data as string)
   } catch (err) {
     console.warn("Não foi possível registrar início via RPC:", err)
   }
@@ -262,7 +332,15 @@ export async function executeNewsIngestion(triggeredBy = "manual"): Promise<Inge
       itemsPublished: 0,
       itemsDrafted: 0,
       itemsDuplicated: 0,
-      errorsSummary: sourcesErr ? [{ source: "database", error: sourcesErr.message, time: new Date().toISOString() }] : [],
+      errorsSummary: sourcesErr
+        ? [
+            {
+              source: "database",
+              error: sourcesErr.message,
+              time: new Date().toISOString(),
+            },
+          ]
+        : [],
     }
     return report
   }
@@ -298,8 +376,14 @@ export async function executeNewsIngestion(triggeredBy = "manual"): Promise<Inge
       for (const item of items) {
         totalCollected++
         const canonicalUrl = normalizeUrl(item.link)
-        const dedupeHash = await simpleHash(`${normalizeText(item.title)}|${normalizeText(src.name)}`)
-        const classification = classifySportAndCategory(item.title, item.summary, src.sport_categories)
+        const dedupeHash = await simpleHash(
+          `${normalizeText(item.title)}|${normalizeText(src.name)}`,
+        )
+        const classification = classifySportAndCategory(
+          item.title,
+          item.summary,
+          src.sport_categories,
+        )
         const targetStatus = src.auto_publish ? "published" : "draft"
 
         let pubDate: string = new Date().toISOString()
@@ -308,32 +392,42 @@ export async function executeNewsIngestion(triggeredBy = "manual"): Promise<Inge
           if (!isNaN(parsed.getTime())) pubDate = parsed.toISOString()
         }
 
-        const { data: ingestResult, error: ingestErr } = await supabase.rpc("ingest_news_item", {
-          p_title: item.title,
-          p_summary: item.summary,
-          p_content: item.content || item.summary,
-          p_source_name: src.name,
-          p_source_url: item.link,
-          p_canonical_url: canonicalUrl,
-          p_dedupe_hash: dedupeHash,
-          p_raw_guid: item.guid || item.link,
-          p_source_id: src.id,
-          p_sport: classification.sport,
-          p_category: classification.category,
-          p_author: item.author || src.name,
-          p_image_url: item.imageUrl || null,
-          p_status: targetStatus,
-          p_is_regional: classification.isRegional,
-          p_regional_scope: classification.regionalScope || null,
-          p_published_at: pubDate,
-        })
+        const { data: ingestResult, error: ingestErr } = await supabase.rpc(
+          "ingest_news_item",
+          {
+            p_title: item.title,
+            p_summary: item.summary,
+            p_content: item.content || item.summary,
+            p_source_name: src.name,
+            p_source_url: item.link,
+            p_canonical_url: canonicalUrl,
+            p_dedupe_hash: dedupeHash,
+            p_raw_guid: item.guid || item.link,
+            p_source_id: src.id,
+            p_sport: classification.sport,
+            p_category: classification.category,
+            p_author: item.author || src.name,
+            p_image_url: item.imageUrl || null,
+            p_status: targetStatus,
+            p_is_regional: classification.isRegional,
+            p_regional_scope: classification.regionalScope || null,
+            p_published_at: pubDate,
+          },
+        )
 
         if (ingestErr) {
-          console.warn("Erro ao inserir notícia via ingest_news_item:", ingestErr.message)
+          console.warn(
+            "Erro ao inserir notícia via ingest_news_item:",
+            ingestErr.message,
+          )
           continue
         }
 
-        const resObj = ingestResult as { inserted?: boolean; status?: string; article_status?: string }
+        const resObj = ingestResult as {
+          inserted?: boolean
+          status?: string
+          article_status?: string
+        }
         if (resObj?.inserted) {
           sourceInserted++
           if (targetStatus === "published") {
@@ -380,8 +474,16 @@ export async function executeNewsIngestion(triggeredBy = "manual"): Promise<Inge
   }
 
   const completedAt = new Date().toISOString()
-  const durationMs = Math.max(0, new Date(completedAt).getTime() - new Date(startedAt).getTime())
-  const finalStatus = failedSources === 0 ? "completed" : successfulSources > 0 ? "partial" : "failed"
+  const durationMs = Math.max(
+    0,
+    new Date(completedAt).getTime() - new Date(startedAt).getTime(),
+  )
+  const finalStatus =
+    failedSources === 0
+      ? "completed"
+      : successfulSources > 0
+        ? "partial"
+        : "failed"
 
   if (runId) {
     try {

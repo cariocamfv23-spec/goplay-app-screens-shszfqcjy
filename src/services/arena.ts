@@ -345,7 +345,8 @@ export const arenaService = {
       if (input.sport_categories !== undefined)
         payload.sport_categories = input.sport_categories
       if (input.is_active !== undefined) payload.is_active = input.is_active
-      if (input.auto_publish !== undefined) payload.auto_publish = input.auto_publish
+      if (input.auto_publish !== undefined)
+        payload.auto_publish = input.auto_publish
 
       const { data, error } = await supabase
         .from("news_sources")
@@ -378,7 +379,10 @@ export const arenaService = {
     }
   },
 
-  async adminToggleSourceAutoPublish(id: string, currentAutoPublish: boolean): Promise<{
+  async adminToggleSourceAutoPublish(
+    id: string,
+    currentAutoPublish: boolean,
+  ): Promise<{
     error: string | null
   }> {
     try {
@@ -406,7 +410,11 @@ export const arenaService = {
       if (error) {
         return { data: [], error: errMessage(error) }
       }
-      return { data: (data || []) as unknown as import("@/types/arena").NewsIngestionRun[], error: null }
+      return {
+        data: (data ||
+          []) as unknown as import("@/types/arena").NewsIngestionRun[],
+        error: null,
+      }
     } catch (err) {
       return { data: [], error: errMessage(err) }
     }
@@ -422,19 +430,30 @@ export const arenaService = {
         return { data: null, error: errMessage(error) }
       }
       if (Array.isArray(data) && data.length > 0) {
-        return { data: data[0] as import("@/types/arena").IngestionStatusSummary, error: null }
+        return {
+          data: data[0] as import("@/types/arena").IngestionStatusSummary,
+          error: null,
+        }
       }
-      return { data: data as import("@/types/arena").IngestionStatusSummary | null, error: null }
+      return {
+        data: data as import("@/types/arena").IngestionStatusSummary | null,
+        error: null,
+      }
     } catch (err) {
       return { data: null, error: errMessage(err) }
     }
   },
 
-  async adminSetIngestionFrequency(hours: number): Promise<{ error: string | null }> {
+  async adminSetIngestionFrequency(hours: number): Promise<{
+    error: string | null
+  }> {
     try {
       const { error } = await supabase
         .from("app_configs")
-        .update({ value_int: hours, updated_at: new Date().toISOString() } as never)
+        .update({
+          value_int: hours,
+          updated_at: new Date().toISOString(),
+        } as never)
         .eq("key", "arena_news_ingest_frequency_hours")
       return { error: error ? errMessage(error) : null }
     } catch (err) {
@@ -473,7 +492,10 @@ export const arenaService = {
           }
         }
       } catch (e) {
-        console.warn("Edge function invoke failed, fallback to client-side runner:", e)
+        console.warn(
+          "Edge function invoke failed, fallback to client-side runner:",
+          e,
+        )
       }
 
       // 2. Fallback resiliente

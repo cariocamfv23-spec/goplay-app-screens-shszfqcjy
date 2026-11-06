@@ -62,13 +62,13 @@ export interface IngestionRunReport {
   itemsPublished: number
   itemsDrafted: number
   itemsDuplicated: number
-  errorsSummary?: Array<{ source: string; error: string; time: string }>
+  errorsSummary?: Array<{ source: string error: string time: string }>
 }
 
 export interface NewsIngestionRun {
   id: string
   triggered_by: string
-  status: 'running' | 'completed' | 'partial' | 'failed'
+  status: "running" | "completed" | "partial" | "failed"
   started_at: string
   completed_at: string | null
   duration_ms: number | null
@@ -79,7 +79,7 @@ export interface NewsIngestionRun {
   items_published: number
   items_drafted: number
   items_duplicated: number
-  errors_summary: Array<{ source: string; error: string; time: string }>
+  errors_summary: Array<{ source: string error: string time: string }>
   created_at: string
 }
 
