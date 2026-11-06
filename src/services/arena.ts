@@ -431,12 +431,14 @@ export const arenaService = {
       }
       if (Array.isArray(data) && data.length > 0) {
         return {
-          data: data[0] as import("@/types/arena").IngestionStatusSummary,
+          data: data[0] as unknown as import("@/types/arena").IngestionStatusSummary,
           error: null,
         }
       }
       return {
-        data: data as import("@/types/arena").IngestionStatusSummary | null,
+        data:
+          data as unknown as import("@/types/arena").IngestionStatusSummary ||
+          null,
         error: null,
       }
     } catch (err) {
@@ -448,14 +450,24 @@ export const arenaService = {
     error: string | null
   }> {
     try {
-      const { error } = await supabase
-        .from("app_configs")
-        .update({
+      const rpcCaller = supabase.rpc as unknown as (
+        name: string,
+        args: Record<string, unknown>,
+      ) => Promise<{ error: unknown }>
+      const { error } = await rpcCaller("set_arena_ingestion_frequency", {
+        p_hours: hours,
+      })
+      if (error) {
+        // Fallback direto via update em app_configs
+        const { error: updErr } = await supabase.from("app_configs").upsert({
+          key: "arena_news_ingest_frequency_hours",
           value_int: hours,
+          value_text: String(hours),
           updated_at: new Date().toISOString(),
         } as never)
-        .eq("key", "arena_news_ingest_frequency_hours")
-      return { error: error ? errMessage(error) : null }
+        return { error: updErr ? errMessage(updErr) : null }
+      }
+      return { error: null }
     } catch (err) {
       return { error: errMessage(err) }
     }

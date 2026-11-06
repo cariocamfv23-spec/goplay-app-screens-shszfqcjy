@@ -62,7 +62,11 @@ export interface IngestionRunReport {
   itemsPublished: number
   itemsDrafted: number
   itemsDuplicated: number
-  errorsSummary?: Array<{ source: string error: string time: string }>
+  errorsSummary?: Array<{
+    source: string
+    error: string
+    time: string
+  }>
 }
 
 export interface NewsIngestionRun {
@@ -79,7 +83,11 @@ export interface NewsIngestionRun {
   items_published: number
   items_drafted: number
   items_duplicated: number
-  errors_summary: Array<{ source: string error: string time: string }>
+  errors_summary: Array<{
+    source: string
+    error: string
+    time: string
+  }>
   created_at: string
 }
 

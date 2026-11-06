@@ -16,6 +16,7 @@ import {
   Calendar,
   Eye,
   AlertCircle,
+  Activity,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -173,8 +174,8 @@ export function AdminArenaManager() {
       summary: art.summary,
       content: art.content || "",
       image_url: art.image_url || "",
-      category: art.category,
-      sport: art.sport,
+      category: art.category as NewsCategory,
+      sport: art.sport as NewsSport,
       source_name: art.source_name,
       source_url: art.source_url || "",
       author: art.author || "Redação Arena Go",

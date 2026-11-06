@@ -301,7 +301,11 @@ export async function executeNewsIngestion(
   triggeredBy = "manual",
 ): Promise<IngestionRunReport> {
   const startedAt = new Date().toISOString()
-  const errorsSummary: Array<{ source: string error: string time: string }> = []
+  const errorsSummary: Array<{
+    source: string
+    error: string
+    time: string
+  }> = []
 
   let runId: string | null = null
   try {

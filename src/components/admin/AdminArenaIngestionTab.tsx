@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Switch } from "@/components/ui/switch"
 import {
   Select,
   SelectContent,
@@ -21,6 +22,7 @@ import {
   type IngestionStatusSummary,
   type NewsIngestionRun,
   type IngestionRunReport,
+  type NewsSource,
 } from "@/services/arena"
 import {
   Play,
@@ -34,6 +36,10 @@ import {
   FileCheck2,
   CopyX,
   FileEdit,
+  Rss,
+  ExternalLink,
+  ShieldCheck,
+  ShieldAlert,
 } from "lucide-react"
 
 interface IngestionTabProps {
@@ -49,15 +55,18 @@ export function AdminArenaIngestionTab({
   const [statusSummary, setStatusSummary] =
     useState<IngestionStatusSummary | null>(null)
   const [runs, setRuns] = useState<NewsIngestionRun[]>([])
+  const [sources, setSources] = useState<NewsSource[]>([])
   const [lastReport, setLastReport] = useState<IngestionRunReport | null>(null)
   const [frequencyHours, setFrequencyHours] = useState<string>("2")
   const [savingFrequency, setSavingFrequency] = useState(false)
+  const [updatingSourceId, setUpdatingSourceId] = useState<string | null>(null)
 
   const loadData = useCallback(async () => {
     setLoading(true)
-    const [statusRes, runsRes] = await Promise.all([
+    const [statusRes, runsRes, sourcesRes] = await Promise.all([
       arenaService.getIngestionStatus(),
       arenaService.getIngestionRuns(20),
+      arenaService.adminListSources(),
     ])
 
     if (statusRes.data) {
@@ -67,6 +76,10 @@ export function AdminArenaIngestionTab({
 
     if (runsRes.data) {
       setRuns(runsRes.data)
+    }
+
+    if (sourcesRes.data) {
+      setSources(sourcesRes.data)
     }
 
     setLoading(false)
@@ -104,6 +117,74 @@ export function AdminArenaIngestionTab({
 
     void loadData()
     onIngestionComplete?.()
+  }
+
+  const handleToggleAutoPublish = async (
+    source: NewsSource,
+    newAutoPublish: boolean,
+  ) => {
+    setUpdatingSourceId(source.id)
+    const { error } = await arenaService.adminUpdateSource(source.id, {
+      auto_publish: newAutoPublish,
+    })
+    setUpdatingSourceId(null)
+
+    if (error) {
+      toast({
+        title: "Erro ao atualizar auto-publicação",
+        description: error,
+        variant: "destructive",
+      })
+      return
+    }
+
+    toast({
+      title: "Auto-publicação atualizada",
+      description: `${source.name}: ${
+        newAutoPublish
+          ? "Matérias serão publicadas automaticamente."
+          : "Matérias entrarão como rascunho para revisão."
+      }`,
+    })
+
+    // Atualizar estado local otimista
+    setSources((prev) =>
+      prev.map((s) =>
+        s.id === source.id ? { ...s, auto_publish: newAutoPublish } : s,
+      ),
+    )
+    void loadData()
+  }
+
+  const handleToggleActive = async (source: NewsSource, newActive: boolean) => {
+    setUpdatingSourceId(source.id)
+    const { error } = await arenaService.adminUpdateSource(source.id, {
+      is_active: newActive,
+    })
+    setUpdatingSourceId(null)
+
+    if (error) {
+      toast({
+        title: "Erro ao alterar status da fonte",
+        description: error,
+        variant: "destructive",
+      })
+      return
+    }
+
+    toast({
+      title: newActive ? "Fonte Ativada" : "Fonte Desativada",
+      description: `${source.name} ${
+        newActive ? "agora será coletada" : "não será mais coletada"
+      }.`,
+    })
+
+    setSources((prev) =>
+      prev.map((s) =>
+        s.id === source.id ? { ...s, is_active: newActive } : s,
+      ),
+    )
+    void loadData()
   }
 
   const handleUpdateFrequency = async (val: string) => {
@@ -270,7 +351,7 @@ export function AdminArenaIngestionTab({
                 </Select>
               </div>
               <p className="text-[11px] text-muted-foreground">
-                Agendamento autônomo
+                Agendamento autônomo (padrão: 2h)
               </p>
             </div>
           </div>
@@ -376,6 +457,145 @@ export function AdminArenaIngestionTab({
         </CardContent>
       </Card>
 
+      {/* Tabela de Fontes RSS com alternância de auto-publicação */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-base flex items-center gap-2">
+                <Rss className="w-4 h-4 text-primary" />
+                Fontes RSS Monitoradas e Regras de Publicação
+              </CardTitle>
+              <CardDescription>
+                Controle individual de auto-publicação: fontes com permissão
+                publicam matérias imediatamente; fontes desmarcadas entram como
+                rascunho para curadoria.
+              </CardDescription>
+            </div>
+            <Badge variant="outline" className="text-xs">
+              {sources.length} fontes
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <div className="py-8 text-center text-sm text-muted-foreground">
+              Carregando fontes...
+            </div>
+          ) : sources.length === 0 ? (
+            <div className="py-8 text-center text-sm text-muted-foreground">
+              Nenhuma fonte cadastrada.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b text-muted-foreground font-medium text-left">
+                    <th className="py-2.5 px-3">Nome da Fonte</th>
+                    <th className="py-2.5 px-3">Feed URL</th>
+                    <th className="py-2.5 px-3">Última Coleta</th>
+                    <th className="py-2.5 px-3 text-center">Status</th>
+                    <th className="py-2.5 px-3 text-center">Ativa</th>
+                    <th className="py-2.5 px-3 text-center">Auto-Publicar</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {sources.map((src) => {
+                    const isBusy = updatingSourceId === src.id
+                    const isSuccess = src.last_status === "success"
+                    const isError = src.last_status === "error"
+
+                    return (
+                      <tr
+                        key={src.id}
+                        className="hover:bg-muted/30 transition-colors"
+                      >
+                        <td className="py-2.5 px-3 font-semibold text-foreground">
+                          {src.name}
+                        </td>
+                        <td className="py-2.5 px-3 max-w-[260px] truncate text-muted-foreground">
+                          {src.feed_url ? (
+                            <a
+                              href={src.feed_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 hover:underline text-primary"
+                            >
+                              <span className="truncate">{src.feed_url}</span>
+                              <ExternalLink className="w-3 h-3 shrink-0" />
+                            </a>
+                          ) : (
+                            "Sem URL"
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3 text-muted-foreground whitespace-nowrap">
+                          {formatDateTime(src.last_fetched_at)}
+                        </td>
+                        <td className="py-2.5 px-3 text-center">
+                          {isSuccess && (
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] border-emerald-500/40 text-emerald-500"
+                            >
+                              OK
+                            </Badge>
+                          )}
+                          {isError && (
+                            <Badge
+                              variant="destructive"
+                              className="text-[10px]"
+                              title={src.last_error || "Erro"}
+                            >
+                              Falha
+                            </Badge>
+                          )}
+                          {!isSuccess && !isError && (
+                            <Badge variant="outline" className="text-[10px]">
+                              Pendente
+                            </Badge>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3 text-center">
+                          <Switch
+                            checked={src.is_active}
+                            disabled={isBusy}
+                            onCheckedChange={(checked) =>
+                              handleToggleActive(src, checked)
+                            }
+                            aria-label={`Ativar fonte ${src.name}`}
+                          />
+                        </td>
+                        <td className="py-2.5 px-3 text-center">
+                          <div className="inline-flex items-center gap-2 justify-center">
+                            <Switch
+                              checked={src.auto_publish}
+                              disabled={isBusy}
+                              onCheckedChange={(checked) =>
+                                handleToggleAutoPublish(src, checked)
+                              }
+                              aria-label={`Auto-publicar para ${src.name}`}
+                            />
+                            {src.auto_publish ? (
+                              <span title="Publicação automática ativada">
+                                <ShieldCheck className="w-4 h-4 text-emerald-500" />
+                              </span>
+                            ) : (
+                              <span title="Rascunho obrigatório para curadoria">
+                                <ShieldAlert className="w-4 h-4 text-amber-500" />
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
       {/* Tabela de Histórico de Ingestões */}
       <Card>
         <CardHeader>
@@ -422,11 +642,12 @@ export function AdminArenaIngestionTab({
                 </thead>
                 <tbody className="divide-y">
                   {runs.map((run) => {
+                    const statusStr = String(run.status)
                     const isSuccess =
-                      run.status === "completed" || run.status === "success"
+                      statusStr === "completed" || statusStr === "success"
                     const isPartial =
-                      run.status === "partial" || run.status === "partial_error"
-                    const isFailed = run.status === "failed"
+                      statusStr === "partial" || statusStr === "partial_error"
+                    const isFailed = statusStr === "failed"
 
                     return (
                       <tr

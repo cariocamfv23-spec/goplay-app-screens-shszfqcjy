@@ -1,53 +1,71 @@
 import { useState, useMemo, useEffect, useCallback } from "react"
 import {
+  Calendar,
+  Tv,
   Search,
-  Newspaper,
-  Clock,
   ExternalLink,
   Activity,
   ArrowLeft,
   User,
   CalendarDays,
-  Tv,
-  Calendar,
-  RefreshCw,
   Star,
-  Share2,
+  Newspaper,
+  RefreshCw,
+  Clock,
+  MapPin,
+  Sparkles,
 } from "lucide-react"
 import { Input } from "@/components/ui/input"
-import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
-import {
-  arenaService,
-  ARENA_CATEGORIES,
-  type NewsArticle,
-} from "@/services/arena"
+import { arenaService } from "@/services/arena"
+import type { NewsArticle } from "@/types/arena"
 
-const categories = ["Todos", ...ARENA_CATEGORIES]
+const categories = [
+  "Todos",
+  "Futebol",
+  "Basquete",
+  "Vôlei",
+  "Tênis",
+  "Natação",
+  "Atletismo",
+  "Judô",
+  "MMA/Lutas",
+  "Automobilismo",
+  "Ciclismo",
+  "Skate",
+  "Surfe",
+  "Paralímpicos",
+  "Esportes Amadores",
+  "Outras",
+]
 
 function formatRelativeTime(dateStr?: string | null): string {
-  if (!dateStr) return "Recentemente"
-  const date = new Date(dateStr)
-  const now = new Date()
-  const diffMs = now.getTime() - date.getTime()
-  const diffMinutes = Math.floor(diffMs / (1000 * 60))
-  const diffHours = Math.floor(diffMs / (1000 * 60 * 60))
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
-
-  if (diffMinutes < 1) return "Agora mesmo"
-  if (diffMinutes < 60) return `Há ${diffMinutes} min`
-  if (diffHours < 24) return `Há ${diffHours} h`
-  if (diffDays === 1) return "Ontem"
-  if (diffDays < 7) return `Há ${diffDays} dias`
-
-  return date.toLocaleDateString("pt-BR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  })
+  if (!dateStr) return "Publicado recentemente"
+  try {
+    const pub = new Date(dateStr).getTime()
+    const now = Date.now()
+    const diffMs = now - pub
+    if (diffMs < 0) return "Publicado agora"
+    const diffMin = Math.floor(diffMs / (1000 * 60))
+    if (diffMin < 1) return "Atualizado há poucos segundos"
+    if (diffMin < 60) return `Atualizado há ${diffMin} min`
+    const diffHours = Math.floor(diffMin / 60)
+    if (diffHours < 24) return `Atualizado há ${diffHours}h`
+    const diffDays = Math.floor(diffHours / 24)
+    if (diffDays === 1) return "Atualizado ontem"
+    if (diffDays < 7) return `Há ${diffDays} dias`
+    return new Date(dateStr).toLocaleDateString("pt-BR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    })
+  } catch {
+    return "Data recente"
+  }
 }
 
 function ArticleDetail({
@@ -105,6 +123,17 @@ function ArticleDetail({
             >
               {article.sport}
             </Badge>
+            {article.is_regional && (
+              <Badge
+                variant="outline"
+                className="border-emerald-500/40 text-emerald-400 bg-emerald-500/10 gap-1 text-xs font-semibold"
+              >
+                <MapPin className="w-3 h-3 text-emerald-400" />
+                {article.regional_scope
+                  ? `Regional: ${article.regional_scope}`
+                  : "Esporte Regional"}
+              </Badge>
+            )}
             {article.is_featured && (
               <Badge className="bg-amber-500/20 text-amber-500 border-amber-500/30 gap-1 text-xs">
                 <Star className="w-3 h-3 fill-amber-500" />
@@ -131,6 +160,10 @@ function ArticleDetail({
           <div className="flex items-center gap-1.5">
             <CalendarDays className="w-4 h-4 text-primary" />
             <span>{publishedDateFormatted}</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <Clock className="w-4 h-4 text-purple-400" />
+            <span>{formatRelativeTime(article.published_at)}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <Newspaper className="w-4 h-4 text-primary" />
@@ -255,6 +288,7 @@ export default function ArenaGo() {
   const [articles, setArticles] = useState<NewsArticle[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [lastRefreshedAt, setLastRefreshedAt] = useState<Date>(new Date())
 
   const loadPublishedArticles = useCallback(async () => {
     setLoading(true)
@@ -264,6 +298,7 @@ export default function ArenaGo() {
       setError(fetchErr)
     } else {
       setArticles(data)
+      setLastRefreshedAt(new Date())
     }
     setLoading(false)
   }, [])
@@ -279,18 +314,23 @@ export default function ArenaGo() {
     return Array.from(broadcasters) as string[]
   }, [articles])
 
-  const filteredArticles = useMemo(() => {
-    return articles.filter((article) => {
+  // Ordenação por atualidade: destaques primeiro, depois data mais recente
+  const sortedAndFilteredArticles = useMemo(() => {
+    const filtered = articles.filter((article) => {
       const q = search.toLowerCase().trim()
       const matchesSearch =
         !q ||
         article.title.toLowerCase().includes(q) ||
         article.summary.toLowerCase().includes(q) ||
         article.source_name.toLowerCase().includes(q) ||
-        article.sport.toLowerCase().includes(q)
+        article.sport.toLowerCase().includes(q) ||
+        (article.regional_scope &&
+          article.regional_scope.toLowerCase().includes(q))
 
       const matchesCategory =
-        activeCategory === "Todos" || article.category === activeCategory
+        activeCategory === "Todos" ||
+        article.category === activeCategory ||
+        (activeCategory === "Esportes Amadores" && article.is_regional)
 
       const matchesDate = !dateFilter || article.event_date === dateFilter
 
@@ -300,6 +340,15 @@ export default function ArenaGo() {
       return (
         matchesSearch && matchesCategory && matchesDate && matchesBroadcaster
       )
+    })
+
+    return filtered.sort((a, b) => {
+      if (Boolean(a.is_featured) !== Boolean(b.is_featured)) {
+        return a.is_featured ? -1 : 1
+      }
+      const timeA = a.published_at ? new Date(a.published_at).getTime() : 0
+      const timeB = b.published_at ? new Date(b.published_at).getTime() : 0
+      return timeB - timeA
     })
   }, [articles, search, activeCategory, dateFilter, broadcasterFilter])
 
@@ -340,24 +389,36 @@ export default function ArenaGo() {
             </div>
           </div>
 
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={loadPublishedArticles}
-            disabled={loading}
-            className="text-xs gap-1.5 h-8 text-muted-foreground hover:text-foreground"
-          >
-            <RefreshCw
-              className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`}
-            />
-            <span className="hidden sm:inline">Atualizar</span>
-          </Button>
+          <div className="flex items-center gap-2">
+            <span
+              className="hidden md:inline-flex items-center gap-1 text-[11px] text-muted-foreground font-mono"
+              title="Última verificação da redação"
+            >
+              <Clock className="w-3 h-3 text-purple-400" />
+              {lastRefreshedAt.toLocaleTimeString("pt-BR", {
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={loadPublishedArticles}
+              disabled={loading}
+              className="text-xs gap-1.5 h-8 text-muted-foreground hover:text-foreground"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`}
+              />
+              <span className="hidden sm:inline">Atualizar</span>
+            </Button>
+          </div>
         </div>
 
         <div className="relative mb-4">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Buscar notícias, modalidades, fontes..."
+            placeholder="Buscar notícias, modalidades, fontes, regiões..."
             className="pl-9 bg-secondary/50 border-none rounded-xl h-11 focus-visible:ring-purple-600/50"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -473,7 +534,7 @@ export default function ArenaGo() {
               </p>
             </div>
           </div>
-        ) : filteredArticles.length === 0 ? (
+        ) : sortedAndFilteredArticles.length === 0 ? (
           /* Estado Vazio por filtro */
           <div className="flex flex-col items-center justify-center py-20 text-center space-y-4 animate-in zoom-in duration-300">
             <div className="w-20 h-20 bg-secondary rounded-full flex items-center justify-center shadow-inner">
@@ -499,7 +560,7 @@ export default function ArenaGo() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {filteredArticles.map((article) => (
+            {sortedAndFilteredArticles.map((article) => (
               <Card
                 key={article.id}
                 className="overflow-hidden border-border/50 shadow-sm bg-card hover:shadow-md transition-shadow group cursor-pointer flex flex-col"
@@ -523,10 +584,16 @@ export default function ArenaGo() {
                   )}
 
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                  <div className="absolute top-3 left-3 flex gap-2">
+                  <div className="absolute top-3 left-3 flex gap-2 flex-wrap">
                     <Badge className="bg-purple-600 hover:bg-purple-700 text-white border-none shadow-sm text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm">
                       {article.category}
                     </Badge>
+                    {article.is_regional && (
+                      <Badge className="bg-emerald-600 hover:bg-emerald-700 text-white border-none shadow-sm text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm flex items-center gap-1">
+                        <MapPin className="w-2.5 h-2.5" />
+                        Regional
+                      </Badge>
+                    )}
                     {article.is_featured && (
                       <Badge className="bg-amber-500 text-white border-none shadow-sm text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm gap-1">
                         <Star className="w-2.5 h-2.5 fill-white" />
@@ -537,18 +604,36 @@ export default function ArenaGo() {
                 </div>
 
                 <CardContent className="p-5 flex flex-col flex-1">
-                  <div className="flex items-center gap-2 text-[10px] font-medium text-muted-foreground mb-2 flex-wrap">
+                  <div className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground mb-2 flex-wrap">
                     <span className="flex items-center gap-1">
-                      <Newspaper className="w-3 h-3" /> Fonte:{" "}
+                      <Newspaper className="w-3 h-3 text-purple-400" /> Fonte:{" "}
                       <strong className="text-foreground">
                         {article.source_name}
                       </strong>
                     </span>
                     <span>•</span>
-                    <span className="flex items-center gap-1">
+                    <span
+                      className="flex items-center gap-1 text-purple-500 font-semibold"
+                      title={
+                        article.published_at
+                          ? new Date(article.published_at).toLocaleString(
+                              "pt-BR",
+                            )
+                          : "Recente"
+                      }
+                    >
                       <Clock className="w-3 h-3" />{" "}
                       {formatRelativeTime(article.published_at)}
                     </span>
+                    {article.regional_scope && (
+                      <>
+                        <span>•</span>
+                        <span className="flex items-center gap-1 text-emerald-400 font-medium">
+                          <MapPin className="w-3 h-3" />
+                          {article.regional_scope}
+                        </span>
+                      </>
+                    )}
                   </div>
 
                   <h3 className="text-lg font-bold leading-tight line-clamp-2 mb-2 group-hover:text-purple-600 transition-colors">
