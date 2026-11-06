@@ -35,6 +35,7 @@ import {
   Loader2,
   Gift,
   ShoppingBag,
+  Newspaper,
 } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { format } from "date-fns"
@@ -52,6 +53,7 @@ import MassEmailManager from "@/components/organizer/MassEmailManager"
 import { AdminReferralTestCenter } from "@/components/admin/AdminReferralTestCenter"
 import { AdminRewardsManager } from "@/components/admin/AdminRewardsManager"
 import AdminStoreManager from "@/components/admin/AdminStoreManager"
+import { AdminArenaManager } from "@/components/admin/AdminArenaManager"
 import { useT } from "@/context/LanguageContext"
 import { toast } from "sonner"
 
@@ -251,17 +253,17 @@ export default function AdminDashboard() {
       </div>
 
       <Tabs defaultValue={initialTab} className="w-full space-y-6">
-        <TabsList className="bg-secondary/60 p-1 rounded-xl grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 h-auto w-full gap-1">
+        <TabsList className="bg-secondary/60 p-1 rounded-xl grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 h-auto w-full gap-1">
           <TabsTrigger
             value="metrics"
-            className="gap-1.5 text-xs font-semibold py-2 px-2.5 h-auto justify-center"
+            className="gap-1.5 text-xs font-semibold py-2 px-2 h-auto justify-center"
           >
             <Activity className="w-4 h-4 shrink-0" />
             <span className="truncate">{t("admin.metricsTab")}</span>
           </TabsTrigger>
           <TabsTrigger
             value="reports"
-            className="gap-1.5 text-xs font-semibold py-2 px-2.5 h-auto justify-center"
+            className="gap-1.5 text-xs font-semibold py-2 px-2 h-auto justify-center"
           >
             <ShieldAlert className="w-4 h-4 text-amber-500 shrink-0" />
             <span className="truncate">{t("admin.moderationTab")}</span>
@@ -273,7 +275,7 @@ export default function AdminDashboard() {
           </TabsTrigger>
           <TabsTrigger
             value="users"
-            className="gap-1.5 text-xs font-semibold py-2 px-2.5 h-auto justify-center"
+            className="gap-1.5 text-xs font-semibold py-2 px-2 h-auto justify-center"
           >
             <Users className="w-4 h-4 shrink-0" />
             <span className="truncate">
@@ -282,31 +284,38 @@ export default function AdminDashboard() {
           </TabsTrigger>
           <TabsTrigger
             value="emails"
-            className="gap-1.5 text-xs font-semibold py-2 px-2.5 h-auto justify-center text-primary"
+            className="gap-1.5 text-xs font-semibold py-2 px-2 h-auto justify-center text-primary"
           >
             <Mail className="w-4 h-4 shrink-0" />
-            <span className="truncate">E-mails em Massa</span>
+            <span className="truncate">E-mails</span>
           </TabsTrigger>
           <TabsTrigger
             value="rewards"
-            className="gap-1.5 text-xs font-semibold py-2 px-2.5 h-auto justify-center text-primary bg-primary/5 border border-primary/20 data-[state=active]:bg-primary/20"
+            className="gap-1.5 text-xs font-semibold py-2 px-2 h-auto justify-center text-primary bg-primary/5 border border-primary/20 data-[state=active]:bg-primary/20"
           >
             <Gift className="w-4 h-4 text-primary shrink-0" />
-            <span className="truncate">Recompensas & Pedidos</span>
+            <span className="truncate">Recompensas</span>
           </TabsTrigger>
           <TabsTrigger
             value="referral-tests"
-            className="gap-1.5 text-xs font-semibold py-2 px-2.5 h-auto justify-center text-gold bg-gold/5 border border-gold/20 data-[state=active]:bg-gold/20"
+            className="gap-1.5 text-xs font-semibold py-2 px-2 h-auto justify-center text-gold bg-gold/5 border border-gold/20 data-[state=active]:bg-gold/20"
           >
             <Sparkles className="w-4 h-4 text-gold shrink-0" />
-            <span className="truncate">Testes MyPoints</span>
+            <span className="truncate">MyPoints</span>
           </TabsTrigger>
           <TabsTrigger
             value="store"
-            className="gap-1.5 text-xs font-semibold py-2 px-2.5 h-auto justify-center text-emerald-600 bg-emerald-500/5 border border-emerald-500/20 data-[state=active]:bg-emerald-500/20"
+            className="gap-1.5 text-xs font-semibold py-2 px-2 h-auto justify-center text-emerald-600 bg-emerald-500/5 border border-emerald-500/20 data-[state=active]:bg-emerald-500/20"
           >
             <ShoppingBag className="w-4 h-4 text-emerald-600 shrink-0" />
             <span className="truncate">Loja</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="arena"
+            className="gap-1.5 text-xs font-semibold py-2 px-2 h-auto justify-center text-primary bg-primary/5 border border-primary/20 data-[state=active]:bg-primary/20"
+          >
+            <Newspaper className="w-4 h-4 text-primary shrink-0" />
+            <span className="truncate">Arena Go</span>
           </TabsTrigger>
         </TabsList>
 
@@ -801,6 +810,11 @@ export default function AdminDashboard() {
         {/* Tab 7: Gestão da Loja (Marketplace Unificado 1.0) */}
         <TabsContent value="store" className="space-y-4 animate-fade-in">
           <AdminStoreManager />
+        </TabsContent>
+
+        {/* Tab 8: Gestão Editorial Arena Go (Etapa 3.5-A) */}
+        <TabsContent value="arena" className="space-y-4 animate-fade-in">
+          <AdminArenaManager />
         </TabsContent>
 
         {/* Tab 3: Usuários Registrados */}
