@@ -480,6 +480,14 @@ export const ptBR = {
       revokedBadge: "Revogado",
       activeBadge: "Ativo",
     },
+    birthday: {
+      title: "Feliz Aniversário!",
+      greeting: "Parabéns, {{name}}!",
+      years: "anos",
+      message:
+        "Hoje é o seu dia! Que este novo ciclo venha com muitas conquistas, gols e novas marcas. O Goplay celebra cada passo da sua jornada com você.",
+      cta: "Vamos comemorar!",
+    },
   },
   events: {
     title: "Eventos & Peneiras",

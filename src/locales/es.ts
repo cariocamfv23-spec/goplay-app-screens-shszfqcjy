@@ -481,6 +481,14 @@ export const es: TranslationSchema = {
       revokedBadge: "Revocado",
       activeBadge: "Activo",
     },
+    birthday: {
+      title: "¡Feliz Cumpleaños!",
+      greeting: "¡Felicidades, {{name}}!",
+      years: "años",
+      message:
+        "¡Hoy es tu día! Que este nuevo ciclo venga lleno de logros, goles y nuevas marcas. Goplay celebra cada paso de tu camino contigo.",
+      cta: "¡Vamos a celebrar!",
+    },
   },
   events: {
     title: "Eventos y Pruebas",

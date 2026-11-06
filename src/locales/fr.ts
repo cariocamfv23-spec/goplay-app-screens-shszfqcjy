@@ -486,6 +486,14 @@ export const fr: TranslationSchema = {
       revokedBadge: "Révoqué",
       activeBadge: "Actif",
     },
+    birthday: {
+      title: "Joyeux Anniversaire !",
+      greeting: "Félicitations, {{name}} !",
+      years: "ans",
+      message:
+        "C'est votre jour ! Que ce nouveau cycle apporte de nombreuses victoires, des buts et de nouveaux records. Goplay célèbre chaque étape de votre parcours avec vous.",
+      cta: "C'est parti pour fêter ça !",
+    },
   },
   events: {
     title: "Événements & Détections",
