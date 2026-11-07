@@ -36,33 +36,115 @@ const CONFETTI_COLORS = [
  * Marca d'água contemplativa: apenas o rosto do usuário emergindo
  * como quem olha o horizonte. Sem a foto, renderiza nada.
  */
+/**
+ * Partículas de luz discretas da double exposure — posições fixas
+ * (determinísticas, zero custo em runtime), apenas transform/opacity.
+ */
+const WATERMARK_MOTES = [
+  { left: "12%", top: "20%", size: 3, delay: 0, duration: 8 },
+  { left: "84%", top: "16%", size: 2.5, delay: 1.4, duration: 9 },
+  { left: "26%", top: "44%", size: 2, delay: 2.6, duration: 7.5 },
+  { left: "72%", top: "50%", size: 3.5, delay: 0.8, duration: 8.5 },
+  { left: "8%", top: "62%", size: 2, delay: 3.4, duration: 9.5 },
+  { left: "90%", top: "38%", size: 2, delay: 2, duration: 7 },
+  { left: "50%", top: "8%", size: 2.5, delay: 4.2, duration: 10 },
+  { left: "38%", top: "30%", size: 1.5, delay: 5, duration: 8 },
+]
+
+/**
+ * Marca d'água artística em Double Exposure: a MESMA fotografia do avatar
+ * composta em duas camadas mescladas por luminosidade —
+ *   1. retrato amplo dissolvendo em luz (mix-blend screen);
+ *   2. rosto ampliado emergindo (mix-blend luminosity);
+ *   3. aura de luz nas cores oficiais (roxo Serenity + dourado Soft);
+ *   4. partículas de luz discretas;
+ *   5. névoa em gradiente que preserva a legibilidade do texto.
+ * O ângulo ORIGINAL da foto é preservado (apenas crop por object-cover +
+ * object-position; nenhum scale anisotrópico, nenhuma IA generativa).
+ * Sem a foto, renderiza nada.
+ */
 function BirthdayWatermark({ photo }: { photo?: string | null }) {
   if (!photo) return null
+
+  // Máscaras radiais múltiplas: desvanecem bordas e corpo, deixando o rosto
+  // perceptível sem recorte duro.
+  const bodyMask =
+    "radial-gradient(ellipse 80% 64% at 50% 32%, black 26%, rgba(0,0,0,0.4) 56%, transparent 80%)"
+  const faceMask =
+    "radial-gradient(ellipse 56% 44% at 50% 26%, black 14%, rgba(0,0,0,0.55) 48%, transparent 76%)"
+
   return (
     <div
       className="absolute inset-0 pointer-events-none bday-watermark"
       aria-hidden="true"
     >
-      {/* Rosto emergindo do fundo: enquadramento no topo (aproximação do rosto),
-          mesclado por máscaras de gradiente — sem detecção facial real. */}
+      {/* Camada 1 — retrato amplo dissolvendo em luz (double exposure base):
+          a foto inteira sangra pelas bordas em luminosidade suave. */}
       <img
         src={photo}
         alt=""
-        className="absolute left-1/2 top-0 h-[72%] w-[125%] -translate-x-1/2 object-cover object-[50%_18%] bday-watermark-face"
-      />
-      {/* Máscara que desvanece corpo e bordas: só o rosto permanece */}
-      <div
-        className="absolute inset-0"
+        className="absolute left-1/2 top-0 h-[80%] w-[140%] -translate-x-1/2 object-cover object-[50%_22%] bday-watermark-veil"
         style={{
-          background:
-            "radial-gradient(ellipse 60% 42% at 50% 30%, rgba(0,0,0,0) 30%, rgba(0,0,0,0.45) 62%, rgba(30,17,69,0.85) 100%)",
-          maskImage:
-            "radial-gradient(ellipse 62% 45% at 50% 30%, black 26%, transparent 72%)",
-          WebkitMaskImage:
-            "radial-gradient(ellipse 62% 45% at 50% 30%, black 26%, transparent 72%)",
+          mixBlendMode: "screen",
+          maskImage: bodyMask,
+          WebkitMaskImage: bodyMask,
         }}
       />
-      {/* Névoa aurora sobre a marca d'água (não compete com o texto) */}
+
+      {/* Camada 2 — rosto ampliado emergindo em luminosidade pura:
+          mesma URL (cache do navegador), enquadramento no topo da foto
+          (aproximação do rosto), mesclado por máscara radial. */}
+      <img
+        src={photo}
+        alt=""
+        className="absolute left-1/2 top-0 h-[64%] w-[112%] -translate-x-1/2 object-cover object-[50%_16%] bday-watermark-face"
+        style={{
+          mixBlendMode: "luminosity",
+          maskImage: faceMask,
+          WebkitMaskImage: faceMask,
+        }}
+      />
+
+      {/* Camada 3 — aura de luz dupla nas cores oficiais:
+          dourado Soft atrás do rosto + roxo Serenity envolvendo o centro. */}
+      <div
+        className="absolute left-1/2 top-[4%] h-[48%] w-[84%] -translate-x-1/2 rounded-full bday-watermark-aura pointer-events-none"
+        style={{
+          background:
+            "radial-gradient(ellipse at 50% 42%, rgba(250,204,21,0.24), rgba(124,58,237,0.2) 52%, transparent 76%)",
+          filter: "blur(26px)",
+        }}
+      />
+      <div
+        className="absolute left-1/2 top-[18%] h-[62%] w-[110%] -translate-x-1/2 rounded-full bday-watermark-aura pointer-events-none"
+        style={{
+          background:
+            "radial-gradient(ellipse at 50% 38%, rgba(168,85,247,0.16), rgba(124,58,237,0.1) 48%, transparent 72%)",
+          filter: "blur(34px)",
+          animationDelay: "2.4s",
+        }}
+      />
+
+      {/* Camada 4 — partículas de luz discretas flutuando */}
+      {WATERMARK_MOTES.map((mote, i) => (
+        <span
+          key={`mote-${i}`}
+          className="absolute rounded-full bday-watermark-mote"
+          style={{
+            left: mote.left,
+            top: mote.top,
+            width: mote.size,
+            height: mote.size,
+            background:
+              i % 2 === 0 ? "rgba(253,230,138,0.9)" : "rgba(255,255,255,0.85)",
+            boxShadow: "0 0 6px rgba(250,204,21,0.7)",
+            animationDelay: `${mote.delay}s`,
+            animationDuration: `${mote.duration}s`,
+          }}
+        />
+      ))}
+
+      {/* Camada 5 — névoa aurora sobre a composição (não compete com o texto) */}
       <div
         className="absolute inset-0"
         style={{
@@ -273,15 +355,46 @@ export function BirthdayCelebration({
             20% { opacity: 0.86; filter: brightness(1); transform: translateY(0) scale(1); }
           }
 
-          /* Marca d'água do rosto: respiração contemplativa muito lenta */
+          /* Marca d'água double exposure — camada base (retrato amplo em
+             luminosidade): deriva contemplativa lentíssima */
+          .bday-animated .bday-watermark-veil {
+            animation: bday-contemplate-veil 13s ease-in-out infinite;
+            filter: blur(2px) brightness(0.82) saturate(0.5);
+            opacity: 0.32;
+          }
+          @keyframes bday-contemplate-veil {
+            0%, 100% { transform: translateX(-50%) scale(1) translateY(0); opacity: 0.28; }
+            50% { transform: translateX(-50%) scale(1.045) translateY(-4px); opacity: 0.4; }
+          }
+
+          /* Marca d'água double exposure — rosto ampliado: respiração
+             contemplativa muito lenta (~11s), preservada da versão anterior */
           .bday-animated .bday-watermark-face {
             animation: bday-contemplate 11s ease-in-out infinite;
-            filter: blur(1.5px) brightness(0.72) saturate(0.55);
-            opacity: 0.5;
+            filter: blur(1px) brightness(0.95) saturate(0.72);
+            opacity: 0.55;
           }
           @keyframes bday-contemplate {
-            0%, 100% { transform: translateX(-50%) scale(1) translateY(0); opacity: 0.44; }
-            50% { transform: translateX(-50%) scale(1.05) translateY(-6px); opacity: 0.56; }
+            0%, 100% { transform: translateX(-50%) scale(1) translateY(0); opacity: 0.5; }
+            50% { transform: translateX(-50%) scale(1.05) translateY(-6px); opacity: 0.62; }
+          }
+
+          /* Aura dourada/roxa da marca d'água: brilho que respira */
+          .bday-animated .bday-watermark-aura {
+            animation: bday-watermark-aura-breathe 9s ease-in-out infinite;
+          }
+          @keyframes bday-watermark-aura-breathe {
+            0%, 100% { opacity: 0.5; transform: translateX(-50%) scale(1); }
+            50% { opacity: 0.85; transform: translateX(-50%) scale(1.08); }
+          }
+
+          /* Partículas de luz: deriva sutil para cima */
+          .bday-animated .bday-watermark-mote {
+            animation: bday-watermark-mote-float ease-in-out infinite;
+          }
+          @keyframes bday-watermark-mote-float {
+            0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.15; }
+            50% { transform: translate3d(5px, -14px, 0); opacity: 0.7; }
           }
 
           /* Confete dourado caindo (apenas transform/opacity) */
@@ -325,7 +438,10 @@ export function BirthdayCelebration({
             .bday-animated .bday-age-number,
             .bday-animated .bday-age-medal,
             .bday-animated .bday-letter,
+            .bday-animated .bday-watermark-veil,
             .bday-animated .bday-watermark-face,
+            .bday-animated .bday-watermark-aura,
+            .bday-animated .bday-watermark-mote,
             .bday-animated .bday-confetti,
             .bday-animated .bday-float-emoji,
             .bday-animated .bday-trophy,
