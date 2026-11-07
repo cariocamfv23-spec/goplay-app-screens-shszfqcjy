@@ -35,12 +35,12 @@ export function BirthdayStyles({ motionClass }: { motionClass: string }) {
          (brilho/contraste/saturação) valoriza a foto em vez de apagá-la;
          blur NUNCA aqui. */
       .bday-animated .bday-poster-veil {
-        animation: bday-poster-veil-drift 16s ease-in-out infinite;
-        filter: brightness(0.88) contrast(1.08) saturate(0.82);
+        animation: bday-poster-veil-drift 18s ease-in-out infinite;
+        filter: brightness(0.96) contrast(1.12) saturate(0.95);
       }
       @keyframes bday-poster-veil-drift {
         0%, 100% { transform: scale(1) translateY(0); }
-        50% { transform: scale(1.03) translateY(-6px); }
+        50% { transform: scale(1.025) translateY(-5px); }
       }
 
       /* Rosto ampliado: respiração contemplativa (~12s), SOMENTE opacidade
@@ -49,7 +49,7 @@ export function BirthdayStyles({ motionClass }: { motionClass: string }) {
         animation: bday-poster-face-breathe 12s ease-in-out infinite;
       }
       @keyframes bday-poster-face-breathe {
-        0%, 100% { opacity: 0.94; }
+        0%, 100% { opacity: 0.96; }
         50% { opacity: 1; }
       }
 

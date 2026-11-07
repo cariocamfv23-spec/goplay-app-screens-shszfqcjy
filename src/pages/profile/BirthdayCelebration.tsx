@@ -127,9 +127,9 @@ export function BirthdayCelebration({
       {/* Notificação MENOR e CENTRALIZADA (horizontal e vertical), com a
           composição do pôster visível acima, abaixo e nas laterais. */}
       <DialogContent
-        className={`bday-modal !left-1/2 !top-1/2 !z-[60] !translate-x-[-50%] !translate-y-[-50%] w-[84vw] max-w-[380px] max-h-[min(78svh,640px)] overflow-y-auto rounded-3xl border-2 border-gold/50 p-0 shadow-[0_0_80px_rgba(250,204,21,0.25),0_0_120px_rgba(124,58,237,0.35)] ${motionClass}`}
+        className={`bday-modal !left-1/2 !top-1/2 !z-[60] !translate-x-[-50%] !translate-y-[-50%] w-[82vw] max-w-[360px] max-h-[min(76svh,580px)] overflow-y-auto rounded-3xl border border-gold/60 p-0 shadow-[0_0_60px_rgba(250,204,21,0.28),0_0_100px_rgba(124,58,237,0.4)] ${motionClass}`}
         style={{
-          backgroundColor: "rgba(26,15,58,0.94)",
+          backgroundColor: "rgba(24,12,52,0.95)",
           touchAction: "pan-y",
         }}
       >

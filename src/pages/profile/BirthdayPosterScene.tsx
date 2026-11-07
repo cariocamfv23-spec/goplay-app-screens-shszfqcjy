@@ -33,13 +33,15 @@ const POSTER_EMBERS = [
 ]
 
 /**
- * Máscaras do pôster Double Exposure. Generosas no interior: o rosto
- * permanece NÍTIDO e identificável; só as bordas se dissolvem em luz.
+ * Máscaras do pôster Double Exposure.
+ * O centro (rosto e ombros do atleta) fica 100% NÍTIDO e iluminado (black 100%),
+ * enquanto as bordas laterais e a base se dissolvem suavemente no fundo
+ * roxo/dourado cinematográfico, criando a fusão Double Exposure esportiva.
  */
 const PORTRAIT_MASK =
-  "radial-gradient(ellipse 92% 82% at 50% 32%, black 42%, rgba(0,0,0,0.6) 66%, transparent 95%)"
+  "radial-gradient(ellipse 96% 88% at 50% 28%, black 55%, rgba(0,0,0,0.75) 75%, transparent 100%)"
 const FACE_MASK =
-  "radial-gradient(ellipse 72% 58% at 50% 42%, black 50%, rgba(0,0,0,0.72) 70%, transparent 92%)"
+  "radial-gradient(ellipse 80% 68% at 50% 30%, black 60%, rgba(0,0,0,0.8) 78%, transparent 98%)"
 
 export function BirthdayPosterScene({
   photo,
@@ -54,102 +56,100 @@ export function BirthdayPosterScene({
       aria-hidden="true"
       style={{ zIndex: 55 }}
     >
-      {/* 1 — fundo opaco próprio: cobre 100% do perfil atrás */}
+      {/* 1 — Fundo 100% opaco próprio: cobre todo o perfil (zero vazamento de botões/perfil) */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            "linear-gradient(180deg, #150a33 0%, #1e1145 34%, #2e1065 68%, #170a38 100%)",
+            "linear-gradient(180deg, #110729 0%, #1a0d3d 28%, #2a0e5c 62%, #140830 100%)",
         }}
       />
 
       {photo && (
         <>
-          {/* 2 — retrato amplo da foto do usuário: blend NATURAL (sem screen,
-              que apagava a foto contra o overlay escuro), bordas dissolvendo
-              na máscara elíptica até revelar o gradiente roxo. */}
+          {/* 2 — Retrato de corpo/busto completo: blend NATURAL (nunca screen que lava),
+              com contraste cinematográfico vivo e bordas fundidas ao universo esportivo */}
           <img
             src={photo}
             alt=""
-            className="absolute inset-0 h-full w-full object-cover object-[50%_25%] bday-poster-veil"
+            className="absolute inset-0 h-full w-full object-cover object-[50%_20%] bday-poster-veil"
             style={{
-              opacity: 0.9,
+              opacity: 0.95,
               maskImage: PORTRAIT_MASK,
               WebkitMaskImage: PORTRAIT_MASK,
             }}
           />
 
-          {/* 3 — fumaça roxa Serenity: derrete a metade inferior do retrato
-              na cor do fundo (efeito double exposure dos pôsteres). */}
-          <div
-            className="absolute left-1/2 top-[44%] h-[74%] w-[140%] bday-poster-smoke pointer-events-none"
-            style={{
-              background:
-                "radial-gradient(ellipse at 50% 55%, rgba(124,58,237,0.55), rgba(46,16,101,0.4) 55%, transparent 78%)",
-              filter: "blur(44px)",
-              mixBlendMode: "screen",
-            }}
-          />
-          <div
-            className="absolute left-1/3 top-[64%] h-[60%] w-[120%] bday-poster-smoke-2 pointer-events-none"
-            style={{
-              background:
-                "radial-gradient(ellipse at 50% 50%, rgba(168,85,247,0.4), rgba(46,16,101,0.3) 58%, transparent 80%)",
-              filter: "blur(52px)",
-              mixBlendMode: "screen",
-            }}
-          />
-
-          {/* 4 — ROSTO AMPLIADO (protagonista do pôster): mesma URL (cache),
-              crop do terço superior (enquadramento seguro p/ selfie, foto
-              esportiva e corpo inteiro) + zoom 1.5 com origem no topo.
-              Blend natural e máscara generosa: rosto NÍTIDO, identificável. */}
+          {/* 3 — ROSTO EM DESTAQUE CINEMATOGRÁFICO (Protagonista da tela inteira):
+              Scale ampliado com foco na região facial, render nítido e natural no centro
+              emergindo da escuridão com contraste e nitidez de estúdio esportivo. */}
           <img
             src={photo}
             alt=""
-            className="absolute inset-0 h-full w-full object-cover object-[50%_15%] bday-poster-face"
+            className="absolute inset-0 h-full w-full object-cover object-[50%_18%] bday-poster-face"
             style={{
-              transform: "scale(1.5)",
-              transformOrigin: "50% 22%",
+              transform: "scale(1.42)",
+              transformOrigin: "50% 20%",
               maskImage: FACE_MASK,
               WebkitMaskImage: FACE_MASK,
-              filter: "brightness(1.06) contrast(1.06) saturate(0.9)",
+              filter: "brightness(1.12) contrast(1.15) saturate(1.05)",
             }}
           />
 
-          {/* 5 — contraluz dourado Soft sobre a região do rosto: faz o rosto
-              EMERGIR do fundo escuro (iluminação de pôster). */}
+          {/* 4 — Contraluz dourado/âmbar direcional: contorna o topo e as laterais
+              da cabeça/ombros do atleta como iluminação de estúdio esportivo */}
           <div
-            className="absolute left-1/2 top-[6%] h-[48%] w-[84%] -translate-x-1/2 pointer-events-none"
+            className="absolute left-1/2 top-[2%] h-[42%] w-[82%] -translate-x-1/2 pointer-events-none"
             style={{
               background:
-                "radial-gradient(ellipse at 50% 30%, rgba(250,204,21,0.22), rgba(253,230,138,0.08) 46%, transparent 72%)",
-              mixBlendMode: "soft-light",
+                "radial-gradient(ellipse at 50% 24%, rgba(250,204,21,0.28) 0%, rgba(253,230,138,0.12) 42%, transparent 74%)",
+              mixBlendMode: "screen",
+            }}
+          />
+
+          {/* 5 — Fumaça e energia roxa Serenity: dissolve a transição da metade inferior
+              sem invadir nem apagar os olhos e o centro do rosto do atleta */}
+          <div
+            className="absolute left-1/2 top-[48%] h-[60%] w-[130%] bday-poster-smoke pointer-events-none"
+            style={{
+              background:
+                "radial-gradient(ellipse at 50% 50%, rgba(124,58,237,0.45) 0%, rgba(46,16,101,0.3) 50%, transparent 75%)",
+              filter: "blur(40px)",
+              mixBlendMode: "screen",
+            }}
+          />
+          <div
+            className="absolute left-1/3 top-[62%] h-[52%] w-[110%] bday-poster-smoke-2 pointer-events-none"
+            style={{
+              background:
+                "radial-gradient(ellipse at 50% 50%, rgba(168,85,247,0.32) 0%, rgba(46,16,101,0.2) 55%, transparent 78%)",
+              filter: "blur(48px)",
+              mixBlendMode: "screen",
             }}
           />
         </>
       )}
 
-      {/* 6 — aura cinematográfica dupla (Dourado Soft + Roxo Serenity) */}
+      {/* 6 — Auras cinematográficas direcionais (Dourado Soft + Roxo Serenity) */}
       <div
-        className="absolute left-1/2 top-[8%] h-[52%] w-[86%] -translate-x-1/2 rounded-full bday-watermark-aura pointer-events-none"
+        className="absolute left-1/2 top-[5%] h-[48%] w-[84%] -translate-x-1/2 rounded-full bday-watermark-aura pointer-events-none"
         style={{
           background:
-            "radial-gradient(ellipse at 50% 42%, rgba(250,204,21,0.2), rgba(124,58,237,0.16) 52%, transparent 76%)",
-          filter: "blur(30px)",
+            "radial-gradient(ellipse at 50% 38%, rgba(250,204,21,0.22) 0%, rgba(124,58,237,0.18) 48%, transparent 74%)",
+          filter: "blur(32px)",
         }}
       />
       <div
-        className="absolute left-1/2 top-[26%] h-[64%] w-[112%] -translate-x-1/2 rounded-full bday-watermark-aura pointer-events-none"
+        className="absolute left-1/2 top-[24%] h-[58%] w-[108%] -translate-x-1/2 rounded-full bday-watermark-aura pointer-events-none"
         style={{
           background:
-            "radial-gradient(ellipse at 50% 38%, rgba(168,85,247,0.14), rgba(124,58,237,0.1) 48%, transparent 72%)",
-          filter: "blur(38px)",
+            "radial-gradient(ellipse at 50% 36%, rgba(168,85,247,0.16) 0%, rgba(124,58,237,0.12) 46%, transparent 72%)",
+          filter: "blur(40px)",
           animationDelay: "2.4s",
         }}
       />
 
-      {/* 7 — brasas/partículas de luz discretas */}
+      {/* 7 — Partículas e brasas de luz discretas */}
       {POSTER_EMBERS.map((ember, i) => (
         <span
           key={`ember-${i}`}
@@ -160,20 +160,21 @@ export function BirthdayPosterScene({
             width: ember.size,
             height: ember.size,
             background:
-              i % 2 === 0 ? "rgba(253,230,138,0.9)" : "rgba(255,255,255,0.85)",
-            boxShadow: "0 0 6px rgba(250,204,21,0.7)",
+              i % 2 === 0 ? "rgba(253,230,138,0.95)" : "rgba(255,255,255,0.9)",
+            boxShadow: "0 0 8px rgba(250,204,21,0.8)",
             animationDelay: `${ember.delay}s`,
             animationDuration: `${ember.duration}s`,
           }}
         />
       ))}
 
-      {/* 8 — vinheta de profundidade: leve no topo, mais densa na base */}
+      {/* 8 — Vinheta de profundidade escura: leve nos cantos superiores e suave no centro,
+          dando foco ao modal sem ofuscar o rosto do pôster */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            "linear-gradient(to bottom, rgba(21,10,51,0.18) 0%, rgba(30,17,69,0.1) 40%, rgba(21,10,51,0.52) 100%)",
+            "radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(15,7,35,0.35) 70%, rgba(15,7,35,0.7) 100%)",
         }}
       />
     </div>
