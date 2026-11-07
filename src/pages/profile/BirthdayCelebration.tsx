@@ -32,6 +32,48 @@ const CONFETTI_COLORS = [
   "#7C3AED", // roxo Serenity
 ]
 
+/**
+ * Marca d'água contemplativa: apenas o rosto do usuário emergindo
+ * como quem olha o horizonte. Sem a foto, renderiza nada.
+ */
+function BirthdayWatermark({ photo }: { photo?: string | null }) {
+  if (!photo) return null
+  return (
+    <div
+      className="absolute inset-0 pointer-events-none bday-watermark"
+      aria-hidden="true"
+    >
+      {/* Rosto emergindo do fundo: enquadramento no topo (aproximação do rosto),
+          mesclado por máscaras de gradiente — sem detecção facial real. */}
+      <img
+        src={photo}
+        alt=""
+        className="absolute left-1/2 top-0 h-[72%] w-[125%] -translate-x-1/2 object-cover object-[50%_18%] bday-watermark-face"
+      />
+      {/* Máscara que desvanece corpo e bordas: só o rosto permanece */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 60% 42% at 50% 30%, rgba(0,0,0,0) 30%, rgba(0,0,0,0.45) 62%, rgba(30,17,69,0.85) 100%)",
+          maskImage:
+            "radial-gradient(ellipse 62% 45% at 50% 30%, black 26%, transparent 72%)",
+          WebkitMaskImage:
+            "radial-gradient(ellipse 62% 45% at 50% 30%, black 26%, transparent 72%)",
+        }}
+      />
+      {/* Névoa aurora sobre a marca d'água (não compete com o texto) */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "linear-gradient(to bottom, rgba(46,16,101,0.35) 0%, rgba(46,16,101,0.55) 42%, rgba(30,17,69,0.92) 78%, #1e1145 100%)",
+        }}
+      />
+    </div>
+  )
+}
+
 export function BirthdayCelebration({
   user,
   isMe,
@@ -61,13 +103,10 @@ export function BirthdayCelebration({
     const isBirthday = month === today.getMonth() + 1 && day === today.getDate()
 
     if (isBirthday) {
-      const hasSeen = sessionStorage.getItem(
-        `bday_seen_${user.id}_${today.getFullYear()}`,
-      )
-      if (!hasSeen) {
-        const timer = setTimeout(() => setIsOpen(true), 800)
-        return () => clearTimeout(timer)
-      }
+      // Reabre TODAS as vezes que o usuário entra no perfil, no dia do
+      // aniversário (sem dedupe diário até termos usuários reais).
+      const timer = setTimeout(() => setIsOpen(true), 800)
+      return () => clearTimeout(timer)
     }
   }, [user, isMe])
 
@@ -101,17 +140,12 @@ export function BirthdayCelebration({
 
   const handleClose = () => {
     setIsOpen(false)
-    if (user?.birthDate) {
-      sessionStorage.setItem(
-        `bday_seen_${user.id}_${new Date().getFullYear()}`,
-        "true",
-      )
-    }
   }
 
   if (!isOpen) return null
 
   const age = user.birthDate ? computeAge(user.birthDate) : (user.age ?? null)
+  const watermarkPhoto = user.avatar || null
 
   const motionClass = prefersReducedMotion
     ? "bday-reduced-motion"
@@ -162,11 +196,92 @@ export function BirthdayCelebration({
             55%, 100% { transform: translateX(230%) skewX(-18deg); }
           }
 
-          /* Glow pulsante no nome e na idade */
-          .bday-animated .bday-glow { animation: bday-glow-pulse 2.2s ease-in-out infinite; }
-          @keyframes bday-glow-pulse {
+          /* Glow pulsante no nome — onda dourada */
+          .bday-animated .bday-glow { animation: bday-glow-gold 2.8s ease-in-out infinite; }
+          @keyframes bday-glow-gold {
             0%, 100% { text-shadow: 0 0 14px rgba(250,204,21,0.35), 0 0 34px rgba(250,204,21,0.15); }
-            50% { text-shadow: 0 0 22px rgba(250,204,21,0.65), 0 0 54px rgba(250,204,21,0.3); }
+            50% { text-shadow: 0 0 24px rgba(250,204,21,0.75), 0 0 58px rgba(253,230,138,0.35); }
+          }
+
+          /* Glow pulsante no nome — onda roxa Serenity, defasada da dourada */
+          .bday-animated .bday-glow-purple { animation: bday-glow-serenity 2.8s ease-in-out infinite; animation-delay: 1.4s; }
+          @keyframes bday-glow-serenity {
+            0%, 100% { text-shadow: 0 0 14px rgba(168,85,247,0.35), 0 0 34px rgba(124,58,237,0.15); }
+            50% { text-shadow: 0 0 24px rgba(192,132,252,0.75), 0 0 58px rgba(124,58,237,0.4); }
+          }
+
+          /* Nome: transição cromática contínua dourado ↔ roxo Serenity */
+          .bday-animated .bday-name-beam {
+            background: linear-gradient(90deg, #FDE68A, #FACC15, #A855F7, #7C3AED, #FDE68A);
+            background-size: 300% 100%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: bday-hue-drift 5.6s linear infinite;
+          }
+          @keyframes bday-hue-drift {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 300% 50%; }
+          }
+
+          /* Idade: número gigante radiante, dourado e roxo alternando em ciclos defasados */
+          .bday-animated .bday-age-number {
+            animation: bday-age-radiate 4.2s ease-in-out infinite;
+          }
+          @keyframes bday-age-radiate {
+            0%, 100% {
+              text-shadow:
+                0 0 10px rgba(250,204,21,0.45),
+                0 0 30px rgba(250,204,21,0.25),
+                0 0 60px rgba(250,204,21,0.12);
+              filter: brightness(1) saturate(1);
+            }
+            33% {
+              text-shadow:
+                0 0 18px rgba(253,230,138,0.8),
+                0 0 44px rgba(250,204,21,0.45),
+                0 0 90px rgba(250,204,21,0.2);
+              filter: brightness(1.22) saturate(1.15);
+            }
+            66% {
+              text-shadow:
+                0 0 18px rgba(192,132,252,0.8),
+                0 0 44px rgba(168,85,247,0.45),
+                0 0 90px rgba(124,58,237,0.28);
+              filter: brightness(1.22) saturate(1.15);
+            }
+          }
+
+          /* Medalhão da idade: aura que respira em defasagem do número */
+          .bday-animated .bday-age-medal {
+            animation: bday-medal-breathe 4.2s ease-in-out infinite;
+            animation-delay: 0.7s;
+          }
+          @keyframes bday-medal-breathe {
+            0%, 100% { box-shadow: 0 0 18px rgba(250,204,21,0.4), inset 0 0 12px rgba(255,255,255,0.12); }
+            50% { box-shadow: 0 0 34px rgba(168,85,247,0.55), 0 0 60px rgba(250,204,21,0.25), inset 0 0 18px rgba(255,255,255,0.2); }
+          }
+
+          /* Letras do título acendendo em sequência */
+          .bday-animated .bday-letter {
+            display: inline-block;
+            animation: bday-letter-ignite 3.6s ease-in-out infinite;
+          }
+          @keyframes bday-letter-ignite {
+            0%, 100% { opacity: 0.82; filter: brightness(0.95); transform: translateY(0) scale(1); }
+            8% { opacity: 1; filter: brightness(1.45) drop-shadow(0 0 10px rgba(250,204,21,0.75)); transform: translateY(-2px) scale(1.06); }
+            20% { opacity: 0.86; filter: brightness(1); transform: translateY(0) scale(1); }
+          }
+
+          /* Marca d'água do rosto: respiração contemplativa muito lenta */
+          .bday-animated .bday-watermark-face {
+            animation: bday-contemplate 11s ease-in-out infinite;
+            filter: blur(1.5px) brightness(0.72) saturate(0.55);
+            opacity: 0.5;
+          }
+          @keyframes bday-contemplate {
+            0%, 100% { transform: translateX(-50%) scale(1) translateY(0); opacity: 0.44; }
+            50% { transform: translateX(-50%) scale(1.05) translateY(-6px); opacity: 0.56; }
           }
 
           /* Confete dourado caindo (apenas transform/opacity) */
@@ -205,6 +320,12 @@ export function BirthdayCelebration({
             .bday-animated .bday-halo,
             .bday-animated .bday-shimmer,
             .bday-animated .bday-glow,
+            .bday-animated .bday-glow-purple,
+            .bday-animated .bday-name-beam,
+            .bday-animated .bday-age-number,
+            .bday-animated .bday-age-medal,
+            .bday-animated .bday-letter,
+            .bday-animated .bday-watermark-face,
             .bday-animated .bday-confetti,
             .bday-animated .bday-float-emoji,
             .bday-animated .bday-trophy,
@@ -217,6 +338,10 @@ export function BirthdayCelebration({
         <div className={`relative ${motionClass}`}>
           {/* Fundo premium: gradiente Serenity profundo */}
           <div className="absolute inset-0 bg-gradient-to-b from-purple-950 via-[#2e1065] to-[#1e1145]" />
+
+          {/* Marca d'água: rosto do usuário olhando o horizonte */}
+          <BirthdayWatermark photo={watermarkPhoto} />
+
           {/* Aurora dourada/roxa */}
           <div className="absolute -top-24 -left-20 w-72 h-72 rounded-full bg-gold/25 blur-3xl bday-aurora pointer-events-none" />
           <div className="absolute -bottom-24 -right-16 w-64 h-64 rounded-full bg-primary/40 blur-3xl bday-aurora pointer-events-none" />
@@ -297,24 +422,57 @@ export function BirthdayCelebration({
               </div>
             </div>
 
-            {/* Título com brilho varrendo */}
+            {/* Título com letras acendendo em sequência + brilho varrendo */}
             <div className="bday-rise bday-rise-2 relative inline-block overflow-hidden rounded-xl px-2">
-              <h2 className="text-3xl md:text-4xl font-black italic uppercase tracking-tight bg-gradient-to-r from-gold via-amber-200 to-gold bg-clip-text text-transparent leading-tight drop-shadow-[0_2px_10px_rgba(250,204,21,0.35)]">
-                {t("profile.birthday.title")}
+              <h2 className="text-3xl md:text-4xl font-black italic uppercase tracking-tight leading-tight">
+                {t("profile.birthday.title")
+                  .split("")
+                  .map((ch, i) => (
+                    <span
+                      key={`l-${i}`}
+                      className="bday-letter bg-gradient-to-r from-gold via-amber-200 to-gold bg-clip-text text-transparent"
+                      style={{
+                        animationDelay: `${i * 0.07}s`,
+                      }}
+                    >
+                      {ch === " " ? "\u00A0" : ch}
+                    </span>
+                  ))}
               </h2>
               <span className="bday-shimmer pointer-events-none absolute top-0 bottom-0 w-10 bg-gradient-to-r from-transparent via-white/50 to-transparent" />
             </div>
 
-            {/* Nome com glow + idade em medalhão */}
+            {/* Nome com gradiente beam + glows dourado/roxo defasados */}
             <div className="bday-rise bday-rise-3 space-y-3">
-              <p className="text-lg md:text-xl font-black text-white bday-glow tracking-tight">
+              <p
+                className={`text-lg md:text-xl font-black tracking-tight ${
+                  prefersReducedMotion
+                    ? "text-white bday-glow"
+                    : "bday-name-beam bday-glow-purple"
+                }`}
+              >
                 {t("profile.birthday.greeting", { name: user.name || "" })}
               </p>
               <div className="flex items-center justify-center gap-2 flex-wrap">
                 {age != null && (
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-gold to-amber-500 text-purple-950 text-sm font-black uppercase tracking-wider shadow-[0_0_20px_rgba(250,204,21,0.45)] border border-amber-200/60">
+                  <span
+                    className={`bday-age-medal inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-gold to-amber-500 text-purple-950 text-sm font-black uppercase tracking-wider border border-amber-200/60 ${
+                      prefersReducedMotion
+                        ? "shadow-[0_0_20px_rgba(250,204,21,0.45)]"
+                        : ""
+                    }`}
+                  >
                     <Trophy className="h-3.5 w-3.5" />
-                    {age} {t("profile.birthday.years")}
+                    <span
+                      className={
+                        prefersReducedMotion ? "" : "bday-age-number text-base"
+                      }
+                    >
+                      {age}
+                    </span>
+                    <span className="text-[0.72rem] leading-none">
+                      {t("profile.birthday.years")}
+                    </span>
                   </span>
                 )}
                 {user.sport && (
