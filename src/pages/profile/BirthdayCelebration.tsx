@@ -8,7 +8,12 @@ import {
 } from "@/components/ui/dialog"
 import { Sparkles, PartyPopper, Trophy, Flame } from "lucide-react"
 import { useT } from "@/context/LanguageContext"
-import { getBirthdayArtForSport, preloadBirthdayArt } from "@/lib/birthday-art"
+import {
+  getBirthdayArtForSport,
+  loadBirthdayArtForSport,
+  preloadBirthdayArt,
+  ResolvedBirthdayArt,
+} from "@/lib/birthday-art"
 import { BirthdayPosterScene } from "./BirthdayPosterScene"
 import { BirthdayStyles } from "./BirthdayStyles"
 
@@ -48,8 +53,22 @@ export function BirthdayCelebration({
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
 
   // Resolução da arte cinematográfica da modalidade (Camada A)
-  const modalityArt = useMemo(() => {
+  // Inicializa com resolução síncrona (cache em memória ou fallback seguro)
+  const [modalityArt, setModalityArt] = useState<ResolvedBirthdayArt>(() => {
     return getBirthdayArtForSport(user?.sport)
+  })
+
+  // Consulta assíncrona à tabela birthday_art_library (com cache em memória)
+  useEffect(() => {
+    let isMounted = true
+    loadBirthdayArtForSport(user?.sport).then((resolved) => {
+      if (isMounted) {
+        setModalityArt(resolved)
+      }
+    })
+    return () => {
+      isMounted = false
+    }
   }, [user?.sport])
 
   useEffect(() => {

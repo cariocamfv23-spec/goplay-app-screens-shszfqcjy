@@ -1,23 +1,31 @@
 /**
- * SUÍTE DE TESTES UNITÁRIOS — BIBLIOTECA DE ARTES DE ANIVERSÁRIO (GOPLAY)
+ * SUÍTE DE TESTES UNITÁRIOS E DE INTEGRAÇÃO — BIBLIOTECA DE ARTES DE ANIVERSÁRIO (GOPLAY)
  *
- * Valida os requisitos da Etapa 1:
+ * Etapa 3 — Validações:
  * 1. Normalização robusta de modalidade (acentos, maiúsculas, variações, sinônimos):
  *    - "Futebol", "FUTEBOL", "futebol de campo", "Soccer", "Futsal" -> "futebol"
  *    - "Natação", "natacao", "SWIMMING", "nado livre" -> "natacao"
  *    - "Jiu-Jitsu", "jiujitsu", "Jiu Jitsu", "BJJ", "brazilian jiu jitsu" -> "jiu-jitsu"
  * 2. Fallback universal seguro: modalidades não cadastradas ou strings vazias/nulas
  *    NUNCA devem retornar imagem ou modalidade incorreta (ex.: "Basquete" -> "universal").
- * 3. Regra de honestidade: artes reais marcadas como PENDENTES (`isAvailable: false`, `imageSrc: null`),
- *    assegurando que o app não tente carregar arquivos inexistentes ou gere erros 404 em rede.
- * 4. Caminho configurado para futuras artes em `public/birthday-art/<id>.webp`.
+ * 3. Integração com birthday_art_library e Storage público (birthday-art bucket):
+ *    - getBirthdayArtPublicUrl monta a URL esperada para modalities/<key>.webp
+ *    - Cache em memória preserva artes ativas sem disparar requisições repetidas
+ *    - getBirthdayArtForSport consome o registro ativo em cache (imageSrc não-nulo)
+ * 4. Regra de proteção universal e modalidades pendentes:
+ *    - Arte universal segue pendente no banco e cai no fallback sem erro 404 (imageSrc: null)
+ *    - Modalidade não cadastrada cai no universal sem quebrar.
  */
 
 import {
   resolveBirthdayModality,
   getBirthdayArtForSport,
   sanitizeSportString,
+  getBirthdayArtPublicUrl,
+  setBirthdayArtMemoryCache,
+  clearBirthdayArtMemoryCache,
   BIRTHDAY_MODALITIES,
+  BirthdayArtLibraryRecord,
 } from "@/lib/birthday-art"
 
 export function runBirthdayArtTests(): {
@@ -161,53 +169,146 @@ export function runBirthdayArtTests(): {
   }
 
   // =========================================================================
-  // 6. Regra de Honestidade: Artes Marcadas como PENDENTES
+  // 6. Catálogo estático base (camada de fallback de segurança)
   // =========================================================================
   assert(
-    BIRTHDAY_MODALITIES.futebol.available === false,
-    "Futebol deve estar marcado como available=false (arte pendente)",
+    BIRTHDAY_MODALITIES.futebol.key === "futebol",
+    "Futebol configurado no catálogo",
   )
   assert(
-    BIRTHDAY_MODALITIES.natacao.available === false,
-    "Natação deve estar marcada como available=false (arte pendente)",
+    BIRTHDAY_MODALITIES.natacao.key === "natacao",
+    "Natação configurada no catálogo",
   )
   assert(
-    BIRTHDAY_MODALITIES["jiu-jitsu"].available === false,
-    "Jiu-Jitsu deve estar marcado como available=false (arte pendente)",
+    BIRTHDAY_MODALITIES["jiu-jitsu"].key === "jiu-jitsu",
+    "Jiu-Jitsu configurado no catálogo",
   )
   assert(
-    BIRTHDAY_MODALITIES.universal.available === false,
-    "Universal deve estar marcado como available=false (arte pendente)",
-  )
-
-  // getBirthdayArtForSport não deve retornar imageSrc quando available=false
-  const futebolArt = getBirthdayArtForSport("Futebol")
-  assert(futebolArt.key === "futebol", "Arte de futebol deve ter key 'futebol'")
-  assert(
-    futebolArt.imageSrc === null,
-    "Futebol ainda não tem arte real, imageSrc deve ser null",
-  )
-  assert(
-    futebolArt.targetImagePath === "/birthday-art/futebol.webp",
-    "Caminho alvo deve ser /birthday-art/futebol.webp",
-  )
-  assert(
-    futebolArt.isAvailable === false,
-    "isAvailable deve ser false até a entrega da arte",
+    BIRTHDAY_MODALITIES.universal.key === "universal",
+    "Universal configurado no catálogo",
   )
 
-  const fallbackArt = getBirthdayArtForSport("Basquete")
+  // =========================================================================
+  // 7. Teste de URL pública do Storage
+  // =========================================================================
+  const testPublicUrl = getBirthdayArtPublicUrl("modalities/futebol.webp")
   assert(
-    fallbackArt.key === "universal",
-    "Basquete deve cair no fallback universal",
+    typeof testPublicUrl === "string" &&
+      testPublicUrl.includes("/birthday-art/") &&
+      testPublicUrl.endsWith("modalities/futebol.webp"),
+    `URL pública gerada pelo Storage SDK deve conter /birthday-art/ e o file_path correto: ${testPublicUrl}`,
+  )
+
+  // =========================================================================
+  // 8. Teste de Resolução com Cache em Memória Ativo (Etapa 3)
+  // =========================================================================
+  clearBirthdayArtMemoryCache()
+
+  // Antes de popular o cache: fallback seguro sem 404
+  const unpopulatedFutebol = getBirthdayArtForSport("Futebol")
+  assert(
+    unpopulatedFutebol.key === "futebol",
+    "Antes do cache, futebol resolve com key 'futebol'",
   )
   assert(
-    fallbackArt.isFallback === true,
+    unpopulatedFutebol.imageSrc === null,
+    "Sem arte ativa em cache ou estática, imageSrc é null para evitar 404",
+  )
+
+  // Simulação de cache populado após fetch no Supabase (como ocorre em runtime)
+  const mockFutebolRecord: BirthdayArtLibraryRecord = {
+    id: "cc86d504-c429-4f38-a45b-424b1031b4a7",
+    modality_key: "futebol",
+    file_path: "modalities/futebol.webp",
+    format: "webp",
+    width: 1080,
+    height: 1920,
+    size_bytes: 140928,
+    version: 1,
+    status: "ativa",
+    origin: "manual",
+  }
+  const mockNatacaoRecord: BirthdayArtLibraryRecord = {
+    id: "adc436aa-37e5-4f7c-9196-b910442cb14a",
+    modality_key: "natacao",
+    file_path: "modalities/natacao.webp",
+    format: "webp",
+    width: 1080,
+    height: 1920,
+    size_bytes: 157120,
+    version: 1,
+    status: "ativa",
+    origin: "manual",
+  }
+  const mockJiuJitsuRecord: BirthdayArtLibraryRecord = {
+    id: "4d0b611d-2178-4078-b825-d3997c56e898",
+    modality_key: "jiu-jitsu",
+    file_path: "modalities/jiu-jitsu.webp",
+    format: "webp",
+    width: 1080,
+    height: 1920,
+    size_bytes: 480032,
+    version: 1,
+    status: "ativa",
+    origin: "manual",
+  }
+
+  setBirthdayArtMemoryCache("futebol", mockFutebolRecord)
+  setBirthdayArtMemoryCache("natacao", mockNatacaoRecord)
+  setBirthdayArtMemoryCache("jiu-jitsu", mockJiuJitsuRecord)
+  // universal permanece nulo/sem arte ativa
+  setBirthdayArtMemoryCache("universal", null)
+
+  const activeFutebol = getBirthdayArtForSport("Futebol")
+  assert(
+    activeFutebol.isAvailable === true,
+    "Futebol ativo no banco deve ter isAvailable=true",
+  )
+  assert(
+    activeFutebol.imageSrc !== null &&
+      activeFutebol.imageSrc.includes("modalities/futebol.webp"),
+    `Futebol ativo deve apontar para a URL pública no bucket, retornou: ${activeFutebol.imageSrc}`,
+  )
+  assert(
+    activeFutebol.width === 1080 && activeFutebol.height === 1920,
+    "Metadados de largura e altura de futebol devem ser preservados",
+  )
+
+  const activeNatacao = getBirthdayArtForSport("Natação")
+  assert(
+    activeNatacao.isAvailable === true,
+    "Natação ativa no banco deve ter isAvailable=true",
+  )
+  assert(
+    activeNatacao.imageSrc !== null &&
+      activeNatacao.imageSrc.includes("modalities/natacao.webp"),
+    `Natação ativa deve apontar para a URL pública no bucket, retornou: ${activeNatacao.imageSrc}`,
+  )
+
+  const activeJiuJitsu = getBirthdayArtForSport("Jiu-Jitsu")
+  assert(
+    activeJiuJitsu.isAvailable === true,
+    "Jiu-Jitsu ativo no banco deve ter isAvailable=true",
+  )
+  assert(
+    activeJiuJitsu.imageSrc !== null &&
+      activeJiuJitsu.imageSrc.includes("modalities/jiu-jitsu.webp"),
+    `Jiu-Jitsu ativo deve apontar para a URL pública no bucket, retornou: ${activeJiuJitsu.imageSrc}`,
+  )
+
+  // 9. Fallback universal garantido
+  const fallbackBasquete = getBirthdayArtForSport("Basquete")
+  assert(
+    fallbackBasquete.key === "universal",
+    "Basquete deve resolver para universal",
+  )
+  assert(
+    fallbackBasquete.isFallback === true,
     "isFallback deve ser true para Basquete",
   )
   assert(
-    fallbackArt.imageSrc === null,
-    "Fallback não tem arte real ainda, imageSrc deve ser null",
+    fallbackBasquete.imageSrc === null,
+    "Universal segue pendente de arte real: imageSrc deve ser null sem gerar 404",
   )
 
   return {

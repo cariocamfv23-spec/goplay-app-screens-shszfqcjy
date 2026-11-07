@@ -24,6 +24,7 @@
  *   `BirthdayCelebration.tsx`.
  */
 
+import { useState } from "react"
 import { ResolvedBirthdayArt } from "@/lib/birthday-art"
 
 /**
@@ -52,7 +53,8 @@ export function BirthdayPosterScene({
   art,
   motionClass,
 }: BirthdayPosterSceneProps) {
-  const hasRealArt = Boolean(art.imageSrc && art.isAvailable)
+  const [imageError, setImageError] = useState(false)
+  const hasRealArt = Boolean(art.imageSrc && art.isAvailable && !imageError)
 
   return (
     <div
@@ -86,6 +88,7 @@ export function BirthdayPosterScene({
           <img
             src={art.imageSrc}
             alt=""
+            onError={() => setImageError(true)}
             className="absolute inset-0 h-full w-full object-cover object-center bday-poster-art"
             style={{
               filter: "brightness(0.96) contrast(1.08)",

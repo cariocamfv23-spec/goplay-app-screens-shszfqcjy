@@ -1,41 +1,33 @@
 /**
  * BIBLIOTECA DE ARTES CINEMATOGRÁFICAS DE ANIVERSÁRIO POR MODALIDADE (GOPLAY)
  *
- * Etapa 1 — Preparação da estrutura Double Exposure por modalidade esportiva.
+ * Etapa 3 — Integração das Artes Double Exposure (futebol, natação, jiu-jitsu).
  *
- * REGRA CRÍTICA DE HONESTIDADE:
- * As artes finais geradas no ChatGPT (Double Exposure cinematográfico vertical:
- * retrato gigante de atleta fictício no horizonte + estádio/arena + ação esportiva)
- * serão fornecidas DEPOIS pelo usuário.
- *
- * NENHUM arquivo de imagem fictício ou placeholder externo é apresentado como arte final.
- * A estrutura já está pronta para receber os arquivos em `public/birthday-art/<id>.webp`.
- * Quando o arquivo não existe ou a modalidade não tem arte cadastrada, é acionado o
- * fallback universal documentado abaixo.
- *
- * DIRETRIZES TÉCNICAS PARA AS ARTES FUTURAS (para quem for gerar / soltar os arquivos):
- * - Formato: WebP otimizado (ou PNG de alta resolução convertido para WebP).
- * - Aspect Ratio: 9:16 ou vertical para tela cheia de smartphones (ex.: 1080x1920 ou 1170x2532).
- * - Estilo: Double Exposure cinematográfico real (ex.: jogador/atleta gigante olhando o
- *   horizonte, arena/estádio iluminado em tons Goplay dourado e roxo Serenity, atleta em
- *   ação com bola/tatame/piscina, iluminação volumétrica, qualidade publicitária).
- * - Composição: espaço visual central preservado/limpo para o painel de aniversário
- *   compacto do Goplay (rosto no terço superior, ação e elementos na base/laterais).
- * - Pessoas: atletas FICTÍCIOS gerados por IA, SEM logomarcas reais ou textos embutidos.
- * - Instalação: basta salvar o arquivo em `public/birthday-art/<id>.webp` e marcar `available: true`
- *   no registro correspondente em `BIRTHDAY_MODALITIES`.
+ * ARQUITETURA DE DADOS:
+ * - Tabela: `birthday_art_library` no Supabase (status='ativa', origin='manual').
+ * - Bucket de Storage: `birthday-art` público (caminhos `modalities/<key>.webp`).
+ * - Cache em memória: evita requisições repetidas na mesma sessão do PWA.
+ * - Camada de Fallback estático: `BIRTHDAY_MODALITIES` atua como proteção caso
+ *   a requisição de rede falhe ou a modalidade não possua arte ativa (ex.: universal).
+ * - Garantia contra 404: se uma arte não estiver ativa no banco e nem disponível
+ *   no fallback, `imageSrc` é retornado como null, acionando o fundo provisório
+ *   cinematográfico (Camada A) sem requisições quebradas.
  */
 
+import { supabase } from "@/lib/supabase/client"
+
 export type BirthdayModalityKey = "futebol" | "natacao" | "jiu-jitsu" | "universal"
+
+export const BIRTHDAY_ART_BUCKET = "birthday-art"
 
 export interface BirthdayModalityConfig {
   key: BirthdayModalityKey
   label: string
-  /** Caminho relativo a partir de /public para consumo direto no PWA via cache-friendly URL */
+  /** Caminho relativo a partir de /public para consumo direto no PWA (camada de fallback) */
   imagePath: string
   /**
-   * Indica se a arte real já foi fornecida e commitada no projeto.
-   * Enquanto for false, a cena utiliza o fallback provisório neutro/cinematográfico Goplay.
+   * Indica se a arte real estática está fornecida.
+   * Por padrão, mantida false no fallback estático para priorizar a biblioteca do banco.
    */
   available: boolean
   /** Sinônimos, termos de busca e variações já cobertos pela normalização */
@@ -43,12 +35,7 @@ export interface BirthdayModalityConfig {
 }
 
 /**
- * Registro de modalidades preparadas nesta Etapa 1.
- * Começando com as 3 modalidades do escopo (futebol, natação, jiu-jitsu) + o universal.
- *
- * Adicionar novas modalidades depois é trivial:
- * 1. Soltar a arte em `public/birthday-art/<nova-modalidade>.webp`
- * 2. Adicionar 1 entrada na tabela abaixo com sua lista de sinônimos/aliases.
+ * Registro de modalidades conhecidas e aliases para normalização robusta.
  */
 export const BIRTHDAY_MODALITIES: Record<BirthdayModalityKey, BirthdayModalityConfig> =
   {
@@ -56,7 +43,7 @@ export const BIRTHDAY_MODALITIES: Record<BirthdayModalityKey, BirthdayModalityCo
       key: "futebol",
       label: "Futebol",
       imagePath: "/birthday-art/futebol.webp",
-      available: false, // PENDENTE: aguardando arte real entregue pelo usuário
+      available: false,
       aliases: [
         "futebol",
         "futebol de campo",
@@ -82,7 +69,7 @@ export const BIRTHDAY_MODALITIES: Record<BirthdayModalityKey, BirthdayModalityCo
       key: "natacao",
       label: "Natação",
       imagePath: "/birthday-art/natacao.webp",
-      available: false, // PENDENTE: aguardando arte real entregue pelo usuário
+      available: false,
       aliases: [
         "natacao",
         "swimming",
@@ -105,7 +92,7 @@ export const BIRTHDAY_MODALITIES: Record<BirthdayModalityKey, BirthdayModalityCo
       key: "jiu-jitsu",
       label: "Jiu-Jitsu",
       imagePath: "/birthday-art/jiu-jitsu.webp",
-      available: false, // PENDENTE: aguardando arte real entregue pelo usuário
+      available: false,
       aliases: [
         "jiu-jitsu",
         "jiujitsu",
@@ -127,7 +114,7 @@ export const BIRTHDAY_MODALITIES: Record<BirthdayModalityKey, BirthdayModalityCo
       key: "universal",
       label: "Universal Goplay",
       imagePath: "/birthday-art/universal.webp",
-      available: false, // PENDENTE: aguardando arte real universal do Goplay
+      available: false,
       aliases: [],
     },
   }
@@ -233,27 +220,135 @@ export interface ResolvedBirthdayArt {
   label: string
   /**
    * URL ou caminho da arte da modalidade quando DISPONÍVEL.
-   * Se available === false, é retornado null para que o componente renderize
+   * Se isAvailable === false, é retornado null para que o componente renderize
    * o fundo provisório escuro/cinematográfico sem tentar carregar arquivo ausente
    * (evitando 404 em rede ou imagem quebrada no PWA).
    */
   imageSrc: string | null
-  /** Caminho oficial configurado para receber o arquivo real no futuro */
+  /** Caminho configurado no storage ou fallback local */
   targetImagePath: string
-  /** True quando a arte real já foi entregue e commitada */
+  /** True quando a arte real está ativa no banco ou disponível localmente */
   isAvailable: boolean
   /** True se caiu na modalidade universal / fallback */
   isFallback: boolean
+  /** Origem do registro ('manual' | 'ai' | 'fallback') */
+  origin?: "manual" | "ai" | "fallback"
+  /** Metadados dimensionais quando disponíveis no banco */
+  width?: number | null
+  height?: number | null
+}
+
+export interface BirthdayArtLibraryRecord {
+  id: string
+  modality_key: string
+  file_path: string | null
+  format: string | null
+  width: number | null
+  height: number | null
+  size_bytes: number | null
+  version: number
+  status: string
+  origin: string
 }
 
 /**
- * Retorna as informações completas de arte para uma determinada modalidade esportiva.
+ * Cache em memória por chave canônica de modalidade para evitar
+ * consultas repetidas à tabela birthday_art_library durante a sessão.
+ */
+const libraryMemoryCache =
+  new Map<BirthdayModalityKey, BirthdayArtLibraryRecord | null>()
+
+/**
+ * Constrói a URL pública no bucket birthday-art a partir de um file_path.
+ */
+export function getBirthdayArtPublicUrl(filePath: string): string {
+  const { data } = supabase.storage
+    .from(BIRTHDAY_ART_BUCKET)
+    .getPublicUrl(filePath)
+  return data.publicUrl
+}
+
+/**
+ * Consulta a tabela birthday_art_library no Supabase buscando uma arte com status='ativa'.
+ * Utiliza cache em memória para respostas instantâneas em chamadas subsequentes.
+ */
+export async function fetchActiveBirthdayArtFromLibrary(
+  modalityKey: BirthdayModalityKey,
+): Promise<BirthdayArtLibraryRecord | null> {
+  if (libraryMemoryCache.has(modalityKey)) {
+    return libraryMemoryCache.get(modalityKey) ?? null
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from("birthday_art_library")
+      .select(
+        "id, modality_key, file_path, format, width, height, size_bytes, version, status, origin",
+      )
+      .eq("modality_key", modalityKey)
+      .eq("status", "ativa")
+      .maybeSingle()
+
+    if (error) {
+      console.warn(
+        `[birthday-art] Falha ao consultar biblioteca para modalidade ${modalityKey}:`,
+        error.message,
+      )
+      return null
+    }
+
+    const record = data as BirthdayArtLibraryRecord | null ?? null
+    libraryMemoryCache.set(modalityKey, record)
+    return record
+  } catch (err) {
+    console.warn(`[birthday-art] Erro inesperado ao consultar biblioteca:`, err)
+    return null
+  }
+}
+
+/**
+ * Limpa o cache em memória (útil para testes unitários ou revalidação).
+ */
+export function clearBirthdayArtMemoryCache(): void {
+  libraryMemoryCache.clear()
+}
+
+/**
+ * Popula manualmente o cache em memória (útil para testes e mock de runtime).
+ */
+export function setBirthdayArtMemoryCache(
+  key: BirthdayModalityKey,
+  record: BirthdayArtLibraryRecord | null,
+): void {
+  libraryMemoryCache.set(key, record)
+}
+
+/**
+ * Retorna as informações síncronas de arte baseadas no cache em memória ou catálogo estático.
+ * Se houver registro ativo em cache com file_path, utiliza a URL pública do bucket.
+ * Caso contrário, usa a camada de fallback configurada em BIRTHDAY_MODALITIES.
  */
 export function getBirthdayArtForSport(
   sport?: string | null,
 ): ResolvedBirthdayArt {
   const key = resolveBirthdayModality(sport)
   const config = BIRTHDAY_MODALITIES[key]
+
+  const cached = libraryMemoryCache.get(key)
+  if (cached && cached.status === "ativa" && cached.file_path) {
+    const publicUrl = getBirthdayArtPublicUrl(cached.file_path)
+    return {
+      key,
+      label: config.label,
+      imageSrc: publicUrl,
+      targetImagePath: cached.file_path,
+      isAvailable: true,
+      isFallback: key === "universal",
+      origin: cached.origin as "manual" | "ai" || "manual",
+      width: cached.width,
+      height: cached.height,
+    }
+  }
 
   return {
     key,
@@ -262,6 +357,48 @@ export function getBirthdayArtForSport(
     targetImagePath: config.imagePath,
     isAvailable: config.available,
     isFallback: key === "universal",
+    origin: "fallback",
+  }
+}
+
+/**
+ * Carrega a arte de aniversário para o esporte especificado, consultando a biblioteca
+ * ativa no Supabase de forma assíncrona caso ainda não esteja no cache.
+ * Em seguida, dispara o preload automático da imagem pública gerada.
+ */
+export async function loadBirthdayArtForSport(
+  sport?: string | null,
+): Promise<ResolvedBirthdayArt> {
+  const key = resolveBirthdayModality(sport)
+  const config = BIRTHDAY_MODALITIES[key]
+
+  const record = await fetchActiveBirthdayArtFromLibrary(key)
+
+  if (record && record.file_path && record.status === "ativa") {
+    const publicUrl = getBirthdayArtPublicUrl(record.file_path)
+    preloadBirthdayArt(publicUrl)
+
+    return {
+      key,
+      label: config.label,
+      imageSrc: publicUrl,
+      targetImagePath: record.file_path,
+      isAvailable: true,
+      isFallback: key === "universal",
+      origin: record.origin as "manual" | "ai" || "manual",
+      width: record.width,
+      height: record.height,
+    }
+  }
+
+  return {
+    key,
+    label: config.label,
+    imageSrc: config.available ? config.imagePath : null,
+    targetImagePath: config.imagePath,
+    isAvailable: config.available,
+    isFallback: key === "universal",
+    origin: "fallback",
   }
 }
 
