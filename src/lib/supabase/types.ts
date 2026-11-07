@@ -137,6 +137,96 @@ export type Database = {
         }
         Relationships: []
       }
+      birthday_art_library: {
+        Row: {
+          approved_by: string | null
+          created_at: string
+          file_path: string | null
+          format: string | null
+          height: number | null
+          id: string
+          modality_key: string
+          notes: string | null
+          origin: string
+          size_bytes: number | null
+          status: string
+          updated_at: string
+          version: number
+          width: number | null
+        }
+        Insert: {
+          approved_by?: string | null
+          created_at?: string
+          file_path?: string | null
+          format?: string | null
+          height?: number | null
+          id?: string
+          modality_key: string
+          notes?: string | null
+          origin?: string
+          size_bytes?: number | null
+          status?: string
+          updated_at?: string
+          version?: number
+          width?: number | null
+        }
+        Update: {
+          approved_by?: string | null
+          created_at?: string
+          file_path?: string | null
+          format?: string | null
+          height?: number | null
+          id?: string
+          modality_key?: string
+          notes?: string | null
+          origin?: string
+          size_bytes?: number | null
+          status?: string
+          updated_at?: string
+          version?: number
+          width?: number | null
+        }
+        Relationships: []
+      }
+      birthday_art_requests: {
+        Row: {
+          cost_cents: number | null
+          created_at: string
+          error: string | null
+          id: string
+          modality_key: string
+          prompt_used: string | null
+          requested_by: string | null
+          retries: number
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          cost_cents?: number | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          modality_key: string
+          prompt_used?: string | null
+          requested_by?: string | null
+          retries?: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          cost_cents?: number | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          modality_key?: string
+          prompt_used?: string | null
+          requested_by?: string | null
+          retries?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       athlete_stats: {
         Row: {
           created_at: string
