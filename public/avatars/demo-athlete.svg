@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="goplay-avatar-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2e1065" />
+      <stop offset="50%" stop-color="#4c1d95" />
+      <stop offset="100%" stop-color="#1e1b4b" />
+    </linearGradient>
+    <linearGradient id="goplay-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a" />
+      <stop offset="50%" stop-color="#facc15" />
+      <stop offset="100%" stop-color="#eab308" />
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="64" fill="url(#goplay-avatar-bg)" />
+  <circle cx="64" cy="64" r="62" fill="none" stroke="url(#goplay-gold)" stroke-width="2.5" opacity="0.85" />
+  <!-- Cabeça e tronco silhueta neutra -->
+  <circle cx="64" cy="46" r="22" fill="#c084fc" opacity="0.9" />
+  <path d="M26 106 C28 82, 44 74, 64 74 C84 74, 100 82, 102 106 Z" fill="#a855f7" opacity="0.9" />
+  <!-- Faixa de judô/jiu-jitsu estilizada no torso -->
+  <path d="M48 92 L80 92 L76 100 L52 100 Z" fill="#18181b" stroke="#facc15" stroke-width="1" />
+  <path d="M60 100 L58 116 L68 116 L66 100 Z" fill="#18181b" />
+  <!-- Letra 'D' sutil de Demo -->
+  <text x="64" y="52" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="900" fill="#fef08a" opacity="0.95">DEMO</text>
+</svg>

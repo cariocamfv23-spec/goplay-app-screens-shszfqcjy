@@ -128,6 +128,11 @@ export function runBirthdayArtTests(): {
     "JIUJITSU",
     "Jiu Jitsu",
     "jiu jitsu",
+    "Jiu-jítsu",
+    "Jiu-Jítsu",
+    "jiu-jítsu",
+    "Jiu jítsu",
+    "Jiujítsu",
     "BJJ",
     "bjj",
     "brazilian jiu jitsu",
@@ -294,6 +299,16 @@ export function runBirthdayArtTests(): {
     activeJiuJitsu.imageSrc !== null &&
       activeJiuJitsu.imageSrc.includes("modalities/jiu-jitsu.webp"),
     `Jiu-Jitsu ativo deve apontar para a URL pública no bucket, retornou: ${activeJiuJitsu.imageSrc}`,
+  )
+
+  // 8.1 Validação específica do formato acentuado do perfil demo ('Jiu-jítsu')
+  const activeJiuJitsuAccented = getBirthdayArtForSport("Jiu-jítsu")
+  assert(
+    activeJiuJitsuAccented.isAvailable === true &&
+      activeJiuJitsuAccented.key === "jiu-jitsu" &&
+      activeJiuJitsuAccented.imageSrc !== null &&
+      activeJiuJitsuAccented.imageSrc.includes("modalities/jiu-jitsu.webp"),
+    `Formato acentuado 'Jiu-jítsu' do perfil demo deve mapear para jiu-jitsu.webp`,
   )
 
   // 9. Fallback universal garantido
