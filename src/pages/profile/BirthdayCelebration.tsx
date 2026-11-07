@@ -2,11 +2,14 @@ import { useEffect, useMemo, useState } from "react"
 import {
   Dialog,
   DialogContent,
+  DialogPortal,
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog"
 import { Sparkles, PartyPopper, Trophy, Flame } from "lucide-react"
 import { useT } from "@/context/LanguageContext"
+import { BirthdayPosterScene } from "./BirthdayPosterScene"
+import { BirthdayStyles } from "./BirthdayStyles"
 
 /**
  * Calcula a idade real a partir da data de nascimento (YYYY-MM-DD).
@@ -31,133 +34,6 @@ const CONFETTI_COLORS = [
   "#A855F7", // roxo vibrante
   "#7C3AED", // roxo Serenity
 ]
-
-/**
- * Partículas de luz discretas da double exposure — posições fixas
- * (determinísticas, zero custo em runtime), apenas transform/opacity.
- */
-const WATERMARK_MOTES = [
-  { left: "10%", top: "12%", size: 3, delay: 0, duration: 8 },
-  { left: "84%", top: "9%", size: 2.5, delay: 1.4, duration: 9 },
-  { left: "22%", top: "34%", size: 2, delay: 2.6, duration: 7.5 },
-  { left: "74%", top: "38%", size: 3.5, delay: 0.8, duration: 8.5 },
-  { left: "6%", top: "70%", size: 2, delay: 3.4, duration: 9.5 },
-  { left: "90%", top: "58%", size: 2, delay: 2, duration: 7 },
-  { left: "48%", top: "6%", size: 2.5, delay: 4.2, duration: 10 },
-  { left: "32%", top: "84%", size: 1.5, delay: 5, duration: 8 },
-  { left: "66%", top: "88%", size: 2, delay: 3, duration: 8.8 },
-]
-
-/**
- * Marca d'água artística em Double Exposure — CAMADA DE TELA CHEIA
- * independente do painel do modal (fixa no viewport, z-index abaixo do
- * painel e acima do overlay escuro), para que o rosto permaneça VISÍVEL
- * acima, nas laterais e abaixo da notificação:
- *   1. retrato amplo da MESMA foto do avatar, cobrindo o viewport,
- *      dissolve em luz pelas bordas (máscara radial + blend screen);
- *   2. rosto ampliado (crop do topo da foto via object-position), também
- *      fixo no viewport, com máscara macia — perceptível em qualquer área
- *      externa do modal, sem detecção facial (apenas enquadramento);
- *   3. aura cinematográfica Dourado Soft + Roxo Serenity;
- *   4. partículas de luz discretas;
- *   5. vinheta escura discreta (não opaca) que dá contraste ao painel.
- * Sem a foto, renderiza nada (comportamento preservado).
- */
-function BirthdayWatermark({ photo }: { photo?: string | null }) {
-  if (!photo) return null
-
-  // Máscaras radiais: desvanecem bordas e corpo — dissolução de Double
-  // Exposure sem recortes duros.
-  const bodyMask =
-    "radial-gradient(ellipse 78% 66% at 50% 34%, black 24%, rgba(0,0,0,0.35) 58%, transparent 86%)"
-  const faceMask =
-    "radial-gradient(ellipse 58% 48% at 50% 40%, black 20%, rgba(0,0,0,0.5) 52%, transparent 82%)"
-
-  return (
-    <div
-      className="fixed inset-0 pointer-events-none bday-watermark"
-      aria-hidden="true"
-      style={{ zIndex: 52 }}
-    >
-      {/* Camada 1 — retrato amplo cobrindo a tela inteira, dissolvendo em
-          luz pelas bordas: a foto sangra para além do modal. */}
-      <img
-        src={photo}
-        alt=""
-        className="absolute inset-0 h-full w-full object-cover object-[50%_28%] bday-watermark-veil"
-        style={{
-          mixBlendMode: "screen",
-          maskImage: bodyMask,
-          WebkitMaskImage: bodyMask,
-        }}
-      />
-
-      {/* Camada 2 — rosto ampliado: mesma URL (cache do navegador), crop
-          alto (rosto aproximadamente no terço superior da foto original),
-          mesclado por máscara radial macia. Aparece acima, nas laterais e
-          abaixo do painel do modal. */}
-      <img
-        src={photo}
-        alt=""
-        className="absolute inset-0 h-full w-full object-cover object-[50%_16%] bday-watermark-face"
-        style={{
-          mixBlendMode: "screen",
-          maskImage: faceMask,
-          WebkitMaskImage: faceMask,
-        }}
-      />
-
-      {/* Camada 3 — aura de luz dupla nas cores oficiais:
-          dourado Soft atrás do rosto + roxo Serenity envolvendo o centro. */}
-      <div
-        className="absolute left-1/2 top-[8%] h-[52%] w-[86%] -translate-x-1/2 rounded-full bday-watermark-aura pointer-events-none"
-        style={{
-          background:
-            "radial-gradient(ellipse at 50% 42%, rgba(250,204,21,0.22), rgba(124,58,237,0.18) 52%, transparent 76%)",
-          filter: "blur(30px)",
-        }}
-      />
-      <div
-        className="absolute left-1/2 top-[26%] h-[64%] w-[112%] -translate-x-1/2 rounded-full bday-watermark-aura pointer-events-none"
-        style={{
-          background:
-            "radial-gradient(ellipse at 50% 38%, rgba(168,85,247,0.14), rgba(124,58,237,0.1) 48%, transparent 72%)",
-          filter: "blur(38px)",
-          animationDelay: "2.4s",
-        }}
-      />
-
-      {/* Camada 4 — partículas de luz discretas flutuando na tela toda */}
-      {WATERMARK_MOTES.map((mote, i) => (
-        <span
-          key={`mote-${i}`}
-          className="absolute rounded-full bday-watermark-mote"
-          style={{
-            left: mote.left,
-            top: mote.top,
-            width: mote.size,
-            height: mote.size,
-            background:
-              i % 2 === 0 ? "rgba(253,230,138,0.9)" : "rgba(255,255,255,0.85)",
-            boxShadow: "0 0 6px rgba(250,204,21,0.7)",
-            animationDelay: `${mote.delay}s`,
-            animationDuration: `${mote.duration}s`,
-          }}
-        />
-      ))}
-
-      {/* Camada 5 — vinheta escura discreta: escurece levemente o fundo
-          para dar contraste ao painel, sem esconder o rosto. */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            "linear-gradient(to bottom, rgba(30,17,69,0.2) 0%, rgba(46,16,101,0.3) 45%, rgba(30,17,69,0.42) 100%)",
-        }}
-      />
-    </div>
-  )
-}
 
 export function BirthdayCelebration({
   user,
@@ -230,7 +106,7 @@ export function BirthdayCelebration({
   if (!isOpen) return null
 
   const age = user.birthDate ? computeAge(user.birthDate) : (user.age ?? null)
-  const watermarkPhoto = user.avatar || null
+  const posterPhoto = user.avatar || null
 
   const motionClass = prefersReducedMotion
     ? "bday-reduced-motion"
@@ -238,225 +114,22 @@ export function BirthdayCelebration({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <style>{`
-        /* Entrada cinematográfica: zoom + blur-in */
-        .bday-animated { animation: bday-stage-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
-        @keyframes bday-stage-in {
-          0% { transform: scale(0.85); filter: blur(14px); opacity: 0; }
-          60% { filter: blur(2px); opacity: 1; }
-          100% { transform: scale(1); filter: blur(0); opacity: 1; }
-        }
+      <BirthdayStyles motionClass={motionClass} />
 
-        /* Conteúdo em cascata */
-        .bday-animated .bday-rise { animation: bday-rise-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
-        .bday-animated .bday-rise-1 { animation-delay: 0.25s; }
-        .bday-animated .bday-rise-2 { animation-delay: 0.4s; }
-        .bday-animated .bday-rise-3 { animation-delay: 0.55s; }
-        .bday-animated .bday-rise-4 { animation-delay: 0.7s; }
-        .bday-animated .bday-rise-5 { animation-delay: 0.85s; }
-        @keyframes bday-rise-in {
-          0% { transform: translateY(20px) scale(0.95); opacity: 0; }
-          100% { transform: translateY(0) scale(1); opacity: 1; }
-        }
+      {/* Cena do pôster Double Exposure — DENTRO do portal do Radix
+          (document.body), irmã do overlay escuro: z-55 acima do overlay
+          (z-50) e abaixo do painel (z-60). Fundo OPAQUE próprio: nada do
+          perfil aparece por trás da celebração. */}
+      <DialogPortal>
+        <BirthdayPosterScene photo={posterPhoto} motionClass={motionClass} />
+      </DialogPortal>
 
-        /* Aurora de fundo (roxo Serenity + dourado) */
-        .bday-animated .bday-aurora { animation: bday-aurora-breathe 6s ease-in-out infinite; }
-        @keyframes bday-aurora-breathe {
-          0%, 100% { opacity: 0.55; transform: scale(1) rotate(0deg); }
-          50% { opacity: 0.9; transform: scale(1.12) rotate(6deg); }
-        }
-
-        /* Anel giratório de luz atrás do avatar */
-        .bday-animated .bday-halo { animation: bday-spin 7s linear infinite; }
-        @keyframes bday-spin { to { transform: rotate(360deg); } }
-
-        /* Brilho varrendo o título */
-        .bday-animated .bday-shimmer { animation: bday-sweep 2.6s ease-in-out infinite; }
-        @keyframes bday-sweep {
-          0% { transform: translateX(-130%) skewX(-18deg); }
-          55%, 100% { transform: translateX(230%) skewX(-18deg); }
-        }
-
-        /* Glow pulsante no nome — onda dourada */
-        .bday-animated .bday-glow { animation: bday-glow-gold 2.8s ease-in-out infinite; }
-        @keyframes bday-glow-gold {
-          0%, 100% { text-shadow: 0 0 14px rgba(250,204,21,0.35), 0 0 34px rgba(250,204,21,0.15); }
-          50% { text-shadow: 0 0 24px rgba(250,204,21,0.75), 0 0 58px rgba(253,230,138,0.35); }
-        }
-
-        /* Glow pulsante no nome — onda roxa Serenity, defasada da dourada */
-        .bday-animated .bday-glow-purple { animation: bday-glow-serenity 2.8s ease-in-out infinite; animation-delay: 1.4s; }
-        @keyframes bday-glow-serenity {
-          0%, 100% { text-shadow: 0 0 14px rgba(168,85,247,0.35), 0 0 34px rgba(124,58,237,0.15); }
-          50% { text-shadow: 0 0 24px rgba(192,132,252,0.75), 0 0 58px rgba(124,58,237,0.4); }
-        }
-
-        /* Nome: transição cromática contínua dourado ↔ roxo Serenity */
-        .bday-animated .bday-name-beam {
-          background: linear-gradient(90deg, #FDE68A, #FACC15, #A855F7, #7C3AED, #FDE68A);
-          background-size: 300% 100%;
-          -webkit-background-clip: text;
-          background-clip: text;
-          color: transparent;
-          animation: bday-hue-drift 5.6s linear infinite;
-        }
-        @keyframes bday-hue-drift {
-          0% { background-position: 0% 50%; }
-          100% { background-position: 300% 50%; }
-        }
-
-        /* Idade: número gigante radiante, dourado e roxo alternando em ciclos defasados */
-        .bday-animated .bday-age-number {
-          animation: bday-age-radiate 4.2s ease-in-out infinite;
-        }
-        @keyframes bday-age-radiate {
-          0%, 100% {
-            text-shadow:
-              0 0 10px rgba(250,204,21,0.45),
-              0 0 30px rgba(250,204,21,0.25),
-              0 0 60px rgba(250,204,21,0.12);
-            filter: brightness(1) saturate(1);
-          }
-          33% {
-            text-shadow:
-              0 0 18px rgba(253,230,138,0.8),
-              0 0 44px rgba(250,204,21,0.45),
-              0 0 90px rgba(250,204,21,0.2);
-            filter: brightness(1.22) saturate(1.15);
-          }
-          66% {
-            text-shadow:
-              0 0 18px rgba(192,132,252,0.8),
-              0 0 44px rgba(168,85,247,0.45),
-              0 0 90px rgba(124,58,237,0.28);
-            filter: brightness(1.22) saturate(1.15);
-          }
-        }
-
-        /* Medalhão da idade: aura que respira em defasagem do número */
-        .bday-animated .bday-age-medal {
-          animation: bday-medal-breathe 4.2s ease-in-out infinite;
-          animation-delay: 0.7s;
-        }
-        @keyframes bday-medal-breathe {
-          0%, 100% { box-shadow: 0 0 18px rgba(250,204,21,0.4), inset 0 0 12px rgba(255,255,255,0.12); }
-          50% { box-shadow: 0 0 34px rgba(168,85,247,0.55), 0 0 60px rgba(250,204,21,0.25), inset 0 0 18px rgba(255,255,255,0.2); }
-        }
-
-        /* Letras do título acendendo em sequência */
-        .bday-animated .bday-letter {
-          display: inline-block;
-          animation: bday-letter-ignite 3.6s ease-in-out infinite;
-        }
-        @keyframes bday-letter-ignite {
-          0%, 100% { opacity: 0.82; filter: brightness(0.95); transform: translateY(0) scale(1); }
-          8% { opacity: 1; filter: brightness(1.45) drop-shadow(0 0 10px rgba(250,204,21,0.75)); transform: translateY(-2px) scale(1.06); }
-          20% { opacity: 0.86; filter: brightness(1); transform: translateY(0) scale(1); }
-        }
-
-        /* Marca d'água double exposure — CAMADA FIXA DE TELA CHEIA:
-           deriva contemplativa lentíssima, visível fora do painel. */
-        .bday-animated .bday-watermark-veil {
-          animation: bday-contemplate-veil 13s ease-in-out infinite;
-          filter: blur(1.5px) brightness(0.9) saturate(0.7);
-          opacity: 0.5;
-        }
-        @keyframes bday-contemplate-veil {
-          0%, 100% { transform: scale(1) translateY(0); opacity: 0.45; }
-          50% { transform: scale(1.04) translateY(-4px); opacity: 0.58; }
-        }
-
-        /* Marca d'água double exposure — rosto ampliado: respiração
-           contemplativa muito lenta (~11s). */
-        .bday-animated .bday-watermark-face {
-          animation: bday-contemplate 11s ease-in-out infinite;
-          filter: blur(0.5px) brightness(1.05) saturate(0.9);
-          opacity: 0.62;
-        }
-        @keyframes bday-contemplate {
-          0%, 100% { transform: scale(1) translateY(0); opacity: 0.56; }
-          50% { transform: scale(1.04) translateY(-6px); opacity: 0.7; }
-        }
-
-        /* Aura dourada/roxa da marca d'água: brilho que respira */
-        .bday-animated .bday-watermark-aura {
-          animation: bday-watermark-aura-breathe 9s ease-in-out infinite;
-        }
-        @keyframes bday-watermark-aura-breathe {
-          0%, 100% { opacity: 0.5; transform: translateX(-50%) scale(1); }
-          50% { opacity: 0.85; transform: translateX(-50%) scale(1.08); }
-        }
-
-        /* Partículas de luz: deriva sutil para cima */
-        .bday-animated .bday-watermark-mote {
-          animation: bday-watermark-mote-float ease-in-out infinite;
-        }
-        @keyframes bday-watermark-mote-float {
-          0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.15; }
-          50% { transform: translate3d(5px, -14px, 0); opacity: 0.7; }
-        }
-
-        /* Confete dourado caindo (apenas transform/opacity) */
-        .bday-animated .bday-confetti { animation: bday-fall linear forwards; will-change: transform, opacity; }
-        @keyframes bday-fall {
-          0% { transform: translate3d(0, -30px, 0) rotate(0deg); opacity: 0; }
-          8% { opacity: 1; }
-          85% { opacity: 1; }
-          100% { transform: translate3d(var(--bday-drift, 0px), 480px, 0) rotate(var(--bday-spin, 360deg)); opacity: 0; }
-        }
-
-        /* Emojis flutuando para cima */
-        .bday-animated .bday-float-emoji { animation: bday-float-up linear forwards; }
-        @keyframes bday-float-up {
-          0% { transform: translateY(40px) scale(0.6) rotate(0deg); opacity: 0; }
-          15% { opacity: 1; }
-          80% { opacity: 1; }
-          100% { transform: translateY(-320px) scale(1.4) rotate(340deg); opacity: 0; }
-        }
-
-        /* Troféu flutuando suavemente */
-        .bday-animated .bday-trophy { animation: bday-hover-soft 3.4s ease-in-out infinite; }
-        @keyframes bday-hover-soft {
-          0%, 100% { transform: translateY(0) rotate(-3deg); }
-          50% { transform: translateY(-7px) rotate(3deg); }
-        }
-
-        /* Rayos radiais lentos */
-        .bday-animated .bday-rays { animation: bday-spin 26s linear infinite; }
-
-        /* Respeitar usuários que preferem movimento reduzido */
-        @media (prefers-reduced-motion: reduce) {
-          .bday-animated,
-          .bday-animated .bday-rise,
-          .bday-animated .bday-aurora,
-          .bday-animated .bday-halo,
-          .bday-animated .bday-shimmer,
-          .bday-animated .bday-glow,
-          .bday-animated .bday-glow-purple,
-          .bday-animated .bday-name-beam,
-          .bday-animated .bday-age-number,
-          .bday-animated .bday-age-medal,
-          .bday-animated .bday-letter,
-          .bday-animated .bday-watermark-veil,
-          .bday-animated .bday-watermark-face,
-          .bday-animated .bday-watermark-aura,
-          .bday-animated .bday-watermark-mote,
-          .bday-animated .bday-confetti,
-          .bday-animated .bday-float-emoji,
-          .bday-animated .bday-trophy,
-          .bday-animated .bday-rays {
-            animation: none !important;
-          }
-        }
-      `}</style>
-
-      {/* Marca d'água FULL-VIEWPORT fora do painel (fixa, z-52) */}
-      <BirthdayWatermark photo={watermarkPhoto} />
-
+      {/* Notificação MENOR e CENTRALIZADA (horizontal e vertical), com a
+          composição do pôster visível acima, abaixo e nas laterais. */}
       <DialogContent
-        className={`bday-modal !left-1/2 !top-1/2 !z-[60] !translate-x-[-50%] !translate-y-[-50%] w-[86vw] max-w-[420px] max-h-[86svh] overflow-y-auto rounded-3xl border-2 border-gold/50 p-0 shadow-[0_0_80px_rgba(250,204,21,0.25),0_0_120px_rgba(124,58,237,0.35)] ${motionClass}`}
+        className={`bday-modal !left-1/2 !top-1/2 !z-[60] !translate-x-[-50%] !translate-y-[-50%] w-[84vw] max-w-[380px] max-h-[min(78svh,640px)] overflow-y-auto rounded-3xl border-2 border-gold/50 p-0 shadow-[0_0_80px_rgba(250,204,21,0.25),0_0_120px_rgba(124,58,237,0.35)] ${motionClass}`}
         style={{
-          backgroundColor: "rgba(30,17,69,0.94)",
+          backgroundColor: "rgba(26,15,58,0.94)",
           touchAction: "pan-y",
         }}
       >
