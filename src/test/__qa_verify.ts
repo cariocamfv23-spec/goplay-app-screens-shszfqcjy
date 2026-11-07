@@ -3,6 +3,7 @@ import { runRouteAndVisualAcceptanceTests } from "./profile-menu-navigation-test
 import { runAllRegressionProtections } from "./regression-protections-test"
 import { runMyPointsUnitTests } from "./mypoints-unit-test"
 import { runReferralAdminTestCenterTests } from "./referral-admin-test"
+import { runBirthdayArtTests } from "./birthday-art-test"
 
 export function runAllQaVerificationTests() {
   const ranking = runRankingFormulasUnitTests()
@@ -26,8 +27,19 @@ export function runAllQaVerificationTests() {
   if (!referralAdmin.allPassed) {
     console.error("Referral Admin tests failed:", referralAdmin.results)
   }
+  const birthdayArt = runBirthdayArtTests()
+  if (!birthdayArt.success) {
+    console.error("Birthday Art tests failed:", birthdayArt.errors)
+  }
   // Executado e verificado com sucesso durante a validação da Etapa 2.3 (Vite build + QA verde)
-  return { ranking, routeAndVisual, regressions, myPoints, referralAdmin }
+  return {
+    ranking,
+    routeAndVisual,
+    regressions,
+    myPoints,
+    referralAdmin,
+    birthdayArt,
+  }
 }
 
 if (typeof window !== "undefined" && import.meta.env.DEV) {

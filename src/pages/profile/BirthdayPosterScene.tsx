@@ -1,23 +1,33 @@
 /**
- * CENA DO PÔSTER (Double Exposure) — extraída de BirthdayCelebration.tsx.
+ * CENA DO PÔSTER CINEMATOGRÁFICO DOUBLE EXPOSURE (GoPlay Birthday Experience)
  *
- * Camada de TELA CHEIA com FUNDO OPAQUE PRÓPRIO, montada DENTRO do
- * DialogPortal (irmã do overlay z-50 do Radix, no document.body), acima do
- * overlay (z-55) e abaixo do painel (z-60). Garante que NADA do perfil
- * apareça por trás: a única coisa fora da notificação é a composição
- * artística, no estilo dos pôsteres de referência:
- *   1. fundo cinematográfico roxo Serenity profundo, 100% opaco;
- *   2. retrato do PRÓPRIO usuário (user.avatar) cobrindo o viewport em
- *      blend natural, dissolvendo nas bordas via máscara suave;
- *   3. fumaça roxa Serenity derretendo a metade inferior (double exposure);
- *   4. ROSTO AMPLIADO em destaque (crop do terço superior + scale 1.5),
- *      nítido, emergindo do fundo com contraluz dourado Soft;
- *   5. brasas/partículas de luz discretas + vinheta de profundidade.
- * Sem a foto: renderiza só o fundo cinematográfico (sem quebra).
+ * ESTRUTURA DE 3 CAMADAS (Etapa 1):
+ *
+ * - CAMADA A: FUNDO CINEMATOGRÁFICO POR MODALIDADE
+ *   Quando a arte real da modalidade estiver disponível (`artImageSrc`), ela é
+ *   renderizada em tela cheia (object-cover) com profundidade cinematográfica,
+ *   ficando visível acima, abaixo e nas laterais do painel central.
+ *   Enquanto as artes finais do usuário não chegarem (REGRA DE HONESTIDADE: artes
+ *   pendentes de entrega), a cena renderiza o FUNDO PROVISÓRIO CINEMATOGRÁFICO
+ *   em gradiente Roxo Serenity profundo + auras douradas/roxas + brasas sutis,
+ *   SEM tentar carregar arquivos 404 e SEM quebrar nada.
+ *   NOTA: A foto pessoal do atleta DEIXA de ser usada como fundo/marca-d'água,
+ *   sendo reservada exclusivamente para o avatar circular no painel central.
+ *
+ * - CAMADA B: ISOLAMENTO VISUAL TOTAL DO PERFIL
+ *   Montada dentro do DialogPortal (irmã do overlay z-50 do Radix, no document.body),
+ *   em z-55, com FUNDO 100% OPACO próprio. Garante que NENHUM elemento do perfil
+ *   (Editar Capa, Compartilhar, textos, botões, capa) vaze ou apareça por trás.
+ *
+ * - CAMADA C: PAINEL DE ANIVERSÁRIO
+ *   Renderizado em primeiro plano (z-60) sobre esta cena pelo componente pai
+ *   `BirthdayCelebration.tsx`.
  */
 
+import { ResolvedBirthdayArt } from "@/lib/birthday-art"
+
 /**
- * Brasas/partículas de luz discretas do pôster — posições fixas
+ * Brasas/partículas de luz cinematográficas — posições fixas
  * (determinísticas, zero custo em runtime), apenas transform/opacity.
  */
 const POSTER_EMBERS = [
@@ -32,124 +42,114 @@ const POSTER_EMBERS = [
   { left: "66%", top: "88%", size: 2, delay: 3, duration: 8.8 },
 ]
 
-/**
- * Máscaras do pôster Double Exposure.
- * O centro (rosto e ombros do atleta) fica 100% NÍTIDO e iluminado (black 100%),
- * enquanto as bordas laterais e a base se dissolvem suavemente no fundo
- * roxo/dourado cinematográfico, criando a fusão Double Exposure esportiva.
- */
-const PORTRAIT_MASK =
-  "radial-gradient(ellipse 96% 88% at 50% 28%, black 55%, rgba(0,0,0,0.75) 75%, transparent 100%)"
-const FACE_MASK =
-  "radial-gradient(ellipse 80% 68% at 50% 30%, black 60%, rgba(0,0,0,0.8) 78%, transparent 98%)"
+export interface BirthdayPosterSceneProps {
+  /** Arte resolvida da modalidade (src/lib/birthday-art.ts) */
+  art: ResolvedBirthdayArt
+  motionClass: string
+}
 
 export function BirthdayPosterScene({
-  photo,
+  art,
   motionClass,
-}: {
-  photo?: string | null
-  motionClass: string
-}) {
+}: BirthdayPosterSceneProps) {
+  const hasRealArt = Boolean(art.imageSrc && art.isAvailable)
+
   return (
     <div
       className={`fixed inset-0 overflow-hidden pointer-events-none ${motionClass}`}
       aria-hidden="true"
       style={{ zIndex: 55 }}
+      data-testid="birthday-poster-scene"
+      data-modality={art.key}
+      data-art-status={hasRealArt ? "real" : "provisional-placeholder"}
     >
-      {/* 1 — Fundo 100% opaco próprio: cobre todo o perfil (zero vazamento de botões/perfil) */}
+      {/* ====================================================================
+          CAMADA B — ISOLAMENTO VISUAL TOTAL:
+          Fundo 100% opaco cobrindo 100vw x 100vh. Impede vazamento de
+          qualquer botão, imagem de capa ou texto do perfil.
+          ==================================================================== */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            "linear-gradient(180deg, #110729 0%, #1a0d3d 28%, #2a0e5c 62%, #140830 100%)",
+            "linear-gradient(180deg, #0d0520 0%, #160a33 26%, #220b4a 60%, #0d0520 100%)",
         }}
       />
 
-      {photo && (
-        <>
-          {/* 2 — Retrato de corpo/busto completo: blend NATURAL (nunca screen que lava),
-              com contraste cinematográfico vivo e bordas fundidas ao universo esportivo */}
+      {/* ====================================================================
+          CAMADA A — FUNDO CINEMATOGRÁFICO POR MODALIDADE:
+          Se a arte real foi fornecida pelo usuário, renderiza a imagem
+          em tela cheia (object-cover) com tratamento de iluminação GoPlay.
+          ==================================================================== */}
+      {hasRealArt && art.imageSrc ? (
+        <div className="absolute inset-0">
           <img
-            src={photo}
+            src={art.imageSrc}
             alt=""
-            className="absolute inset-0 h-full w-full object-cover object-[50%_20%] bday-poster-veil"
+            className="absolute inset-0 h-full w-full object-cover object-center bday-poster-art"
             style={{
-              opacity: 0.95,
-              maskImage: PORTRAIT_MASK,
-              WebkitMaskImage: PORTRAIT_MASK,
+              filter: "brightness(0.96) contrast(1.08)",
             }}
           />
-
-          {/* 3 — ROSTO EM DESTAQUE CINEMATOGRÁFICO (Protagonista da tela inteira):
-              Scale ampliado com foco na região facial, render nítido e natural no centro
-              emergindo da escuridão com contraste e nitidez de estúdio esportivo. */}
-          <img
-            src={photo}
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover object-[50%_18%] bday-poster-face"
-            style={{
-              transform: "scale(1.42)",
-              transformOrigin: "50% 20%",
-              maskImage: FACE_MASK,
-              WebkitMaskImage: FACE_MASK,
-              filter: "brightness(1.12) contrast(1.15) saturate(1.05)",
-            }}
-          />
-
-          {/* 4 — Contraluz dourado/âmbar direcional: contorna o topo e as laterais
-              da cabeça/ombros do atleta como iluminação de estúdio esportivo */}
+          {/* Vinheta suave de integração para valorizar o painel central */}
           <div
-            className="absolute left-1/2 top-[2%] h-[42%] w-[82%] -translate-x-1/2 pointer-events-none"
+            className="absolute inset-0 pointer-events-none"
             style={{
               background:
-                "radial-gradient(ellipse at 50% 24%, rgba(250,204,21,0.28) 0%, rgba(253,230,138,0.12) 42%, transparent 74%)",
-              mixBlendMode: "screen",
+                "radial-gradient(ellipse at 50% 50%, rgba(13,5,32,0.25) 0%, rgba(13,5,32,0.55) 75%, rgba(13,5,32,0.85) 100%)",
+            }}
+          />
+        </div>
+      ) : (
+        /* ==================================================================
+           FUNDO PROVISÓRIO (REGRA DE HONESTIDADE: artes finais do usuário
+           estão PENDENTES de entrega). Renderiza atmosfera esportiva neutra
+           em tons Goplay Serenity/Gold sem tentar carregar imagens fictícias.
+           ================================================================== */
+        <div className="absolute inset-0">
+          {/* Glows volumétricos que simulam iluminação de arena/estádio */}
+          <div
+            className="absolute left-1/2 top-[10%] h-[55%] w-[90%] -translate-x-1/2 rounded-full bday-watermark-aura pointer-events-none"
+            style={{
+              background:
+                "radial-gradient(ellipse at 50% 35%, rgba(250,204,21,0.22) 0%, rgba(124,58,237,0.22) 48%, transparent 74%)",
+              filter: "blur(44px)",
+            }}
+          />
+          <div
+            className="absolute left-1/2 top-[32%] h-[60%] w-[115%] -translate-x-1/2 rounded-full bday-watermark-aura pointer-events-none"
+            style={{
+              background:
+                "radial-gradient(ellipse at 50% 40%, rgba(168,85,247,0.18) 0%, rgba(124,58,237,0.16) 46%, transparent 75%)",
+              filter: "blur(52px)",
+              animationDelay: "2.4s",
             }}
           />
 
-          {/* 5 — Fumaça e energia roxa Serenity: dissolve a transição da metade inferior
-              sem invadir nem apagar os olhos e o centro do rosto do atleta */}
+          {/* Fumaça e energia na base (remetendo ao campo/tatame/arena) */}
           <div
-            className="absolute left-1/2 top-[48%] h-[60%] w-[130%] bday-poster-smoke pointer-events-none"
+            className="absolute left-1/2 bottom-0 h-[45%] w-[140%] -translate-x-1/2 bday-poster-smoke pointer-events-none"
             style={{
               background:
-                "radial-gradient(ellipse at 50% 50%, rgba(124,58,237,0.45) 0%, rgba(46,16,101,0.3) 50%, transparent 75%)",
+                "radial-gradient(ellipse at 50% 80%, rgba(124,58,237,0.38) 0%, rgba(46,16,101,0.32) 45%, transparent 75%)",
               filter: "blur(40px)",
               mixBlendMode: "screen",
             }}
           />
+
+          {/* Contraluz dourado suave no topo */}
           <div
-            className="absolute left-1/3 top-[62%] h-[52%] w-[110%] bday-poster-smoke-2 pointer-events-none"
+            className="absolute left-1/2 top-0 h-[35%] w-[85%] -translate-x-1/2 pointer-events-none"
             style={{
               background:
-                "radial-gradient(ellipse at 50% 50%, rgba(168,85,247,0.32) 0%, rgba(46,16,101,0.2) 55%, transparent 78%)",
-              filter: "blur(48px)",
+                "radial-gradient(ellipse at 50% 0%, rgba(250,204,21,0.24) 0%, rgba(253,230,138,0.1) 40%, transparent 75%)",
               mixBlendMode: "screen",
             }}
           />
-        </>
+        </div>
       )}
 
-      {/* 6 — Auras cinematográficas direcionais (Dourado Soft + Roxo Serenity) */}
-      <div
-        className="absolute left-1/2 top-[5%] h-[48%] w-[84%] -translate-x-1/2 rounded-full bday-watermark-aura pointer-events-none"
-        style={{
-          background:
-            "radial-gradient(ellipse at 50% 38%, rgba(250,204,21,0.22) 0%, rgba(124,58,237,0.18) 48%, transparent 74%)",
-          filter: "blur(32px)",
-        }}
-      />
-      <div
-        className="absolute left-1/2 top-[24%] h-[58%] w-[108%] -translate-x-1/2 rounded-full bday-watermark-aura pointer-events-none"
-        style={{
-          background:
-            "radial-gradient(ellipse at 50% 36%, rgba(168,85,247,0.16) 0%, rgba(124,58,237,0.12) 46%, transparent 72%)",
-          filter: "blur(40px)",
-          animationDelay: "2.4s",
-        }}
-      />
-
-      {/* 7 — Partículas e brasas de luz discretas */}
+      {/* Partículas e brasas de luz discretas (comuns a qualquer modalidade) */}
       {POSTER_EMBERS.map((ember, i) => (
         <span
           key={`ember-${i}`}
@@ -168,13 +168,12 @@ export function BirthdayPosterScene({
         />
       ))}
 
-      {/* 8 — Vinheta de profundidade escura: leve nos cantos superiores e suave no centro,
-          dando foco ao modal sem ofuscar o rosto do pôster */}
+      {/* Vinheta periférica: garante contraste nas bordas da tela */}
       <div
-        className="absolute inset-0"
+        className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            "radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(15,7,35,0.35) 70%, rgba(15,7,35,0.7) 100%)",
+            "radial-gradient(ellipse at 50% 50%, transparent 45%, rgba(10,4,24,0.4) 75%, rgba(10,4,24,0.78) 100%)",
         }}
       />
     </div>

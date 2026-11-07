@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dialog"
 import { Sparkles, PartyPopper, Trophy, Flame } from "lucide-react"
 import { useT } from "@/context/LanguageContext"
+import { getBirthdayArtForSport, preloadBirthdayArt } from "@/lib/birthday-art"
 import { BirthdayPosterScene } from "./BirthdayPosterScene"
 import { BirthdayStyles } from "./BirthdayStyles"
 
@@ -46,6 +47,11 @@ export function BirthdayCelebration({
   const [isOpen, setIsOpen] = useState(false)
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
 
+  // Resolução da arte cinematográfica da modalidade (Camada A)
+  const modalityArt = useMemo(() => {
+    return getBirthdayArtForSport(user?.sport)
+  }, [user?.sport])
+
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return
     const query = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -59,28 +65,33 @@ export function BirthdayCelebration({
     if (!user || !isMe || !user.birthDate) return
 
     const today = new Date()
-    const [year, month, day] = user.birthDate.split("-").map(Number)
+    const [, month, day] = user.birthDate.split("-").map(Number)
 
     const isBirthday = month === today.getMonth() + 1 && day === today.getDate()
 
     if (isBirthday) {
+      // Preload da arte da modalidade quando houver imagem cadastrada
+      if (modalityArt.imageSrc) {
+        preloadBirthdayArt(modalityArt.imageSrc)
+      }
+
       // Reabre TODAS as vezes que o usuário entra no perfil, no dia do
-      // aniversário (sem dedupe diário até termos usuários reais).
+      // aniversário (sem dedupe diário conforme regra aprovada do GoPlay).
       const timer = setTimeout(() => setIsOpen(true), 800)
       return () => clearTimeout(timer)
     }
-  }, [user, isMe])
+  }, [user, isMe, modalityArt])
 
-  // Partículas douradas + confete em cores GoPlay (geradas uma única vez)
+  // Partículas douradas + confete em cores GoPlay (determinísticas para a sessão aberta)
   const particles = useMemo(() => {
     if (!isOpen) return []
-    return Array.from({ length: 32 }).map((_, i) => ({
+    return Array.from({ length: 24 }).map((_, i) => ({
       id: i,
       left: Math.random() * 100,
-      delay: Math.random() * 2.4,
-      duration: 3.2 + Math.random() * 2.4,
-      size: 6 + Math.random() * 8,
-      drift: (Math.random() - 0.5) * 90,
+      delay: Math.random() * 2.2,
+      duration: 3.0 + Math.random() * 2.2,
+      size: 5 + Math.random() * 7,
+      drift: (Math.random() - 0.5) * 80,
       spin: Math.random() * 720 - 360,
       color:
         CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
@@ -90,11 +101,11 @@ export function BirthdayCelebration({
 
   const emojis = useMemo(() => {
     if (!isOpen) return []
-    return Array.from({ length: 10 }).map((_, i) => ({
+    return Array.from({ length: 8 }).map((_, i) => ({
       id: i,
-      left: 6 + Math.random() * 88,
-      delay: Math.random() * 3,
-      duration: 3.5 + Math.random() * 2,
+      left: 8 + Math.random() * 84,
+      delay: Math.random() * 2.8,
+      duration: 3.2 + Math.random() * 2,
       char: ["🎉", "✨", "🏆", "💛", "🎊", "🥇"][Math.floor(Math.random() * 6)],
     }))
   }, [isOpen])
@@ -106,7 +117,6 @@ export function BirthdayCelebration({
   if (!isOpen) return null
 
   const age = user.birthDate ? computeAge(user.birthDate) : (user.age ?? null)
-  const posterPhoto = user.avatar || null
 
   const motionClass = prefersReducedMotion
     ? "bday-reduced-motion"
@@ -116,40 +126,54 @@ export function BirthdayCelebration({
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <BirthdayStyles motionClass={motionClass} />
 
-      {/* Cena do pôster Double Exposure — DENTRO do portal do Radix
-          (document.body), irmã do overlay escuro: z-55 acima do overlay
-          (z-50) e abaixo do painel (z-60). Fundo OPAQUE próprio: nada do
-          perfil aparece por trás da celebração. */}
+      {/* ====================================================================
+          ESTRUTURA DE 3 CAMADAS (GoPlay Birthday Experience):
+          CAMADA A (Fundo Cinematográfico) + CAMADA B (Isolamento 100% Opaco):
+          Montadas dentro do DialogPortal, no document.body (z-55),
+          irmãs do overlay (z-50) e abaixo do painel central (z-60).
+          Isolamento total: nenhum elemento do perfil (capa, botões, textos) vaza.
+          ==================================================================== */}
       <DialogPortal>
-        <BirthdayPosterScene photo={posterPhoto} motionClass={motionClass} />
+        <BirthdayPosterScene art={modalityArt} motionClass={motionClass} />
       </DialogPortal>
 
-      {/* Notificação MENOR e CENTRALIZADA (horizontal e vertical), com a
-          composição do pôster visível acima, abaixo e nas laterais. */}
+      {/* ====================================================================
+          CAMADA C: PAINEL DE ANIVERSÁRIO COMPACTO & CENTRALIZADO
+          Dimensões ajustadas fielmente à direção de arte aprovada:
+          - Centralizado vertical e horizontalmente (!left-1/2 !top-1/2 !translate-x-[-50%] !translate-y-[-50%])
+          - Largura de 84vw no mobile (faixa de 82%-86%) com max-w-[340px] (desktop)
+          - Margens externas amplamente visíveis nos 4 lados (revelando a arte cinematográfica ao redor)
+          - Conteúdo compacto com espaçamentos otimizados (sem rolagem desnecessária)
+          - Foto REAL circular do atleta mantida dinâmica no topo
+          - Identidade Goplay preservada (Roxo Serenity + Dourado Soft)
+          - Respeita safe-area para Android PWA / iOS
+          ==================================================================== */}
       <DialogContent
-        className={`bday-modal !left-1/2 !top-1/2 !z-[60] !translate-x-[-50%] !translate-y-[-50%] w-[82vw] max-w-[360px] max-h-[min(76svh,580px)] overflow-y-auto rounded-3xl border border-gold/60 p-0 shadow-[0_0_60px_rgba(250,204,21,0.28),0_0_100px_rgba(124,58,237,0.4)] ${motionClass}`}
+        className={`bday-modal !left-1/2 !top-1/2 !z-[60] !translate-x-[-50%] !translate-y-[-50%] w-[84vw] max-w-[340px] max-h-[calc(100svh-48px)] overflow-y-auto rounded-3xl border border-gold/70 p-0 shadow-[0_0_50px_rgba(250,204,21,0.32),0_0_90px_rgba(124,58,237,0.45)] ${motionClass}`}
         style={{
-          backgroundColor: "rgba(24,12,52,0.95)",
+          backgroundColor: "rgba(22,10,48,0.96)",
           touchAction: "pan-y",
         }}
+        data-testid="birthday-celebration-panel"
       >
         <div className="relative">
-          {/* Fundo premium: gradiente Serenity profundo */}
-          <div className="absolute inset-0 bg-gradient-to-b from-purple-950 via-[#2e1065] to-[#1e1145]" />
+          {/* Fundo interno do painel: gradiente Serenity profundo */}
+          <div className="absolute inset-0 rounded-3xl bg-gradient-to-b from-[#2e1065] via-[#210c4a] to-[#140830]" />
 
-          {/* Aurora dourada/roxa */}
-          <div className="absolute -top-24 -left-20 w-72 h-72 rounded-full bg-gold/25 blur-3xl bday-aurora pointer-events-none" />
-          <div className="absolute -bottom-24 -right-16 w-64 h-64 rounded-full bg-primary/40 blur-3xl bday-aurora pointer-events-none" />
+          {/* Auroras suaves nos cantos internos */}
+          <div className="absolute -top-16 -left-16 w-48 h-48 rounded-full bg-gold/20 blur-2xl bday-aurora pointer-events-none" />
+          <div className="absolute -bottom-16 -right-12 w-48 h-48 rounded-full bg-primary/35 blur-2xl bday-aurora pointer-events-none" />
+
           {/* Raios radiais sutis */}
           <div
-            className="absolute inset-0 bday-rays pointer-events-none opacity-30"
+            className="absolute inset-0 bday-rays pointer-events-none opacity-25"
             style={{
               background:
-                "conic-gradient(from 0deg, transparent 0deg, rgba(250,204,21,0.14) 12deg, transparent 24deg, transparent 60deg, rgba(168,85,247,0.16) 72deg, transparent 84deg, transparent 120deg, rgba(250,204,21,0.12) 132deg, transparent 144deg, transparent 180deg, rgba(168,85,247,0.14) 192deg, transparent 204deg, transparent 240deg, rgba(250,204,21,0.14) 252deg, transparent 264deg, transparent 300deg, rgba(168,85,247,0.16) 312deg, transparent 324deg)",
+                "conic-gradient(from 0deg, transparent 0deg, rgba(250,204,21,0.12) 15deg, transparent 30deg, transparent 90deg, rgba(168,85,247,0.14) 105deg, transparent 120deg, transparent 180deg, rgba(250,204,21,0.12) 195deg, transparent 210deg, transparent 270deg, rgba(168,85,247,0.14) 285deg, transparent 300deg)",
             }}
           />
 
-          {/* Confete + emojis (dentro do painel) */}
+          {/* Confetes + emojis internos ao painel */}
           <div className="absolute inset-0 overflow-hidden pointer-events-none z-20">
             {particles.map((p) => (
               <span
@@ -172,7 +196,7 @@ export function BirthdayCelebration({
             {emojis.map((emoji) => (
               <div
                 key={`e-${emoji.id}`}
-                className="bday-float-emoji absolute bottom-0 text-2xl"
+                className="bday-float-emoji absolute bottom-0 text-xl"
                 style={{
                   left: `${emoji.left}%`,
                   animationDelay: `${emoji.delay}s`,
@@ -184,12 +208,13 @@ export function BirthdayCelebration({
             ))}
           </div>
 
-          <div className="relative z-30 px-5 py-6 text-center space-y-3.5">
-            {/* Avatar com anel de luz giratório */}
-            <div className="bday-rise bday-rise-1 flex justify-center">
+          {/* Conteúdo compacto com espaçamento harmônico */}
+          <div className="relative z-30 px-4.5 py-5 sm:px-5 sm:py-6 text-center space-y-3">
+            {/* 1. Foto circular REAL do atleta (preservada dinamicamente) */}
+            <div className="bday-rise bday-rise-1 flex justify-center pt-1">
               <div className="relative">
                 <div
-                  className="bday-halo absolute -inset-3 rounded-full pointer-events-none"
+                  className="bday-halo absolute -inset-2.5 rounded-full pointer-events-none"
                   style={{
                     background:
                       "conic-gradient(from 0deg, #FACC15, #A855F7, #FDE68A, #7C3AED, #FACC15)",
@@ -197,29 +222,29 @@ export function BirthdayCelebration({
                     opacity: 0.85,
                   }}
                 />
-                <div className="absolute -inset-3 rounded-full bg-purple-950/60 pointer-events-none" />
+                <div className="absolute -inset-2.5 rounded-full bg-purple-950/60 pointer-events-none" />
                 {user.avatar ? (
                   <img
                     src={user.avatar}
                     alt={user.name || ""}
-                    className="relative h-24 w-24 rounded-full object-cover border-4 border-gold/80 shadow-[0_0_40px_rgba(250,204,21,0.45)]"
+                    className="relative h-20 w-20 sm:h-22 sm:w-22 rounded-full object-cover border-4 border-gold/85 shadow-[0_0_35px_rgba(250,204,21,0.45)]"
                   />
                 ) : (
-                  <div className="relative h-24 w-24 rounded-full bg-gradient-to-br from-purple-700 to-purple-900 border-4 border-gold/80 shadow-[0_0_40px_rgba(250,204,21,0.45)] flex items-center justify-center">
-                    <span className="text-3xl font-black text-gold">
+                  <div className="relative h-20 w-20 sm:h-22 sm:w-22 rounded-full bg-gradient-to-br from-purple-700 to-purple-900 border-4 border-gold/85 shadow-[0_0_35px_rgba(250,204,21,0.45)] flex items-center justify-center">
+                    <span className="text-2xl font-black text-gold">
                       {(user.name || "G")[0]?.toUpperCase()}
                     </span>
                   </div>
                 )}
-                <div className="absolute -bottom-2 -right-1 h-9 w-9 rounded-full bg-gradient-to-br from-gold to-amber-500 border-2 border-purple-950 flex items-center justify-center shadow-[0_0_18px_rgba(250,204,21,0.6)]">
-                  <PartyPopper className="h-4.5 w-4.5 text-purple-950" />
+                <div className="absolute -bottom-1 -right-0.5 h-8 w-8 rounded-full bg-gradient-to-br from-gold to-amber-500 border-2 border-purple-950 flex items-center justify-center shadow-[0_0_14px_rgba(250,204,21,0.65)]">
+                  <PartyPopper className="h-4 w-4 text-purple-950" />
                 </div>
               </div>
             </div>
 
-            {/* Título com letras acendendo em sequência + brilho varrendo */}
-            <div className="bday-rise bday-rise-2 relative inline-block overflow-hidden rounded-xl px-2">
-              <h2 className="text-2xl md:text-3xl font-black italic uppercase tracking-tight leading-tight">
+            {/* 2. Título "FELIZ ANIVERSÁRIO!" com letras iluminadas e shimmer */}
+            <div className="bday-rise bday-rise-2 relative inline-block overflow-hidden rounded-xl px-1">
+              <h2 className="text-xl sm:text-2xl font-black italic uppercase tracking-tight leading-tight">
                 {t("profile.birthday.title")
                   .split("")
                   .map((ch, i) => (
@@ -227,7 +252,7 @@ export function BirthdayCelebration({
                       key={`l-${i}`}
                       className="bday-letter bg-gradient-to-r from-gold via-amber-200 to-gold bg-clip-text text-transparent"
                       style={{
-                        animationDelay: `${i * 0.07}s`,
+                        animationDelay: `${i * 0.05}s`,
                       }}
                     >
                       {ch === " " ? "\u00A0" : ch}
@@ -237,10 +262,10 @@ export function BirthdayCelebration({
               <span className="bday-shimmer pointer-events-none absolute top-0 bottom-0 w-10 bg-gradient-to-r from-transparent via-white/50 to-transparent" />
             </div>
 
-            {/* Nome com gradiente beam + glows dourado/roxo defasados */}
-            <div className="bday-rise bday-rise-3 space-y-2.5">
+            {/* 3. Saudação nominal + badges de idade e modalidade */}
+            <div className="bday-rise bday-rise-3 space-y-2">
               <p
-                className={`text-base md:text-lg font-black tracking-tight ${
+                className={`text-sm sm:text-base font-black tracking-tight ${
                   prefersReducedMotion
                     ? "text-white bday-glow"
                     : "bday-name-beam bday-glow-purple"
@@ -248,50 +273,41 @@ export function BirthdayCelebration({
               >
                 {t("profile.birthday.greeting", { name: user.name || "" })}
               </p>
-              <div className="flex items-center justify-center gap-2 flex-wrap">
+              <div className="flex items-center justify-center gap-1.5 flex-wrap">
                 {age != null && (
                   <span
-                    className={`bday-age-medal inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-gold to-amber-500 text-purple-950 text-sm font-black uppercase tracking-wider border border-amber-200/60 ${
-                      prefersReducedMotion
-                        ? "shadow-[0_0_20px_rgba(250,204,21,0.45)]"
-                        : ""
-                    }`}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-gold to-amber-500 text-purple-950 text-xs font-black uppercase tracking-wider border border-amber-200/60 shadow-[0_0_14px_rgba(250,204,21,0.4)]`}
                   >
-                    <Trophy className="h-3.5 w-3.5" />
-                    <span
-                      className={
-                        prefersReducedMotion ? "" : "bday-age-number text-base"
-                      }
-                    >
-                      {age}
-                    </span>
-                    <span className="text-[0.72rem] leading-none">
+                    <Trophy className="h-3 w-3" />
+                    <span>{age}</span>
+                    <span className="text-[0.65rem] leading-none">
                       {t("profile.birthday.years")}
                     </span>
                   </span>
                 )}
                 {user.sport && (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-800/70 text-purple-100 text-sm font-bold uppercase tracking-wider border border-purple-400/50 shadow-[0_0_16px_rgba(168,85,247,0.35)]">
-                    <Flame className="h-3.5 w-3.5 text-gold" />
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-purple-900/80 text-purple-100 text-xs font-bold uppercase tracking-wider border border-purple-400/50 shadow-[0_0_12px_rgba(168,85,247,0.35)]">
+                    <Flame className="h-3 w-3 text-gold" />
                     {user.sport}
                   </span>
                 )}
               </div>
             </div>
 
-            {/* Mensagem */}
-            <p className="bday-rise bday-rise-4 text-sm md:text-base text-purple-100/90 leading-relaxed max-w-xs mx-auto">
+            {/* 4. Mensagem oficial GoPlay */}
+            <p className="bday-rise bday-rise-4 text-xs sm:text-sm text-purple-100/90 leading-relaxed max-w-[280px] mx-auto">
               {t("profile.birthday.message")}
             </p>
 
-            {/* CTA dourado */}
+            {/* 5. CTA dourado "Vamos comemorar!" */}
             <div className="bday-rise bday-rise-5 pt-0.5">
               <button
                 onClick={handleClose}
-                className="goplay-btn-gold goplay-btn-press w-full h-12 text-base"
+                className="goplay-btn-gold goplay-btn-press w-full h-11 text-sm sm:text-base font-bold shadow-[0_0_20px_rgba(250,204,21,0.4)]"
+                data-testid="birthday-celebrate-button"
               >
                 {t("profile.birthday.cta")}
-                <Sparkles className="w-5 h-5 ml-1" />
+                <Sparkles className="w-4 h-4 ml-1" />
               </button>
             </div>
           </div>
