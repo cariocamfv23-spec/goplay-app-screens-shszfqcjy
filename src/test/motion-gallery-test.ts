@@ -46,12 +46,15 @@ export function runMotionGalleryTests(): {
     type: "image" | "video" = "image",
   ): MotionGalleryPost => ({
     id,
+    userId: "user-123",
     type,
     content: `Publicação teste ${id}`,
     media: mediaUrl ? [mediaUrl] : undefined,
     videoUrl: type === "video" ? "https://example.com/video.mp4" : undefined,
     likesCount: 12,
     commentsCount: 3,
+    isLiked: false,
+    createdAt: new Date().toISOString(),
     timeAgo: "2h atrás",
     user: {
       id: "user-123",
