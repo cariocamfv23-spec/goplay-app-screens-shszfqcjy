@@ -134,6 +134,11 @@ export default function AthleteView({
   const { t } = useT()
   const [activeTab, setActiveTab] = useState("posts")
   const [user, setUser] = useState(initialUser)
+
+  // Keep internal user in sync with incoming prop updates (e.g. async Supabase fetch in Profile.tsx)
+  useEffect(() => {
+    setUser(initialUser)
+  }, [initialUser])
   const [isMusicSelectorOpen, setIsMusicSelectorOpen] = useState(false)
   const [isShareDialogOpen, setIsShareDialogOpen] = useState(false)
   const [isThemeSelectorOpen, setIsThemeSelectorOpen] = useState(false)

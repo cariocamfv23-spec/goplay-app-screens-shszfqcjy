@@ -351,6 +351,7 @@ const App = () => {
                           element={<LiveStream />}
                         />
                         {/* Public Standalone Profile Route: Recrutadores e visitantes da busca visualizam dados públicos sem cair no login */}
+                        <Route path="/profile" element={<Profile />} />
                         <Route path="/profile/:id" element={<Profile />} />
                         {/* Protected Full-Screen Routes */}
                         <Route element={<ProtectedRoute />}>
