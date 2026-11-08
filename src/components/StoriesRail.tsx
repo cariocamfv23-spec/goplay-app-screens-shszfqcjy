@@ -1,11 +1,13 @@
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Plus, Radio } from "lucide-react"
-import { mockStories, mockCurrentUser } from "@/lib/data"
 import { cn } from "@/lib/utils"
+import { mockStories as initialMockStories, mockCurrentUser } from "@/lib/data"
 import React, { useState, useEffect } from "react"
 import { SportSeparator3D } from "@/components/SportSeparator3D"
 import { LiveStoryModal } from "@/components/LiveStoryModal"
+import { StoryViewerModal, type StoryItem } from "@/components/StoryViewerModal"
+import { MotionRings } from "@/components/profile/MotionRings"
 import { useNavigate } from "react-router-dom"
 import {
   getActiveLiveStreams,
@@ -19,6 +21,24 @@ export function StoriesRail() {
     useState<LiveStreamWithOrganizer | null>(null)
   const [isOfficialChannel, setIsOfficialChannel] = useState(false)
   const [activeLives, setActiveLives] = useState<LiveStreamWithOrganizer[]>([])
+
+  // Estado para o visualizador de Stories dos atletas
+  const [stories, setStories] = useState<StoryItem[]>(() =>
+    initialMockStories.map((s) => ({
+      id: s.id,
+      user: {
+        id: s.user.id,
+        name: s.user.name,
+        avatar: s.user.avatar,
+        sport: s.user.sport,
+      },
+      image: s.image,
+      viewed: s.viewed,
+    })),
+  )
+  const [storyViewerOpen, setStoryViewerOpen] = useState(false)
+  const [activeStoryIndex, setActiveStoryIndex] = useState(0)
+
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -61,41 +81,78 @@ export function StoriesRail() {
     setLiveStoryOpen(true)
   }
 
+  const handleOpenStory = (index: number) => {
+    setActiveStoryIndex(index)
+    setStoryViewerOpen(true)
+  }
+
+  const handleStoryViewed = (storyId: string) => {
+    setStories((prev) =>
+      prev.map((s) => (s.id === storyId ? { ...s, viewed: true } : s)),
+    )
+  }
+
   return (
-    <div className="w-full py-4 relative z-10">
+    <div className="w-full py-3 relative z-10">
+      {/* Visualizador de Lives e GoPlay TV */}
       <LiveStoryModal
         open={liveStoryOpen}
         onOpenChange={setLiveStoryOpen}
         initialStream={selectedStream}
         isOfficialChannel={isOfficialChannel}
       />
+
+      {/* Visualizador Oficial de Stories GoPlay */}
+      <StoryViewerModal
+        open={storyViewerOpen}
+        onOpenChange={setStoryViewerOpen}
+        stories={stories}
+        initialIndex={activeStoryIndex}
+        onStoryViewed={handleStoryViewed}
+      />
+
       <ScrollArea className="w-full whitespace-nowrap">
-        <div className="flex w-max items-center gap-2 px-1">
-          {/* Add Story Button */}
-          <div className="flex flex-col items-center gap-1.5 cursor-pointer group pl-2 transition-transform hover:scale-105 active:scale-95 duration-200">
+        <div className="flex w-max items-center gap-2 px-2">
+          {/* 1. SEU STORY — Anéis concêntricos Serenity/Dourado em pulso suave + botão + */}
+          <div
+            className="flex flex-col items-center gap-1 cursor-pointer group transition-transform hover:scale-105 active:scale-95 duration-200"
+            onClick={() => handleOpenStory(0)}
+          >
             <div className="relative">
-              <Avatar className="w-16 h-16 border-2 border-dashed border-muted-foreground/30 p-0.5 group-hover:border-primary transition-colors shadow-sm">
-                <AvatarImage
-                  src={mockCurrentUser.avatar}
-                  className="rounded-full opacity-80"
-                />
-                <AvatarFallback>EU</AvatarFallback>
-              </Avatar>
-              <div className="absolute bottom-0 right-0 bg-primary text-primary-foreground rounded-full p-1 border-2 border-background shadow-md">
-                <Plus className="w-3 h-3" />
+              <MotionRings
+                sport={mockCurrentUser.sport || "Futebol"}
+                variant="my-story"
+                size={62}
+              >
+                <div className="relative w-full h-full">
+                  <Avatar className="w-full h-full border border-background">
+                    <AvatarImage
+                      src={mockCurrentUser.avatar}
+                      className="rounded-full object-cover"
+                    />
+                    <AvatarFallback className="bg-purple-950 text-amber-200 font-bold text-xs">
+                      EU
+                    </AvatarFallback>
+                  </Avatar>
+                </div>
+              </MotionRings>
+
+              {/* Botão de adicionar + posicionado cirurgicamente sobre a borda */}
+              <div className="absolute bottom-1.5 right-1.5 bg-gradient-to-tr from-purple-600 to-amber-500 text-white rounded-full p-1 border-2 border-background shadow-md group-hover:scale-110 transition-transform">
+                <Plus className="w-3 h-3 stroke-[2.5]" />
               </div>
             </div>
-            <span className="text-[10px] font-medium text-muted-foreground">
+            <span className="text-[10px] font-semibold text-muted-foreground group-hover:text-foreground transition-colors">
               Seu Story
             </span>
           </div>
 
-          {/* GO LIVE BUTTON (Transmitir) */}
+          {/* 2. GO LIVE BUTTON (Transmitir) — Preservado e harmonizado */}
           <div
-            className="flex flex-col items-center gap-1.5 cursor-pointer group hover:-translate-y-1 transition-transform duration-300 ml-1"
+            className="flex flex-col items-center gap-1 cursor-pointer group hover:-translate-y-1 transition-transform duration-300 ml-1"
             onClick={() => navigate("/live/broadcast")}
           >
-            <div className="relative rounded-full p-[2px] bg-gradient-to-tr from-rose-500 to-red-600 group-hover:scale-105 shadow-sm group-hover:shadow-lg transition-all duration-300 ring-2 ring-background flex items-center justify-center w-[68px] h-[68px]">
+            <div className="relative rounded-full p-[2px] bg-gradient-to-tr from-rose-500 via-red-600 to-amber-500 group-hover:scale-105 shadow-[0_0_12px_rgba(239,68,68,0.35)] group-hover:shadow-[0_0_20px_rgba(239,68,68,0.6)] transition-all duration-300 ring-2 ring-background flex items-center justify-center w-[72px] h-[72px]">
               <div className="bg-background rounded-full w-full h-full flex items-center justify-center border-2 border-background">
                 <Radio className="w-6 h-6 text-red-500 animate-pulse" />
               </div>
@@ -108,7 +165,7 @@ export function StoriesRail() {
             </span>
           </div>
 
-          {/* REAL USER LIVES (each active live stream displays real broadcaster profile) */}
+          {/* 3. REAL USER LIVES (each active live stream displays real broadcaster profile) */}
           {activeLives.map((stream) => {
             const broadcasterName =
               stream.organizer?.full_name || stream.title || "Ao Vivo"
@@ -117,11 +174,11 @@ export function StoriesRail() {
             return (
               <div
                 key={stream.id}
-                className="flex flex-col items-center gap-1.5 cursor-pointer group hover:-translate-y-1 transition-transform duration-300 ml-1"
+                className="flex flex-col items-center gap-1 cursor-pointer group hover:-translate-y-1 transition-transform duration-300 ml-1"
                 onClick={() => handleOpenUserLive(stream)}
               >
-                <div className="relative rounded-full p-[2px] bg-red-500 group-hover:scale-105 shadow-sm group-hover:shadow-lg transition-all duration-300 ring-2 ring-background">
-                  <Avatar className="w-16 h-16 border-2 border-background">
+                <div className="relative rounded-full p-[2px] bg-red-500 group-hover:scale-105 shadow-sm group-hover:shadow-[0_0_15px_rgba(239,68,68,0.5)] transition-all duration-300 ring-2 ring-background">
+                  <Avatar className="w-[68px] h-[68px] border-2 border-background">
                     <AvatarImage
                       src={broadcasterAvatar}
                       alt={broadcasterName}
@@ -139,20 +196,20 @@ export function StoriesRail() {
                     </div>
                   )}
                 </div>
-                <span className="text-[10px] font-bold text-red-500 transition-colors truncate max-w-[64px] mt-1">
+                <span className="text-[10px] font-bold text-red-500 transition-colors truncate max-w-[68px] mt-1">
                   {broadcasterName}
                 </span>
               </div>
             )
           })}
 
-          {/* OFFICIAL GOPLAY TV CANAL INSTITUCIONAL (PRESERVADO) */}
+          {/* 4. OFFICIAL GOPLAY TV CANAL INSTITUCIONAL (PRESERVADO) */}
           <div
-            className="flex flex-col items-center gap-1.5 cursor-pointer group hover:-translate-y-1 transition-transform duration-300 ml-1"
+            className="flex flex-col items-center gap-1 cursor-pointer group hover:-translate-y-1 transition-transform duration-300 ml-1"
             onClick={handleOpenGoplayTv}
           >
-            <div className="relative rounded-full p-[2px] bg-gradient-to-tr from-amber-500 to-red-600 group-hover:scale-105 shadow-sm group-hover:shadow-lg transition-all duration-300 ring-2 ring-background">
-              <Avatar className="w-16 h-16 border-2 border-background">
+            <div className="relative rounded-full p-[2px] bg-gradient-to-tr from-amber-500 via-purple-600 to-red-600 group-hover:scale-105 shadow-[0_0_12px_rgba(245,158,11,0.35)] group-hover:shadow-[0_0_20px_rgba(245,158,11,0.6)] transition-all duration-300 ring-2 ring-background">
+              <Avatar className="w-[68px] h-[68px] border-2 border-background">
                 <AvatarImage src="/icon-192-v3.png" alt="Goplay TV" />
                 <AvatarFallback>TV</AvatarFallback>
               </Avatar>
@@ -160,52 +217,74 @@ export function StoriesRail() {
                 OFICIAL
               </div>
             </div>
-            <span className="text-[10px] font-bold text-zinc-400 group-hover:text-foreground transition-colors truncate max-w-[64px] mt-1">
+            <span className="text-[10px] font-bold text-zinc-400 group-hover:text-foreground transition-colors truncate max-w-[68px] mt-1">
               Goplay TV
             </span>
           </div>
 
-          {/* Initial Separator based on the first story's sport */}
-          {mockStories.length > 0 && (
+          {/* Separador 3D inicial baseado no esporte do primeiro story */}
+          {stories.length > 0 && (
             <SportSeparator3D
-              sport={mockStories[0].user.sport}
+              sport={stories[0].user.sport}
               index={0}
               className="mx-1"
             />
           )}
 
-          {/* Stories List */}
-          {mockStories.map((story, index) => (
+          {/* 5. STORIES DOS ATLETAS — MOTION STORIES COM IDENTIDADE MOTION GALLERY */}
+          {stories.map((story, index) => (
             <React.Fragment key={story.id}>
-              <div className="flex flex-col items-center gap-1.5 cursor-pointer group hover:-translate-y-1 transition-transform duration-300">
-                <div
-                  className={cn(
-                    "rounded-full p-[2px] transition-all duration-300 group-hover:scale-105 shadow-sm group-hover:shadow-lg",
-                    story.viewed
-                      ? "bg-muted"
-                      : "bg-gradient-to-tr from-primary via-purple-500 to-gold",
-                  )}
+              <div
+                className="flex flex-col items-center gap-1 cursor-pointer group hover:-translate-y-1 transition-transform duration-300"
+                onClick={() => handleOpenStory(index)}
+              >
+                <MotionRings
+                  sport={story.user.sport}
+                  variant={story.viewed ? "story" : "story-unread"}
+                  size={62}
                 >
-                  <Avatar className="w-16 h-16 border-2 border-background">
-                    <AvatarImage src={story.user.avatar} />
-                    <AvatarFallback>{story.user.name[0]}</AvatarFallback>
+                  <Avatar className="w-full h-full border border-background">
+                    <AvatarImage
+                      src={story.user.avatar}
+                      alt={story.user.name}
+                      className="object-cover"
+                    />
+                    <AvatarFallback className="bg-purple-950 text-amber-200 font-bold text-xs">
+                      {story.user.name[0]}
+                    </AvatarFallback>
                   </Avatar>
+                </MotionRings>
+
+                <div className="flex flex-col items-center max-w-[72px]">
+                  <span
+                    className={cn(
+                      "text-[10px] font-semibold transition-colors truncate max-w-full text-center leading-tight",
+                      story.viewed
+                        ? "text-muted-foreground group-hover:text-foreground"
+                        : "text-foreground font-bold",
+                    )}
+                  >
+                    {story.user.name}
+                  </span>
+                  {!story.viewed && (
+                    <span className="text-[8px] font-bold text-amber-400 uppercase tracking-widest leading-none mt-0.5">
+                      Novo
+                    </span>
+                  )}
                 </div>
-                <span className="text-[10px] font-medium text-muted-foreground group-hover:text-foreground transition-colors truncate max-w-[64px]">
-                  {story.user.name}
-                </span>
               </div>
 
-              {/* Separator for the next story in the sequence */}
-              {index < mockStories.length - 1 && (
+              {/* Separador 3D entre stories */}
+              {index < stories.length - 1 && (
                 <SportSeparator3D
-                  sport={mockStories[index + 1].user.sport}
+                  sport={stories[index + 1].user.sport}
                   index={index + 1}
                   className="mx-1"
                 />
               )}
             </React.Fragment>
           ))}
+
           {/* Right padding for scroll */}
           <div className="w-2" />
         </div>
