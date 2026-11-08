@@ -155,7 +155,7 @@ export function MotionRings({
               ? "border-amber-400/40 border-dashed"
               : "border-amber-400/40 shadow-[0_0_10px_rgba(245,158,11,0.2)]",
           shouldAnimate &&
-            "motion-safe:animate-[spin_18s_linear_infinite_reverse] group-hover:[animation-duration:9s]",
+            "motion-safe:animate-spin-reverse group-hover:[animation-duration:9s]",
         )}
         style={{
           inset: Math.max(3, Math.round(ringOffset * 0.35)),

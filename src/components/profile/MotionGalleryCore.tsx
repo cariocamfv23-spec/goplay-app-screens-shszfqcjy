@@ -77,7 +77,7 @@ export function MotionGalleryCore({
 
           {/* ANEL INTERMEDIÁRIO: DOURADO SOFT / ÂMBAR COM ROTAÇÃO ORBITAL REVERSA SUAVE */}
           <div
-            className="absolute inset-4 sm:inset-5 md:inset-6 rounded-full border border-amber-400/50 shadow-[0_0_30px_rgba(245,158,11,0.35)] motion-safe:animate-[spin_32s_linear_infinite_reverse]"
+            className="absolute inset-4 sm:inset-5 md:inset-6 rounded-full border border-amber-400/50 shadow-[0_0_30px_rgba(245,158,11,0.35)] motion-safe:animate-spin-reverse-gallery"
             style={{
               background:
                 "radial-gradient(circle, transparent 68%, rgba(217, 119, 6, 0.06) 88%, rgba(245, 158, 11, 0.2) 100%)",
