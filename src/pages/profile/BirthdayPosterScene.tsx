@@ -83,37 +83,60 @@ export function BirthdayPosterScene({
 
       {/* ====================================================================
           CAMADA A — MARCA-D'ÁGUA DA FOTOGRAFIA ORIGINAL DO ATLETA:
-          Usa EXCLUSIVAMENTE a foto original do perfil do próprio atleta
-          aniversariante ampliada ocupando o fundo com transparência e
-          escurecimento suave, preservando proporções, formato e rosto.
+          Foto do próprio atleta em escala refinada (não dominante), com
+          enquadramento centralizado, transições esmaecidas e escurecimento
+          suave em Roxo Serenity, garantindo que o painel central respire
+          e a composição permaneça perfeitamente equilibrada.
           ==================================================================== */}
       {hasPhoto && avatarUrl ? (
         <div className="absolute inset-0 overflow-hidden flex items-center justify-center">
-          <img
-            src={avatarUrl}
-            alt={userName || ""}
-            onError={() => setImageError(true)}
-            className="absolute inset-0 h-full w-full object-cover object-center bday-watermark-photo"
+          {/* Container com máscara radial suave para esmaecer as bordas da foto */}
+          <div
+            className="relative w-full h-full max-w-[85vw] max-h-[85vh] sm:max-w-[520px] sm:max-h-[700px] flex items-center justify-center pointer-events-none"
             style={{
-              filter: "brightness(0.68) contrast(1.15) saturate(0.85)",
-              opacity: 0.36,
+              maskImage:
+                "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0.95) 20%, rgba(0,0,0,0.6) 55%, transparent 80%)",
+              WebkitMaskImage:
+                "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0.95) 20%, rgba(0,0,0,0.6) 55%, transparent 80%)",
             }}
-          />
+          >
+            <img
+              src={avatarUrl}
+              alt={userName || ""}
+              onError={() => setImageError(true)}
+              className="w-full h-full object-cover object-top sm:object-center bday-watermark-photo rounded-3xl"
+              style={{
+                filter: "brightness(0.55) contrast(1.1) saturate(0.75)",
+                opacity: 0.22,
+              }}
+            />
+          </div>
+
           {/* Tom Serenity / escurecimento suave para integrar com a identidade GoPlay */}
           <div
             className="absolute inset-0 pointer-events-none"
             style={{
               background:
-                "radial-gradient(ellipse at 50% 45%, rgba(46,16,101,0.4) 0%, rgba(22,10,48,0.65) 60%, rgba(13,5,32,0.92) 100%)",
+                "radial-gradient(ellipse at 50% 45%, rgba(46,16,101,0.55) 0%, rgba(22,10,48,0.78) 55%, rgba(13,5,32,0.96) 100%)",
               mixBlendMode: "multiply",
             }}
           />
+
+          {/* Véu suave de profundidade Serenity com gradiente vertical */}
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background:
+                "linear-gradient(180deg, rgba(13,5,32,0.85) 0%, rgba(34,11,74,0.45) 45%, rgba(13,5,32,0.92) 100%)",
+            }}
+          />
+
           {/* Vinheta suave de borda para valorizar o painel central */}
           <div
             className="absolute inset-0 pointer-events-none"
             style={{
               background:
-                "radial-gradient(ellipse at 50% 50%, transparent 20%, rgba(13,5,32,0.45) 65%, rgba(13,5,32,0.95) 100%)",
+                "radial-gradient(ellipse at 50% 50%, transparent 15%, rgba(13,5,32,0.55) 60%, rgba(13,5,32,0.98) 100%)",
             }}
           />
         </div>

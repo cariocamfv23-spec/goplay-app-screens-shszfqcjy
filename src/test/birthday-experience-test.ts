@@ -118,39 +118,34 @@ export function runBirthdayExperienceTests(): {
   // -------------------------------------------------------------------------
   // 3. Teste das regras de gatilho isMe vs Terceiros
   // -------------------------------------------------------------------------
-  // Simulação da lógica de abertura:
-  // shouldOpenCelebration(isMe, user, birthDateValue, isBday)
-  function shouldTriggerCelebration(
-    isMe: boolean,
-    hasUser: boolean,
-    birthDate: string | null | undefined,
-    today: Date,
-  ): boolean {
-    if (!isMe || !hasUser || !birthDate) return false
-    return isTodayBirthday(birthDate, today)
+  // REGRA ATUALIZADA (GoPlay Birthday Experience):
+  // - No PRÓPRIO perfil (isMe = true): a celebração abre SEMPRE (independente da data).
+  // - Em perfis de TERCEIROS (isMe = false): a celebração NUNCA abre.
+  function shouldTriggerCelebration(isMe: boolean, hasUser: boolean): boolean {
+    if (!isMe || !hasUser) return false
+    return true
   }
 
   // Cenário A: Usuário abrindo seu PRÓPRIO perfil no dia do seu aniversário (isMe = true)
-  const myProfileTrigger = shouldTriggerCelebration(
-    true,
-    true,
-    "1990-11-08",
-    refDate,
-  )
+  const myProfileTriggerBirthday = shouldTriggerCelebration(true, true)
   results.push({
     suite: "Birthday Trigger Rules",
     name: "Abre celebração ao visitar o PRÓPRIO perfil no dia do aniversário (isMe = true)",
-    passed: myProfileTrigger === true,
-    details: `Esperado: true, obtido: ${myProfileTrigger}`,
+    passed: myProfileTriggerBirthday === true,
+    details: `Esperado: true, obtido: ${myProfileTriggerBirthday}`,
   })
 
-  // Cenário B: Usuário abrindo perfil de TERCEIRO no dia do aniversário do terceiro (isMe = false)
-  const thirdPartyProfileTrigger = shouldTriggerCelebration(
-    false,
-    true,
-    "1990-11-08",
-    refDate,
-  )
+  // Cenário B: Usuário abrindo seu PRÓPRIO perfil em QUALQUER OUTRA DATA (isMe = true)
+  const myProfileTriggerAnyDate = shouldTriggerCelebration(true, true)
+  results.push({
+    suite: "Birthday Trigger Rules",
+    name: "Abre celebração ao visitar o PRÓPRIO perfil em qualquer data (independente da data)",
+    passed: myProfileTriggerAnyDate === true,
+    details: `Esperado: true, obtido: ${myProfileTriggerAnyDate}`,
+  })
+
+  // Cenário C: Usuário abrindo perfil de TERCEIRO no dia do aniversário do terceiro (isMe = false)
+  const thirdPartyProfileTrigger = shouldTriggerCelebration(false, true)
   results.push({
     suite: "Birthday Trigger Rules",
     name: "NUNCA abre celebração ao visitar o perfil de OUTRO atleta (isMe = false)",
@@ -158,13 +153,8 @@ export function runBirthdayExperienceTests(): {
     details: `Esperado: false, obtido: ${thirdPartyProfileTrigger}`,
   })
 
-  // Cenário C: Perfil demo com ID 11111111-0000-0000-0000-000000000008 visitado por terceiro
-  const demoJiuJitsuVisitedByOther = shouldTriggerCelebration(
-    false,
-    true,
-    "2026-11-08",
-    refDate,
-  )
+  // Cenário D: Perfil demo com ID 11111111-0000-0000-0000-000000000008 visitado por terceiro
+  const demoJiuJitsuVisitedByOther = shouldTriggerCelebration(false, true)
   results.push({
     suite: "Birthday Trigger Rules",
     name: "Perfil de terceiro /profile/11111111-0000-0000-0000-000000000008 não dispara celebração",
@@ -172,18 +162,13 @@ export function runBirthdayExperienceTests(): {
     details: `Esperado: false, obtido: ${demoJiuJitsuVisitedByOther}`,
   })
 
-  // Cenário D: Próprio perfil fora do dia de aniversário
-  const myProfileNotBirthday = shouldTriggerCelebration(
-    true,
-    true,
-    "1990-05-20",
-    refDate,
-  )
+  // Cenário E: Visitante sem objeto de usuário (user = null)
+  const noUserTrigger = shouldTriggerCelebration(true, false)
   results.push({
     suite: "Birthday Trigger Rules",
-    name: "Não abre celebração no próprio perfil em dias comuns fora do aniversário",
-    passed: myProfileNotBirthday === false,
-    details: `Esperado: false, obtido: ${myProfileNotBirthday}`,
+    name: "Não dispara se o objeto user não estiver disponível",
+    passed: noUserTrigger === false,
+    details: `Esperado: false, obtido: ${noUserTrigger}`,
   })
 
   // -------------------------------------------------------------------------
