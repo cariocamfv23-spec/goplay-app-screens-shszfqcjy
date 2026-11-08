@@ -84,7 +84,8 @@ export default function Profile() {
     ? myLiveProfile
     : remoteProfile
 
-  // Fallback to mock profile only if viewing a legacy mock ID and not found in Supabase
+  // Fallback to mock profile only if viewing a legacy mock ID and not found in Supabase.
+  // CRUCIAL: Nunca usar mockCurrentUser para outro perfil (/profile/:id).
   const isUuid =
     id &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
@@ -142,10 +143,31 @@ export default function Profile() {
     )
   }
 
+  // Base template para preenchimento de campos não fornecidos:
+  // Para perfil próprio (isMe), usa fallbackMock (mockCurrentUser).
+  // Para outros perfis, NUNCA usa mockCurrentUser para evitar contaminação de nome/dados de terceiros.
+  const baseUserTemplate = isMe
+    ? fallbackMock || mockCurrentUser
+    : fallbackMock || {
+        id: id || "",
+        name: "",
+        username: "",
+        avatar: "",
+        cover: "",
+        rating: 5.0,
+        followers: "0",
+        following: "0",
+        type: "athlete",
+        location: "Brasil",
+        bio: "",
+        sport: "Esporte",
+        position: "Goplay",
+      }
+
   // Adapt into display user shape, seamlessly merging navInitialProfile while remoteProfile loads
   const user = activeProfileRow
     ? {
-        ...(fallbackMock || mockCurrentUser),
+        ...baseUserTemplate,
         id: activeProfileRow.id,
         name:
           activeProfileRow.full_name ||
@@ -185,17 +207,15 @@ export default function Profile() {
           "athlete",
         cover_url: activeProfileRow.cover_url || navInitialProfile?.cover_url,
         cover_type: activeProfileRow.cover_type,
-        // Real fields attached for views (Note: birth_date is strictly omitted for other users)
-        rawProfile: isMe
-          ? activeProfileRow
-          : {
-              ...activeProfileRow,
-              birth_date: undefined, // ensure confidential birth date is never shown on other profiles
-            },
+        // Data de nascimento para comemoração e cálculo de idade
+        birthDate:
+          activeProfileRow.birth_date || (fallbackMock as any)?.birthDate,
+        birth_date: activeProfileRow.birth_date,
+        rawProfile: activeProfileRow,
       }
     : navInitialProfile
       ? {
-          ...(fallbackMock || mockCurrentUser),
+          ...baseUserTemplate,
           id: navInitialProfile.id || id,
           name: navInitialProfile.name || "Usuário Goplay",
           avatar:
@@ -208,7 +228,7 @@ export default function Profile() {
           type: navInitialProfile.type || "athlete",
           cover_url: navInitialProfile.cover_url,
         }
-      : fallbackMock || mockCurrentUser
+      : fallbackMock || (isMe ? mockCurrentUser : null)
 
   const profileType =
     activeProfileRow?.account_type ||
@@ -225,7 +245,7 @@ export default function Profile() {
 
   return (
     <div className="min-h-screen bg-background pb-20">
-      <BirthdayCelebration user={user} isMe={Boolean(isMe)} />
+      {user && <BirthdayCelebration user={user} isMe={Boolean(isMe)} />}
 
       {/* Quick Public Action Bar for shared links & visitors */}
       <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-md px-4 py-2 border-b border-border/40 flex items-center justify-between">

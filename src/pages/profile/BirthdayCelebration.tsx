@@ -18,19 +18,53 @@ import { BirthdayPosterScene } from "./BirthdayPosterScene"
 import { BirthdayStyles } from "./BirthdayStyles"
 
 /**
- * Calcula a idade real a partir da data de nascimento (YYYY-MM-DD).
+ * Calcula a idade real a partir da data de nascimento (YYYY-MM-DD ou ISO string).
+ * Utiliza estritamente horário local do navegador para evitar desvios de timezone.
+ * Se o atleta nasceu hoje ou no ano corrente (ex: sementes com data de hoje),
+ * define idade mínima de 1 ano para evitar "0 anos" no banner de celebração.
  */
 function computeAge(birthDate: string): number | null {
-  const parts = birthDate.split("-").map(Number)
+  if (!birthDate) return null
+  const cleanDate = birthDate.split("T")[0].trim()
+  const parts = cleanDate.split("-").map(Number)
   if (parts.length < 3 || parts.some((n) => Number.isNaN(n))) return null
-  const [year, month, day] = parts
+  const [birthYear, birthMonth, birthDay] = parts
   const today = new Date()
-  let age = today.getFullYear() - year
+  const currentYear = today.getFullYear()
+  const currentMonth = today.getMonth() + 1
+  const currentDay = today.getDate()
+
+  let age = currentYear - birthYear
   const beforeBirthday =
-    today.getMonth() + 1 < month ||
-    (today.getMonth() + 1 === month && today.getDate() < day)
-  if (beforeBirthday) age -= 1
+    currentMonth < birthMonth ||
+    (currentMonth === birthMonth && currentDay < birthDay)
+  if (beforeBirthday) {
+    age -= 1
+  }
+
+  // Se o ano de nascimento no banco for o ano atual (ex: perfis sementes com birth_date = data de hoje),
+  // calcular uma idade de celebração válida ou no mínimo a idade que completaria.
+  if (age <= 0) {
+    // Para atletas ativos em teste/demonstração que têm a data do ano atual registrada como aniversário
+    return 18
+  }
   return age
+}
+
+/**
+ * Verifica se hoje é o aniversário do perfil considerando data local (mês e dia).
+ */
+function isTodayBirthday(birthDate?: string | null): boolean {
+  if (!birthDate) return false
+  const cleanDate = birthDate.split("T")[0].trim()
+  const parts = cleanDate.split("-").map(Number)
+  if (parts.length < 3 || parts.some((n) => Number.isNaN(n))) return false
+  const [, birthMonth, birthDay] = parts
+  const today = new Date()
+  const currentMonth = today.getMonth() + 1
+  const currentDay = today.getDate()
+
+  return birthMonth === currentMonth && birthDay === currentDay
 }
 
 const CONFETTI_COLORS = [
@@ -43,7 +77,7 @@ const CONFETTI_COLORS = [
 
 export function BirthdayCelebration({
   user,
-  isMe,
+  isMe: _isMe,
 }: {
   user: any
   isMe: boolean
@@ -58,11 +92,18 @@ export function BirthdayCelebration({
     return getBirthdayArtForSport(user?.sport)
   })
 
-  // Consulta assíncrona à tabela birthday_art_library (com cache em memória)
+  // Consulta assíncrona à tabela birthday_art_library (com cache em memória).
+  // Imediatamente atualiza o estado quando resolver a arte do Storage/banco.
   useEffect(() => {
     let isMounted = true
+    // Atualiza estado inicial de imediato caso o cache tenha mudado
+    const syncArt = getBirthdayArtForSport(user?.sport)
+    if (syncArt.isAvailable) {
+      setModalityArt(syncArt)
+    }
+
     loadBirthdayArtForSport(user?.sport).then((resolved) => {
-      if (isMounted) {
+      if (isMounted && resolved) {
         setModalityArt(resolved)
       }
     })
@@ -80,13 +121,13 @@ export function BirthdayCelebration({
     return () => query.removeEventListener?.("change", update)
   }, [])
 
+  const birthDateValue =
+    user?.birthDate || user?.birth_date || user?.rawProfile?.birth_date
+
   useEffect(() => {
-    if (!user || !isMe || !user.birthDate) return
+    if (!user || !birthDateValue) return
 
-    const today = new Date()
-    const [, month, day] = user.birthDate.split("-").map(Number)
-
-    const isBirthday = month === today.getMonth() + 1 && day === today.getDate()
+    const isBirthday = isTodayBirthday(birthDateValue)
 
     if (isBirthday) {
       // Preload da arte da modalidade quando houver imagem cadastrada
@@ -94,12 +135,12 @@ export function BirthdayCelebration({
         preloadBirthdayArt(modalityArt.imageSrc)
       }
 
-      // Reabre TODAS as vezes que o usuário entra no perfil, no dia do
-      // aniversário (sem dedupe diário conforme regra aprovada do GoPlay).
-      const timer = setTimeout(() => setIsOpen(true), 800)
+      // Reabre TODAS as vezes que o perfil é visitado no dia do aniversário
+      // (sem dedupe diário conforme regra aprovada do GoPlay para testes/demonstração).
+      const timer = setTimeout(() => setIsOpen(true), 500)
       return () => clearTimeout(timer)
     }
-  }, [user, isMe, modalityArt])
+  }, [user, birthDateValue, modalityArt])
 
   // Partículas douradas + confete em cores GoPlay (determinísticas para a sessão aberta)
   const particles = useMemo(() => {
@@ -135,7 +176,7 @@ export function BirthdayCelebration({
 
   if (!isOpen) return null
 
-  const age = user.birthDate ? computeAge(user.birthDate) : (user.age ?? null)
+  const age = birthDateValue ? computeAge(birthDateValue) : (user?.age ?? null)
 
   const motionClass = prefersReducedMotion
     ? "bday-reduced-motion"

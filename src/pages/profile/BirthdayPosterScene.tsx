@@ -58,7 +58,7 @@ export function BirthdayPosterScene({
 
   return (
     <div
-      className={`fixed inset-0 overflow-hidden pointer-events-none ${motionClass}`}
+      className={`fixed inset-0 w-screen h-screen overflow-hidden ${motionClass}`}
       aria-hidden="true"
       style={{ zIndex: 55 }}
       data-testid="birthday-poster-scene"
@@ -66,13 +66,14 @@ export function BirthdayPosterScene({
       data-art-status={hasRealArt ? "real" : "provisional-placeholder"}
     >
       {/* ====================================================================
-          CAMADA B — ISOLAMENTO VISUAL TOTAL:
-          Fundo 100% opaco cobrindo 100vw x 100vh. Impede vazamento de
-          qualquer botão, imagem de capa ou texto do perfil.
+          CAMADA B — ISOLAMENTO VISUAL TOTAL (100% OPACO):
+          Cobre absolutamente 100vw x 100vh e bloqueia eventos por baixo.
+          Impede qualquer vazamento visual do perfil (capa, botões, bio, header).
           ==================================================================== */}
       <div
-        className="absolute inset-0"
+        className="absolute inset-0 w-full h-full"
         style={{
+          backgroundColor: "#0d0520",
           background:
             "linear-gradient(180deg, #0d0520 0%, #160a33 26%, #220b4a 60%, #0d0520 100%)",
         }}
