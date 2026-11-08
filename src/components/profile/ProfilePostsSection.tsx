@@ -49,7 +49,7 @@ export function ProfilePostsSection({
   userAvatar,
   userSport,
   userPosition,
-  initialViewMode = "feed",
+  initialViewMode = "gallery",
   onViewModeChange,
 }: ProfilePostsSectionProps) {
   const { user: authUser, profile: authProfile } = useAuth()
@@ -598,25 +598,6 @@ export function ProfilePostsSection({
           <div className="flex items-center gap-1.5">
             <Button
               type="button"
-              variant={viewMode === "feed" ? "default" : "outline"}
-              size="sm"
-              onClick={() => {
-                setViewMode("feed")
-                onViewModeChange?.("feed")
-              }}
-              className={cn(
-                "h-8 px-3 text-xs font-bold gap-1.5 transition-all rounded-full",
-                viewMode === "feed"
-                  ? "shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <Grid className="w-3.5 h-3.5" />
-              <span>Feed</span>
-            </Button>
-
-            <Button
-              type="button"
               variant={viewMode === "gallery" ? "default" : "outline"}
               size="sm"
               onClick={() => {
@@ -632,6 +613,25 @@ export function ProfilePostsSection({
             >
               <Sparkles className="w-3.5 h-3.5 text-amber-300" />
               <span>Motion Gallery</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant={viewMode === "feed" ? "default" : "outline"}
+              size="sm"
+              onClick={() => {
+                setViewMode("feed")
+                onViewModeChange?.("feed")
+              }}
+              className={cn(
+                "h-8 px-3 text-xs font-bold gap-1.5 transition-all rounded-full",
+                viewMode === "feed"
+                  ? "shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <Grid className="w-3.5 h-3.5" />
+              <span>Feed</span>
             </Button>
           </div>
 

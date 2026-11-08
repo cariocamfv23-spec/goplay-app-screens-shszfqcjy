@@ -132,7 +132,7 @@ export default function AthleteView({
   const navigate = useNavigate()
   const { user: authUser } = useAuth()
   const { t } = useT()
-  const [activeTab, setActiveTab] = useState("posts")
+  const [activeTab, setActiveTab] = useState("gallery")
   const [user, setUser] = useState(initialUser)
 
   // Keep internal user in sync with incoming prop updates (e.g. async Supabase fetch in Profile.tsx)
@@ -1030,23 +1030,23 @@ export default function AthleteView({
         )}
 
         <Tabs
-          defaultValue="posts"
+          defaultValue="gallery"
           className="w-full"
           onValueChange={setActiveTab}
         >
           <TabsList className="w-full flex overflow-x-auto bg-transparent border-b rounded-none h-12 p-0 scrollbar-hide justify-start">
-            <TabsTrigger
-              value="posts"
-              className="flex-1 min-w-max px-4 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent"
-            >
-              <Grid className="h-4 w-4 mr-2" /> {t("profile.tabsPosts")}
-            </TabsTrigger>
             <TabsTrigger
               value="gallery"
               className="flex-1 min-w-max px-4 rounded-none border-b-2 border-transparent data-[state=active]:border-amber-400 data-[state=active]:text-amber-300 data-[state=active]:bg-transparent font-semibold"
             >
               <Sparkles className="h-4 w-4 mr-2 text-amber-400 animate-pulse" />{" "}
               {t("profile.tabsGallery") || "Galeria"}
+            </TabsTrigger>
+            <TabsTrigger
+              value="posts"
+              className="flex-1 min-w-max px-4 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent"
+            >
+              <Grid className="h-4 w-4 mr-2" /> {t("profile.tabsPosts")}
             </TabsTrigger>
             <TabsTrigger
               value="media"
@@ -1069,21 +1069,6 @@ export default function AthleteView({
           </TabsList>
 
           <TabsContent
-            value="posts"
-            className="mt-4 animate-in slide-in-from-bottom-2 duration-500"
-          >
-            <ProfilePostsSection
-              userId={user.id}
-              isMe={isMe}
-              userName={user.name}
-              userAvatar={user.avatar}
-              userSport={user.sport}
-              userPosition={user.position}
-              initialViewMode="feed"
-            />
-          </TabsContent>
-
-          <TabsContent
             value="gallery"
             className="mt-4 animate-in slide-in-from-bottom-2 duration-500"
           >
@@ -1095,6 +1080,21 @@ export default function AthleteView({
               userSport={user.sport}
               userPosition={user.position}
               initialViewMode="gallery"
+            />
+          </TabsContent>
+
+          <TabsContent
+            value="posts"
+            className="mt-4 animate-in slide-in-from-bottom-2 duration-500"
+          >
+            <ProfilePostsSection
+              userId={user.id}
+              isMe={isMe}
+              userName={user.name}
+              userAvatar={user.avatar}
+              userSport={user.sport}
+              userPosition={user.position}
+              initialViewMode="feed"
             />
           </TabsContent>
 

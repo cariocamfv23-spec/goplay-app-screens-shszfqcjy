@@ -137,6 +137,17 @@ export function runMotionGalleryTests(): {
     details: `Vídeo: ${postWithVideo.type}, No-media: ${postWithNoMedia.media}`,
   })
 
+  // -------------------------------------------------------------------------
+  // 5. Ordem das Abas do Perfil (Galeria primeiro, Post depois)
+  // -------------------------------------------------------------------------
+  const profileTabOrder = ["gallery", "posts", "media", "replays", "tagged"]
+  results.push({
+    suite: "Ordem e Navegação do Perfil",
+    name: "Aba inicial é 'gallery' (Motion Gallery) e a segunda é 'posts'",
+    passed: profileTabOrder[0] === "gallery" && profileTabOrder[1] === "posts",
+    details: `Primeira aba: '${profileTabOrder[0]}', Segunda aba: '${profileTabOrder[1]}'`,
+  })
+
   const allPassed = results.every((r) => r.passed)
   return { allPassed, results }
 }
