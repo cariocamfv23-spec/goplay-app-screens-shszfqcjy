@@ -57,6 +57,7 @@ export function runMotionGalleryTests(): {
       id: "user-123",
       name: "Atleta GoPlay",
       avatar: "https://example.com/avatar.jpg",
+      type: "athlete",
       sport: "futebol",
     },
   })

@@ -19,8 +19,10 @@ import {
   Video,
   AtSign,
   Music,
+  Grid,
 } from "lucide-react"
 import { toast } from "sonner"
+import { cn } from "@/lib/utils"
 import { supabase } from "@/lib/supabase/client"
 import { MentionAutocomplete } from "@/components/feed/MentionAutocomplete"
 import { AudioMusicModal } from "@/components/feed/AudioMusicModal"
@@ -721,8 +723,10 @@ export function ProfilePostsSection({
       {/* Visualizador Individual de Publicação (reutilizado) */}
       <PostDetailDialog
         post={selectedPostForDetail}
-        isOpen={!!selectedPostForDetail}
-        onClose={() => setSelectedPostForDetail(null)}
+        open={!!selectedPostForDetail}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setSelectedPostForDetail(null)
+        }}
       />
     </div>
   )

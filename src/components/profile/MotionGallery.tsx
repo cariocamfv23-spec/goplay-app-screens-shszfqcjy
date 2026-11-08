@@ -12,9 +12,12 @@ import {
 } from "lucide-react"
 import type { PostItem } from "@/services/feed"
 import {
+  type MotionGalleryAthlete,
   type MotionGalleryProps,
+  type MotionGalleryPost,
   formatPostForViewer,
   getSportAuraIcon,
+  distributeMotionGalleryPosts,
 } from "./motion-gallery-types"
 import { MotionGalleryCore } from "./MotionGalleryCore"
 
@@ -324,5 +327,5 @@ export function MotionGallery({
     </div>
   )
 }
-export { formatPostForViewer, getSportAuraIcon }
-export type { MotionGalleryAthlete, MotionGalleryProps }
+export { formatPostForViewer, getSportAuraIcon, distributeMotionGalleryPosts }
+export type { MotionGalleryAthlete, MotionGalleryProps, MotionGalleryPost }

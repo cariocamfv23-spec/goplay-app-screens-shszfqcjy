@@ -1,5 +1,7 @@
 import type { PostItem } from "@/services/feed"
 
+export type MotionGalleryPost = PostItem
+
 export interface MotionGalleryAthlete {
   id?: string
   name: string
@@ -14,6 +16,61 @@ export interface MotionGalleryProps {
   onSelectPost: (post: any) => void
   className?: string
   isMe?: boolean
+}
+
+export interface MotionGallerySideItem {
+  post: PostItem
+  idx: number
+}
+
+export interface DistributedMotionGalleryPosts {
+  leftCol: MotionGallerySideItem[]
+  rightCol: MotionGallerySideItem[]
+  bottomStrip: PostItem[]
+  totalCount: number
+}
+
+/**
+ * Distribui as publicações entre colunas laterais e tira inferior.
+ */
+export function distributeMotionGalleryPosts(
+  posts: PostItem[],
+): DistributedMotionGalleryPosts {
+  const visualPosts = posts.filter(
+    (p) =>
+      (p.media && p.media.length > 0) ||
+      p.videoUrl ||
+      p.type === "image" ||
+      p.type === "video",
+  )
+  const target = visualPosts.length > 0 ? visualPosts : posts
+
+  if (target.length === 0) {
+    return {
+      leftCol: [],
+      rightCol: [],
+      bottomStrip: [],
+      totalCount: 0,
+    }
+  }
+
+  const leftCol: MotionGallerySideItem[] = []
+  const rightCol: MotionGallerySideItem[] = []
+
+  target.forEach((post, i) => {
+    if (i % 2 === 0) {
+      if (leftCol.length < 3) leftCol.push({ post, idx: i })
+    } else {
+      if (rightCol.length < 3) rightCol.push({ post, idx: i })
+    }
+  })
+
+  return {
+    leftCol,
+    rightCol,
+    bottomStrip: target,
+    totalCount: target.length,
+  }
 }
 
 /**
