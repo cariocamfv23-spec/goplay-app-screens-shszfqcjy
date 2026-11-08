@@ -14,19 +14,25 @@ import { BirthdayStyles } from "./BirthdayStyles"
 /**
  * Calcula a idade real a partir da data de nascimento (YYYY-MM-DD ou ISO string).
  * Utiliza estritamente horário local do navegador para evitar desvios de timezone.
- * Se o atleta nasceu hoje ou no ano corrente (ex: sementes com data de hoje),
- * define idade padrão 18 para evitar "0 anos" no banner de celebração.
+ *
+ * REGRA ESTRITA GoPlay:
+ * - Se a idade calculada for <= 0 ou se a data for inválida, retorna null (ocultando o chip de idade).
+ * - NUNCA exibe "0 ANOS" e NUNCA inventa idade fictícia.
  */
-function computeAge(birthDate?: string | null): number | null {
+export function computeBirthdayAge(
+  birthDate?: string | null,
+  referenceDate: Date = new Date(),
+): number | null {
   if (!birthDate) return null
   const cleanDate = birthDate.split("T")[0].trim()
   const parts = cleanDate.split("-").map(Number)
   if (parts.length < 3 || parts.some((n) => Number.isNaN(n))) return null
   const [birthYear, birthMonth, birthDay] = parts
-  const today = new Date()
-  const currentYear = today.getFullYear()
-  const currentMonth = today.getMonth() + 1
-  const currentDay = today.getDate()
+  if (!birthYear || !birthMonth || !birthDay) return null
+
+  const currentYear = referenceDate.getFullYear()
+  const currentMonth = referenceDate.getMonth() + 1
+  const currentDay = referenceDate.getDate()
 
   let age = currentYear - birthYear
   const beforeBirthday =
@@ -36,26 +42,28 @@ function computeAge(birthDate?: string | null): number | null {
     age -= 1
   }
 
-  // Se o ano de nascimento for o ano atual (perfis demo/testes com birth_date = data de hoje)
-  // ou resultou em <= 0, usa idade padrão de 18 anos conforme especificação.
+  // Idades menores ou iguais a zero (ex: data cadastrada com o ano corrente ou futuro)
+  // são inválidas para exibição do chip comemorativo: ocultar sem inventar valores.
   if (age <= 0) {
-    return 18
+    return null
   }
   return age
 }
 
 /**
- * Verifica se hoje é o aniversário do perfil considerando data local (mês e dia).
+ * Verifica se a data de referência coincide com o dia e mês de aniversário do perfil (fuso local).
  */
-function isTodayBirthday(birthDate?: string | null): boolean {
+export function isTodayBirthday(
+  birthDate?: string | null,
+  referenceDate: Date = new Date(),
+): boolean {
   if (!birthDate) return false
   const cleanDate = birthDate.split("T")[0].trim()
   const parts = cleanDate.split("-").map(Number)
   if (parts.length < 3 || parts.some((n) => Number.isNaN(n))) return false
   const [, birthMonth, birthDay] = parts
-  const today = new Date()
-  const currentMonth = today.getMonth() + 1
-  const currentDay = today.getDate()
+  const currentMonth = referenceDate.getMonth() + 1
+  const currentDay = referenceDate.getDate()
 
   return birthMonth === currentMonth && birthDay === currentDay
 }
@@ -70,7 +78,7 @@ const CONFETTI_COLORS = [
 
 export function BirthdayCelebration({
   user,
-  isMe: _isMe,
+  isMe,
 }: {
   user: any
   isMe: boolean
@@ -92,18 +100,24 @@ export function BirthdayCelebration({
     user?.birthDate || user?.birth_date || user?.rawProfile?.birth_date
 
   useEffect(() => {
-    if (!user || !birthDateValue) return
+    // REGRA DE GATILHO ORIGINAL GOPLAY:
+    // A celebração abre SOMENTE quando o usuário abre o SEU PRÓPRIO perfil (isMe = true).
+    // Ao abrir o perfil de TERCEIROS (isMe = false), nenhuma celebração deve ser disparada.
+    if (!isMe || !user || !birthDateValue) {
+      setIsOpen(false)
+      return
+    }
 
     const isBirthday = isTodayBirthday(birthDateValue)
 
     if (isBirthday) {
-      // Reabre a cada visita ao perfil no dia do aniversário (dedupe desativado a pedido do usuário).
+      // Reabre a cada visita ao próprio perfil no dia do aniversário (sem dedupe, comportamento aprovado).
       const timer = setTimeout(() => setIsOpen(true), 400)
       return () => clearTimeout(timer)
     } else {
       setIsOpen(false)
     }
-  }, [user, birthDateValue])
+  }, [isMe, user, birthDateValue])
 
   // Partículas douradas + confete em cores GoPlay (determinísticas para a sessão aberta)
   const particles = useMemo(() => {
@@ -139,13 +153,14 @@ export function BirthdayCelebration({
 
   if (!isOpen) return null
 
-  const computed = computeAge(birthDateValue)
+  // Cálculo de idade real com fuso local. Se <= 0 ou indefinida, o chip fica estritamente oculto (age = null).
+  const computed = computeBirthdayAge(birthDateValue)
   const age =
     computed && computed > 0
       ? computed
-      : user?.age && user.age > 0
+      : typeof user?.age === "number" && user.age > 0
         ? user.age
-        : 18
+        : null
 
   const motionClass = prefersReducedMotion
     ? "bday-reduced-motion"
@@ -311,9 +326,10 @@ export function BirthdayCelebration({
                 {t("profile.birthday.greeting", { name: userName })}
               </p>
               <div className="flex items-center justify-center gap-1.5 flex-wrap">
-                {age != null && (
+                {age !== null && age > 0 && (
                   <span
                     className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-gold to-amber-500 text-purple-950 text-[0.7rem] sm:text-xs font-black uppercase tracking-wider border border-amber-200/60 shadow-[0_0_12px_rgba(250,204,21,0.4)]`}
+                    data-testid="birthday-age-badge"
                   >
                     <Trophy className="h-3 w-3" />
                     <span>{age}</span>

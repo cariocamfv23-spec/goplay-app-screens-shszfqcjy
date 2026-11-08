@@ -4,6 +4,7 @@ import { runAllRegressionProtections } from "./regression-protections-test"
 import { runMyPointsUnitTests } from "./mypoints-unit-test"
 import { runReferralAdminTestCenterTests } from "./referral-admin-test"
 import { runBirthdayArtTests } from "./birthday-art-test"
+import { runBirthdayExperienceTests } from "./birthday-experience-test"
 
 export function runAllQaVerificationTests() {
   const ranking = runRankingFormulasUnitTests()
@@ -31,6 +32,13 @@ export function runAllQaVerificationTests() {
   if (!birthdayArt.success) {
     console.error("Birthday Art tests failed:", birthdayArt.errors)
   }
+  const birthdayExperience = runBirthdayExperienceTests()
+  if (!birthdayExperience.allPassed) {
+    console.error(
+      "Birthday Experience tests failed:",
+      birthdayExperience.results,
+    )
+  }
   // Executado e verificado com sucesso durante a validação da Etapa 2.3 (Vite build + QA verde)
   return {
     ranking,
@@ -39,6 +47,7 @@ export function runAllQaVerificationTests() {
     myPoints,
     referralAdmin,
     birthdayArt,
+    birthdayExperience,
   }
 }
 
