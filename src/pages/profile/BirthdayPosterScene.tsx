@@ -83,21 +83,22 @@ export function BirthdayPosterScene({
 
       {/* ====================================================================
           CAMADA A — MARCA-D'ÁGUA DA FOTOGRAFIA ORIGINAL DO ATLETA:
-          Foto do próprio atleta em escala refinada (não dominante), com
-          enquadramento centralizado, transições esmaecidas e escurecimento
-          suave em Roxo Serenity, garantindo que o painel central respire
-          e a composição permaneça perfeitamente equilibrada.
+          Foto do próprio atleta em escala de tela cheia, com rosto e traços
+          claramente reconhecíveis e visíveis ao redor do painel central.
+          Opacidade calibrada (~0.42), filtro preservando nitidez/brilho,
+          máscara com ampla área visível e escurecimento suave em Roxo Serenity
+          apenas o suficiente para preservar contraste com o painel central.
           ==================================================================== */}
       {hasPhoto && avatarUrl ? (
         <div className="absolute inset-0 overflow-hidden flex items-center justify-center">
-          {/* Container com máscara radial suave para esmaecer as bordas da foto */}
+          {/* Container amplo em quase toda a tela com máscara radial suave nas extremidades */}
           <div
-            className="relative w-full h-full max-w-[85vw] max-h-[85vh] sm:max-w-[520px] sm:max-h-[700px] flex items-center justify-center pointer-events-none"
+            className="relative w-full h-full max-w-[96vw] max-h-[96vh] sm:max-w-[680px] sm:max-h-[860px] flex items-center justify-center pointer-events-none"
             style={{
               maskImage:
-                "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0.95) 20%, rgba(0,0,0,0.6) 55%, transparent 80%)",
+                "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,1) 45%, rgba(0,0,0,0.85) 70%, transparent 98%)",
               WebkitMaskImage:
-                "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0.95) 20%, rgba(0,0,0,0.6) 55%, transparent 80%)",
+                "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,1) 45%, rgba(0,0,0,0.85) 70%, transparent 98%)",
             }}
           >
             <img
@@ -106,37 +107,37 @@ export function BirthdayPosterScene({
               onError={() => setImageError(true)}
               className="w-full h-full object-cover object-top sm:object-center bday-watermark-photo rounded-3xl"
               style={{
-                filter: "brightness(0.55) contrast(1.1) saturate(0.75)",
-                opacity: 0.22,
+                filter: "brightness(0.78) contrast(1.12) saturate(0.92)",
+                opacity: 0.42,
               }}
             />
           </div>
 
-          {/* Tom Serenity / escurecimento suave para integrar com a identidade GoPlay */}
+          {/* Tom Serenity suave para integrar com a identidade GoPlay sem apagar o rosto */}
           <div
             className="absolute inset-0 pointer-events-none"
             style={{
               background:
-                "radial-gradient(ellipse at 50% 45%, rgba(46,16,101,0.55) 0%, rgba(22,10,48,0.78) 55%, rgba(13,5,32,0.96) 100%)",
+                "radial-gradient(ellipse at 50% 45%, rgba(76,29,149,0.25) 0%, rgba(46,16,101,0.48) 55%, rgba(13,5,32,0.85) 100%)",
               mixBlendMode: "multiply",
             }}
           />
 
-          {/* Véu suave de profundidade Serenity com gradiente vertical */}
+          {/* Véu sutil de profundidade Serenity com gradiente vertical */}
           <div
             className="absolute inset-0 pointer-events-none"
             style={{
               background:
-                "linear-gradient(180deg, rgba(13,5,32,0.85) 0%, rgba(34,11,74,0.45) 45%, rgba(13,5,32,0.92) 100%)",
+                "linear-gradient(180deg, rgba(13,5,32,0.55) 0%, rgba(34,11,74,0.18) 45%, rgba(13,5,32,0.75) 100%)",
             }}
           />
 
-          {/* Vinheta suave de borda para valorizar o painel central */}
+          {/* Vinheta periférica suave para valorizar o painel e o rosto */}
           <div
             className="absolute inset-0 pointer-events-none"
             style={{
               background:
-                "radial-gradient(ellipse at 50% 50%, transparent 15%, rgba(13,5,32,0.55) 60%, rgba(13,5,32,0.98) 100%)",
+                "radial-gradient(ellipse at 50% 50%, transparent 35%, rgba(13,5,32,0.35) 70%, rgba(13,5,32,0.88) 100%)",
             }}
           />
         </div>

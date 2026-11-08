@@ -1,5 +1,5 @@
 /**
- * Suíte de Testes de Regressão da GoPlay Birthday Experience (versão 0.0.1273)
+ * Suíte de Testes de Regressão da GoPlay Birthday Experience (versão 0.0.1275)
  *
  * Cobertura mandatória:
  * 1. Gatilho isMe:
