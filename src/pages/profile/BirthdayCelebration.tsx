@@ -189,16 +189,16 @@ export function BirthdayCelebration({
 
       {/* ====================================================================
           CAMADA C: PAINEL CENTRAL DE ANIVERSÁRIO (COMPACTO & CINEMATOGRÁFICO)
-          - Largura refinada: w-[75vw] max-w-[280px] (permite visualizar a foto ao redor)
+          - Largura calibrada: w-[72vw] max-w-[264px] (permite que a foto de fundo
+            com o rosto do atleta fique ainda mais visível e nítida em volta)
           - Altura enxuta e proporcional: paddings e espaçamentos internos harmônicos
-          - Permite que a foto em marca-d'água de fundo respire e seja reconhecida
           - Tipografia de alto impacto GoPlay (Roxo Serenity + Dourado Soft)
           - Botão de ação e textos 100% legíveis sem rolagem interna
           ==================================================================== */}
       <DialogContent
-        className={`bday-modal !left-1/2 !top-1/2 !z-[60] !-translate-x-1/2 !-translate-y-1/2 w-[75vw] max-w-[280px] max-h-[86vh] overflow-hidden rounded-2xl border border-gold/85 p-0 shadow-[0_0_32px_rgba(250,204,21,0.35),0_0_65px_rgba(124,58,237,0.5)] backdrop-blur-md ${motionClass}`}
+        className={`bday-modal !left-1/2 !top-1/2 !z-[60] !-translate-x-1/2 !-translate-y-1/2 w-[72vw] max-w-[264px] max-h-[84vh] overflow-hidden rounded-2xl border border-gold/85 p-0 shadow-[0_0_32px_rgba(250,204,21,0.35),0_0_65px_rgba(124,58,237,0.5)] backdrop-blur-md ${motionClass}`}
         style={{
-          backgroundColor: "rgba(22,10,48,0.96)",
+          backgroundColor: "rgba(22,10,48,0.94)",
         }}
         data-testid="birthday-celebration-panel"
       >

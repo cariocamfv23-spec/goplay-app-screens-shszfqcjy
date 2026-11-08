@@ -82,62 +82,62 @@ export function BirthdayPosterScene({
       />
 
       {/* ====================================================================
-          CAMADA A — MARCA-D'ÁGUA DA FOTOGRAFIA ORIGINAL DO ATLETA:
-          Foto do próprio atleta em escala de tela cheia, com rosto e traços
-          claramente reconhecíveis e visíveis ao redor do painel central.
-          Opacidade calibrada (~0.42), filtro preservando nitidez/brilho,
-          máscara com ampla área visível e escurecimento suave em Roxo Serenity
-          apenas o suficiente para preservar contraste com o painel central.
+          CAMADA A — FOTOGRAFIA ORIGINAL DO ATLETA CALIBRADA COM NITIDEZ FACIAL:
+          Foto do próprio atleta em tela cheia com ponto focal centralizado no
+          rosto/topo (object-[center_20%]), escala cinematográfica otimizada
+          para que a face fique amplamente visível, nítida e reconhecível acima,
+          abaixo e nas laterais do painel central.
+          Opacidade (~0.72) e filtros de nitidez calibrados para que os traços
+          do rosto do atleta não fiquem afogados em sombras ou borrões roxos.
           ==================================================================== */}
       {hasPhoto && avatarUrl ? (
         <div className="absolute inset-0 overflow-hidden flex items-center justify-center">
-          {/* Container amplo em quase toda a tela com máscara radial suave nas extremidades */}
+          {/* Container em tela cheia (100vw x 100vh) com máscara suave apenas nas bordas extremas */}
           <div
-            className="relative w-full h-full max-w-[96vw] max-h-[96vh] sm:max-w-[680px] sm:max-h-[860px] flex items-center justify-center pointer-events-none"
+            className="relative w-full h-full flex items-center justify-center pointer-events-none"
             style={{
               maskImage:
-                "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,1) 45%, rgba(0,0,0,0.85) 70%, transparent 98%)",
+                "radial-gradient(ellipse at 50% 32%, rgba(0,0,0,1) 68%, rgba(0,0,0,0.92) 85%, transparent 100%)",
               WebkitMaskImage:
-                "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,1) 45%, rgba(0,0,0,0.85) 70%, transparent 98%)",
+                "radial-gradient(ellipse at 50% 32%, rgba(0,0,0,1) 68%, rgba(0,0,0,0.92) 85%, transparent 100%)",
             }}
           >
             <img
               src={avatarUrl}
               alt={userName || ""}
               onError={() => setImageError(true)}
-              className="w-full h-full object-cover object-top sm:object-center bday-watermark-photo rounded-3xl"
+              className="w-full h-full object-cover object-[center_22%] sm:object-[center_20%] bday-watermark-photo"
               style={{
-                filter: "brightness(0.78) contrast(1.12) saturate(0.92)",
-                opacity: 0.42,
+                filter: "brightness(0.92) contrast(1.14) saturate(1.05)",
+                opacity: 0.72,
               }}
             />
           </div>
 
-          {/* Tom Serenity suave para integrar com a identidade GoPlay sem apagar o rosto */}
+          {/* Tonalização suave em Roxo Serenity nas bordas e base, mantendo o rosto (área central-superior) livre e nítido */}
           <div
             className="absolute inset-0 pointer-events-none"
             style={{
               background:
-                "radial-gradient(ellipse at 50% 45%, rgba(76,29,149,0.25) 0%, rgba(46,16,101,0.48) 55%, rgba(13,5,32,0.85) 100%)",
-              mixBlendMode: "multiply",
+                "radial-gradient(ellipse at 50% 28%, transparent 22%, rgba(46,16,101,0.22) 58%, rgba(13,5,32,0.82) 100%)",
             }}
           />
 
-          {/* Véu sutil de profundidade Serenity com gradiente vertical */}
+          {/* Gradiente vertical suave para harmonizar com a base e o topo sem escurecer os olhos/face */}
           <div
             className="absolute inset-0 pointer-events-none"
             style={{
               background:
-                "linear-gradient(180deg, rgba(13,5,32,0.55) 0%, rgba(34,11,74,0.18) 45%, rgba(13,5,32,0.75) 100%)",
+                "linear-gradient(180deg, rgba(13,5,32,0.32) 0%, transparent 20%, transparent 48%, rgba(13,5,32,0.72) 100%)",
             }}
           />
 
-          {/* Vinheta periférica suave para valorizar o painel e o rosto */}
+          {/* Vinheta perimetral suave nas extremidades da tela */}
           <div
             className="absolute inset-0 pointer-events-none"
             style={{
               background:
-                "radial-gradient(ellipse at 50% 50%, transparent 35%, rgba(13,5,32,0.35) 70%, rgba(13,5,32,0.88) 100%)",
+                "radial-gradient(ellipse at 50% 40%, transparent 50%, rgba(13,5,32,0.45) 80%, rgba(13,5,32,0.85) 100%)",
             }}
           />
         </div>
