@@ -60,10 +60,25 @@ export const AURA_CONFIGS: Record<AuraType, Partial<AuraConfig>> = {
   },
 }
 
-export const getAuraConfig = (profile: ProfileData): AuraConfig => {
+export const getAuraConfig = (profile?: ProfileData | null): AuraConfig => {
   let type: AuraType = "none"
   let intensity: AuraIntensity = "low"
   let animation: AuraAnimation = "static"
+
+  if (!profile) {
+    const config = AURA_CONFIGS.none
+    return {
+      type: "none",
+      intensity: "low",
+      animation: "static",
+      colorStart: config.colorStart || "transparent",
+      colorEnd: config.colorEnd || "transparent",
+      glowColor: config.glowColor || "transparent",
+      label: config.label,
+      title: config.title,
+      description: config.description,
+    }
+  }
 
   // 1. Check for Active Opportunities (Highest Priority) - Royal Aura (Pink/Purple)
   if (profile.isDiscovered || (profile.ranking && profile.ranking <= 3)) {

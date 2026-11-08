@@ -101,26 +101,6 @@ export default function Profile() {
     Boolean(navInitialProfile) ||
     Boolean(fallbackMock)
 
-  // Non-blocking loading: only show lightweight skeleton if absolutely NO initial or cached data is available yet
-  if (loading && !hasAvailableData) {
-    return (
-      <div className="min-h-screen bg-background pb-20 p-4 space-y-4 animate-pulse">
-        <div className="h-44 w-full rounded-2xl bg-secondary/60" />
-        <div className="flex items-center gap-4 px-2">
-          <Skeleton className="h-20 w-20 rounded-full border-4 border-background" />
-          <div className="space-y-2 flex-1">
-            <Skeleton className="h-5 w-40" />
-            <Skeleton className="h-4 w-28" />
-          </div>
-        </div>
-        <div className="space-y-3 pt-4">
-          <Skeleton className="h-24 w-full rounded-xl" />
-          <Skeleton className="h-32 w-full rounded-xl" />
-        </div>
-      </div>
-    )
-  }
-
   // If a specific Supabase ID was requested but not found in the database (only after fetch has finished)
   if (
     !isMe &&
@@ -139,6 +119,27 @@ export default function Profile() {
         <p className="text-sm text-muted-foreground max-w-sm">
           {t("profile.notFoundDesc")}
         </p>
+      </div>
+    )
+  }
+
+  // Non-blocking loading: only show lightweight skeleton if absolutely NO initial or cached data is available yet,
+  // ou enquanto estiver carregando sem activeProfileRow e sem navInitialProfile
+  if (loading && !hasAvailableData) {
+    return (
+      <div className="min-h-screen bg-background pb-20 p-4 space-y-4 animate-pulse">
+        <div className="h-44 w-full rounded-2xl bg-secondary/60" />
+        <div className="flex items-center gap-4 px-2">
+          <Skeleton className="h-20 w-20 rounded-full border-4 border-background" />
+          <div className="space-y-2 flex-1">
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-4 w-28" />
+          </div>
+        </div>
+        <div className="space-y-3 pt-4">
+          <Skeleton className="h-24 w-full rounded-xl" />
+          <Skeleton className="h-32 w-full rounded-xl" />
+        </div>
       </div>
     )
   }
@@ -234,22 +235,43 @@ export default function Profile() {
         }
       : fallbackMock || (isMe ? mockCurrentUser : null)
 
+  // Se user ainda for nulo (ex: id UUID em voo ou não encontrado durante a transição),
+  // exibe skeleton elegante para impedir qualquer leitura de propriedade em null.
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-background pb-20 p-4 space-y-4 animate-pulse">
+        <div className="h-44 w-full rounded-2xl bg-secondary/60" />
+        <div className="flex items-center gap-4 px-2">
+          <Skeleton className="h-20 w-20 rounded-full border-4 border-background" />
+          <div className="space-y-2 flex-1">
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-4 w-28" />
+          </div>
+        </div>
+        <div className="space-y-3 pt-4">
+          <Skeleton className="h-24 w-full rounded-xl" />
+          <Skeleton className="h-32 w-full rounded-xl" />
+        </div>
+      </div>
+    )
+  }
+
   const profileType =
     activeProfileRow?.account_type ||
     navInitialProfile?.type ||
-    (user as any).type ||
+    (user as any)?.type ||
     "athlete"
 
   const shareTargetId = activeProfileRow?.id || id || "me"
-  const shareProfileName = user.name
-  const shareSport = user.sport
+  const shareProfileName = user.name || "Usuário Goplay"
+  const shareSport = user.sport || "Esporte"
   const shareUrl = activeProfileRow?.id
     ? `${window.location.origin}/passport/${activeProfileRow.id}`
     : window.location.href
 
   return (
     <div className="min-h-screen bg-background pb-20">
-      {user && <BirthdayCelebration user={user} isMe={Boolean(isMe)} />}
+      <BirthdayCelebration user={user} isMe={Boolean(isMe)} />
 
       {/* Quick Public Action Bar for shared links & visitors */}
       <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-md px-4 py-2 border-b border-border/40 flex items-center justify-between">

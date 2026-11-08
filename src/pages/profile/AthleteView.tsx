@@ -300,10 +300,11 @@ export default function AthleteView({
   const coverPosX = user.rawProfile?.cover_position_x ?? 50
   const coverPosY = user.rawProfile?.cover_position_y ?? 50
   const coverZoom = user.rawProfile?.cover_zoom ?? 1
-  const defaultSportCover = getSportCoverImage(user.sport)
+  const defaultSportCover = getSportCoverImage(user?.sport)
   const activeCover = customCoverUrl || defaultSportCover
 
   const handleMusicSelect = (track: MusicTrack) => {
+    if (!user) return
     setUser({ ...user, favoriteSong: track })
     toast.success("Música do perfil atualizada!", {
       description: `${track.title} - ${track.artist}`,
@@ -319,7 +320,7 @@ export default function AthleteView({
   return (
     <div className="min-h-screen bg-background pb-20 animate-fade-in relative">
       {/* Cinematic Profile Background Contextual Aura */}
-      {auraConfig.type !== "none" && (
+      {auraConfig?.type && auraConfig.type !== "none" && (
         <div
           className="absolute inset-0 z-0 pointer-events-none overflow-hidden"
           style={{ height: "600px" }}
@@ -401,7 +402,7 @@ export default function AthleteView({
             <AthleteAura profile={user} size="xl" showLabel className="-ml-1">
               <Avatar className="h-28 w-28 border-4 border-background shadow-xl relative z-20">
                 <AvatarImage src={user.avatar} className="object-cover" />
-                <AvatarFallback>{user.name[0]}</AvatarFallback>
+                <AvatarFallback>{user.name?.[0] || "U"}</AvatarFallback>
               </Avatar>
             </AthleteAura>
           </div>

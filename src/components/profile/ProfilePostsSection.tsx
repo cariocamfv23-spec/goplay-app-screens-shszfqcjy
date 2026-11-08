@@ -684,13 +684,13 @@ export function ProfilePostsSection({
           {posts.map((post) => {
             const formattedForCard = {
               id: post.id,
-              type: post.type,
+              type: post.type || "text",
               user: {
-                id: post.user.id,
-                name: post.user.name,
-                avatar: post.user.avatar,
-                type: post.user.type,
-                sport: post.user.sport,
+                id: post.user?.id || userId || "",
+                name: post.user?.name || userName || "Usuário Goplay",
+                avatar: post.user?.avatar || userAvatar || "",
+                type: post.user?.type || "Atleta",
+                sport: post.user?.sport || userSport,
               },
               content: post.content,
               media: post.media,

@@ -6,6 +6,7 @@ import { runReferralAdminTestCenterTests } from "./referral-admin-test"
 import { runBirthdayArtTests } from "./birthday-art-test"
 import { runBirthdayExperienceTests } from "./birthday-experience-test"
 import { runMotionGalleryTests } from "./motion-gallery-test"
+import { runThirdPartyProfileNullSafetyTests } from "./third-party-profile-null-safety-test"
 
 export function runAllQaVerificationTests() {
   const ranking = runRankingFormulasUnitTests()
@@ -44,6 +45,13 @@ export function runAllQaVerificationTests() {
   if (!motionGallery.allPassed) {
     console.error("Motion Gallery tests failed:", motionGallery.results)
   }
+  const thirdPartyProfileNullSafety = runThirdPartyProfileNullSafetyTests()
+  if (!thirdPartyProfileNullSafety.allPassed) {
+    console.error(
+      "Third party profile null safety tests failed:",
+      thirdPartyProfileNullSafety.results,
+    )
+  }
   return {
     ranking,
     routeAndVisual,
@@ -53,6 +61,7 @@ export function runAllQaVerificationTests() {
     birthdayArt,
     birthdayExperience,
     motionGallery,
+    thirdPartyProfileNullSafety,
   }
 }
 

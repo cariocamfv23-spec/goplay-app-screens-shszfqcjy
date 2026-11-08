@@ -80,13 +80,13 @@ export function distributeMotionGalleryPosts(
 export function formatPostForViewer(post: PostItem) {
   return {
     id: post.id,
-    type: post.type,
+    type: post.type || "text",
     user: {
-      id: post.user.id,
-      name: post.user.name,
-      avatar: post.user.avatar,
-      type: post.user.type,
-      sport: post.user.sport,
+      id: post.user?.id || "",
+      name: post.user?.name || "Usuário Goplay",
+      avatar: post.user?.avatar || "",
+      type: post.user?.type || "Atleta",
+      sport: post.user?.sport,
     },
     content: post.content,
     media: post.media,
