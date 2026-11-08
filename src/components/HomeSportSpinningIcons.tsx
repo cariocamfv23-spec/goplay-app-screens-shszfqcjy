@@ -12,6 +12,7 @@ import {
   Flame,
   Crown,
   Compass,
+  Swords,
   type LucideIcon,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -406,6 +407,16 @@ function TennisBallSvg({ className }: { className?: string }) {
   )
 }
 
+/**
+ * Ícone de luta / kimono (GI) para modalidades de combate — Jiu-jítsu, Judô, Karatê etc.
+ * Lucide não possui um ícone de kimono; Swords é o símbolo de luta mais representativo.
+ */
+export const COMBAT_SPORT_ICON: SportIconDefinition = {
+  id: "Jiu-jítsu",
+  label: "Jiu-jítsu",
+  icon: Swords,
+}
+
 export const AVAILABLE_SPORT_POOL: SportIconDefinition[] = [
   { id: "Futebol", label: "Futebol", icon: SoccerBallSvg as any },
   { id: "Basquete", label: "Basquete", icon: BasketballSvg as any },
@@ -497,13 +508,19 @@ export function resolveSportIcon(
     return AVAILABLE_SPORT_POOL[6] // Corrida / Activity
   }
   if (
-    clean.includes("crossfit") ||
-    clean.includes("funcional") ||
-    clean.includes("boxe") ||
+    clean.includes("jiu") ||
+    clean.includes("bjj") ||
+    clean.includes("jud") ||
+    clean.includes("karat") ||
+    clean.includes("taekwondo") ||
+    clean.includes("wrestling") ||
     clean.includes("luta") ||
     clean.includes("mma") ||
-    clean.includes("jiu")
+    clean.includes("boxe")
   ) {
+    return COMBAT_SPORT_ICON // Luta / Kimono (Swords)
+  }
+  if (clean.includes("crossfit") || clean.includes("funcional")) {
     return AVAILABLE_SPORT_POOL[7] // Crossfit / Flame
   }
 

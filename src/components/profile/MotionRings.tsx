@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect } from "react"
 import { cn } from "@/lib/utils"
 import { GoplayIcon } from "@/components/GoplayIcon"
-import { getSportAuraIcon } from "@/components/profile/motion-gallery-types"
+import { resolveSportIcon } from "@/components/HomeSportSpinningIcons"
 
 export type MotionRingVariant = "story" | "story-unread" | "my-story" | "gallery" | "live"
 
@@ -45,6 +45,30 @@ interface MotionRingsProps {
  * - Pausa automática fora da viewport via IntersectionObserver para alta performance
  * - Suporte completo a prefers-reduced-motion
  */
+
+/**
+ * Ícone da modalidade do atleta dentro do chip orbital dourado.
+ * Segue a modalidade real cadastrada no perfil (futebol → bola, jiu-jítsu → luta/kimono,
+ * natação → nadador etc.) e gira junto com o anel (sem animação própria, sem transform
+ * inline — a órbita vem do anel pai).
+ */
+function SportChipIcon({
+  icon: Icon,
+  size,
+}: {
+  icon: React.ElementType
+  size: number
+}) {
+  return (
+    <span
+      className="flex items-center justify-center pointer-events-none select-none"
+      style={{ width: size, height: size }}
+    >
+      <Icon className="w-full h-full text-amber-200 drop-shadow" />
+    </span>
+  )
+}
+
 export function MotionRings({
   sport,
   variant = "story",
@@ -78,7 +102,7 @@ export function MotionRings({
     }
   }, [])
 
-  const sportEmoji = getSportAuraIcon(sport)
+  const sportIconDef = resolveSportIcon(sport)
 
   // Dimensões proporcionais ao núcleo (diâmetro do núcleo = `size`)
   // Para size=64: total do container ~ 84px (+10px de anel de cada lado)
@@ -155,7 +179,7 @@ export function MotionRings({
               ? "border-amber-400/40 border-dashed"
               : "border-amber-400/40 shadow-[0_0_10px_rgba(245,158,11,0.2)]",
           shouldAnimate &&
-            "motion-safe:animate-spin-reverse group-hover:[animation-duration:9s]",
+            "animate-spin-reverse group-hover:[animation-duration:9s]",
         )}
         style={{
           inset: Math.max(3, Math.round(ringOffset * 0.35)),
@@ -176,9 +200,7 @@ export function MotionRings({
             style={{ width: chipSize, height: chipSize }}
             title={sport}
           >
-            <span className="text-[10px] leading-none select-none">
-              {sportEmoji}
-            </span>
+            <SportChipIcon icon={sportIconDef.icon} size={chipSize * 0.62} />
           </div>
         )}
 
