@@ -164,6 +164,13 @@ export default function Profile() {
         position: "Goplay",
       }
 
+  // Se o perfil visitado não tem avatar próprio e nem fallbackMock, utiliza avatar padrão
+  const resolvedAvatar =
+    activeProfileRow?.avatar_url ||
+    navInitialProfile?.avatar ||
+    fallbackMock?.avatar ||
+    (isMe ? mockCurrentUser.avatar : null)
+
   // Adapt into display user shape, seamlessly merging navInitialProfile while remoteProfile loads
   const user = activeProfileRow
     ? {
@@ -174,10 +181,8 @@ export default function Profile() {
           navInitialProfile?.name ||
           fallbackMock?.name ||
           "Usuário Goplay",
-        avatar:
-          activeProfileRow.avatar_url ||
-          navInitialProfile?.avatar ||
-          `https://img.usecurling.com/ppl/medium?seed=${activeProfileRow.id.slice(0, 4)}`,
+        avatar: resolvedAvatar,
+        avatar_url: activeProfileRow.avatar_url,
         sport:
           activeProfileRow.sport ||
           navInitialProfile?.sport ||
@@ -207,9 +212,10 @@ export default function Profile() {
           "athlete",
         cover_url: activeProfileRow.cover_url || navInitialProfile?.cover_url,
         cover_type: activeProfileRow.cover_type,
-        // Data de nascimento para comemoração e cálculo de idade
+        // Data de nascimento para comemoração e cálculo de idade do perfil aberto
         birthDate:
-          activeProfileRow.birth_date || (fallbackMock as any)?.birthDate,
+          activeProfileRow.birth_date ||
+          (isMe ? (fallbackMock as any)?.birthDate : null),
         birth_date: activeProfileRow.birth_date,
         rawProfile: activeProfileRow,
       }
@@ -218,9 +224,7 @@ export default function Profile() {
           ...baseUserTemplate,
           id: navInitialProfile.id || id,
           name: navInitialProfile.name || "Usuário Goplay",
-          avatar:
-            navInitialProfile.avatar ||
-            `https://img.usecurling.com/ppl/medium?gender=male`,
+          avatar: navInitialProfile.avatar || null,
           sport: navInitialProfile.sport || "Esporte",
           position: navInitialProfile.position || "Goplay",
           location: navInitialProfile.location || "Brasil",

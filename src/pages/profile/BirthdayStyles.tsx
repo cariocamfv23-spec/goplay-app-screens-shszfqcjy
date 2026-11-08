@@ -28,13 +28,13 @@ export function BirthdayStyles({ motionClass }: { motionClass: string }) {
         100% { transform: translateY(0) scale(1); opacity: 1; }
       }
 
-      /* ============ ARTE POR MODALIDADE (CAMADA A) ============ */
-      .bday-animated .bday-poster-art {
-        animation: bday-poster-drift 22s ease-in-out infinite;
+      /* ============ FOTO ORIGINAL MARCA-D'ÁGUA (CAMADA A) ============ */
+      .bday-animated .bday-watermark-photo {
+        animation: bday-photo-breathe 20s ease-in-out infinite;
       }
-      @keyframes bday-poster-drift {
-        0%, 100% { transform: scale(1) translateY(0); }
-        50% { transform: scale(1.03) translateY(-6px); }
+      @keyframes bday-photo-breathe {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.03); }
       }
 
       /* Fumaça roxa Serenity: deriva profunda */
@@ -152,7 +152,7 @@ export function BirthdayStyles({ motionClass }: { motionClass: string }) {
         .bday-animated .bday-glow-purple,
         .bday-animated .bday-name-beam,
         .bday-animated .bday-letter,
-        .bday-animated .bday-poster-art,
+        .bday-animated .bday-watermark-photo,
         .bday-animated .bday-poster-smoke,
         .bday-animated .bday-watermark-aura,
         .bday-animated .bday-watermark-mote,

@@ -25,7 +25,6 @@
  */
 
 import { useState } from "react"
-import { ResolvedBirthdayArt } from "@/lib/birthday-art"
 
 /**
  * Brasas/partículas de luz cinematográficas — posições fixas
@@ -44,17 +43,21 @@ const POSTER_EMBERS = [
 ]
 
 export interface BirthdayPosterSceneProps {
-  /** Arte resolvida da modalidade (src/lib/birthday-art.ts) */
-  art: ResolvedBirthdayArt
+  /** Fotografia original do perfil do próprio atleta aniversariante */
+  avatarUrl?: string | null
+  userName?: string
+  sport?: string | null
   motionClass: string
 }
 
 export function BirthdayPosterScene({
-  art,
+  avatarUrl,
+  userName,
+  sport,
   motionClass,
 }: BirthdayPosterSceneProps) {
   const [imageError, setImageError] = useState(false)
-  const hasRealArt = Boolean(art.imageSrc && art.isAvailable && !imageError)
+  const hasPhoto = Boolean(avatarUrl && !imageError)
 
   return (
     <div
@@ -62,8 +65,7 @@ export function BirthdayPosterScene({
       aria-hidden="true"
       style={{ zIndex: 55 }}
       data-testid="birthday-poster-scene"
-      data-modality={art.key}
-      data-art-status={hasRealArt ? "real" : "provisional-placeholder"}
+      data-has-photo={hasPhoto ? "true" : "false"}
     >
       {/* ====================================================================
           CAMADA B — ISOLAMENTO VISUAL TOTAL (100% OPACO):
@@ -80,35 +82,46 @@ export function BirthdayPosterScene({
       />
 
       {/* ====================================================================
-          CAMADA A — FUNDO CINEMATOGRÁFICO POR MODALIDADE:
-          Se a arte real foi fornecida pelo usuário, renderiza a imagem
-          em tela cheia (object-cover) com tratamento de iluminação GoPlay.
+          CAMADA A — MARCA-D'ÁGUA DA FOTOGRAFIA ORIGINAL DO ATLETA:
+          Usa EXCLUSIVAMENTE a foto original do perfil do próprio atleta
+          aniversariante ampliada ocupando o fundo com transparência e
+          escurecimento suave, preservando proporções, formato e rosto.
           ==================================================================== */}
-      {hasRealArt && art.imageSrc ? (
-        <div className="absolute inset-0">
+      {hasPhoto && avatarUrl ? (
+        <div className="absolute inset-0 overflow-hidden flex items-center justify-center">
           <img
-            src={art.imageSrc}
-            alt=""
+            src={avatarUrl}
+            alt={userName || ""}
             onError={() => setImageError(true)}
-            className="absolute inset-0 h-full w-full object-cover object-center bday-poster-art"
+            className="absolute inset-0 h-full w-full object-cover object-center bday-watermark-photo"
             style={{
-              filter: "brightness(0.96) contrast(1.08)",
+              filter: "brightness(0.68) contrast(1.15) saturate(0.85)",
+              opacity: 0.36,
             }}
           />
-          {/* Vinheta suave de integração para valorizar o painel central */}
+          {/* Tom Serenity / escurecimento suave para integrar com a identidade GoPlay */}
           <div
             className="absolute inset-0 pointer-events-none"
             style={{
               background:
-                "radial-gradient(ellipse at 50% 50%, rgba(13,5,32,0.25) 0%, rgba(13,5,32,0.55) 75%, rgba(13,5,32,0.85) 100%)",
+                "radial-gradient(ellipse at 50% 45%, rgba(46,16,101,0.4) 0%, rgba(22,10,48,0.65) 60%, rgba(13,5,32,0.92) 100%)",
+              mixBlendMode: "multiply",
+            }}
+          />
+          {/* Vinheta suave de borda para valorizar o painel central */}
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background:
+                "radial-gradient(ellipse at 50% 50%, transparent 20%, rgba(13,5,32,0.45) 65%, rgba(13,5,32,0.95) 100%)",
             }}
           />
         </div>
       ) : (
         /* ==================================================================
-           FUNDO PROVISÓRIO (REGRA DE HONESTIDADE: artes finais do usuário
-           estão PENDENTES de entrega). Renderiza atmosfera esportiva neutra
-           em tons Goplay Serenity/Gold sem tentar carregar imagens fictícias.
+           FALLBACK ELEGANTE (quando o atleta não possui fotografia):
+           Atmosfera esportiva neutra GoPlay com iluminação de estádio / tatame,
+           sem carregar fotos genéricas ou imagens fictícias.
            ================================================================== */
         <div className="absolute inset-0">
           {/* Glows volumétricos que simulam iluminação de arena/estádio */}
