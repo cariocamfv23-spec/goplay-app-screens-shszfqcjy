@@ -100,6 +100,8 @@ export function BirthdayCelebration({
       // Reabre a cada visita ao perfil no dia do aniversário (dedupe desativado a pedido do usuário).
       const timer = setTimeout(() => setIsOpen(true), 400)
       return () => clearTimeout(timer)
+    } else {
+      setIsOpen(false)
     }
   }, [user, birthDateValue])
 
