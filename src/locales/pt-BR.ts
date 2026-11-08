@@ -420,6 +420,7 @@ export const ptBR = {
     myOrders: "Meus Pedidos",
     financialStatement: "Extrato Financeiro",
     tabsPosts: "Posts",
+    tabsGallery: "Galeria",
     tabsMedia: "Media",
     tabsReplays: "Replays",
     tabsTagged: "Marcados",

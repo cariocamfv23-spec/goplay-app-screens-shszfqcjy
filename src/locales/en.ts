@@ -412,6 +412,7 @@ export const en: TranslationSchema = {
     myOrders: "My Orders",
     financialStatement: "Financial Statement",
     tabsPosts: "Posts",
+    tabsGallery: "Gallery",
     tabsMedia: "Media",
     tabsReplays: "Replays",
     tabsTagged: "Tagged",

@@ -26,11 +26,18 @@ import { MentionAutocomplete } from "@/components/feed/MentionAutocomplete"
 import { AudioMusicModal } from "@/components/feed/AudioMusicModal"
 import type { PostMention, PostMusicLink } from "@/services/feed"
 
+import { MotionGallery } from "@/components/profile/MotionGallery"
+import { PostDetailDialog } from "@/components/PostDetailDialog"
+
 interface ProfilePostsSectionProps {
   userId: string
   isMe: boolean
   userName?: string
   userAvatar?: string
+  userSport?: string
+  userPosition?: string
+  initialViewMode?: "feed" | "gallery"
+  onViewModeChange?: (mode: "feed" | "gallery") => void
 }
 
 export function ProfilePostsSection({
@@ -38,6 +45,10 @@ export function ProfilePostsSection({
   isMe,
   userName = "Usuário",
   userAvatar,
+  userSport,
+  userPosition,
+  initialViewMode = "feed",
+  onViewModeChange,
 }: ProfilePostsSectionProps) {
   const { user: authUser, profile: authProfile } = useAuth()
 
@@ -45,6 +56,9 @@ export function ProfilePostsSection({
   const [posts, setPosts] = useState<PostItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [viewMode, setViewMode] = useState<"feed" | "gallery">(initialViewMode)
+  const [selectedPostForDetail, setSelectedPostForDetail] =
+    useState<any | null>(null)
 
   // Composer state
   const [content, setContent] = useState("")
@@ -576,11 +590,51 @@ export function ProfilePostsSection({
         </div>
       )}
 
-      {/* Real Posts Feed List */}
-      {!loading && !error && posts.length > 0 && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between px-1">
-            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+      {/* Alternância de Visualização (Feed em Lista vs Motion Gallery Orbital) */}
+      {!loading && !error && (
+        <div className="flex items-center justify-between px-1 pt-1 pb-1">
+          <div className="flex items-center gap-1.5">
+            <Button
+              type="button"
+              variant={viewMode === "feed" ? "default" : "outline"}
+              size="sm"
+              onClick={() => {
+                setViewMode("feed")
+                onViewModeChange?.("feed")
+              }}
+              className={cn(
+                "h-8 px-3 text-xs font-bold gap-1.5 transition-all rounded-full",
+                viewMode === "feed"
+                  ? "shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <Grid className="w-3.5 h-3.5" />
+              <span>Feed</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant={viewMode === "gallery" ? "default" : "outline"}
+              size="sm"
+              onClick={() => {
+                setViewMode("gallery")
+                onViewModeChange?.("gallery")
+              }}
+              className={cn(
+                "h-8 px-3 text-xs font-bold gap-1.5 transition-all rounded-full",
+                viewMode === "gallery"
+                  ? "bg-gradient-to-r from-purple-600 via-indigo-600 to-amber-500 text-white shadow-md shadow-purple-900/30 border-0"
+                  : "border-purple-500/30 text-purple-400 hover:text-purple-300 hover:bg-purple-950/20",
+              )}
+            >
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              <span>Motion Gallery</span>
+            </Button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] text-muted-foreground hidden sm:inline">
               {posts.length}{" "}
               {posts.length === 1 ? "publicação real" : "publicações reais"}
             </span>
@@ -591,8 +645,38 @@ export function ProfilePostsSection({
               className="h-7 text-[11px] text-muted-foreground hover:text-foreground gap-1"
             >
               <RefreshCw className="w-3 h-3" />
-              Atualizar
+              <span className="hidden sm:inline">Atualizar</span>
             </Button>
+          </div>
+        </div>
+      )}
+
+      {/* MODO MOTION GALLERY */}
+      {!loading && !error && viewMode === "gallery" && (
+        <div className="space-y-4">
+          <MotionGallery
+            athlete={{
+              id: userId,
+              name: userName,
+              avatar: userAvatar,
+              sport: userSport,
+              position: userPosition,
+            }}
+            posts={posts}
+            onSelectPost={(post) => setSelectedPostForDetail(post)}
+            isMe={isMe}
+          />
+        </div>
+      )}
+
+      {/* Real Posts Feed List (MODO FEED) */}
+      {!loading && !error && viewMode === "feed" && posts.length > 0 && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between px-1">
+            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              {posts.length}{" "}
+              {posts.length === 1 ? "publicação real" : "publicações reais"}
+            </span>
           </div>
 
           {posts.map((post) => {
@@ -633,6 +717,13 @@ export function ProfilePostsSection({
           })}
         </div>
       )}
+
+      {/* Visualizador Individual de Publicação (reutilizado) */}
+      <PostDetailDialog
+        post={selectedPostForDetail}
+        isOpen={!!selectedPostForDetail}
+        onClose={() => setSelectedPostForDetail(null)}
+      />
     </div>
   )
 }

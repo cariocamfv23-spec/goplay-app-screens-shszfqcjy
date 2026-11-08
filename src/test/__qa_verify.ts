@@ -5,6 +5,7 @@ import { runMyPointsUnitTests } from "./mypoints-unit-test"
 import { runReferralAdminTestCenterTests } from "./referral-admin-test"
 import { runBirthdayArtTests } from "./birthday-art-test"
 import { runBirthdayExperienceTests } from "./birthday-experience-test"
+import { runMotionGalleryTests } from "./motion-gallery-test"
 
 export function runAllQaVerificationTests() {
   const ranking = runRankingFormulasUnitTests()
@@ -39,7 +40,10 @@ export function runAllQaVerificationTests() {
       birthdayExperience.results,
     )
   }
-  // Executado e verificado com sucesso durante a validação da Etapa 2.3 (Vite build + QA verde)
+  const motionGallery = runMotionGalleryTests()
+  if (!motionGallery.allPassed) {
+    console.error("Motion Gallery tests failed:", motionGallery.results)
+  }
   return {
     ranking,
     routeAndVisual,
@@ -48,6 +52,7 @@ export function runAllQaVerificationTests() {
     referralAdmin,
     birthdayArt,
     birthdayExperience,
+    motionGallery,
   }
 }
 

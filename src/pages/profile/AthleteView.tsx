@@ -1041,6 +1041,13 @@ export default function AthleteView({
               <Grid className="h-4 w-4 mr-2" /> {t("profile.tabsPosts")}
             </TabsTrigger>
             <TabsTrigger
+              value="gallery"
+              className="flex-1 min-w-max px-4 rounded-none border-b-2 border-transparent data-[state=active]:border-amber-400 data-[state=active]:text-amber-300 data-[state=active]:bg-transparent font-semibold"
+            >
+              <Sparkles className="h-4 w-4 mr-2 text-amber-400 animate-pulse" />{" "}
+              {t("profile.tabsGallery") || "Galeria"}
+            </TabsTrigger>
+            <TabsTrigger
               value="media"
               className="flex-1 min-w-max px-4 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent"
             >
@@ -1069,6 +1076,24 @@ export default function AthleteView({
               isMe={isMe}
               userName={user.name}
               userAvatar={user.avatar}
+              userSport={user.sport}
+              userPosition={user.position}
+              initialViewMode="feed"
+            />
+          </TabsContent>
+
+          <TabsContent
+            value="gallery"
+            className="mt-4 animate-in slide-in-from-bottom-2 duration-500"
+          >
+            <ProfilePostsSection
+              userId={user.id}
+              isMe={isMe}
+              userName={user.name}
+              userAvatar={user.avatar}
+              userSport={user.sport}
+              userPosition={user.position}
+              initialViewMode="gallery"
             />
           </TabsContent>
 
