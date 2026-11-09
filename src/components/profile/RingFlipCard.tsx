@@ -13,11 +13,14 @@ import {
  * - FRENTE: arte da modalidade da família nova (traço Dourado Soft,
  *   detalhes Roxo Serenity);
  * - VERSO: símbolo oficial GoPlay em relevo dourado;
- * - Flip 3D frente-e-verso (~4s por face, 8s por ciclo completo), estilo
- *   carta de baralho — ritmo mais frequente a pedido do usuário;
- * - Respeita prefers-reduced-motion ("Remover animações"): o flip pausa
- *   e a carta fica parada na FRENTE — sem afetar a bola girante pós-
- *   "Olá, Carioca" (que gira via requestAnimationFrame em JavaScript).
+ * - Flip 3D frente-e-verso (~2.75s por face, ciclo 5.5s), estilo carta
+ *   de baralho — ritmo mais rápido a pedido do usuário;
+ * - MAGIA (pedido "algo realmente fantástico"): aura dourada pulsante,
+ *   faíscas Dourado Soft flutuando e reflexo de luz varrendo a superfície
+ *   na virada (carta plástica premium) — definidos em main.css;
+ * - Respeita prefers-reduced-motion ("Remover animações"): o flip, o
+ *   float, a aura, as faíscas e a varredura de luz pausam — sem afetar a
+ *   bola girante pós-"Olá, Carioca" (giro via requestAnimationFrame).
  */
 
 interface RingFlipCardProps {
@@ -50,6 +53,26 @@ export function RingFlipCard({
       style={{ width: size, height: size }}
       title={label}
     >
+      {/* MAGIA: aura/glow dourado suave ao redor da carta */}
+      <span className="ring-flip-aura" aria-hidden="true" />
+
+      {/* MAGIA: faíscas Dourado Soft flutuando sutilmente */}
+      <span
+        className="ring-flip-spark"
+        aria-hidden="true"
+        style={{ width: 2, height: 2, left: "18%", bottom: "10%" }}
+      />
+      <span
+        className="ring-flip-spark"
+        aria-hidden="true"
+        style={{ width: 1.5, height: 1.5, left: "62%", bottom: "22%" }}
+      />
+      <span
+        className="ring-flip-spark"
+        aria-hidden="true"
+        style={{ width: 1.5, height: 1.5, left: "40%", bottom: "2%" }}
+      />
+
       <span className="ring-flip-inner">
         {/* FRENTE — arte da modalidade */}
         <span className="ring-flip-face ring-flip-front">
@@ -67,6 +90,8 @@ export function RingFlipCard({
         >
           <GoplayGoldReliefSymbol size={Math.round(size * 0.82)} />
         </span>
+        {/* MAGIA: reflexo de luz varrendo a superfície na virada */}
+        <span className="ring-flip-sheen" aria-hidden="true" />
       </span>
     </span>
   )

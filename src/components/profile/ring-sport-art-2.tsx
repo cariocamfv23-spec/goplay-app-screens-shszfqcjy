@@ -1,4 +1,5 @@
 import React from "react"
+import { MagicGlow } from "./MagicGlow"
 import {
   SportArtSvg,
   InnerGlow,
@@ -15,7 +16,8 @@ import {
 /* atletismo, vôlei, troféu, performance, liderança, rugby, handebol.  */
 /* Refinamento de REALISMO (mesma linguagem do volume 1): brilho       */
 /* interno vivo, sombra projetada, contorno profundo (relevo), luz     */
-/* especular reforçada e micro-brilhos (sparkles).                     */
+/* especular reforçada e micro-brilhos (sparkles). MAGIA (volume 1):   */
+/* glow dourado em camadas (MagicGlow) — a arte "emana luz".           */
 /* ------------------------------------------------------------------ */
 
 /* TIRO COM ARCO */

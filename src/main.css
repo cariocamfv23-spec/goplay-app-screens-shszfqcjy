@@ -591,9 +591,9 @@
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  /* Ciclo 8s (~4s por face) — flip visivelmente mais frequente a pedido
-     do usuário (antes 14s/~7s por face), mantendo a suavidade. */
-  animation: ring-flip-rotate 8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  /* Ciclo 5.5s (~2.75s por face) — flip visivelmente mais rápido a pedido
+     do usuário (antes 8s/~4s por face), mantendo a suavidade elegante. */
+  animation: ring-flip-rotate 5.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
   will-change: transform;
 }
 
@@ -612,7 +612,7 @@
 }
 
 @keyframes ring-flip-rotate {
-  /* ~4s por virada, estilo carta de baralho elegante e mais viva */
+  /* ~2.75s por virada, estilo carta de baralho elegante e mais viva */
   0%,
   42% {
     transform: rotateY(0deg);
@@ -626,15 +626,186 @@
   }
 }
 
+/* ------------------------------------------------------------------
+   MAGIA (pedido do usuário — "algo realmente fantástico"):
+   - float vertical suave da cena inteira;
+   - aura/glow dourado pulsante ao redor da carta;
+   - faíscas Dourado Soft orbitando/flutuando;
+   - reflexo de luz varrendo a superfície (carta plástica premium).
+   Exclusivo dos separadores ENTRE os Stories — nada disso afeta a
+   bola girante pós-"Olá, Carioca", o GoplayPlanetIcon, a moldura dos
+   Stories (MotionRings) nem nenhuma regra existente acima.
+   ------------------------------------------------------------------ */
+
+.ring-flip-scene {
+  animation: ring-float 3.2s ease-in-out infinite;
+}
+
+.ring-flip-aura {
+  position: absolute;
+  inset: -45%;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(251, 191, 36, 0.38) 0%,
+    rgba(251, 191, 36, 0.16) 42%,
+    rgba(168, 85, 247, 0.1) 68%,
+    rgba(168, 85, 247, 0) 100%
+  );
+  animation: ring-aura-pulse 2.6s ease-in-out infinite;
+}
+
+/* Faísca flutuante — Dourado Soft, sobe e some como brilho no ar */
+.ring-flip-spark {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: #fde68a;
+  box-shadow:
+    0 0 3px 1px rgba(251, 191, 36, 0.85),
+    0 0 6px 2px rgba(251, 191, 36, 0.35);
+  opacity: 0;
+  animation: ring-spark-float 2.6s linear infinite;
+}
+.ring-flip-spark:nth-child(2) {
+  animation-delay: 0.9s;
+}
+.ring-flip-spark:nth-child(3) {
+  animation-delay: 1.7s;
+}
+
+@keyframes ring-spark-float {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.5);
+  }
+  18% {
+    opacity: 0.95;
+    transform: translate3d(0.5px, -3px, 0) scale(1);
+  }
+  62% {
+    opacity: 0.7;
+    transform: translate3d(-0.5px, -8px, 0) scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0.5px, -13px, 0) scale(0.4);
+  }
+}
+
+/* Reflexo de luz varrendo a superfície na virada — vidro plástico premium.
+   A duração acompanha o ciclo do flip (5.5s): o brilho cruza a carta
+   exatamente enquanto ela vira (janela de 42%→50% da animação). */
+.ring-flip-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.ring-flip-sheen::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -60%;
+  width: 55%;
+  background: linear-gradient(
+    105deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 251, 235, 0.5) 45%,
+    rgba(255, 255, 255, 0.65) 50%,
+    rgba(255, 251, 235, 0.5) 55%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  filter: blur(1px);
+  transform: translateX(-40%) rotate(8deg);
+  opacity: 0;
+  animation: ring-sheen-sweep 5.5s cubic-bezier(0.45, 0.05, 0.55, 0.95)
+    infinite;
+}
+
+@keyframes ring-sheen-sweep {
+  0%,
+  36% {
+    opacity: 0;
+    transform: translateX(-40%) rotate(8deg);
+  }
+  40% {
+    opacity: 0.9;
+  }
+  48% {
+    transform: translateX(220%) rotate(8deg);
+    opacity: 0;
+  }
+  86% {
+    opacity: 0;
+    transform: translateX(220%) rotate(8deg);
+  }
+  90% {
+    opacity: 0.8;
+  }
+  98%,
+  100% {
+    transform: translateX(-40%) rotate(8deg);
+    opacity: 0;
+  }
+}
+
+@keyframes ring-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+
+@keyframes ring-aura-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
 /* Pausa do flip apenas para os anéis, quando "Remover animações"
-   está ativo — a carta fica parada na FRENTE. Não afeta a bola. */
+   está ativo — a carta fica parada na FRENTE, sem float, sem aura,
+   sem faíscas e sem varredura de luz. Não afeta a bola. */
 @media (prefers-reduced-motion: reduce) {
-  .ring-flip-inner {
+  .ring-flip-inner,
+  .ring-flip-scene,
+  .ring-flip-aura,
+  .ring-flip-spark,
+  .ring-flip-sheen::after {
     animation-play-state: paused;
+  }
+  .ring-flip-spark {
+    opacity: 0;
+  }
+  .ring-flip-sheen::after {
+    opacity: 0;
+  }
+  .ring-flip-aura {
+    opacity: 0.35;
   }
 }
 
 .ring-flip-scene.ring-flip-paused .ring-flip-inner {
   animation: none;
   transform: none;
+}
+.ring-flip-scene.ring-flip-paused .ring-flip-aura,
+.ring-flip-scene.ring-flip-paused .ring-flip-spark,
+.ring-flip-scene.ring-flip-paused .ring-flip-sheen::after {
+  animation: none;
+}
+.ring-flip-scene.ring-flip-paused .ring-flip-spark,
+.ring-flip-scene.ring-flip-paused .ring-flip-sheen::after {
+  opacity: 0;
 }

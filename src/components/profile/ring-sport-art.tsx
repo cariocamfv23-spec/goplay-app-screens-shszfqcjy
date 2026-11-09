@@ -1,4 +1,5 @@
 import React from "react"
+import { MagicGlow } from "./MagicGlow"
 import { cn } from "@/lib/utils"
 import { getGoplayIconInnerSvg } from "@/lib/icon-svg"
 
@@ -17,7 +18,10 @@ import { getGoplayIconInnerSvg } from "@/lib/icon-svg"
  *   (contorno profundo + traço dourado vivo), sombra projetada suave,
  *   preenchimento de corpo translúcido, luz especular em dois níveis e
  *   micro-brilhos (sparkles) — mais profundidade, brilho e vida, mantendo
- *   o estilo linha premium (sem CDN, sem emoji).
+ *   o estilo linha premium (sem CDN, sem emoji);
+ * - MAGIA (pedido do usuário — "algo realmente fantástico"): glow dourado
+ *   em camadas ao redor do motivo (MagicGlow, filtro `-magic` nas defs
+ *   abaixo) — a arte "emana luz" em Dourado Soft + Roxo Serenity.
  *
  * IMPORTANTE: nenhum id de gradiente é compartilhado entre as artes — cada
  * uma constrói os seus com um prefixo único, para nunca colidirem no DOM
@@ -100,9 +104,12 @@ export function SportArtSvg({
           <stop offset="0%" stopColor={RING_SERENITY_SOFT} />
           <stop offset="100%" stopColor={RING_SERENITY_DEEP} />
         </linearGradient>
+        {/* Halo elevado (pedido de MAGIA): duplo núcleo dourado+Serenity,
+           mais vivo e "mágico" que o halo anterior */}
         <radialGradient id={`${uid}-halo`} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor={RING_SERENITY} stopOpacity="0.28" />
-          <stop offset="70%" stopColor={RING_SERENITY} stopOpacity="0.08" />
+          <stop offset="0%" stopColor={RING_GOLD_SOFT} stopOpacity="0.3" />
+          <stop offset="38%" stopColor={RING_SERENITY} stopOpacity="0.26" />
+          <stop offset="68%" stopColor={RING_SERENITY} stopOpacity="0.09" />
           <stop offset="100%" stopColor={RING_SERENITY} stopOpacity="0" />
         </radialGradient>
         <linearGradient
@@ -116,11 +123,14 @@ export function SportArtSvg({
           <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
           <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
         </linearGradient>
-        {/* Novos para o realismo: brilho interno vivo + sombra projetada */}
+        {/* Brilho interno vivo, aprofundado (realismo + magia): núcleo
+           especular mais quente e um anel dourado extra no meio */}
         <radialGradient id={`${uid}-glow`} cx="38%" cy="30%" r="72%">
-          <stop offset="0%" stopColor={RING_GOLD_SOFT} stopOpacity="0.5" />
-          <stop offset="45%" stopColor={RING_GOLD_MAIN} stopOpacity="0.22" />
-          <stop offset="100%" stopColor={RING_SERENITY} stopOpacity="0.05" />
+          <stop offset="0%" stopColor={RING_GOLD_SPEC} stopOpacity="0.55" />
+          <stop offset="22%" stopColor={RING_GOLD_SOFT} stopOpacity="0.48" />
+          <stop offset="52%" stopColor={RING_GOLD_MAIN} stopOpacity="0.24" />
+          <stop offset="80%" stopColor={RING_SERENITY} stopOpacity="0.08" />
+          <stop offset="100%" stopColor={RING_SERENITY} stopOpacity="0.02" />
         </radialGradient>
         <filter
           id={`${uid}-shadow`}
@@ -135,6 +145,37 @@ export function SportArtSvg({
             stdDeviation="1.1"
             floodColor="#1f0f38"
             floodOpacity="0.45"
+          />
+        </filter>
+        {/* MAGIA: glow dourado externo (drop-shadow duplo dourado + Roxo
+           Serenity) aplicado no grupo do motivo — a arte "emana" luz */}
+        <filter
+          id={`${uid}-magic`}
+          x="-45%"
+          y="-45%"
+          width="190%"
+          height="190%"
+        >
+          <feDropShadow
+            dx="0"
+            dy="0"
+            stdDeviation="1.4"
+            floodColor="#fbbf24"
+            floodOpacity="0.6"
+          />
+          <feDropShadow
+            dx="0"
+            dy="0"
+            stdDeviation="0.6"
+            floodColor="#fde68a"
+            floodOpacity="0.75"
+          />
+          <feDropShadow
+            dx="0"
+            dy="0.8"
+            stdDeviation="0.5"
+            floodColor="#a855f7"
+            floodOpacity="0.35"
           />
         </filter>
       </defs>
