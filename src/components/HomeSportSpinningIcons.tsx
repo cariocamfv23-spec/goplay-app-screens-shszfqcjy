@@ -746,13 +746,6 @@ function SpinningSportButton({
 
       {/* Conteúdo com Giro Contínuo incondicional idêntico ao do planeta (18s em repouso) e aceleração no hover/toque */}
       <div
-        style={{
-          animation: isPressed
-            ? "spin 0.8s linear infinite !important"
-            : "spin 18s linear infinite",
-          transformOrigin: "center center",
-          willChange: "transform",
-        }}
         className={cn(
           "relative flex items-center justify-center pointer-events-none select-none transition-transform duration-300",
           // Giro contínuo dedicado igual ao do ícone-planeta do Universo GoPlay
