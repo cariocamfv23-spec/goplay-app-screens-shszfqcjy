@@ -7,6 +7,7 @@ import { runBirthdayArtTests } from "./birthday-art-test"
 import { runBirthdayExperienceTests } from "./birthday-experience-test"
 import { runMotionGalleryTests } from "./motion-gallery-test"
 import { runThirdPartyProfileNullSafetyTests } from "./third-party-profile-null-safety-test"
+import { runServiceWorkerCacheTests } from "./service-worker-cache-test"
 
 export function runAllQaVerificationTests() {
   const ranking = runRankingFormulasUnitTests()
@@ -52,6 +53,10 @@ export function runAllQaVerificationTests() {
       thirdPartyProfileNullSafety.results,
     )
   }
+  const swCache = runServiceWorkerCacheTests()
+  if (!swCache.allPassed) {
+    console.error("Service Worker Cache tests failed:", swCache.results)
+  }
   return {
     ranking,
     routeAndVisual,
@@ -62,6 +67,7 @@ export function runAllQaVerificationTests() {
     birthdayExperience,
     motionGallery,
     thirdPartyProfileNullSafety,
+    swCache,
   }
 }
 

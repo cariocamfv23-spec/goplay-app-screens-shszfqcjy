@@ -1,9 +1,50 @@
 import { supabase } from "@/lib/supabase/client"
 
-// Centralized Service Worker version matching public/sw.js
-export const SW_VERSION = "2026.11.04-v21"
-export const SW_QUERY_VERSION = "21"
+// Centralized Service Worker version and cache management
+export const SW_VERSION = "2026.11.08-v23"
+export const SW_QUERY_VERSION = "23"
 export const SW_SCRIPT_URL = `/sw.js?v=${SW_QUERY_VERSION}`
+
+/**
+ * Proactively clear stale Workbox caches on client boot.
+ * Purging 'goplay-assets-*' and 'goplay-index-*' guarantees that any cached
+ * JS/CSS bundles (e.g. legacy animations or older styles) are immediately dropped
+ * and the browser fetches the fresh, hashed Vite assets from the network.
+ */
+export async function pruneLegacyClientCaches(): Promise<void> {
+  if (typeof window === "undefined" || !("caches" in window)) return
+  try {
+    const cacheKeys = await caches.keys()
+    for (const key of cacheKeys) {
+      // Clear legacy Workbox caches (v20, v21, v22, etc.) and asset caches
+      // that could hold stale bundled JS or CSS
+      if (key.startsWith("goplay-") && !key.endsWith(`-v${SW_QUERY_VERSION}`)) {
+        await caches.delete(key)
+      }
+    }
+  } catch {
+    /* ignore cache deletion errors */
+  }
+}
+
+// Auto-update handler: when new service worker takes control (via skipWaiting + clients.claim),
+// clear old caches and reload the client once so it immediately receives fresh CSS/bundles
+if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+  let refreshing = false
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!refreshing) {
+      refreshing = true
+      const refreshKey = `goplay_sw_refreshed_v${SW_QUERY_VERSION}`
+      const lastRefresh = sessionStorage.getItem(refreshKey)
+      if (!lastRefresh) {
+        sessionStorage.setItem(refreshKey, "true")
+        pruneLegacyClientCaches().finally(() => {
+          window.location.reload()
+        })
+      }
+    }
+  })
+}
 
 // VAPID Public Key configurada para Web Push no GoPlay App
 export const DEFAULT_VAPID_PUBLIC_KEY =
@@ -88,7 +129,11 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
   }
 
   try {
-    // updateViaCache: 'none' guarantees the browser ALWAYS bypasses HTTP cache when re-fetching sw.js
+    // 1. Immediately prune legacy Workbox caches from client CacheStorage
+    // so stale CSS/JS bundles with old animations are cleared and fresh network assets are served
+    await pruneLegacyClientCaches()
+
+    // 2. updateViaCache: 'none' guarantees the browser ALWAYS bypasses HTTP cache when re-fetching sw.js
     const reg = await navigator.serviceWorker.register(SW_SCRIPT_URL, {
       scope: "/",
       updateViaCache: "none",
