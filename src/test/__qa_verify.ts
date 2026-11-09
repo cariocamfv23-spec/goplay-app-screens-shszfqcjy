@@ -8,6 +8,7 @@ import { runBirthdayExperienceTests } from "./birthday-experience-test"
 import { runMotionGalleryTests } from "./motion-gallery-test"
 import { runThirdPartyProfileNullSafetyTests } from "./third-party-profile-null-safety-test"
 import { runServiceWorkerCacheTests } from "./service-worker-cache-test"
+import { runHomeSportSpinningTests } from "./spinning-icon-test"
 
 export function runAllQaVerificationTests() {
   const ranking = runRankingFormulasUnitTests()
@@ -57,6 +58,10 @@ export function runAllQaVerificationTests() {
   if (!swCache.allPassed) {
     console.error("Service Worker Cache tests failed:", swCache.results)
   }
+  const spinningIcons = runHomeSportSpinningTests()
+  if (!spinningIcons.allPassed) {
+    console.error("Spinning Icons tests failed:", spinningIcons.results)
+  }
   return {
     ranking,
     routeAndVisual,
@@ -68,6 +73,7 @@ export function runAllQaVerificationTests() {
     motionGallery,
     thirdPartyProfileNullSafety,
     swCache,
+    spinningIcons,
   }
 }
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react"
+import React, { useState, useEffect, useRef } from "react"
 import { useNavigate } from "react-router-dom"
 import {
   Trophy,
@@ -555,9 +555,12 @@ interface HomeSportSpinningIconsProps {
  *    acabamento premium Roxo Serenity + Dourado Soft com halo de glow e brilho especular.
  * 2. SEGUNDO E TERCEIRO ÍCONES (ROTATIVOS): Esportes aleatórios diferentes entre si e do fixo,
  *    que se alternam automaticamente a cada ~7s com transição suave de rotação + fade.
- * 3. GIRO CONTÍNUO: 18s por volta em repouso (.animate-spin-planet), acelerando ao toque/hover.
+ * 3. GIRO CONTÍNUO IMUNE A BLOQUEIOS: 18s por volta em repouso (20°/s) executado via JavaScript
+ *    (requestAnimationFrame) em style.transform = rotate(...), imune a qualquer supressão
+ *    de animações CSS do sistema ("Remover animações" no Android / One UI / Samsung),
+ *    acelerando suavemente com LERP ao toque/hover.
  * 4. TOQUE: Navega para /explore?sport=... filtrando a modalidade exibida.
- * 5. ACESSIBILIDADE: Respeita prefers-reduced-motion (sem troca nem rotação automática quando ativado).
+ * 5. ACESSIBILIDADE: Rotação perpétua incondicional por decisão e preferência do usuário.
  */
 export function HomeSportSpinningIcons({
   userSport,
@@ -706,16 +709,137 @@ function SpinningSportButton({
   ariaLabel,
 }: SpinningSportButtonProps) {
   const [isPressed, setIsPressed] = useState(false)
+  const [isHovered, setIsHovered] = useState(false)
   const IconComponent = sport.icon
+
+  // Elemento que gira continuamente via JavaScript (imune a qualquer bloqueio de CSS / prefers-reduced-motion / One UI)
+  const rotatingRef = useRef<HTMLDivElement | null>(null)
+  const buttonRef = useRef<HTMLButtonElement | null>(null)
+
+  // Velocidades angulares em graus por segundo:
+  // Base: 360° / 18s = 20°/s (mesmo período do planeta em repouso)
+  // Hover: 360° / 2.2s ≈ 163.6°/s (efeito spin-fast)
+  // Pressionado / toque: 360° / 0.8s = 450°/s (efeito spin-press)
+  const BASE_SPEED = 20 // deg/s (360° em 18s)
+  const HOVER_SPEED = 160 // deg/s (~2.2s por volta)
+  const PRESS_SPEED = 450 // deg/s (~0.8s por volta)
+
+  // Referências para o loop de requestAnimationFrame
+  const angleRef = useRef<number>(0)
+  const currentSpeedRef = useRef<number>(BASE_SPEED)
+  const targetSpeedRef = useRef<number>(BASE_SPEED)
+  const lastTimeRef = useRef<number | null>(null)
+  const isVisibleRef = useRef<boolean>(true)
+  const rafIdRef = useRef<number | null>(null)
+
+  // Atualiza a velocidade alvo com base nas interações
+  useEffect(() => {
+    if (isPressed) {
+      targetSpeedRef.current = PRESS_SPEED
+    } else if (isHovered) {
+      targetSpeedRef.current = HOVER_SPEED
+    } else {
+      targetSpeedRef.current = BASE_SPEED
+    }
+  }, [isPressed, isHovered])
+
+  // Loop contínuo com requestAnimationFrame, lerp de velocidade e pausa via IntersectionObserver
+  useEffect(() => {
+    let active = true
+
+    const step = (now: number) => {
+      if (!active) return
+
+      if (lastTimeRef.current === null) {
+        lastTimeRef.current = now
+      }
+      const delta = Math.min((now - lastTimeRef.current) / 1000, 0.1) // limitador a 100ms para evitar saltos após background tab
+      lastTimeRef.current = now
+
+      if (isVisibleRef.current) {
+        // Suaviza a velocidade com LERP (fator 0.12 para aceleração/frenagem suave)
+        currentSpeedRef.current +=
+          (targetSpeedRef.current - currentSpeedRef.current) *
+          Math.min(delta * 8, 1)
+
+        // Incrementa o ângulo e aplica diretamente no transform do elemento
+        angleRef.current =
+          (angleRef.current + currentSpeedRef.current * delta) % 360
+
+        if (rotatingRef.current) {
+          rotatingRef.current.style.transform = `rotate(${angleRef.current.toFixed(2)}deg)`
+        }
+      }
+
+      rafIdRef.current = requestAnimationFrame(step)
+    }
+
+    rafIdRef.current = requestAnimationFrame(step)
+
+    // IntersectionObserver para pausar quando o botão sair da tela e retomar ao voltar
+    let observer: IntersectionObserver | null = null
+    const targetEl = buttonRef.current
+    if (
+      typeof window !== "undefined" &&
+      "IntersectionObserver" in window &&
+      targetEl
+    ) {
+      try {
+        observer = new IntersectionObserver(
+          (entries) => {
+            const entry = entries[0]
+            if (entry) {
+              isVisibleRef.current = entry.isIntersecting
+              if (entry.isIntersecting) {
+                lastTimeRef.current = null // reseta lastTime para evitar salto de ângulo
+              }
+            }
+          },
+          { threshold: 0.1 },
+        )
+        observer.observe(targetEl)
+      } catch {
+        // fallback caso IntersectionObserver falhe em algum browser legado
+        isVisibleRef.current = true
+      }
+    }
+
+    return () => {
+      active = false
+      if (rafIdRef.current !== null) {
+        cancelAnimationFrame(rafIdRef.current)
+        rafIdRef.current = null
+      }
+      if (observer) {
+        observer.disconnect()
+      }
+    }
+  }, [])
 
   return (
     <button
+      ref={buttonRef}
       type="button"
       onClick={onClick}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => {
+        setIsHovered(false)
+        setIsPressed(false)
+      }}
       onMouseDown={() => setIsPressed(true)}
       onMouseUp={() => setIsPressed(false)}
-      onTouchStart={() => setIsPressed(true)}
-      onTouchEnd={() => setIsPressed(false)}
+      onTouchStart={() => {
+        setIsPressed(true)
+        setIsHovered(true)
+      }}
+      onTouchEnd={() => {
+        setIsPressed(false)
+        setIsHovered(false)
+      }}
+      onTouchCancel={() => {
+        setIsPressed(false)
+        setIsHovered(false)
+      }}
       aria-label={ariaLabel}
       title={`${sport.label} (Toque para explorar)`}
       className={cn(
@@ -744,28 +868,35 @@ function SpinningSportButton({
         aria-hidden="true"
       />
 
-      {/* Conteúdo com Giro Contínuo incondicional idêntico ao do planeta (18s em repouso) e aceleração no hover/toque */}
+      {/* Container de transição de modalidade (escala + fade nos ícones 2 e 3) */}
       <div
         className={cn(
-          "relative flex items-center justify-center pointer-events-none select-none transition-transform duration-300",
-          // Giro contínuo dedicado igual ao do ícone-planeta do Universo GoPlay
-          "animate-spin-planet",
-          // Aceleração no hover e clique idêntica à do GoplayPlanetIcon
-          "group-hover:animate-spin-fast",
-          isPressed && "animate-spin-press scale-110",
-          // Transição de troca de modalidade: rotação rápida de saída com fade (ícones 2 e 3)
-          isTransitioning && "scale-50 rotate-180 opacity-0",
+          "relative flex items-center justify-center pointer-events-none select-none transition-all duration-300",
+          isPressed && "scale-110",
+          isTransitioning && "scale-50 opacity-0",
           !isTransitioning && "scale-100 opacity-100",
         )}
       >
-        <IconComponent
-          className={cn(
-            "transition-colors drop-shadow-xs",
-            isFixedProfile
-              ? "text-amber-300 group-hover:text-amber-200"
-              : "text-foreground/80 group-hover:text-foreground",
-          )}
-        />
+        {/*
+          Elemento de ROTAÇÃO CONTÍNUA IMUNE A BLOQUEIOS CSS:
+          Controlado exclusivamente via requestAnimationFrame em JavaScript com style.transform = rotate(...)
+          Garante giro perpétuo mesmo com "Remover animações" no Android / One UI / Samsung
+        */}
+        <div
+          ref={rotatingRef}
+          data-testid="spinning-sport-icon"
+          style={{ willChange: "transform", transformOrigin: "center center" }}
+          className="flex items-center justify-center"
+        >
+          <IconComponent
+            className={cn(
+              "transition-colors drop-shadow-xs",
+              isFixedProfile
+                ? "text-amber-300 group-hover:text-amber-200"
+                : "text-foreground/80 group-hover:text-foreground",
+            )}
+          />
+        </div>
       </div>
 
       {/* Badge exclusivo do perfil fixo: mini estrela dourada */}
