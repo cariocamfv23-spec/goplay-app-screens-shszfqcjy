@@ -573,3 +573,65 @@
     opacity: 0;
   }
 }
+
+/* ============================================================
+   ANÉIS ENTRE OS STORIES (MotionRings) — flip 3D frente-e-verso
+   FAMÍLIA NOVA E EXCLUSIVA: nada abaixo afeta o chip pós-
+   "Olá, Carioca" (HomeSportSpinningIcons, giro via rAF em JS),
+   o GoplayPlanetIcon nem nenhuma regra existente acima.
+   ============================================================ */
+
+.ring-flip-scene {
+  perspective: 400px;
+}
+
+.ring-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: ring-flip-rotate 14s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform;
+}
+
+.ring-flip-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.ring-flip-back {
+  transform: rotateY(180deg);
+}
+
+@keyframes ring-flip-rotate {
+  /* ~7s por virada, estilo carta de baralho elegante */
+  0%,
+  42% {
+    transform: rotateY(0deg);
+  }
+  50%,
+  92% {
+    transform: rotateY(180deg);
+  }
+  100% {
+    transform: rotateY(360deg);
+  }
+}
+
+/* Pausa do flip apenas para os anéis, quando "Remover animações"
+   está ativo — a carta fica parada na FRENTE. Não afeta a bola. */
+@media (prefers-reduced-motion: reduce) {
+  .ring-flip-inner {
+    animation-play-state: paused;
+  }
+}
+
+.ring-flip-scene.ring-flip-paused .ring-flip-inner {
+  animation: none;
+  transform: none;
+}

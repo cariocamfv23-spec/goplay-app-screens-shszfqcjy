@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect } from "react"
 import { cn } from "@/lib/utils"
 import { GoplayIcon } from "@/components/GoplayIcon"
-import { resolveSportIcon } from "@/components/HomeSportSpinningIcons"
+import { RingFlipCard } from "./RingFlipCard"
 
 export type MotionRingVariant = "story" | "story-unread" | "my-story" | "gallery" | "live"
 
@@ -46,29 +46,6 @@ interface MotionRingsProps {
  * - Suporte completo a prefers-reduced-motion
  */
 
-/**
- * Ícone da modalidade do atleta dentro do chip orbital dourado.
- * Segue a modalidade real cadastrada no perfil (futebol → bola, jiu-jítsu → luta/kimono,
- * natação → nadador etc.) e gira junto com o anel (sem animação própria, sem transform
- * inline — a órbita vem do anel pai).
- */
-function SportChipIcon({
-  icon: Icon,
-  size,
-}: {
-  icon: React.ElementType
-  size: number
-}) {
-  return (
-    <span
-      className="flex items-center justify-center pointer-events-none select-none"
-      style={{ width: size, height: size }}
-    >
-      <Icon className="w-full h-full text-amber-200 drop-shadow" />
-    </span>
-  )
-}
-
 export function MotionRings({
   sport,
   variant = "story",
@@ -101,8 +78,6 @@ export function MotionRings({
       observer.disconnect()
     }
   }, [])
-
-  const sportIconDef = resolveSportIcon(sport)
 
   // Dimensões proporcionais ao núcleo (diâmetro do núcleo = `size`)
   // Para size=64: total do container ~ 84px (+10px de anel de cada lado)
@@ -200,7 +175,7 @@ export function MotionRings({
             style={{ width: chipSize, height: chipSize }}
             title={sport}
           >
-            <SportChipIcon icon={sportIconDef.icon} size={chipSize * 0.62} />
+            <RingFlipCard sport={sport} size={chipSize * 0.62} />
           </div>
         )}
 
