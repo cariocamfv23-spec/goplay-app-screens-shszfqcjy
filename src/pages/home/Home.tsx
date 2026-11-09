@@ -59,6 +59,7 @@ import { NostalgiaStudio } from "@/components/NostalgiaStudio"
 import { Replay3DWizardDialog } from "@/components/Replay3DWizardDialog"
 import { Replay3DIcon } from "@/components/icons/Replay3DIcon"
 import { DepthContainer } from "@/components/DepthContainer"
+import { APP_VERSION } from "@/lib/app-version"
 
 function PostCardSkeleton() {
   return (
@@ -403,10 +404,20 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Três ícones de esportes girando no ritmo do planeta (1º fixo na modalidade do perfil, 2º e 3º rotativos a cada ~7s) */}
-          <HomeSportSpinningIcons
-            userSport={profile?.sport || mockCurrentUser.sport || "Futebol"}
-          />
+          <div className="flex items-center gap-2">
+            {/* Version Badge discreto e legível */}
+            <span
+              className="text-[10px] font-mono font-medium text-muted-foreground/75 px-2 py-0.5 rounded-md bg-secondary/50 border border-border/40 select-none shrink-0"
+              title={`GoPlay Build ${APP_VERSION}`}
+            >
+              {APP_VERSION}
+            </span>
+
+            {/* Três ícones de esportes girando no ritmo do planeta (1º fixo na modalidade do perfil, 2º e 3º rotativos a cada ~7s) */}
+            <HomeSportSpinningIcons
+              userSport={profile?.sport || mockCurrentUser.sport || "Futebol"}
+            />
+          </div>
         </div>
       </div>
 
@@ -830,6 +841,13 @@ export default function Home() {
           </Tabs>
         </div>
       </section>
+
+      {/* Footer Version Tag discreta no fim da rolagem da Home */}
+      <div className="py-6 text-center select-none pointer-events-none">
+        <span className="text-[11px] font-mono text-muted-foreground/60 tracking-wider">
+          GoPlay {APP_VERSION}
+        </span>
+      </div>
 
       {/* Floating Action Button for post creation (reused as-is) */}
       <CreatePostFab onPostCreated={refreshFeed} />

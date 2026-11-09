@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
 import { GoplayIcon } from "@/components/GoplayIcon"
+import { APP_VERSION } from "@/lib/app-version"
 
 interface SplashScreenProps {
   onComplete?: () => void
@@ -75,6 +76,13 @@ export function SplashScreen({ onComplete }: SplashScreenProps = {}) {
             style={{ animationDelay: "300ms" }}
           />
         </div>
+      </div>
+
+      {/* App Version Indicator */}
+      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 pointer-events-none select-none">
+        <span className="text-[11px] font-mono font-medium tracking-wider text-muted-foreground/80 bg-secondary/40 backdrop-blur-sm px-2.5 py-0.5 rounded-full border border-border/40 shadow-xs">
+          {APP_VERSION}
+        </span>
       </div>
     </div>
   )
