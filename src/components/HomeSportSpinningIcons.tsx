@@ -667,7 +667,6 @@ export function HomeSportSpinningIcons({
       <SpinningSportButton
         sport={fixedSport}
         isFixedProfile
-        prefersReducedMotion={prefersReducedMotion}
         onClick={(e) => handleSportClick(fixedSport, e)}
         ariaLabel={t("home.profileSportAria", { sport: fixedSport.label })}
       />
@@ -676,7 +675,6 @@ export function HomeSportSpinningIcons({
       <SpinningSportButton
         sport={sport2}
         isTransitioning={isTransitioning}
-        prefersReducedMotion={prefersReducedMotion}
         onClick={(e) => handleSportClick(sport2, e)}
         ariaLabel={t("home.sportSpinningAria", { sport: sport2.label })}
       />
@@ -685,7 +683,6 @@ export function HomeSportSpinningIcons({
       <SpinningSportButton
         sport={sport3}
         isTransitioning={isTransitioning}
-        prefersReducedMotion={prefersReducedMotion}
         onClick={(e) => handleSportClick(sport3, e)}
         ariaLabel={t("home.sportSpinningAria", { sport: sport3.label })}
       />
@@ -697,7 +694,6 @@ interface SpinningSportButtonProps {
   sport: SportIconDefinition
   isFixedProfile?: boolean
   isTransitioning?: boolean
-  prefersReducedMotion?: boolean
   onClick: (e: React.MouseEvent) => void
   ariaLabel: string
 }
@@ -706,7 +702,6 @@ function SpinningSportButton({
   sport,
   isFixedProfile = false,
   isTransitioning = false,
-  prefersReducedMotion = false,
   onClick,
   ariaLabel,
 }: SpinningSportButtonProps) {
@@ -749,20 +744,19 @@ function SpinningSportButton({
         aria-hidden="true"
       />
 
-      {/* Conteúdo com Giro Contínuo idêntico ao do planeta (18s em repouso) e aceleração no hover/toque */}
+      {/* Conteúdo com Giro Contínuo incondicional idêntico ao do planeta (18s em repouso) e aceleração no hover/toque */}
       <div
         className={cn(
           "relative flex items-center justify-center pointer-events-none select-none transition-transform duration-300",
           // Giro contínuo dedicado igual ao do ícone-planeta do Universo GoPlay
-          !prefersReducedMotion && "animate-spin-planet",
+          "animate-spin-planet",
           // Aceleração no hover e clique idêntica à do GoplayPlanetIcon
-          !prefersReducedMotion && "group-hover:animate-spin-fast",
-          !prefersReducedMotion && isPressed && "animate-spin-press scale-110",
+          "group-hover:animate-spin-fast",
+          isPressed && "animate-spin-press scale-110",
           // Transição de troca de modalidade: rotação rápida de saída com fade (ícones 2 e 3)
           isTransitioning && "scale-50 rotate-180 opacity-0",
           !isTransitioning && "scale-100 opacity-100",
         )}
-        style={prefersReducedMotion ? { animation: "none" } : undefined}
       >
         <IconComponent
           className={cn(
