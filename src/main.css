@@ -366,10 +366,10 @@
     backface-visibility: hidden;
   }
 
+  /* reduced-motion: as órbitas da Motion Gallery continuam respeitando reduced-motion;
+     bola, kimono e planeta (.animate-spin-planet, .animate-spin-fast, .animate-spin-press)
+     mantêm o giro contínuo incondicionalmente por decisão do usuário */
   @media (prefers-reduced-motion: reduce) {
-    .animate-spin-planet,
-    .animate-spin-fast,
-    .animate-spin-press,
     .animate-spin-slow,
     .animate-spin-reverse,
     .animate-spin-reverse-gallery {
