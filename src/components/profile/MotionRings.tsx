@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect } from "react"
 import { cn } from "@/lib/utils"
 import { GoplayIcon } from "@/components/GoplayIcon"
-import { RingFlipCard } from "./RingFlipCard"
+import { getSportAuraIcon } from "./motion-gallery-types"
 
 export type MotionRingVariant = "story" | "story-unread" | "my-story" | "gallery" | "live"
 
@@ -175,7 +175,12 @@ export function MotionRings({
             style={{ width: chipSize, height: chipSize }}
             title={sport}
           >
-            <RingFlipCard sport={sport} size={chipSize * 0.62} />
+            <span
+              className="leading-none select-none"
+              style={{ fontSize: Math.max(10, Math.round(chipSize * 0.5)) }}
+            >
+              {getSportAuraIcon(sport)}
+            </span>
           </div>
         )}
 

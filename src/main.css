@@ -575,10 +575,11 @@
 }
 
 /* ============================================================
-   ANÉIS ENTRE OS STORIES (MotionRings) — flip 3D frente-e-verso
-   FAMÍLIA NOVA E EXCLUSIVA: nada abaixo afeta o chip pós-
-   "Olá, Carioca" (HomeSportSpinningIcons, giro via rAF em JS),
-   o GoplayPlanetIcon nem nenhuma regra existente acima.
+   SEPARADORES ENTRE OS STORIES (SportSeparator3D) — flip 3D
+   frente-e-verso. FAMÍLIA NOVA E EXCLUSIVA: nada abaixo afeta
+   o chip pós-"Olá, Carioca" (HomeSportSpinningIcons, giro via
+   rAF em JS), o GoplayPlanetIcon, a moldura dos Stories
+   (MotionRings) nem nenhuma regra existente acima.
    ============================================================ */
 
 .ring-flip-scene {

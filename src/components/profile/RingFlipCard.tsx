@@ -7,8 +7,8 @@ import {
 } from "./ring-sport-family"
 
 /**
- * RingFlipCard — carta de baralho elegante exclusiva dos anéis entre os
- * Stories (MotionRings).
+ * RingFlipCard — carta de baralho elegante exclusiva dos SEPARADORES entre
+ * os Stories no rail da Home (SportSeparator3D).
  *
  * - FRENTE: arte da modalidade da família nova (traço Dourado Soft,
  *   detalhes Roxo Serenity);

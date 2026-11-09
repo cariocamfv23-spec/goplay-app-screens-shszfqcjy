@@ -3,9 +3,11 @@ import { cn } from "@/lib/utils"
 import { getGoplayIconInnerSvg } from "@/lib/icon-svg"
 
 /**
- * FAMÍLIA NOVA DE ÍCONES DE MODALIDADE — EXCLUSIVA DOS ANÉIS ENTRE OS STORIES
- * (componente MotionRings). NÃO compartilhada com o chip pós-"Olá, Carioca"
- * (HomeSportSpinningIcons), com resolveSportIcon nem com GoplayPlanetIcon.
+ * FAMÍLIA NOVA DE ÍCONES DE MODALIDADE — EXCLUSIVA DOS SEPARADORES ENTRE OS
+ * STORIES (SportSeparator3D, no rail da Home). NÃO compartilhada com o chip
+ * pós-"Olá, Carioca" (HomeSportSpinningIcons), com resolveSportIcon nem com
+ * GoplayPlanetIcon — e também NÃO aparece na moldura AO REDOR dos Stories
+ * (MotionRings permanece no visual da 0.0.1291).
  *
  * Idioma visual GoPlay:
  * - Traço premium em Dourado Soft (#fbbf24 / #fde68a) com luz especular #fffbeb;
