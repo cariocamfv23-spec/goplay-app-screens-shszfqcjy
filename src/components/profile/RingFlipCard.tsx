@@ -13,8 +13,8 @@ import {
  * - FRENTE: arte da modalidade da família nova (traço Dourado Soft,
  *   detalhes Roxo Serenity);
  * - VERSO: símbolo oficial GoPlay em relevo dourado;
- * - Flip 3D lento frente-e-verso (~7s por face, 14s por ciclo completo),
- *   estilo carta de baralho, nunca apressado;
+ * - Flip 3D frente-e-verso (~4s por face, 8s por ciclo completo), estilo
+ *   carta de baralho — ritmo mais frequente a pedido do usuário;
  * - Respeita prefers-reduced-motion ("Remover animações"): o flip pausa
  *   e a carta fica parada na FRENTE — sem afetar a bola girante pós-
  *   "Olá, Carioca" (que gira via requestAnimationFrame em JavaScript).

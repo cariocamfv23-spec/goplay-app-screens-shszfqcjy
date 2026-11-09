@@ -13,7 +13,7 @@ interface SportSeparator3DProps {
  * Renderiza a FAMÍLIA NOVA de artes de modalidade (ring-sport-art.tsx /
  * ring-sport-art-2.tsx): traço Dourado Soft com detalhes Roxo Serenity,
  * estilo linha premium — exibida na FRENTE de uma carta que faz flip 3D
- * lento frente-e-verso (~7s por face, ciclo ~14s); o VERSO é o símbolo
+ * frente-e-verso (~4s por face, ciclo ~8s); o VERSO é o símbolo
  * GoPlay em relevo dourado (RingFlipCard).
  *
  * NÃO afeta: a bola girante pós-"Olá, Carioca" (HomeSportSpinningIcons,
@@ -39,12 +39,12 @@ export function SportSeparator3D({
         className,
       )}
     >
-      {/* Carta flip 3D — layout footprint preservado (w-7 h-7) */}
+      {/* Carta flip 3D — "pouca coisa" maior a pedido do usuário (28→34px) */}
       <div
-        className="relative w-7 h-7 flex items-center justify-center will-change-transform"
+        className="relative w-[34px] h-[34px] flex items-center justify-center will-change-transform"
         data-separator-index={index}
       >
-        <RingFlipCard sport={sport} size={28} />
+        <RingFlipCard sport={sport} size={34} />
       </div>
     </div>
   )

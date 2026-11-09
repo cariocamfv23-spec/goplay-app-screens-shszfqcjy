@@ -591,7 +591,9 @@
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  animation: ring-flip-rotate 14s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  /* Ciclo 8s (~4s por face) — flip visivelmente mais frequente a pedido
+     do usuário (antes 14s/~7s por face), mantendo a suavidade. */
+  animation: ring-flip-rotate 8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
   will-change: transform;
 }
 
@@ -610,7 +612,7 @@
 }
 
 @keyframes ring-flip-rotate {
-  /* ~7s por virada, estilo carta de baralho elegante */
+  /* ~4s por virada, estilo carta de baralho elegante e mais viva */
   0%,
   42% {
     transform: rotateY(0deg);
