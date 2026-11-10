@@ -115,43 +115,55 @@ export function StoriesRail() {
   }
 
   // Ao abrir um story para visualização, resolve a URL assinada da mídia completa se necessário
-  const handleOpenStory = async (index: number) => {
-    const target = railItems[index]
-    if (!target) return
+  const handleOpenStory = useCallback(
+    async (index: number) => {
+      const target = railItems[index]
+      if (!target) return
 
-    setActiveStoryIndex(index)
-    setStoryViewerOpen(true)
+      setActiveStoryIndex(index)
+      setStoryViewerOpen(true)
 
-    // Garante URL assinada de alta qualidade para a mídia principal
-    try {
-      const fullUrl = await storiesService.createSignedUrl(
-        target.mediaPath,
-        3600,
-      )
-      if (fullUrl) {
-        setResolvedStories((prev) =>
-          prev.map((s) => (s.id === target.id ? { ...s, image: fullUrl } : s)),
+      // Garante URL assinada de alta qualidade para a mídia principal
+      try {
+        const fullUrl = await storiesService.createSignedUrl(
+          target.mediaPath,
+          3600,
         )
+        if (fullUrl) {
+          setResolvedStories((prev) =>
+            prev.map((s) =>
+              s.id === target.id ? { ...s, image: fullUrl } : s,
+            ),
+          )
+        }
+      } catch {
+        // fallback mantém a thumbUrl
       }
-    } catch {
-      // fallback mantém a thumbUrl
-    }
-  }
+    },
+    [railItems],
+  )
 
-  // Registrar visualização real de forma idempotente no Supabase
-  const handleStoryViewed = async (storyId: string) => {
-    // Atualiza estado local imediatamente para feedback visual
-    setResolvedStories((prev) =>
-      prev.map((s) => (s.id === storyId ? { ...s, viewed: true } : s)),
-    )
-    setRailItems((prev) =>
-      prev.map((s) => (s.id === storyId ? { ...s, viewed: true } : s)),
-    )
+  // Registrar visualização real de forma idempotente no Supabase (com useCallback estável)
+  const handleStoryViewed = useCallback(
+    async (storyId: string) => {
+      // Atualiza estado local se o story ainda não constava como visto
+      setResolvedStories((prev) => {
+        const target = prev.find((s) => s.id === storyId)
+        if (target && target.viewed) return prev
+        return prev.map((s) => (s.id === storyId ? { ...s, viewed: true } : s))
+      })
+      setRailItems((prev) => {
+        const target = prev.find((s) => s.id === storyId)
+        if (target && target.viewed) return prev
+        return prev.map((s) => (s.id === storyId ? { ...s, viewed: true } : s))
+      })
 
-    if (user?.id) {
-      await storiesService.registerView(storyId, user.id)
-    }
-  }
+      if (user?.id) {
+        await storiesService.registerView(storyId, user.id)
+      }
+    },
+    [user?.id],
+  )
 
   // Exclusão pelo autor com feedback
   const handleDeleteStory = async (storyId: string): Promise<boolean> => {

@@ -86,41 +86,64 @@ export function StoryViewerModal({
     }
   }
 
-  // Sincroniza o índice inicial ao abrir
+  // Ref para armazenar o callback onStoryViewed sem disparar re-execução do useEffect
+  const onStoryViewedRef = useRef(onStoryViewed)
   useEffect(() => {
-    if (open) {
+    onStoryViewedRef.current = onStoryViewed
+  }, [onStoryViewed])
+
+  // Ref para rastrear quais story IDs já foram notificados nesta sessão/abertura,
+  // evitando re-notificar se o array de stories mudar por atualização externa.
+  const viewedStoryIdsRef = useRef<Set<string>>(new Set())
+
+  // Sincroniza o índice inicial ao abrir (apenas na transição para open === true ou se initialIndex mudar)
+  const prevOpenRef = useRef(false)
+  useEffect(() => {
+    if (open && !prevOpenRef.current) {
       setCurrentIndex(
         initialIndex >= 0 && initialIndex < stories.length ? initialIndex : 0,
       )
     }
+    prevOpenRef.current = open
   }, [open, initialIndex, stories.length])
 
-  const currentStory = stories[currentIndex] || null
-
-  // Marca como visualizado quando o story atual muda
+  // Se o modal fechar, limpa o cache de visualizações da sessão atual
   useEffect(() => {
-    if (open && currentStory && onStoryViewed) {
-      onStoryViewed(currentStory.id)
+    if (!open) {
+      viewedStoryIdsRef.current.clear()
     }
-  }, [open, currentStory, onStoryViewed])
+  }, [open])
+
+  const currentStory = stories[currentIndex] || null
+  const currentStoryId = currentStory?.id
+
+  // Marca como visualizado quando o story atual muda (apenas uma vez por storyId)
+  useEffect(() => {
+    if (open && currentStoryId) {
+      if (!viewedStoryIdsRef.current.has(currentStoryId)) {
+        viewedStoryIdsRef.current.add(currentStoryId)
+        onStoryViewedRef.current?.(currentStoryId)
+      }
+    }
+  }, [open, currentStoryId])
 
   const handleNext = useCallback(() => {
-    if (currentIndex < stories.length - 1) {
-      setCurrentIndex((prev) => prev + 1)
-    } else {
+    setCurrentIndex((prev) => {
+      if (prev < stories.length - 1) {
+        return prev + 1
+      }
       onOpenChange(false)
-    }
-  }, [currentIndex, stories.length, onOpenChange])
+      return prev
+    })
+  }, [stories.length, onOpenChange])
 
   const handlePrev = useCallback(() => {
-    if (currentIndex > 0) {
-      setCurrentIndex((prev) => prev - 1)
-    }
-  }, [currentIndex])
+    setCurrentIndex((prev) => (prev > 0 ? prev - 1 : 0))
+  }, [])
 
-  // Timer de avanço automático (5 segundos)
+  // Timer de avanço automático (5 segundos) por slide
   useEffect(() => {
-    if (!open || isPaused || !currentStory) return
+    if (!open || isPaused || !currentStoryId) return
 
     timerRef.current = setTimeout(() => {
       handleNext()
@@ -129,7 +152,7 @@ export function StoryViewerModal({
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current)
     }
-  }, [open, isPaused, currentStory, currentIndex, handleNext])
+  }, [open, isPaused, currentStoryId, currentIndex, handleNext])
 
   if (!currentStory) return null
 
