@@ -357,8 +357,8 @@ export function StoryViewerModal({
             onComplete={handlePortalComplete}
           />
 
-          {/* Fundo com mídia do Story */}
-          <div className="absolute inset-0 w-full h-full bg-zinc-950 flex items-center justify-center overflow-hidden">
+          {/* Fundo com mídia do Story: centro 100% livre, proporção e enquadramento preservados */}
+          <div className="absolute inset-0 w-full h-full bg-black flex items-center justify-center overflow-hidden">
             {isVideo ? (
               <video
                 ref={videoRef}
@@ -369,53 +369,57 @@ export function StoryViewerModal({
                 onLoadedMetadata={handleVideoLoadedMetadata}
                 onCanPlay={() => setMediaReady(true)}
                 onEnded={handleVideoEnded}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain sm:object-cover"
               />
             ) : (
               <img
                 src={currentStory.image}
                 alt={`Story de ${currentStory.user.name}`}
                 onLoad={handleImageLoaded}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain sm:object-cover"
               />
             )}
-            <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-transparent to-black/90 pointer-events-none" />
-            <div className="absolute inset-0 bg-radial-gradient pointer-events-none opacity-40 mix-blend-overlay" />
+            {/* Gradientes periféricos suaves: topo para legibilidade dos controles, base para legenda. O CENTRO permanece 100% livre */}
+            <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/85 via-black/40 to-transparent pointer-events-none" />
+            <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/90 via-black/50 to-transparent pointer-events-none" />
           </div>
 
-          {/* Barras de progresso no topo */}
-          <div className="relative z-30 flex items-center gap-1.5 p-3 pt-6 sm:pt-4">
-            {stories.map((story, idx) => (
-              <div
-                key={story.id}
-                className="h-1 flex-1 rounded-full overflow-hidden bg-white/25 backdrop-blur-sm"
-              >
+          {/* ÁREA SUPERIOR: Barras de progresso e Cabeçalho Superior Alinhado (safe-area top) */}
+          <div className="relative z-30 flex flex-col w-full pt-safe">
+            {/* Barras de progresso no topo */}
+            <div className="flex items-center gap-1.5 px-3 pt-3 pb-1 sm:pt-3">
+              {stories.map((story, idx) => (
                 <div
-                  className="h-full bg-gradient-to-r from-purple-400 to-amber-300"
-                  style={{
-                    width:
-                      idx < currentIndex
-                        ? "100%"
-                        : idx === currentIndex
-                          ? `${progressPercent}%`
-                          : "0%",
-                    transition: isPaused ? "none" : "width 60ms linear",
-                  }}
-                />
-              </div>
-            ))}
-          </div>
+                  key={story.id}
+                  className="h-1 flex-1 rounded-full overflow-hidden bg-white/25 backdrop-blur-sm"
+                >
+                  <div
+                    className="h-full bg-gradient-to-r from-purple-400 to-amber-300"
+                    style={{
+                      width:
+                        idx < currentIndex
+                          ? "100%"
+                          : idx === currentIndex
+                            ? `${progressPercent}%`
+                            : "0%",
+                      transition: isPaused ? "none" : "width 60ms linear",
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
 
-          {/* Cabeçalho do Atleta */}
-          <StoryViewerHeader
-            currentStory={currentStory}
-            sportEmoji={sportEmoji}
-            currentUserId={currentUserId}
-            deleting={deleting}
-            onDelete={handleDelete}
-            onShare={handleShare}
-            onClose={() => onOpenChange(false)}
-          />
+            {/* Cabeçalho do Atleta (esquerda) + Controles (direita) na mesma linha horizontal */}
+            <StoryViewerHeader
+              currentStory={currentStory}
+              sportEmoji={sportEmoji}
+              currentUserId={currentUserId}
+              deleting={deleting}
+              onDelete={handleDelete}
+              onShare={handleShare}
+              onClose={() => onOpenChange(false)}
+            />
+          </div>
 
           {/* Navegação por toque lateral */}
           <div

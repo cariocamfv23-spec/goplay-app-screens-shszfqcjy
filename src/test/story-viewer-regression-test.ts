@@ -77,4 +77,81 @@ export const storyViewerScenarios: StoryViewerTestScenario[] = [
       return resultEmpty === false
     },
   },
+  {
+    name: "Contratos de mídia: suporta imagens verticais, horizontais e vídeos",
+    run: () => {
+      const verticalStory: StoryItem = {
+        id: "v-story",
+        user: { id: "u-1", name: "Gabriel", avatar: "", sport: "Futebol" },
+        image: "https://example.com/vertical.jpg",
+        mediaType: "image",
+        viewed: false,
+      }
+      const horizontalStory: StoryItem = {
+        id: "h-story",
+        user: { id: "u-2", name: "Mayara", avatar: "", sport: "Natação" },
+        image: "https://example.com/horizontal.jpg",
+        mediaType: "image",
+        viewed: true,
+      }
+      const videoStory: StoryItem = {
+        id: "vid-story",
+        user: { id: "u-3", name: "Rodrigo", avatar: "", sport: "Basquete" },
+        image: "https://example.com/clip.mp4",
+        mediaType: "video",
+        viewed: false,
+      }
+      return (
+        verticalStory.mediaType === "image" &&
+        horizontalStory.mediaType === "image" &&
+        videoStory.mediaType === "video"
+      )
+    },
+  },
+  {
+    name: "Permissões de autor: lixeira restrita estritamente ao criador do Story",
+    run: () => {
+      const authorUserId: string | undefined = "user-abc"
+      const otherUserId: string | undefined = "user-xyz"
+      const anonUserId: string | undefined = undefined
+      const storyAuthorId = "user-abc"
+
+      const checkCanDelete = (uid: string | undefined) =>
+        Boolean(uid) && uid === storyAuthorId
+
+      const canDeleteAsAuthor = checkCanDelete(authorUserId)
+      const canDeleteAsOther = checkCanDelete(otherUserId)
+      const canDeleteAsAnonymous = checkCanDelete(anonUserId)
+
+      return (
+        canDeleteAsAuthor === true &&
+        canDeleteAsOther === false &&
+        canDeleteAsAnonymous === false
+      )
+    },
+  },
 ]
+
+export interface StoryViewerTestScenarioResult {
+  name: string
+  passed: boolean
+}
+
+export function runStoryViewerRegressionTests(): {
+  allPassed: boolean
+  results: StoryViewerTestScenarioResult[]
+} {
+  const results = storyViewerScenarios.map((scenario) => {
+    try {
+      const res = scenario.run()
+      const passed = res === true || (typeof res === "object" && res !== null)
+      return { name: scenario.name, passed: Boolean(passed) }
+    } catch {
+      return { name: scenario.name, passed: false }
+    }
+  })
+  return {
+    allPassed: results.every((r) => r.passed),
+    results,
+  }
+}

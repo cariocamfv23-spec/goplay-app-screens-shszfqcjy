@@ -10,6 +10,7 @@ import { runThirdPartyProfileNullSafetyTests } from "./third-party-profile-null-
 import { runServiceWorkerCacheTests } from "./service-worker-cache-test"
 import { runHomeSportSpinningTests } from "./spinning-icon-test"
 import { runStoryTimingAndPortalAcceptanceTests } from "./story-timing-portal-test"
+import { runStoryViewerRegressionTests } from "./story-viewer-regression-test"
 
 export function runAllQaVerificationTests() {
   const ranking = runRankingFormulasUnitTests()
@@ -70,6 +71,13 @@ export function runAllQaVerificationTests() {
       storyTimingPortal.results,
     )
   }
+  const storyViewerRegression = runStoryViewerRegressionTests()
+  if (!storyViewerRegression.allPassed) {
+    console.error(
+      "Story Viewer Regression tests failed:",
+      storyViewerRegression.results,
+    )
+  }
   return {
     ranking,
     routeAndVisual,
@@ -83,6 +91,7 @@ export function runAllQaVerificationTests() {
     swCache,
     spinningIcons,
     storyTimingPortal,
+    storyViewerRegression,
   }
 }
 
