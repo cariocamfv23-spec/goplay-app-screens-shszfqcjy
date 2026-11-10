@@ -258,9 +258,95 @@ export const chatService = {
 
       if (error || !data) return []
 
+      // Coletar referências de story_id para resolver status/miniatura
+      const storyIds = Array.from(
+        new Set(
+          data
+            .map((m: any) => m.story_id || m.metadata?.story_id)
+            .filter(Boolean),
+        ),
+      ) as string[]
+
+      const storyMap = new Map<string, any>()
+      if (storyIds.length > 0) {
+        try {
+          const { data: storiesData } = await db
+            .from("stories")
+            .select(
+              "id, user_id, media_type, media_path, media_path_thumb, caption, sport, expires_at, deleted_at",
+            )
+            .in("id", storyIds)
+
+          if (storiesData) {
+            for (const st of storiesData) {
+              const now = new Date()
+              const expires = new Date(st.expires_at)
+              const isExpired = expires.getTime() <= now.getTime()
+              const isDeleted = Boolean(st.deleted_at)
+              const isUnavailable = isExpired || isDeleted
+
+              let signedThumb: string | null = null
+              if (!isUnavailable) {
+                const path = st.media_path_thumb || st.media_path
+                if (path) {
+                  try {
+                    const { data: signed } = await supabase.storage
+                      .from("stories")
+                      .createSignedUrl(path, 1800)
+                    signedThumb = signed?.signedUrl || null
+                  } catch {
+                    signedThumb = null
+                  }
+                }
+              }
+
+              storyMap.set(st.id, {
+                storyId: st.id,
+                authorId: st.user_id,
+                caption: st.caption,
+                sport: st.sport,
+                mediaType: st.media_type,
+                thumbUrl: signedThumb,
+                isExpired,
+                isDeleted,
+                isUnavailable,
+              })
+            }
+          }
+        } catch (sErr) {
+          console.warn(
+            "[chatService] Erro ao carregar stories referenciados:",
+            sErr,
+          )
+        }
+      }
+
       return data.map((m: any) => {
         const isMe = m.sender_id === currentUserId
         const meta = m.metadata || {}
+        const refStoryId = m.story_id || meta.story_id || null
+        let storyReply = null
+
+        if (refStoryId) {
+          const loaded = storyMap.get(refStoryId)
+          if (loaded) {
+            storyReply = loaded
+          } else {
+            // Se não retornou no SELECT (excluiu ou expirou sem permissão de visualização),
+            // marcamos elegantemente como indisponível/expirado preservando os metadados
+            storyReply = {
+              storyId: refStoryId,
+              authorId: meta.story_author_id,
+              caption: meta.story_caption,
+              sport: meta.story_sport,
+              thumbUrl: null,
+              isExpired: true,
+              isDeleted: false,
+              isUnavailable: true,
+            }
+          }
+        }
+
         return {
           id: m.id,
           sender: (isMe ? "me" : "them") as "me" | "them",
@@ -272,11 +358,55 @@ export const chatService = {
           time: formatMessageTime(m.created_at),
           timestamp: m.created_at,
           evaluationData: meta.evaluationData,
+          storyId: refStoryId,
+          storyReply,
         }
       })
     } catch (err) {
       console.error("[chatService] getMessages error:", err)
       return []
+    }
+  },
+
+  /**
+   * Envia uma resposta direta a um Story através de RPC transacional segura
+   */
+  async replyToStory(
+    storyId: string,
+    content: string,
+    idempotencyKey?: string,
+  ): Promise<{
+    success: boolean
+    conversationId?: string
+    messageId?: string
+    error?: Error | null
+  }> {
+    try {
+      if (!storyId) throw new Error("ID do Story é obrigatório")
+      if (!content || !content.trim())
+        throw new Error("A mensagem não pode ser vazia")
+
+      const { data, error } = await db.rpc("reply_to_story", {
+        p_story_id: storyId,
+        p_content: content.trim(),
+        p_idempotency_key: idempotencyKey || null,
+      })
+
+      if (error) throw error
+
+      return {
+        success: Boolean(data?.success),
+        conversationId: data?.conversation_id,
+        messageId: data?.message_id,
+        error: null,
+      }
+    } catch (err: any) {
+      console.error("[chatService] replyToStory error:", err)
+      return {
+        success: false,
+        error:
+          err instanceof Error ? err : new Error(String(err?.message || err)),
+      }
     }
   },
 
@@ -456,6 +586,22 @@ export const chatService = {
           const row = payload.new as any
           const isMe = row.sender_id === currentUserId
           const meta = row.metadata || {}
+          const refStoryId = row.story_id || meta.story_id || null
+
+          let storyReply = null
+          if (refStoryId) {
+            storyReply = {
+              storyId: refStoryId,
+              authorId: meta.story_author_id,
+              caption: meta.story_caption,
+              sport: meta.story_sport,
+              thumbUrl: null,
+              isExpired: false,
+              isDeleted: false,
+              isUnavailable: false,
+            }
+          }
+
           const newMsg: ChatMessage = {
             id: row.id,
             sender: (isMe ? "me" : "them") as "me" | "them",
@@ -467,6 +613,8 @@ export const chatService = {
             time: formatMessageTime(row.created_at),
             timestamp: row.created_at,
             evaluationData: meta.evaluationData,
+            storyId: refStoryId,
+            storyReply,
           }
           onNewMessage(newMsg)
         },

@@ -12,7 +12,11 @@ import {
   Target,
   Maximize2,
   X,
+  Sparkles,
+  Clock,
+  EyeOff,
 } from "lucide-react"
+import { useNavigate } from "react-router-dom"
 import { useState } from "react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -31,9 +35,14 @@ export function ChatBubble({
   senderAvatar,
   senderName,
 }: ChatBubbleProps) {
+  const navigate = useNavigate()
   const [isLightboxOpen, setIsLightboxOpen] = useState(false)
   const isMe = message.isMe
   const isBot = message.sender === "bot"
+  const isStoryReply =
+    message.type === "story_reply" ||
+    Boolean(message.storyReply) ||
+    Boolean(message.storyId)
 
   return (
     <div
@@ -83,8 +92,103 @@ export function ChatBubble({
           </p>
         )}
 
-        {/* Text Message */}
-        {message.type === "text" && (
+        {/* Story Reply Preview Card */}
+        {isStoryReply && (
+          <div
+            className={cn(
+              "mb-2.5 p-2 rounded-xl text-left border overflow-hidden transition-all",
+              isMe
+                ? "bg-black/20 border-white/20 text-white"
+                : "bg-purple-950/20 border-purple-500/20 text-zinc-200",
+            )}
+          >
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold mb-1.5 text-amber-300">
+              <Sparkles className="w-3 h-3 text-amber-300 shrink-0" />
+              <span>Resposta ao Story</span>
+              {message.storyReply?.sport && (
+                <span className="text-[10px] opacity-75 font-normal">
+                  • {message.storyReply.sport}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              {/* Miniatura ou Placeholder de status */}
+              {message.storyReply?.thumbUrl &&
+              !message.storyReply?.isUnavailable ? (
+                <div
+                  onClick={() => {
+                    if (message.storyReply?.storyId) {
+                      navigate(`/?story=${message.storyReply.storyId}`)
+                    }
+                  }}
+                  className="relative w-12 h-16 rounded-md overflow-hidden bg-black/40 border border-white/20 shrink-0 cursor-pointer group"
+                  title="Toque para ver o Story"
+                >
+                  <img
+                    src={message.storyReply.thumbUrl}
+                    alt="Miniatura do Story"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                  />
+                  {message.storyReply.mediaType === "video" && (
+                    <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
+                      <Play className="w-3.5 h-3.5 text-white fill-white" />
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="w-12 h-16 rounded-md bg-zinc-900/60 border border-dashed border-white/20 flex flex-col items-center justify-center p-1 text-center shrink-0">
+                  {message.storyReply?.isUnavailable ? (
+                    <>
+                      <Clock className="w-4 h-4 text-amber-400/80 mb-0.5" />
+                      <span className="text-[8px] text-zinc-400 font-medium leading-tight">
+                        Expirado
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <EyeOff className="w-4 h-4 text-zinc-500 mb-0.5" />
+                      <span className="text-[8px] text-zinc-400 font-medium leading-tight">
+                        Story
+                      </span>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {/* Informações textuais da referência */}
+              <div className="flex-1 min-w-0">
+                {message.storyReply?.caption ? (
+                  <p className="text-xs line-clamp-2 italic text-zinc-200">
+                    "{message.storyReply.caption}"
+                  </p>
+                ) : (
+                  <p className="text-xs text-zinc-300">
+                    {message.storyReply?.isUnavailable
+                      ? "Story expirado ou indisponível"
+                      : "Story compartilhado"}
+                  </p>
+                )}
+
+                {message.storyReply?.storyId &&
+                  !message.storyReply?.isUnavailable && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(`/?story=${message.storyReply?.storyId}`)
+                      }
+                      className="text-[10px] text-amber-300 hover:text-amber-200 underline font-medium mt-1 inline-block"
+                    >
+                      Ver Story original →
+                    </button>
+                  )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Text Message or Story Reply Body */}
+        {(message.type === "text" || message.type === "story_reply") && (
           <p className="text-sm leading-relaxed whitespace-pre-wrap">
             {message.text}
           </p>

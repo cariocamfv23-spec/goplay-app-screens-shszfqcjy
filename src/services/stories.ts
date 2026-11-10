@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase/client"
+import { pushNotificationService } from "@/services/push-notifications"
 
 // Cast para tabelas criadas fora do snapshot de types gerado
 const db = supabase as any
@@ -583,6 +584,36 @@ export const storiesService = {
    * Reutiliza a tabela public.notifications com constraint unique (reason, source)
    * que impede empilhar duplicatas para a mesma curtida.
    */
+  /**
+   * Dispara push notification para o autor quando alguém responde ao Story
+   */
+  async notifyStoryReplyPush(
+    authorId: string,
+    actorName: string,
+    storyId: string,
+    conversationId: string,
+    replyText: string,
+  ): Promise<void> {
+    try {
+      if (!authorId) return
+
+      await pushNotificationService.triggerPushNotification(authorId, {
+        title: `💬 ${actorName} respondeu ao seu Story`,
+        body: replyText.slice(0, 100),
+        data: {
+          url: `/messages/${conversationId}`,
+          storyId,
+          type: "story_reply",
+        },
+      })
+    } catch (err) {
+      console.warn(
+        "[storiesService] Falha não-bloqueante no push de resposta ao story:",
+        err,
+      )
+    }
+  },
+
   async notifyStoryAuthorLike(
     storyId: string,
     actorId: string,

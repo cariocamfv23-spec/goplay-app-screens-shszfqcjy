@@ -16,6 +16,8 @@ import {
   type StoryViewerUser,
   type StoryMetrics,
 } from "@/services/stories"
+import { chatService } from "@/services/chat"
+import { moderationService } from "@/services/moderation"
 
 export interface StoryItem {
   id: string
@@ -61,6 +63,7 @@ export function StoryViewerModal({
   const { toast } = useToast()
   const [currentIndex, setCurrentIndex] = useState(initialIndex)
   const [reply, setReply] = useState("")
+  const [isSendingReply, setIsSendingReply] = useState(false)
   const [likesMap, setLikesMap] = useState<Record<string, boolean>>({})
   const [likesCountMap, setLikesCountMap] = useState<Record<string, number>>({})
   const [viewsCountMap, setViewsCountMap] = useState<Record<string, number>>({})
@@ -422,17 +425,90 @@ export function StoryViewerModal({
     }
   }
 
-  const handleSendReply = (e?: React.FormEvent) => {
+  const handleSendReply = async (e?: React.FormEvent) => {
     if (e) e.preventDefault()
-    if (!reply.trim()) return
+    const content = reply.trim()
+    if (!content || isSendingReply) return
 
-    toast({
-      title: "Resposta enviada! 💬",
-      description: `Sua mensagem foi enviada para ${currentStory.user.name}.`,
-    })
-    setReply("")
+    if (!currentUserId) {
+      toast({
+        title: "Login necessário",
+        description: "Entre na sua conta para responder a este Story.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    if (currentStory.isMine || currentStory.user.id === currentUserId) {
+      toast({
+        title: "Ação não permitida",
+        description: "Você não pode responder ao seu próprio Story.",
+      })
+      return
+    }
+
+    // 1. Checagem prévia de bloqueios
+    try {
+      const blockCheck = await moderationService.checkMutualBlock(
+        currentUserId,
+        currentStory.user.id,
+      )
+      if (blockCheck.isBlockedByMe || blockCheck.isBlockingMe) {
+        toast({
+          title: "Não é possível enviar",
+          description:
+            "Interação indisponível devido a restrições de privacidade.",
+          variant: "destructive",
+        })
+        return
+      }
+    } catch (err) {
+      console.warn("[StoryViewerModal] Falha ao checar bloqueio mútuo:", err)
+    }
+
+    // 2. Chave de idempotência única por clique
+    const idempotencyKey = `reply_${currentStory.id}_${currentUserId}_${Date.now()}`
+
+    setIsSendingReply(true)
+    try {
+      const result = await chatService.replyToStory(
+        currentStory.id,
+        content,
+        idempotencyKey,
+      )
+
+      if (result.error || !result.success) {
+        throw result.error || new Error("Falha ao enviar resposta.")
+      }
+
+      // Dispara push para o autor (não bloqueante)
+      if (result.conversationId) {
+        storiesService.notifyStoryReplyPush(
+          currentStory.user.id,
+          "Alguém",
+          currentStory.id,
+          result.conversationId,
+          content,
+        )
+      }
+
+      toast({
+        title: "Resposta enviada no Chat! 💬",
+        description: `Sua mensagem foi entregue na conversa privada com ${currentStory.user.name}.`,
+      })
+      setReply("")
+    } catch (err: any) {
+      console.error("[StoryViewerModal] handleSendReply error:", err)
+      toast({
+        title: "Não foi possível responder",
+        description:
+          err?.message || "O Story pode ter expirado ou sido excluído.",
+        variant: "destructive",
+      })
+    } finally {
+      setIsSendingReply(false)
+    }
   }
-
   const handleShare = async () => {
     const shareData = {
       title: `Story de ${currentStory.user.name} no GoPlay`,
@@ -598,14 +674,14 @@ export function StoryViewerModal({
             reply={reply}
             setReply={setReply}
             onSendReply={handleSendReply}
-            isLiked={isLiked}
-            onToggleLike={toggleLike}
+            isLiked={isCurrentLiked}
+            onToggleLike={handleToggleLike}
             likesCount={currentLikesCount}
             viewsCount={currentViewsCount}
-            isAuthor={isAuthor}
-            onOpenViewers={handleOpenViewersSheet}
+            isAuthor={Boolean(currentStory.isMine)}
+            onOpenViewers={() => setIsViewersSheetOpen(true)}
+            isSendingReply={isSendingReply}
           />
-
           {/* Painel inferior de visualizadores e métricas exclusivo do autor */}
           {isAuthor && (
             <StoryViewersSheet

@@ -130,6 +130,7 @@ interface StoryViewerFooterProps {
   viewsCount?: number
   isAuthor?: boolean
   onOpenViewers?: () => void
+  isSendingReply?: boolean
 }
 
 export const StoryViewerFooter: React.FC<StoryViewerFooterProps> = ({
@@ -145,6 +146,7 @@ export const StoryViewerFooter: React.FC<StoryViewerFooterProps> = ({
   viewsCount = 0,
   isAuthor = false,
   onOpenViewers,
+  isSendingReply = false,
 }) => {
   return (
     <div className="relative z-30 flex flex-col justify-end p-4 pb-safe pb-6 sm:pb-5">
@@ -183,17 +185,25 @@ export const StoryViewerFooter: React.FC<StoryViewerFooterProps> = ({
         <div className="relative flex-1">
           <input
             type="text"
-            placeholder={`Responder a ${currentStory.user.name}...`}
+            placeholder={
+              isSendingReply
+                ? "Enviando..."
+                : `Responder a ${currentStory.user.name}...`
+            }
             value={reply}
+            disabled={isSendingReply}
             onChange={(e) => setReply(e.target.value)}
-            className="w-full bg-black/50 backdrop-blur-md border border-white/20 text-white placeholder:text-white/50 rounded-full h-10 text-xs px-3 focus:outline-none focus:ring-1 focus:ring-purple-400/50 pr-9"
+            className="w-full bg-black/50 backdrop-blur-md border border-white/20 text-white placeholder:text-white/50 rounded-full h-10 text-xs px-3 focus:outline-none focus:ring-1 focus:ring-purple-400/50 pr-9 disabled:opacity-60"
           />
           {reply.trim().length > 0 && (
             <button
               type="submit"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-amber-300 hover:text-amber-200 transition-colors"
+              disabled={isSendingReply}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-amber-300 hover:text-amber-200 transition-colors disabled:opacity-50"
             >
-              <span className="text-xs font-bold">Enviar</span>
+              <span className="text-xs font-bold">
+                {isSendingReply ? "..." : "Enviar"}
+              </span>
             </button>
           )}
         </div>

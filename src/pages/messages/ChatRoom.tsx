@@ -180,7 +180,7 @@ export default function ChatRoom() {
             conversationId,
             recipientId: otherUser?.id || "",
             content: newMsg.text || "",
-            messageType: newMsg.type || "text",
+            messageType: newMsg.type as any || "text",
             mediaUrl: newMsg.mediaUrl,
             fileName: newMsg.fileName,
             metadata: newMsg.evaluationData
