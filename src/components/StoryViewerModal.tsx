@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Share2,
   Sparkles,
+  Trash2,
 } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -29,6 +30,8 @@ export interface StoryItem {
   viewed: boolean
   caption?: string
   timeAgo?: string
+  /** Fase 1 Stories Reais: mídia em vídeo usa <video> no lugar do <img> */
+  mediaType?: "image" | "video"
 }
 
 interface StoryViewerModalProps {
@@ -37,6 +40,9 @@ interface StoryViewerModalProps {
   stories: StoryItem[]
   initialIndex?: number
   onStoryViewed?: (storyId: string) => void
+  /** Fase 1 Stories Reais: exclusão pelo autor (opcional; sem ela nada muda) */
+  currentUserId?: string
+  onDelete?: (storyId: string) => Promise<boolean>
 }
 
 /**
@@ -55,13 +61,30 @@ export function StoryViewerModal({
   stories,
   initialIndex = 0,
   onStoryViewed,
+  currentUserId,
+  onDelete,
 }: StoryViewerModalProps) {
   const { toast } = useToast()
   const [currentIndex, setCurrentIndex] = useState(initialIndex)
   const [reply, setReply] = useState("")
   const [likesMap, setLikesMap] = useState<Record<string, boolean>>({})
   const [isPaused, setIsPaused] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const timerRef = useRef<NodeJS.Timeout | null>(null)
+
+  const handleDelete = async () => {
+    if (!currentStory || deleting) return
+    setDeleting(true)
+    const success = (await onDelete?.(currentStory.id)) ?? false
+    setDeleting(false)
+    if (success) {
+      if (stories.length <= 1) {
+        onOpenChange(false)
+      } else {
+        handleNext()
+      }
+    }
+  }
 
   // Sincroniza o índice inicial ao abrir
   useEffect(() => {
@@ -178,13 +201,23 @@ export function StoryViewerModal({
           onTouchStart={() => setIsPaused(true)}
           onTouchEnd={() => setIsPaused(false)}
         >
-          {/* Fundo com imagem do Story em tela cheia */}
+          {/* Fundo com mídia do Story em tela cheia */}
           <div className="absolute inset-0 w-full h-full bg-zinc-950 flex items-center justify-center overflow-hidden">
-            <img
-              src={currentStory.image}
-              alt={`Story de ${currentStory.user.name}`}
-              className="w-full h-full object-cover"
-            />
+            {currentStory.mediaType === "video" ? (
+              <video
+                src={currentStory.image}
+                autoPlay
+                playsInline
+                muted
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <img
+                src={currentStory.image}
+                alt={`Story de ${currentStory.user.name}`}
+                className="w-full h-full object-cover"
+              />
+            )}
             {/* Vinheta cinematográfica GoPlay Serenity */}
             <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-transparent to-black/90 pointer-events-none" />
             <div className="absolute inset-0 bg-radial-gradient pointer-events-none opacity-40 mix-blend-overlay" />
@@ -253,6 +286,22 @@ export function StoryViewerModal({
             </div>
 
             <div className="flex items-center gap-1">
+              {currentUserId &&
+                currentStory.user.id === currentUserId &&
+                onDelete && (
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    disabled={deleting}
+                    className="w-8 h-8 rounded-full bg-black/40 text-white hover:bg-red-500/60 backdrop-blur-md border border-white/10"
+                    onClick={handleDelete}
+                    title="Excluir story"
+                  >
+                    <Trash2
+                      className={cn("w-4 h-4", deleting && "animate-pulse")}
+                    />
+                  </Button>
+                )}
               <Button
                 size="icon"
                 variant="ghost"
