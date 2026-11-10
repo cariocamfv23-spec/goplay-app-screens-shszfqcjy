@@ -20,6 +20,21 @@ export interface StoryRow {
   deleted_at: string | null
 }
 
+export interface StoryViewerUser {
+  id: string
+  fullName: string
+  avatarUrl: string | null
+  sport: string | null
+  viewedAt: string
+}
+
+export interface StoryMetrics {
+  totalViews: number
+  totalLikes: number
+  engagementRatePercent: number
+  hasLiked: boolean
+}
+
 export interface StoryRailItem {
   id: string
   userId: string
@@ -479,5 +494,242 @@ export const storiesService = {
     if (mime === "video/mp4" || mime === "video/quicktime") return "mp4"
     if (mime === "video/webm") return "webm"
     return "bin"
+  },
+
+  /**
+   * Curte um story (idempotente).
+   * Insere na tabela story_likes e dispara notificação in-app para o autor
+   * (caso quem curtiu não seja o próprio autor).
+   * A unique (reason, source) na tabela notifications previne duplicidade.
+   */
+  async likeStory(storyId: string, userId: string, authorId?: string): Promise<{
+    success: boolean
+    error?: string
+  }> {
+    try {
+      if (!storyId || !userId) {
+        return { success: false, error: "Identificadores inválidos" }
+      }
+
+      const { error: insertError } = await db.from("story_likes").insert({
+        story_id: storyId,
+        user_id: userId,
+      } as never)
+
+      if (insertError) {
+        // Erro 23505 = unique violation (já curtido)
+        if (insertError.code === "23505") {
+          return { success: true }
+        }
+        return { success: false, error: insertError.message }
+      }
+
+      // Se o authorId não foi passado, busca na tabela stories
+      let targetAuthorId = authorId
+      if (!targetAuthorId) {
+        const { data: st } = await db
+          .from("stories")
+          .select("user_id")
+          .eq("id", storyId)
+          .maybeSingle()
+        targetAuthorId = st?.user_id
+      }
+
+      // Não notifica o próprio autor se ele curtir o próprio story
+      if (targetAuthorId && targetAuthorId !== userId) {
+        await storiesService.notifyStoryAuthorLike(
+          storyId,
+          userId,
+          targetAuthorId,
+        )
+      }
+
+      return { success: true }
+    } catch (err) {
+      return { success: false, error: errMessage(err) }
+    }
+  },
+
+  /**
+   * Remove a curtida do usuário no story.
+   * Não apaga a notificação já recebida pelo autor (histórico preservado).
+   */
+  async unlikeStory(storyId: string, userId: string): Promise<{
+    success: boolean
+    error?: string
+  }> {
+    try {
+      if (!storyId || !userId) {
+        return { success: false, error: "Identificadores inválidos" }
+      }
+
+      const { error } = await db
+        .from("story_likes")
+        .delete()
+        .eq("story_id", storyId)
+        .eq("user_id", userId)
+
+      if (error) {
+        return { success: false, error: error.message }
+      }
+      return { success: true }
+    } catch (err) {
+      return { success: false, error: errMessage(err) }
+    }
+  },
+
+  /**
+   * Dispara notificação in-app (e push se disponível) para o autor do story.
+   * Reutiliza a tabela public.notifications com constraint unique (reason, source)
+   * que impede empilhar duplicatas para a mesma curtida.
+   */
+  async notifyStoryAuthorLike(
+    storyId: string,
+    actorId: string,
+    authorId: string,
+  ): Promise<void> {
+    try {
+      // 1. Busca perfil do ator para mensagem amigável
+      const { data: actorProfile } = await db
+        .from("profiles")
+        .select("full_name, avatar_url")
+        .eq("id", actorId)
+        .maybeSingle()
+
+      const actorName = actorProfile?.full_name || "Um atleta"
+      const reasonKey = `story_like_${storyId}`
+      const storyLink = `/?story=${storyId}`
+
+      // 2. Inserção na tabela de notificações com deduplicação nativa
+      await db.from("notifications").insert({
+        user_id: authorId,
+        actor_id: actorId,
+        type: "like",
+        title: "Nova curtida no seu Story! ❤️",
+        content: `${actorName} curtiu seu Story no GoPlay.`,
+        link: storyLink,
+        source: "story",
+        reason: reasonKey,
+        data: {
+          storyId,
+          actorId,
+          actorName,
+          source: "story",
+        },
+      } as never)
+    } catch (err) {
+      console.warn(
+        "[storiesService] Falha não-bloqueante ao notificar curtida:",
+        err,
+      )
+    }
+  },
+
+  /**
+   * Métricas reais de um story: total de visualizações, total de curtidas,
+   * se o usuário atual curtiu, e taxa de engajamento (curtidas/views %).
+   */
+  async getStoryMetrics(
+    storyId: string,
+    currentUserId?: string,
+  ): Promise<StoryMetrics> {
+    try {
+      if (!storyId) {
+        return {
+          totalViews: 0,
+          totalLikes: 0,
+          engagementRatePercent: 0,
+          hasLiked: false,
+        }
+      }
+
+      // 1. Total de visualizações
+      const { count: viewsCount } = await db
+        .from("story_views")
+        .select("id", { count: "exact", head: true })
+        .eq("story_id", storyId)
+
+      // 2. Total de curtidas
+      const { count: likesCount } = await db
+        .from("story_likes")
+        .select("id", { count: "exact", head: true })
+        .eq("story_id", storyId)
+
+      // 3. Status de curtida do usuário atual
+      let hasLiked = false
+      if (currentUserId) {
+        const { data: myLike } = await db
+          .from("story_likes")
+          .select("id")
+          .eq("story_id", storyId)
+          .eq("user_id", currentUserId)
+          .maybeSingle()
+        hasLiked = Boolean(myLike)
+      }
+
+      const totalViews = Number(viewsCount || 0)
+      const totalLikes = Number(likesCount || 0)
+      const engagementRatePercent =
+        totalViews > 0 ? Math.round((totalLikes / totalViews) * 100) : 0
+
+      return {
+        totalViews,
+        totalLikes,
+        engagementRatePercent,
+        hasLiked,
+      }
+    } catch (err) {
+      console.warn("[storiesService] getStoryMetrics error:", err)
+      return {
+        totalViews: 0,
+        totalLikes: 0,
+        engagementRatePercent: 0,
+        hasLiked: false,
+      }
+    }
+  },
+
+  /**
+   * Lista de visualizadores de um story (SOMENTE o autor consegue ler via RLS).
+   * Retorna os perfis completos ordenados do mais recente para o mais antigo.
+   */
+  async getStoryViewers(storyId: string): Promise<StoryViewerUser[]> {
+    try {
+      if (!storyId) return []
+
+      const { data: views, error } = await db
+        .from("story_views")
+        .select("viewer_id, viewed_at")
+        .eq("story_id", storyId)
+        .order("viewed_at", { ascending: false })
+
+      if (error || !views || views.length === 0) {
+        return []
+      }
+
+      const viewerIds = views.map((v: any) => v.viewer_id)
+      const { data: profiles } = await db
+        .from("profiles")
+        .select("id, full_name, avatar_url, sport")
+        .in("id", viewerIds)
+
+      const profilesById = new Map<string, any>(
+        (profiles || []).map((p: any) => [p.id, p]),
+      )
+
+      return views.map((v: any) => {
+        const prof = profilesById.get(v.viewer_id)
+        return {
+          id: v.viewer_id,
+          fullName: prof?.full_name || "Atleta GoPlay",
+          avatarUrl: prof?.avatar_url || null,
+          sport: prof?.sport || null,
+          viewedAt: v.viewed_at,
+        }
+      })
+    } catch (err) {
+      console.warn("[storiesService] getStoryViewers error:", err)
+      return []
+    }
   },
 }

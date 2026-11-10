@@ -126,6 +126,10 @@ interface StoryViewerFooterProps {
   onSendReply: (e?: React.FormEvent) => void
   isLiked: boolean
   onToggleLike: () => void
+  likesCount?: number
+  viewsCount?: number
+  isAuthor?: boolean
+  onOpenViewers?: () => void
 }
 
 export const StoryViewerFooter: React.FC<StoryViewerFooterProps> = ({
@@ -137,19 +141,42 @@ export const StoryViewerFooter: React.FC<StoryViewerFooterProps> = ({
   onSendReply,
   isLiked,
   onToggleLike,
+  likesCount = 0,
+  viewsCount = 0,
+  isAuthor = false,
+  onOpenViewers,
 }) => {
   return (
     <div className="relative z-30 flex flex-col justify-end p-4 pb-safe pb-6 sm:pb-5">
-      <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-1.5 bg-black/60 backdrop-blur-md px-3 py-1 rounded-full border border-purple-500/30 max-w-[80%]">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 bg-black/60 backdrop-blur-md px-3 py-1 rounded-full border border-purple-500/30 max-w-[70%]">
           <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
           <span className="text-xs text-white/90 font-medium truncate">
             {currentStory.caption || `Destaque de ${currentStory.user.sport}`}
           </span>
         </div>
-        <span className="text-[10px] text-white/60 font-semibold bg-black/40 px-2 py-0.5 rounded-full border border-white/10 shrink-0">
-          {currentIndex + 1} de {totalStories}
-        </span>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {/* Botão de Métricas/Visualizadores exclusivo do autor */}
+          {isAuthor && onOpenViewers && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                onOpenViewers()
+              }}
+              className="flex items-center gap-1 bg-purple-950/70 hover:bg-purple-900/90 active:scale-95 transition-all backdrop-blur-md px-2.5 py-1 rounded-full border border-purple-400/40 text-purple-200 text-[11px] font-bold shadow-sm"
+              title="Ver quem visualizou e métricas deste story"
+            >
+              <span>👁️</span>
+              <span>{viewsCount}</span>
+            </button>
+          )}
+
+          <span className="text-[10px] text-white/60 font-semibold bg-black/40 px-2 py-0.5 rounded-full border border-white/10 shrink-0">
+            {currentIndex + 1} de {totalStories}
+          </span>
+        </div>
       </div>
 
       <form onSubmit={onSendReply} className="flex items-center gap-2">
@@ -176,14 +203,23 @@ export const StoryViewerFooter: React.FC<StoryViewerFooterProps> = ({
           type="button"
           variant="ghost"
           onClick={onToggleLike}
-          className="rounded-full h-10 w-10 shrink-0 backdrop-blur-md border border-white/15 bg-black/40 text-white hover:bg-black/60"
+          className="rounded-full h-10 w-10 shrink-0 backdrop-blur-md border border-white/15 bg-black/40 text-white hover:bg-black/60 relative active:scale-95 transition-all"
           title={isLiked ? "Descurtir" : "Curtir story"}
         >
           <span
-            className={isLiked ? "text-red-500 text-lg" : "text-white text-lg"}
+            className={
+              isLiked
+                ? "text-amber-400 drop-shadow-[0_0_8px_rgba(245,158,11,0.8)] text-lg"
+                : "text-white text-lg"
+            }
           >
             {isLiked ? "❤️" : "🤍"}
           </span>
+          {likesCount > 0 && (
+            <span className="absolute -top-1 -right-1 bg-amber-400 text-black text-[9px] font-black rounded-full px-1.5 py-0.2 shadow-sm leading-tight border border-black/40">
+              {likesCount}
+            </span>
+          )}
         </Button>
       </form>
     </div>

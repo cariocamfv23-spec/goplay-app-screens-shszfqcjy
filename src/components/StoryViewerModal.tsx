@@ -10,6 +10,12 @@ import {
   StoryViewerHeader,
   StoryViewerFooter,
 } from "@/components/profile/StoryViewerParts"
+import { StoryViewersSheet } from "@/components/profile/StoryViewersSheet"
+import {
+  storiesService,
+  type StoryViewerUser,
+  type StoryMetrics,
+} from "@/services/stories"
 
 export interface StoryItem {
   id: string
@@ -56,11 +62,19 @@ export function StoryViewerModal({
   const [currentIndex, setCurrentIndex] = useState(initialIndex)
   const [reply, setReply] = useState("")
   const [likesMap, setLikesMap] = useState<Record<string, boolean>>({})
+  const [likesCountMap, setLikesCountMap] = useState<Record<string, number>>({})
+  const [viewsCountMap, setViewsCountMap] = useState<Record<string, number>>({})
   const [isPaused, setIsPaused] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
   const [mediaReady, setMediaReady] = useState(false)
   const [portalActive, setPortalActive] = useState(false)
+
+  // Painel de visualizadores / métricas exclusivo do autor
+  const [viewersSheetOpen, setViewersSheetOpen] = useState(false)
+  const [sheetViewers, setSheetViewers] = useState<StoryViewerUser[]>([])
+  const [sheetMetrics, setSheetMetrics] = useState<StoryMetrics | null>(null)
+  const [loadingSheet, setLoadingSheet] = useState(false)
   const [progressPercent, setProgressPercent] = useState(0)
 
   const videoRef = useRef<HTMLVideoElement | null>(null)
@@ -105,12 +119,48 @@ export function StoryViewerModal({
   const currentStory = stories[currentIndex] || null
   const currentStoryId = currentStory?.id
   const isVideo = currentStory?.mediaType === "video"
+  const isAuthor =
+    Boolean(currentUserId) && currentStory?.user.id === currentUserId
+
+  // Carrega métricas e estado de curtida real do story atual
+  useEffect(() => {
+    if (!open || !currentStoryId) return
+
+    let isMounted = true
+
+    storiesService
+      .getStoryMetrics(currentStoryId, currentUserId)
+      .then((metrics) => {
+        if (!isMounted) return
+        setLikesMap((prev) => ({ ...prev, [currentStoryId]: metrics.hasLiked }))
+        setLikesCountMap((prev) => ({
+          ...prev,
+          [currentStoryId]: metrics.totalLikes,
+        }))
+        setViewsCountMap((prev) => ({
+          ...prev,
+          [currentStoryId]: metrics.totalViews,
+        }))
+      })
+      .catch((err) => {
+        console.warn("[StoryViewerModal] Falha ao carregar métricas:", err)
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [open, currentStoryId, currentUserId])
 
   useEffect(() => {
     if (open && currentStoryId && !portalActive) {
       if (!viewedStoryIdsRef.current.has(currentStoryId)) {
         viewedStoryIdsRef.current.add(currentStoryId)
         onStoryViewedRef.current?.(currentStoryId)
+        // Incremento otimista na contagem de views para o autor
+        setViewsCountMap((prev) => ({
+          ...prev,
+          [currentStoryId]: (prev[currentStoryId] || 0) + 1,
+        }))
       }
     }
   }, [open, currentStoryId, portalActive])
@@ -281,18 +331,95 @@ export function StoryViewerModal({
   if (!currentStory) return null
 
   const isLiked = !!likesMap[currentStory.id]
+  const currentLikesCount = likesCountMap[currentStory.id] || 0
+  const currentViewsCount = viewsCountMap[currentStory.id] || 0
 
-  const toggleLike = () => {
-    setLikesMap((prev) => {
-      const next = !prev[currentStory.id]
-      if (next) {
-        toast({
-          title: "Curtida enviada! ❤️",
-          description: `Você curtiu o story de ${currentStory.user.name}.`,
-        })
+  const toggleLike = async () => {
+    if (!currentUserId) {
+      toast({
+        title: "Login necessário",
+        description: "Entre para curtir os Stories do GoPlay.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    const storyId = currentStory.id
+    const prevLiked = isLiked
+    const nextLiked = !prevLiked
+
+    // Atualização otimista imediata
+    setLikesMap((prev) => ({ ...prev, [storyId]: nextLiked }))
+    setLikesCountMap((prev) => ({
+      ...prev,
+      [storyId]: Math.max(0, (prev[storyId] || 0) + (nextLiked ? 1 : -1)),
+    }))
+
+    if (nextLiked) {
+      toast({
+        title: "Curtida enviada! ❤️",
+        description: `Você curtiu o story de ${currentStory.user.name}.`,
+      })
+    }
+
+    try {
+      if (nextLiked) {
+        const res = await storiesService.likeStory(
+          storyId,
+          currentUserId,
+          currentStory.user.id,
+        )
+        if (!res.success) throw new Error(res.error)
+      } else {
+        const res = await storiesService.unlikeStory(storyId, currentUserId)
+        if (!res.success) throw new Error(res.error)
       }
-      return { ...prev, [currentStory.id]: next }
-    })
+    } catch (err) {
+      // Rollback otimista em caso de erro de rede ou permissão
+      console.warn(
+        "[StoryViewerModal] Erro ao alternar curtida, revertendo:",
+        err,
+      )
+      setLikesMap((prev) => ({ ...prev, [storyId]: prevLiked }))
+      setLikesCountMap((prev) => ({
+        ...prev,
+        [storyId]: Math.max(0, (prev[storyId] || 0) + (prevLiked ? 1 : -1)),
+      }))
+      toast({
+        title: "Não foi possível registrar a curtida",
+        description: "Verifique sua conexão ou tente novamente.",
+        variant: "destructive",
+      })
+    }
+  }
+
+  // Abrir painel de visualizadores (apenas para o autor)
+  const handleOpenViewersSheet = async () => {
+    if (!isAuthor || !currentStoryId) return
+    setIsPaused(true)
+    setViewersSheetOpen(true)
+    setLoadingSheet(true)
+
+    try {
+      const [viewers, metrics] = await Promise.all([
+        storiesService.getStoryViewers(currentStoryId),
+        storiesService.getStoryMetrics(currentStoryId, currentUserId),
+      ])
+      setSheetViewers(viewers)
+      setSheetMetrics(metrics)
+      setViewsCountMap((prev) => ({
+        ...prev,
+        [currentStoryId]: metrics.totalViews,
+      }))
+      setLikesCountMap((prev) => ({
+        ...prev,
+        [currentStoryId]: metrics.totalLikes,
+      }))
+    } catch (err) {
+      console.warn("[StoryViewerModal] Erro ao carregar visualizadores:", err)
+    } finally {
+      setLoadingSheet(false)
+    }
   }
 
   const handleSendReply = (e?: React.FormEvent) => {
@@ -473,7 +600,27 @@ export function StoryViewerModal({
             onSendReply={handleSendReply}
             isLiked={isLiked}
             onToggleLike={toggleLike}
+            likesCount={currentLikesCount}
+            viewsCount={currentViewsCount}
+            isAuthor={isAuthor}
+            onOpenViewers={handleOpenViewersSheet}
           />
+
+          {/* Painel inferior de visualizadores e métricas exclusivo do autor */}
+          {isAuthor && (
+            <StoryViewersSheet
+              open={viewersSheetOpen}
+              onOpenChange={(openSheet) => {
+                setViewersSheetOpen(openSheet)
+                if (!openSheet) {
+                  setIsPaused(false)
+                }
+              }}
+              viewers={sheetViewers}
+              metrics={sheetMetrics}
+              loading={loadingSheet}
+            />
+          )}
         </div>
       </DialogContent>
     </Dialog>

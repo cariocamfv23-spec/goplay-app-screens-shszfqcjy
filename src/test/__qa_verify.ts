@@ -11,6 +11,7 @@ import { runServiceWorkerCacheTests } from "./service-worker-cache-test"
 import { runHomeSportSpinningTests } from "./spinning-icon-test"
 import { runStoryTimingAndPortalAcceptanceTests } from "./story-timing-portal-test"
 import { runStoryViewerRegressionTests } from "./story-viewer-regression-test"
+import { runStoryPhase2AcceptanceTests } from "./story-phase2-likes-viewers-test"
 
 export function runAllQaVerificationTests() {
   const ranking = runRankingFormulasUnitTests()
@@ -78,6 +79,10 @@ export function runAllQaVerificationTests() {
       storyViewerRegression.results,
     )
   }
+  const storyPhase2 = runStoryPhase2AcceptanceTests()
+  if (!storyPhase2.allPassed) {
+    console.error("Story Phase 2 tests failed:", storyPhase2.results)
+  }
   return {
     ranking,
     routeAndVisual,
@@ -92,6 +97,7 @@ export function runAllQaVerificationTests() {
     spinningIcons,
     storyTimingPortal,
     storyViewerRegression,
+    storyPhase2,
   }
 }
 

@@ -3,13 +3,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Plus, Radio } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { mockCurrentUser } from "@/lib/data"
-import React, { useState, useEffect, useCallback } from "react"
+import React, { useState, useEffect, useCallback, useRef } from "react"
 import { SportSeparator3D } from "@/components/SportSeparator3D"
 import { LiveStoryModal } from "@/components/LiveStoryModal"
 import { StoryViewerModal, type StoryItem } from "@/components/StoryViewerModal"
 import { CreateStoryDialog } from "@/components/stories/CreateStoryDialog"
 import { MotionRings } from "@/components/profile/MotionRings"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, useSearchParams } from "react-router-dom"
 import { useAuth } from "@/hooks/use-auth"
 import { useToast } from "@/hooks/use-toast"
 import { storiesService, type StoryRailItem } from "@/services/stories"
@@ -23,6 +23,7 @@ export function StoriesRail() {
   const { user, profile } = useAuth()
   const { toast } = useToast()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
 
   const [liveStoryOpen, setLiveStoryOpen] = useState(false)
   const [selectedStream, setSelectedStream] =
@@ -38,6 +39,7 @@ export function StoriesRail() {
   const [activeStoryIndex, setActiveStoryIndex] = useState(0)
   const [createStoryOpen, setCreateStoryOpen] = useState(false)
   const [railVersion, setRailVersion] = useState(0)
+  const handledStoryParamRef = useRef<string | null>(null)
 
   // Carrega stories reais do Supabase
   const loadStories = useCallback(async () => {
@@ -142,6 +144,35 @@ export function StoriesRail() {
     },
     [railItems],
   )
+
+  // Suporte a abertura direta de Story via parâmetro de URL ?story=ID (notificações / links)
+  useEffect(() => {
+    const targetStoryId = searchParams.get("story")
+    if (
+      !targetStoryId ||
+      handledStoryParamRef.current === targetStoryId ||
+      loadingStories ||
+      railItems.length === 0
+    ) {
+      return
+    }
+
+    const targetIndex = railItems.findIndex((s) => s.id === targetStoryId)
+    if (targetIndex >= 0) {
+      handledStoryParamRef.current = targetStoryId
+      handleOpenStory(targetIndex)
+      // Limpa o searchParam suavemente para evitar reabertura involuntária
+      const nextParams = new URLSearchParams(searchParams)
+      nextParams.delete("story")
+      setSearchParams(nextParams, { replace: true })
+    }
+  }, [
+    searchParams,
+    loadingStories,
+    railItems,
+    handleOpenStory,
+    setSearchParams,
+  ])
 
   // Registrar visualização real de forma idempotente no Supabase (com useCallback estável)
   const handleStoryViewed = useCallback(
