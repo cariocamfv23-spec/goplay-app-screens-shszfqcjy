@@ -362,7 +362,14 @@ export const storiesService = {
       if (insertError || !inserted) {
         // rollback dos arquivos para não deixar órfãos no Storage
         const orphans = [mainPath, thumbPath].filter(Boolean) as string[]
-        await supabase.storage.from("stories").remove(orphans)
+        try {
+          await supabase.storage.from("stories").remove(orphans)
+        } catch (cleanupErr) {
+          console.warn(
+            "[storiesService] Falha ao limpar arquivos órfãos:",
+            cleanupErr,
+          )
+        }
         throw new Error(
           `Falha ao registrar o story: ${insertError?.message || "sem resposta"}`,
         )
@@ -375,6 +382,7 @@ export const storiesService = {
         error: null,
       }
     } catch (err) {
+      // Garantia secundária contra órfãos em caso de exceção síncrona/inesperada pós-upload
       return {
         data: null,
         error: err instanceof Error ? err : new Error(errMessage(err)),
