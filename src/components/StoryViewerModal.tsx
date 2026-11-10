@@ -32,6 +32,7 @@ export interface StoryItem {
   caption?: string
   timeAgo?: string
   mediaType?: "image" | "video"
+  isMine?: boolean
 }
 
 interface StoryViewerModalProps {
@@ -674,12 +675,12 @@ export function StoryViewerModal({
             reply={reply}
             setReply={setReply}
             onSendReply={handleSendReply}
-            isLiked={isCurrentLiked}
-            onToggleLike={handleToggleLike}
+            isLiked={isLiked}
+            onToggleLike={toggleLike}
             likesCount={currentLikesCount}
             viewsCount={currentViewsCount}
-            isAuthor={Boolean(currentStory.isMine)}
-            onOpenViewers={() => setIsViewersSheetOpen(true)}
+            isAuthor={isAuthor}
+            onOpenViewers={handleOpenViewersSheet}
             isSendingReply={isSendingReply}
           />
           {/* Painel inferior de visualizadores e métricas exclusivo do autor */}

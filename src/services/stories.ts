@@ -597,14 +597,12 @@ export const storiesService = {
     try {
       if (!authorId) return
 
-      await pushNotificationService.triggerPushNotification(authorId, {
+      await pushNotificationService.triggerServerPush({
+        userId: authorId,
         title: `💬 ${actorName} respondeu ao seu Story`,
         body: replyText.slice(0, 100),
-        data: {
-          url: `/messages/${conversationId}`,
-          storyId,
-          type: "story_reply",
-        },
+        url: `/messages/${conversationId}`,
+        type: "story_reply",
       })
     } catch (err) {
       console.warn(
