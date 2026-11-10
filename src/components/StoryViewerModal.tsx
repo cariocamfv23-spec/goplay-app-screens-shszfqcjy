@@ -153,7 +153,10 @@ export function StoryViewerModal({
 
   const handlePortalComplete = useCallback(() => {
     setPortalActive(false)
-  }, [])
+    if (isVideo && videoRef.current) {
+      videoRef.current.currentTime = 0
+    }
+  }, [isVideo])
 
   const handleImageLoaded = useCallback(() => {
     setMediaReady(true)
@@ -360,7 +363,7 @@ export function StoryViewerModal({
               <video
                 ref={videoRef}
                 src={currentStory.image}
-                autoPlay
+                autoPlay={!portalActive}
                 playsInline
                 muted
                 onLoadedMetadata={handleVideoLoadedMetadata}

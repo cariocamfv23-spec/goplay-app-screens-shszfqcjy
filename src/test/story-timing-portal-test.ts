@@ -73,12 +73,14 @@ export function runStoryTimingAndPortalAcceptanceTests(): {
     details: `Min: ${crazyShort}ms, Max: ${veryLong}ms`,
   })
 
-  // 6. Duração do Portal Opening cinematográfico = 1.000 ms (1s)
-  const p6 = STORY_PORTAL_OPENING_DURATION_MS === 1000
+  // 6. Duração do Portal Opening 2.0 cinematográfico = entre 4.000 ms e 5.000 ms (4.5s)
+  const p6 =
+    STORY_PORTAL_OPENING_DURATION_MS >= 4000 &&
+    STORY_PORTAL_OPENING_DURATION_MS <= 5000
   results.push({
-    name: "Duração do Portal Opening = 1.000 ms (~1 segundo)",
+    name: "Duração do Portal Opening 2.0 = entre 4 e 5 segundos (4.500 ms)",
     passed: p6,
-    details: `STORY_PORTAL_OPENING_DURATION_MS = ${STORY_PORTAL_OPENING_DURATION_MS}ms`,
+    details: `STORY_PORTAL_OPENING_DURATION_MS = ${STORY_PORTAL_OPENING_DURATION_MS}ms (esperado entre 4000ms e 5000ms)`,
   })
 
   // 7. Modalidade esportiva mapeia para arte ring-sport-* oficial

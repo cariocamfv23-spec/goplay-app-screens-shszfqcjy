@@ -15,7 +15,7 @@
 
 export const STORY_PHOTO_MIN_DURATION_MS = 10000 // 10s padrão
 export const STORY_PHOTO_MAX_DURATION_MS = 15000 // 15s máximo com legenda longa
-export const STORY_PORTAL_OPENING_DURATION_MS = 1000 // 1.0s de efeito cinematográfico
+export const STORY_PORTAL_OPENING_DURATION_MS = 4500 // 4.5s de efeito cinematográfico Portal Opening 2.0 (4 a 5s)
 
 /**
  * Calcula a duração ideal em milissegundos para um Story do tipo imagem baseado na legenda.
