@@ -9,6 +9,7 @@ import { runMotionGalleryTests } from "./motion-gallery-test"
 import { runThirdPartyProfileNullSafetyTests } from "./third-party-profile-null-safety-test"
 import { runServiceWorkerCacheTests } from "./service-worker-cache-test"
 import { runHomeSportSpinningTests } from "./spinning-icon-test"
+import { runStoryTimingAndPortalAcceptanceTests } from "./story-timing-portal-test"
 
 export function runAllQaVerificationTests() {
   const ranking = runRankingFormulasUnitTests()
@@ -62,6 +63,13 @@ export function runAllQaVerificationTests() {
   if (!spinningIcons.allPassed) {
     console.error("Spinning Icons tests failed:", spinningIcons.results)
   }
+  const storyTimingPortal = runStoryTimingAndPortalAcceptanceTests()
+  if (!storyTimingPortal.allPassed) {
+    console.error(
+      "Story Timing & Portal tests failed:",
+      storyTimingPortal.results,
+    )
+  }
   return {
     ranking,
     routeAndVisual,
@@ -74,6 +82,7 @@ export function runAllQaVerificationTests() {
     thirdPartyProfileNullSafety,
     swCache,
     spinningIcons,
+    storyTimingPortal,
   }
 }
 
