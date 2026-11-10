@@ -412,7 +412,7 @@ export default function Home() {
         </div>
       </div>
 
-      {/* 2. Single Stories Rail (elimina duplicação) */}
+      {/* 2. Stories Rail REAL (Supabase) — Seu Story (publicação), Go Live, Goplay TV e Motion Stories preservados dentro do rail */}
       <div className="border-b border-border/30 bg-background/95">
         <StoriesRail />
       </div>

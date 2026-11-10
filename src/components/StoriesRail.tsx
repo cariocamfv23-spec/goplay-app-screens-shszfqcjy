@@ -2,13 +2,17 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Plus, Radio } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { mockStories as initialMockStories, mockCurrentUser } from "@/lib/data"
-import React, { useState, useEffect } from "react"
+import { mockCurrentUser } from "@/lib/data"
+import React, { useState, useEffect, useCallback } from "react"
 import { SportSeparator3D } from "@/components/SportSeparator3D"
 import { LiveStoryModal } from "@/components/LiveStoryModal"
 import { StoryViewerModal, type StoryItem } from "@/components/StoryViewerModal"
+import { CreateStoryDialog } from "@/components/stories/CreateStoryDialog"
 import { MotionRings } from "@/components/profile/MotionRings"
 import { useNavigate } from "react-router-dom"
+import { useAuth } from "@/hooks/use-auth"
+import { useToast } from "@/hooks/use-toast"
+import { storiesService, type StoryRailItem } from "@/services/stories"
 import {
   getActiveLiveStreams,
   syncRecentLiveStreams,
@@ -16,52 +20,81 @@ import {
 } from "@/services/live-stream"
 
 export function StoriesRail() {
+  const { user, profile } = useAuth()
+  const { toast } = useToast()
+  const navigate = useNavigate()
+
   const [liveStoryOpen, setLiveStoryOpen] = useState(false)
   const [selectedStream, setSelectedStream] =
     useState<LiveStreamWithOrganizer | null>(null)
   const [isOfficialChannel, setIsOfficialChannel] = useState(false)
   const [activeLives, setActiveLives] = useState<LiveStreamWithOrganizer[]>([])
 
-  // Estado para o visualizador de Stories dos atletas
-  const [stories, setStories] = useState<StoryItem[]>(() =>
-    initialMockStories.map((s) => ({
-      id: s.id,
-      user: {
-        id: s.user.id,
-        name: s.user.name,
-        avatar: s.user.avatar,
-        sport: s.user.sport,
-      },
-      image: s.image,
-      viewed: s.viewed,
-    })),
-  )
+  // Estado real de Stories do Supabase
+  const [railItems, setRailItems] = useState<StoryRailItem[]>([])
+  const [resolvedStories, setResolvedStories] = useState<StoryItem[]>([])
+  const [loadingStories, setLoadingStories] = useState(true)
   const [storyViewerOpen, setStoryViewerOpen] = useState(false)
   const [activeStoryIndex, setActiveStoryIndex] = useState(0)
+  const [createStoryOpen, setCreateStoryOpen] = useState(false)
+  const [railVersion, setRailVersion] = useState(0)
 
-  const navigate = useNavigate()
+  // Carrega stories reais do Supabase
+  const loadStories = useCallback(async () => {
+    setLoadingStories(true)
+    const { data } = await storiesService.getRailStories(user?.id)
+
+    // Ordenação: não assistidos primeiro, depois assistidos; dentro de cada grupo por data desc
+    const sorted = [...data].sort((a, b) => {
+      if (a.viewed === b.viewed) {
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      }
+      return a.viewed ? 1 : -1
+    })
+
+    setRailItems(sorted)
+
+    // Converte para o formato de StoryItem (usando thumbUrl como preview imediato)
+    const items: StoryItem[] = sorted.map((s) => ({
+      id: s.id,
+      user: {
+        id: s.userId,
+        name: s.name,
+        avatar: s.avatar || "",
+        sport: s.sport || "Futebol",
+      },
+      image: s.thumbUrl || s.mediaUrl || "",
+      mediaType: s.mediaType,
+      viewed: s.viewed,
+      caption: s.caption || undefined,
+      timeAgo: s.timeAgo,
+    }))
+    setResolvedStories(items)
+    setLoadingStories(false)
+  }, [user?.id])
+
+  useEffect(() => {
+    loadStories()
+  }, [loadStories, railVersion])
+
+  const refreshStories = () => setRailVersion((v) => v + 1)
 
   useEffect(() => {
     let isMounted = true
 
     const syncAndFetch = async () => {
-      // 1. Trigger background sync with Cloudflare (safe, throttled, promotes 'created' -> 'live' when OBS connects)
       try {
         await syncRecentLiveStreams()
       } catch {
         // non-blocking
       }
-      // 2. Query active streams
       const lives = await getActiveLiveStreams()
       if (isMounted) {
         setActiveLives(lives)
       }
     }
 
-    // Run immediately when Home/StoriesRail mounts
     syncAndFetch()
-
-    // Poll active streams periodically (every 15s) and trigger throttled sync
     const interval = setInterval(syncAndFetch, 15000)
     return () => {
       isMounted = false
@@ -81,16 +114,89 @@ export function StoriesRail() {
     setLiveStoryOpen(true)
   }
 
-  const handleOpenStory = (index: number) => {
+  // Ao abrir um story para visualização, resolve a URL assinada da mídia completa se necessário
+  const handleOpenStory = async (index: number) => {
+    const target = railItems[index]
+    if (!target) return
+
     setActiveStoryIndex(index)
     setStoryViewerOpen(true)
+
+    // Garante URL assinada de alta qualidade para a mídia principal
+    try {
+      const fullUrl = await storiesService.createSignedUrl(
+        target.mediaPath,
+        3600,
+      )
+      if (fullUrl) {
+        setResolvedStories((prev) =>
+          prev.map((s) => (s.id === target.id ? { ...s, image: fullUrl } : s)),
+        )
+      }
+    } catch {
+      // fallback mantém a thumbUrl
+    }
   }
 
-  const handleStoryViewed = (storyId: string) => {
-    setStories((prev) =>
+  // Registrar visualização real de forma idempotente no Supabase
+  const handleStoryViewed = async (storyId: string) => {
+    // Atualiza estado local imediatamente para feedback visual
+    setResolvedStories((prev) =>
       prev.map((s) => (s.id === storyId ? { ...s, viewed: true } : s)),
     )
+    setRailItems((prev) =>
+      prev.map((s) => (s.id === storyId ? { ...s, viewed: true } : s)),
+    )
+
+    if (user?.id) {
+      await storiesService.registerView(storyId, user.id)
+    }
   }
+
+  // Exclusão pelo autor com feedback
+  const handleDeleteStory = async (storyId: string): Promise<boolean> => {
+    if (!user?.id) return false
+    const { success } = await storiesService.deleteStory(storyId, user.id)
+    if (success) {
+      toast({
+        title: "Story excluído",
+        description: "O story foi removido com sucesso.",
+      })
+      refreshStories()
+      return true
+    }
+    toast({
+      title: "Erro ao excluir",
+      description: "Não foi possível excluir o story.",
+      variant: "destructive",
+    })
+    return false
+  }
+
+  // Stories próprios do usuário atual
+  const myStories = railItems.filter((s) => s.isMine)
+  const myHasUnseen = myStories.some((s) => !s.viewed)
+
+  // Clique em "Seu Story": se tem stories próprios, abre o visualizador neles; senão, abre o dialog de publicação
+  const handleMyStoryClick = () => {
+    if (!user) {
+      navigate("/login")
+      return
+    }
+    const myFirstIdx = railItems.findIndex((s) => s.isMine)
+    if (myFirstIdx >= 0) {
+      handleOpenStory(myFirstIdx)
+    } else {
+      setCreateStoryOpen(true)
+    }
+  }
+
+  // Identidade do usuário atual (perfil real com fallback ao mock)
+  const userAvatar =
+    profile?.avatar_url ||
+    user?.user_metadata?.avatar_url ||
+    mockCurrentUser.avatar
+  const userSport = profile?.sport || mockCurrentUser.sport || "Futebol"
 
   return (
     <div className="w-full py-3 relative z-10">
@@ -102,13 +208,26 @@ export function StoriesRail() {
         isOfficialChannel={isOfficialChannel}
       />
 
+      {/* Modal de Criação / Publicação Real de Story */}
+      {user && (
+        <CreateStoryDialog
+          open={createStoryOpen}
+          onOpenChange={setCreateStoryOpen}
+          userId={user.id}
+          defaultSport={profile?.sport || null}
+          onPublished={refreshStories}
+        />
+      )}
+
       {/* Visualizador Oficial de Stories GoPlay */}
       <StoryViewerModal
         open={storyViewerOpen}
         onOpenChange={setStoryViewerOpen}
-        stories={stories}
+        stories={resolvedStories}
         initialIndex={activeStoryIndex}
         onStoryViewed={handleStoryViewed}
+        currentUserId={user?.id}
+        onDelete={handleDeleteStory}
       />
 
       <ScrollArea className="w-full whitespace-nowrap">
@@ -116,29 +235,48 @@ export function StoriesRail() {
           {/* 1. SEU STORY — Anéis concêntricos Serenity/Dourado em pulso suave + botão + */}
           <div
             className="flex flex-col items-center gap-1 cursor-pointer group transition-transform hover:scale-105 active:scale-95 duration-200"
-            onClick={() => handleOpenStory(0)}
+            onClick={handleMyStoryClick}
           >
             <div className="relative">
               <MotionRings
-                sport={mockCurrentUser.sport || "Futebol"}
-                variant="my-story"
+                sport={userSport}
+                variant={
+                  myStories.length > 0
+                    ? myHasUnseen
+                      ? "story-unread"
+                      : "story"
+                    : "my-story"
+                }
                 size={62}
               >
                 <div className="relative w-full h-full">
                   <Avatar className="w-full h-full border border-background">
                     <AvatarImage
-                      src={mockCurrentUser.avatar}
+                      src={userAvatar}
                       className="rounded-full object-cover"
                     />
                     <AvatarFallback className="bg-purple-950 text-amber-200 font-bold text-xs">
-                      EU
+                      {(profile?.full_name || user?.email || "EU")
+                        .slice(0, 2)
+                        .toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
                 </div>
               </MotionRings>
 
-              {/* Botão de adicionar + posicionado cirurgicamente sobre a borda */}
-              <div className="absolute bottom-1.5 right-1.5 bg-gradient-to-tr from-purple-600 to-amber-500 text-white rounded-full p-1 border-2 border-background shadow-md group-hover:scale-110 transition-transform">
+              {/* Botão de adicionar + abre criação diretamente se clicado nele */}
+              <div
+                className="absolute bottom-1.5 right-1.5 bg-gradient-to-tr from-purple-600 to-amber-500 text-white rounded-full p-1 border-2 border-background shadow-md group-hover:scale-110 transition-transform cursor-pointer"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  if (!user) {
+                    navigate("/login")
+                  } else {
+                    setCreateStoryOpen(true)
+                  }
+                }}
+                title="Criar novo story"
+              >
                 <Plus className="w-3 h-3 stroke-[2.5]" />
               </div>
             </div>
@@ -222,17 +360,17 @@ export function StoriesRail() {
             </span>
           </div>
 
-          {/* Separador 3D inicial baseado no esporte do primeiro story */}
-          {stories.length > 0 && (
+          {/* Separador 3D inicial baseado no esporte do primeiro story real */}
+          {resolvedStories.length > 0 && (
             <SportSeparator3D
-              sport={stories[0].user.sport}
+              sport={resolvedStories[0].user.sport}
               index={0}
               className="mx-1"
             />
           )}
 
-          {/* 5. STORIES DOS ATLETAS — MOTION STORIES COM IDENTIDADE MOTION GALLERY */}
-          {stories.map((story, index) => (
+          {/* 5. STORIES DOS ATLETAS REAIS — MOTION STORIES COM IDENTIDADE MOTION GALLERY */}
+          {resolvedStories.map((story, index) => (
             <React.Fragment key={story.id}>
               <div
                 className="flex flex-col items-center gap-1 cursor-pointer group hover:-translate-y-1 transition-transform duration-300"
@@ -245,12 +383,12 @@ export function StoriesRail() {
                 >
                   <Avatar className="w-full h-full border border-background">
                     <AvatarImage
-                      src={story.user.avatar}
+                      src={story.user.avatar || story.image}
                       alt={story.user.name}
                       className="object-cover"
                     />
                     <AvatarFallback className="bg-purple-950 text-amber-200 font-bold text-xs">
-                      {story.user.name[0]}
+                      {story.user.name[0]?.toUpperCase() || "A"}
                     </AvatarFallback>
                   </Avatar>
                 </MotionRings>
@@ -275,15 +413,24 @@ export function StoriesRail() {
               </div>
 
               {/* Separador 3D entre stories */}
-              {index < stories.length - 1 && (
+              {index < resolvedStories.length - 1 && (
                 <SportSeparator3D
-                  sport={stories[index + 1].user.sport}
+                  sport={resolvedStories[index + 1].user.sport}
                   index={index + 1}
                   className="mx-1"
                 />
               )}
             </React.Fragment>
           ))}
+
+          {/* Estado sem stories (ou loading sutil) — elegante e sem mocks */}
+          {!loadingStories && resolvedStories.length === 0 && (
+            <div className="flex items-center gap-2 pl-2 pr-3 py-2 text-[11px] text-muted-foreground">
+              <span className="text-muted-foreground/80">
+                Nenhum story no momento. Seja o primeiro a postar!
+              </span>
+            </div>
+          )}
 
           {/* Right padding for scroll */}
           <div className="w-2" />

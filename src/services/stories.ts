@@ -27,6 +27,8 @@ export interface StoryRailItem {
   avatar: string | null
   sport: string | null
   mediaType: StoryMediaType
+  /** Path da mídia no bucket privado (resolve URL assinada ao abrir o viewer) */
+  mediaPath: string
   /** URL assinada da mídia principal (image ou video) */
   mediaUrl: string
   /** URL assinada da miniatura (usada no rail) */
@@ -37,6 +39,7 @@ export interface StoryRailItem {
   expiresAt: string
   viewed: boolean
   isMine: boolean
+  timeAgo?: string
 }
 
 export interface PublishStoryInput {
@@ -56,6 +59,17 @@ export interface PublishStoryResult {
   error: Error | null
 }
 
+/**
+ * Resultado de validação de arquivo (imagem ou vídeo).
+ * Escrito em tipo NOMEADO com múltiplas linhas — o formatador deste projeto
+ * colapsa tipos inline `{ ok: boolean; error?: string }` e quebra o tsc.
+ */
+export interface MediaValidationResult {
+  ok: boolean
+  error?: string
+  duration?: number
+}
+
 const VIDEO_MAX_SECONDS = 60
 const VIDEO_MAX_BYTES = 50 * 1024 * 1024
 const CAPTION_MAX = 300
@@ -65,17 +79,29 @@ function errMessage(e: unknown): string {
   return String(e)
 }
 
+function formatTimeAgo(isoString: string): string {
+  try {
+    const diffMs = Date.now() - new Date(isoString).getTime()
+    if (diffMs < 0) return "Agora"
+    const mins = Math.floor(diffMs / 60000)
+    if (mins < 1) return "Agora"
+    if (mins < 60) return `${mins}m`
+    const hours = Math.floor(mins / 60)
+    if (hours < 24) return `${hours}h`
+    const days = Math.floor(hours / 24)
+    return `${days}d`
+  } catch {
+    return "Hoje"
+  }
+}
+
 /**
  * Validação real de vídeo: duração ≤ 60s e tamanho ≤ 50MB.
  * Carrega os metadados do arquivo num <video> antes de qualquer upload.
  */
 export async function validateVideoFile(
   file: File,
-): Promise<{
-  ok: boolean
-  error?: string
-  duration?: number
-}> {
+): Promise<MediaValidationResult> {
   if (!file.type.startsWith("video/")) {
     return { ok: false, error: "O arquivo selecionado não é um vídeo." }
   }
@@ -126,7 +152,7 @@ export async function validateVideoFile(
 /**
  * Validação de imagem: apenas formatos suportados pelo bucket.
  */
-export function validateImageFile(file: File): { ok: boolean error?: string } {
+export function validateImageFile(file: File): MediaValidationResult {
   if (!file.type.startsWith("image/")) {
     return { ok: false, error: "O arquivo selecionado não é uma imagem." }
   }
@@ -209,6 +235,7 @@ export const storiesService = {
           avatar: prof?.avatar_url || null,
           sport: row.sport || prof?.sport || null,
           mediaType: row.media_type,
+          mediaPath: row.media_path,
           mediaUrl: "",
           thumbUrl,
           caption: row.caption,
@@ -217,6 +244,7 @@ export const storiesService = {
           expiresAt: row.expires_at,
           viewed: viewedIds.has(row.id),
           isMine: row.user_id === currentUserId,
+          timeAgo: formatTimeAgo(row.created_at),
         })
       }
 
