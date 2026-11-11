@@ -1888,6 +1888,7 @@ export type Database = {
           caption: string | null
           created_at: string
           deleted_at: string | null
+          elements: Json | null
           expires_at: string
           id: string
           media_path: string
@@ -1901,6 +1902,7 @@ export type Database = {
           caption?: string | null
           created_at?: string
           deleted_at?: string | null
+          elements?: Json | null
           expires_at?: string
           id?: string
           media_path: string
@@ -1914,6 +1916,7 @@ export type Database = {
           caption?: string | null
           created_at?: string
           deleted_at?: string | null
+          elements?: Json | null
           expires_at?: string
           id?: string
           media_path?: string

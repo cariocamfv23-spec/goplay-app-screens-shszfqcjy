@@ -1,0 +1,285 @@
+/**
+ * GoPlay Creative Stories — Fase 2.4
+ * Modelo de dados dos elementos criativos persistidos em stories.elements (JSONB).
+ *
+ * Contrato de renderização universal:
+ * - x/y: posição do CENTRO do elemento, normalizada 0..1 relativa AO FRAME
+ *   da mídia (o container visível no viewer/editor) — responsivo por design;
+ * - fontPx: tamanho do texto em px na LARGURA DE REFERÊNCIA 420px; o renderer
+ *   escala por (larguraRealDoFrame / 420);
+ * - scale: multiplicador de tamanho para figurinhas/emojis (0.2..4);
+ * - rotationDeg: rotação em graus (-180..180);
+ * - layerOrder: ordem de sobreposição (0 = fundo); normalizado ao sanitizar;
+ * - styles: apenas para type="text".
+ */
+
+export type StoryElementType = "text" | "sticker" | "emoji"
+
+export interface StoryTextStyles {
+  fontFamily: string
+  fontPx: number
+  color: string
+  bgColor: string | null
+  outlineColor: string | null
+  bold: boolean
+  italic: boolean
+  underline: boolean
+  align: "left" | "center" | "right"
+}
+
+export interface StoryCreativeElement {
+  id: string
+  type: StoryElementType
+  x: number
+  y: number
+  rotationDeg: number
+  scale: number
+  layerOrder: number
+  content: string
+  styles?: StoryTextStyles
+}
+
+/** Largura de referência para tamanhos em px (fonte). */
+export const STORY_REFERENCE_WIDTH = 420
+/** Tamanhos base (px na referência 420) para figurinhas e emojis. */
+export const STORY_STICKER_BASE_PX = 104
+export const STORY_EMOJI_BASE_PX = 56
+
+export const MAX_STORY_ELEMENTS = 40
+export const MAX_STORY_ELEMENTS_JSON_CHARS = 32000
+
+/* ------------------------------------------------------------------ */
+/* Fontes, cores e fundos — identidade GoPlay                          */
+/* ------------------------------------------------------------------ */
+
+export interface StoryFontOption {
+  id: string
+  label: string
+  css: string
+}
+
+export const STORY_TEXT_FONTS: StoryFontOption[] = [
+  { id: "classic", label: "Clássica", css: "Inter, system-ui, sans-serif" },
+  { id: "impact", label: "Impacto", css: "'Arial Black', 'Inter', sans-serif" },
+  { id: "serif", label: "Serifada", css: "Georgia, 'Times New Roman', serif" },
+  {
+    id: "fun",
+    label: "Divertida",
+    css: "'Comic Sans MS', 'Segoe UI', cursive",
+  },
+  { id: "mono", label: "Mono", css: "'Courier New', ui-monospace, monospace" },
+]
+
+export const STORY_TEXT_COLORS: string[] = [
+  "#ffffff",
+  "#0f172a",
+  "#fcd34d",
+  "#c084fc",
+  "#fb7185",
+  "#38bdf8",
+  "#34d399",
+  "#fb923c",
+]
+
+export interface StoryBgOption {
+  id: string
+  label: string
+  css: string | null
+}
+
+export const STORY_TEXT_BGS: StoryBgOption[] = [
+  { id: "none", label: "Sem fundo", css: null },
+  { id: "dark", label: "Escuro", css: "rgba(0,0,0,0.65)" },
+  { id: "purple", label: "Roxo", css: "rgba(126,34,206,0.6)" },
+  { id: "gold", label: "Dourado", css: "rgba(251,191,36,0.78)" },
+  { id: "white", label: "Branco", css: "rgba(255,255,255,0.88)" },
+  { id: "rose", label: "Rosa", css: "rgba(225,29,72,0.6)" },
+]
+
+/* ------------------------------------------------------------------ */
+/* Fábricas de elementos                                               */
+/* ------------------------------------------------------------------ */
+
+function makeId(): string {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return crypto.randomUUID()
+  }
+  return `el-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+}
+
+export function createTextElement(
+  content: string,
+  layerOrder: number,
+): StoryCreativeElement {
+  return {
+    id: makeId(),
+    type: "text",
+    x: 0.5,
+    y: 0.5,
+    rotationDeg: 0,
+    scale: 1,
+    layerOrder,
+    content: content.trim() || "Seu texto",
+    styles: {
+      fontFamily: STORY_TEXT_FONTS[0].css,
+      fontPx: 28,
+      color: "#ffffff",
+      bgColor: null,
+      outlineColor: "rgba(0,0,0,0.55)",
+      bold: true,
+      italic: false,
+      underline: false,
+      align: "center",
+    },
+  }
+}
+
+export function createStickerElement(
+  stickerId: string,
+  layerOrder: number,
+): StoryCreativeElement {
+  return {
+    id: makeId(),
+    type: "sticker",
+    x: 0.5,
+    y: 0.42,
+    rotationDeg: 0,
+    scale: 1,
+    layerOrder,
+    content: stickerId,
+  }
+}
+
+export function createEmojiElement(
+  emoji: string,
+  layerOrder: number,
+): StoryCreativeElement {
+  return {
+    id: makeId(),
+    type: "emoji",
+    x: 0.5,
+    y: 0.58,
+    rotationDeg: 0,
+    scale: 1,
+    layerOrder,
+    content: emoji,
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Sanitização (idempotente) — usada antes do INSERT e ao ler o JSONB  */
+/* ------------------------------------------------------------------ */
+
+function clampNum(
+  v: unknown,
+  min: number,
+  max: number,
+  fallback: number,
+): number {
+  const n = typeof v === "number" ? v : Number(v)
+  if (!Number.isFinite(n)) return fallback
+  return Math.min(max, Math.max(min, n))
+}
+
+function safeColor(v: unknown, fallback: string): string {
+  if (typeof v !== "string") return fallback
+  const s = v.trim()
+  if (/^#[0-9a-fA-F]{3,8}$/.test(s)) return s
+  if (
+    /^rgba?\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+(\s*,\s*[\d.]+)?\s*\)$/.test(s)
+  ) {
+    return s
+  }
+  return fallback
+}
+
+function safeNullableColor(v: unknown): string | null {
+  if (v === null || v === undefined) return null
+  return safeColor(v, "rgba(0,0,0,0.65)")
+}
+
+function safeFontCss(v: unknown): string {
+  if (typeof v === "string") {
+    const found = STORY_TEXT_FONTS.find((f) => f.css === v)
+    if (found) return found.css
+  }
+  return STORY_TEXT_FONTS[0].css
+}
+
+function safeAlign(v: unknown): StoryTextStyles["align"] {
+  return v === "left" || v === "right" ? v : "center"
+}
+
+function sanitizeStyles(raw: unknown): StoryTextStyles {
+  const r = raw && typeof raw === "object" ? raw as Record<string, unknown> : {}
+  return {
+    fontFamily: safeFontCss(r.fontFamily),
+    fontPx: clampNum(r.fontPx, 10, 96, 28),
+    color: safeColor(r.color, "#ffffff"),
+    bgColor: safeNullableColor(r.bgColor),
+    outlineColor: safeNullableColor(r.outlineColor),
+    bold: r.bold !== false,
+    italic: r.italic === true,
+    underline: r.underline === true,
+    align: safeAlign(r.align),
+  }
+}
+
+/**
+ * Valida e normaliza o payload de elementos (origem: formulário do autor ou
+ * JSONB lido do banco). Retorna null quando não há elementos válidos.
+ * Nunca lança — dados corrompidos são descartados elemento a elemento.
+ */
+export function sanitizeStoryElements(
+  input: unknown,
+): StoryCreativeElement[] | null {
+  if (!Array.isArray(input)) return null
+
+  const out: StoryCreativeElement[] = []
+  for (const raw of input.slice(0, MAX_STORY_ELEMENTS)) {
+    if (!raw || typeof raw !== "object") continue
+    const r = raw as Record<string, unknown>
+    if (r.type !== "text" && r.type !== "sticker" && r.type !== "emoji") {
+      continue
+    }
+    const type: StoryElementType = r.type
+    const maxLen = type === "text" ? 120 : 16
+    const content =
+      typeof r.content === "string" ? r.content.slice(0, maxLen) : ""
+    if (type === "text" && !content.trim()) continue
+    if (type !== "text" && !content) continue
+
+    const rawId = typeof r.id === "string" ? r.id.slice(0, 64) : ""
+    const el: StoryCreativeElement = {
+      id: /^[A-Za-z0-9_-]+$/.test(rawId) ? rawId : makeId(),
+      type,
+      x: clampNum(r.x, 0, 1, 0.5),
+      y: clampNum(r.y, 0, 1, 0.5),
+      rotationDeg: clampNum(r.rotationDeg, -180, 180, 0),
+      scale: clampNum(r.scale, 0.2, 4, 1),
+      layerOrder: clampNum(r.layerOrder, 0, 100000, 0),
+      content,
+    }
+    if (type === "text") {
+      el.styles = sanitizeStyles(r.styles)
+    }
+    out.push(el)
+  }
+
+  if (out.length === 0) return null
+
+  out.sort((a, b) => a.layerOrder - b.layerOrder)
+  out.forEach((el, i) => {
+    el.layerOrder = i
+  })
+
+  let jsonLen = 0
+  try {
+    jsonLen = JSON.stringify(out).length
+  } catch {
+    return null
+  }
+  if (jsonLen > MAX_STORY_ELEMENTS_JSON_CHARS) return null
+
+  return out
+}
