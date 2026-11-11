@@ -1,32 +1,25 @@
 import React from "react"
 import { cn } from "@/lib/utils"
 import { getGoplayIconInnerSvg } from "@/lib/icon-svg"
+import { HandebolRingArt } from "./ring-sport-art-2"
 import {
-  FutebolRingArt,
-  BasqueteRingArt,
-  TenisRingArt,
-  MusculacaoRingArt,
-  CiclismoRingArt,
-  NatacaoRingArt,
-  CorridaRingArt,
-  JiujitsuRingArt,
-  BoxeRingArt,
-  CrossfitRingArt,
-} from "./ring-sport-art"
-import {
-  ArcoRingArt,
-  AtletismoRingArt,
-  VoleiRingArt,
-  TrofeuRingArt,
-  PerformanceRingArt,
-  LiderancaRingArt,
-  RugbyRingArt,
-  HandebolRingArt,
-} from "./ring-sport-art-2"
-import {
-  FutebolArt3D,
+  ArcoArt3D,
+  AtletismoArt3D,
   BasqueteArt3D,
+  BoxeArt3D,
+  CiclismoArt3D,
+  CorridaArt3D,
+  CrossfitArt3D,
+  FutebolArt3D,
+  JudoArt3D,
+  LiderancaArt3D,
+  MusculacaoArt3D,
+  NatacaoArt3D,
+  PerformanceArt3D,
+  RugbyArt3D,
   TenisArt3D,
+  TrofeuArt3D,
+  VoleiArt3D,
 } from "@/components/sportart3d"
 
 /* ------------------------------------------------------------------ */
@@ -78,26 +71,27 @@ export interface RingSportArtDefinition {
 }
 
 export const RING_SPORT_ART_POOL: RingSportArtDefinition[] = [
-  // AMOSTRA Visual Library 3.0: Futebol/Basquete/Tênis usam as novas artes
-  // 3D volumétricas (mesma fonte da galeria de figurinhas). Demais
-  // modalidades seguem na família 2.0 até aprovação do usuário.
+  // VISUAL LIBRARY 4.0 (Etapa B): TODAS as modalidades da folha 4×4 aprovada
+  // usam as artes 3D REAIS (PNG rasterizado) — a MESMA fonte da galeria de
+  // figurinhas (identidade unificada galeria ↔ separadores). Handebol
+  // permanece na família 2.0 até o usuário gerar arte própria.
   { id: "Futebol", label: "Futebol", Art: FutebolArt3D },
   { id: "Basquete", label: "Basquete", Art: BasqueteArt3D },
   { id: "Tênis", label: "Tênis", Art: TenisArt3D },
-  { id: "Musculação", label: "Musculação", Art: MusculacaoRingArt },
-  { id: "Ciclismo", label: "Ciclismo", Art: CiclismoRingArt },
-  { id: "Natação", label: "Natação", Art: NatacaoRingArt },
-  { id: "Corrida", label: "Corrida", Art: CorridaRingArt },
-  { id: "Jiu-jítsu", label: "Jiu-jítsu", Art: JiujitsuRingArt },
-  { id: "Boxe", label: "Boxe", Art: BoxeRingArt },
-  { id: "Crossfit", label: "Crossfit", Art: CrossfitRingArt },
-  { id: "Tiro com arco", label: "Tiro com arco", Art: ArcoRingArt },
-  { id: "Atletismo", label: "Atletismo", Art: AtletismoRingArt },
-  { id: "Vôlei", label: "Vôlei", Art: VoleiRingArt },
-  { id: "Campeonato", label: "Competição", Art: TrofeuRingArt },
-  { id: "Performance", label: "Performance", Art: PerformanceRingArt },
-  { id: "Liderança", label: "Liderança", Art: LiderancaRingArt },
-  { id: "Rugby", label: "Rugby", Art: RugbyRingArt },
+  { id: "Musculação", label: "Musculação", Art: MusculacaoArt3D },
+  { id: "Ciclismo", label: "Ciclismo", Art: CiclismoArt3D },
+  { id: "Natação", label: "Natação", Art: NatacaoArt3D },
+  { id: "Corrida", label: "Corrida", Art: CorridaArt3D },
+  { id: "Jiu-jítsu", label: "Jiu-jítsu", Art: JudoArt3D },
+  { id: "Boxe", label: "Boxe", Art: BoxeArt3D },
+  { id: "Crossfit", label: "Crossfit", Art: CrossfitArt3D },
+  { id: "Tiro com arco", label: "Tiro com arco", Art: ArcoArt3D },
+  { id: "Atletismo", label: "Atletismo", Art: AtletismoArt3D },
+  { id: "Vôlei", label: "Vôlei", Art: VoleiArt3D },
+  { id: "Campeonato", label: "Competição", Art: TrofeuArt3D },
+  { id: "Performance", label: "Performance", Art: PerformanceArt3D },
+  { id: "Liderança", label: "Liderança", Art: LiderancaArt3D },
+  { id: "Rugby", label: "Rugby", Art: RugbyArt3D },
   { id: "Handebol", label: "Handebol", Art: HandebolRingArt },
 ]
 

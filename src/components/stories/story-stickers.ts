@@ -6,37 +6,35 @@
  * presentes no projeto e autorizadas como padrão oficial de artes
  * esportivas (Motion Stories / Motion Gallery). Nada de terceiros.
  *
- * VISUAL LIBRARY 3.0 — AMOSTRA: as 3 modalidades de amostra (Futebol,
- * Basquete e Tênis) usam as novas artes 3D volumétricas
- * (src/components/sportart3d). As demais continuam na família 2.0 até
- * aprovação da direção artística.
+ * VISUAL LIBRARY 4.0 — ETAPA B: as artes 3D REAIS da folha única 4×4
+ * aprovada pelo usuário cobrem Vôlei, Natação, Corrida, Ciclismo, Judô,
+ * Boxe, Musculação, Rugby, Arco, Atletismo e CrossFit + as conquistas
+ * Troféu, Medalha, Performance e Liderança (PNG rasterizado em
+ * src/components/sportart3d). A arte de Handebol (versão 2.0) permanece
+ * ATÉ o usuário gerar arte própria — não substituir por outra coisa.
  */
 
 import type { ArtComponent } from "@/components/profile/ring-sport-art"
+import { HandebolRingArt } from "@/components/profile/ring-sport-art-2"
 import {
-  BoxeRingArt,
-  CiclismoRingArt,
-  CorridaRingArt,
-  CrossfitRingArt,
-  JiujitsuRingArt,
-  MusculacaoRingArt,
-  NatacaoRingArt,
-} from "@/components/profile/ring-sport-art"
-import {
-  ArcoRingArt,
-  AtletismoRingArt,
-  HandebolRingArt,
-  LiderancaRingArt,
-  MedalhaRingArt,
-  PerformanceRingArt,
-  RugbyRingArt,
-  TrofeuRingArt,
-  VoleiRingArt,
-} from "@/components/profile/ring-sport-art-2"
-import {
+  ArcoArt3D,
+  AtletismoArt3D,
   BasqueteArt3D,
+  BoxeArt3D,
+  CiclismoArt3D,
+  CorridaArt3D,
+  CrossfitArt3D,
   FutebolArt3D,
+  JudoArt3D,
+  LiderancaArt3D,
+  MedalhaArt3D,
+  MusculacaoArt3D,
+  NatacaoArt3D,
+  PerformanceArt3D,
+  RugbyArt3D,
   TenisArt3D,
+  TrofeuArt3D,
+  VoleiArt3D,
 } from "@/components/sportart3d"
 import type { ArtComponent3D } from "@/components/sportart3d"
 
@@ -72,43 +70,43 @@ export const STORY_STICKERS: StoryStickerDef[] = [
     group: "modalidades",
     Art: BasqueteArt3D,
   },
-  { id: "spt-volei", label: "Vôlei", group: "modalidades", Art: VoleiRingArt },
+  { id: "spt-volei", label: "Vôlei", group: "modalidades", Art: VoleiArt3D },
   {
     id: "spt-natacao",
     label: "Natação",
     group: "modalidades",
-    Art: NatacaoRingArt,
+    Art: NatacaoArt3D,
   },
   {
     id: "spt-corrida",
     label: "Corrida",
     group: "modalidades",
-    Art: CorridaRingArt,
+    Art: CorridaArt3D,
   },
   {
     id: "spt-ciclismo",
     label: "Ciclismo",
     group: "modalidades",
-    Art: CiclismoRingArt,
+    Art: CiclismoArt3D,
   },
   { id: "spt-tenis", label: "Tênis", group: "modalidades", Art: TenisArt3D },
   {
     id: "spt-judo",
     label: "Judô/Jiu-jitsu",
     group: "modalidades",
-    Art: JiujitsuRingArt,
+    Art: JudoArt3D,
   },
   {
     id: "spt-boxe",
     label: "Boxe/Lutas",
     group: "modalidades",
-    Art: BoxeRingArt,
+    Art: BoxeArt3D,
   },
   {
     id: "spt-musculacao",
     label: "Musculação",
     group: "modalidades",
-    Art: MusculacaoRingArt,
+    Art: MusculacaoArt3D,
   },
   {
     id: "spt-handebol",
@@ -116,49 +114,49 @@ export const STORY_STICKERS: StoryStickerDef[] = [
     group: "modalidades",
     Art: HandebolRingArt,
   },
-  { id: "spt-rugby", label: "Rugby", group: "modalidades", Art: RugbyRingArt },
+  { id: "spt-rugby", label: "Rugby", group: "modalidades", Art: RugbyArt3D },
   {
     id: "spt-arco",
     label: "Tiro com arco",
     group: "modalidades",
-    Art: ArcoRingArt,
+    Art: ArcoArt3D,
   },
   {
     id: "spt-atletismo",
     label: "Atletismo",
     group: "modalidades",
-    Art: AtletismoRingArt,
+    Art: AtletismoArt3D,
   },
   {
     id: "spt-crossfit",
     label: "Crossfit",
     group: "modalidades",
-    Art: CrossfitRingArt,
+    Art: CrossfitArt3D,
   },
   // ---- Conquistas / troféus / medalhas / comemorações ----
   {
     id: "spt-trofeu",
     label: "Troféu",
     group: "conquistas",
-    Art: TrofeuRingArt,
+    Art: TrofeuArt3D,
   },
   {
     id: "spt-medalha",
     label: "Medalha",
     group: "conquistas",
-    Art: MedalhaRingArt,
+    Art: MedalhaArt3D,
   },
   {
     id: "spt-performance",
     label: "Performance",
     group: "conquistas",
-    Art: PerformanceRingArt,
+    Art: PerformanceArt3D,
   },
   {
     id: "spt-lideranca",
     label: "Liderança",
     group: "conquistas",
-    Art: LiderancaRingArt,
+    Art: LiderancaArt3D,
   },
 ]
 
