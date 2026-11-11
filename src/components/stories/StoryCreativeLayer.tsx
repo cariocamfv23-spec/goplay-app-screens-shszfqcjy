@@ -125,6 +125,9 @@ interface EditableElementLayerProps {
   onSelect: (id: string | null) => void
   onChange: (id: string, patch: Partial<StoryCreativeElement>) => void
   onEditRequest: (id: string) => void
+  onBringForward: (id: string) => void
+  onSendBackward: (id: string) => void
+  onDelete: (id: string) => void
 }
 
 /** Distância mínima (px) entre dois toques para ativar gesto multitouch. */
@@ -136,6 +139,9 @@ export function EditableElementLayer({
   onSelect,
   onChange,
   onEditRequest,
+  onBringForward,
+  onSendBackward,
+  onDelete,
 }: EditableElementLayerProps) {
   const frameRef = React.useRef<HTMLDivElement>(null)
   // estado de gesto em refs para não re-renderizar a cada move
@@ -367,11 +373,7 @@ export function EditableElementLayer({
                     type="button"
                     aria-label="Trazer para frente"
                     className="h-7 w-7 rounded-full text-[10px] text-white hover:bg-white/20"
-                    onClick={() =>
-                      onChange(el.id, {
-                        layerOrder: 100000,
-                      })
-                    }
+                    onClick={() => onBringForward(el.id)}
                   >
                     ⇧
                   </button>
@@ -379,11 +381,7 @@ export function EditableElementLayer({
                     type="button"
                     aria-label="Enviar para trás"
                     className="h-7 w-7 rounded-full text-[10px] text-white hover:bg-white/20"
-                    onClick={() =>
-                      onChange(el.id, {
-                        layerOrder: -1,
-                      })
-                    }
+                    onClick={() => onSendBackward(el.id)}
                   >
                     ⇩
                   </button>
@@ -391,7 +389,7 @@ export function EditableElementLayer({
                     type="button"
                     aria-label="Excluir elemento"
                     className="h-7 w-7 rounded-full text-xs text-red-400 hover:bg-red-500/20"
-                    onClick={() => onChange(el.id, { layerOrder: -999999 })}
+                    onClick={() => onDelete(el.id)}
                   >
                     ✕
                   </button>

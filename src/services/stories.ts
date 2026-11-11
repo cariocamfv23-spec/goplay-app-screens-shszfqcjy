@@ -1,5 +1,9 @@
 import { supabase } from "@/lib/supabase/client"
 import { pushNotificationService } from "@/services/push-notifications"
+import {
+  sanitizeStoryElements,
+  type StoryCreativeElement,
+} from "@/components/stories/story-elements"
 
 // Cast para tabelas criadas fora do snapshot de types gerado
 const db = supabase as any
@@ -56,6 +60,8 @@ export interface StoryRailItem {
   viewed: boolean
   isMine: boolean
   timeAgo?: string
+  /** Elementos criativos do editor (Fase 2.4), já sanitizados */
+  elements?: StoryCreativeElement[] | null
 }
 
 export interface PublishStoryInput {
@@ -67,6 +73,11 @@ export interface PublishStoryInput {
   visibility?: StoryVisibility
   /** JPEG já comprimido no cliente (~200px) usado como miniatura */
   thumbBlob?: Blob | null
+  /**
+   * Elementos criativos (texto/figurinha/emoji) do editor — Fase 2.4.
+   * Sanitizados aqui e gravados na coluna JSONB stories.elements.
+   */
+  elements?: StoryCreativeElement[] | null
   onProgress?: (step: "compressing" | "uploading" | "saving" | "done") => void
 }
 
@@ -204,7 +215,7 @@ export const storiesService = {
         .from("stories")
         .select(
           `id, user_id, media_type, media_path, media_path_thumb, caption, sport,
-           visibility, created_at, expires_at`,
+           visibility, created_at, expires_at, elements`,
         )
         .order("created_at", { ascending: false })
 
@@ -261,6 +272,7 @@ export const storiesService = {
           viewed: viewedIds.has(row.id),
           isMine: row.user_id === currentUserId,
           timeAgo: formatTimeAgo(row.created_at),
+          elements: sanitizeStoryElements((row as any).elements) ?? null,
         })
       }
 
@@ -304,6 +316,7 @@ export const storiesService = {
       sport,
       visibility = "followers",
       thumbBlob,
+      elements,
       onProgress,
     } = input
 
@@ -371,6 +384,7 @@ export const storiesService = {
           caption: caption?.trim() || null,
           sport: sport || null,
           visibility,
+          elements: sanitizeStoryElements(elements) as never,
         } as never)
         .select()
         .single()
@@ -444,7 +458,7 @@ export const storiesService = {
     try {
       const { data: row, error: fetchError } = await db
         .from("stories")
-        .select("id, user_id, media_path, media_path_thumb")
+        .select("id, user_id, media_path, media_path_thumb, elements")
         .eq("id", storyId)
         .maybeSingle()
 

@@ -16,6 +16,8 @@ import {
   type StoryViewerUser,
   type StoryMetrics,
 } from "@/services/stories"
+import type { StoryCreativeElement } from "@/components/stories/story-elements"
+import { StoryCreativeRenderer } from "@/components/stories/StoryCreativeRenderer"
 import { chatService } from "@/services/chat"
 import { moderationService } from "@/services/moderation"
 
@@ -33,6 +35,8 @@ export interface StoryItem {
   timeAgo?: string
   mediaType?: "image" | "video"
   isMine?: boolean
+  /** Elementos criativos (Fase 2.4) persistidos em stories.elements */
+  elements?: StoryCreativeElement[] | null
 }
 
 interface StoryViewerModalProps {
@@ -586,6 +590,9 @@ export function StoryViewerModal({
             {/* Gradientes periféricos suaves: topo para legibilidade dos controles, base para legenda. O CENTRO permanece 100% livre */}
             <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/85 via-black/40 to-transparent pointer-events-none" />
             <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/90 via-black/50 to-transparent pointer-events-none" />
+            {/* Elementos criativos (Fase 2.4): somente-leitura, sobre a mídia,
+               sem interceptar toques (navegação/curtir/responder intactos) */}
+            <StoryCreativeRenderer elements={currentStory.elements ?? null} />
           </div>
 
           {/* ÁREA SUPERIOR: Barras de progresso e Cabeçalho Superior Alinhado (safe-area top) */}

@@ -70,6 +70,7 @@ export function StoriesRail() {
       viewed: s.viewed,
       caption: s.caption || undefined,
       timeAgo: s.timeAgo,
+      elements: s.elements ?? null,
     }))
     setResolvedStories(items)
     setLoadingStories(false)

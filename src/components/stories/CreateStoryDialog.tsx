@@ -1,4 +1,11 @@
-import { useState, useRef } from "react"
+/**
+ * GoPlay Stories — Fase 2.4: Editor Criativo de Stories
+ * CreateStoryDialog com toolbar de criação (texto personalizado, figurinhas
+ * esportivas e emojis) e camada de gestos (arrastar/girar/redimensionar),
+ * preservando 100% do fluxo de publicação real (upload + INSERT em stories).
+ */
+
+import { useMemo, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -18,7 +25,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Camera, ImageIcon, Loader2, Trash2, Video } from "lucide-react"
+import {
+  Camera,
+  ImageIcon,
+  Loader2,
+  Plus,
+  Smile,
+  Trash2,
+  Video,
+} from "lucide-react"
 import { cn } from "@/lib/utils"
 import {
   storiesService,
@@ -26,6 +41,20 @@ import {
   validateVideoFile,
 } from "@/services/stories"
 import type { StoryVisibility } from "@/services/stories"
+import {
+  MAX_STORY_ELEMENTS,
+  createEmojiElement,
+  createStickerElement,
+  createTextElement,
+  type StoryCreativeElement,
+  type StoryTextStyles,
+} from "./story-elements"
+import {
+  StoryEmojiPicker,
+  StoryStickerPicker,
+  StoryTextEditor,
+} from "./StoryCreativeToolbar"
+import { EditableElementLayer } from "./StoryCreativeLayer"
 
 interface CreateStoryDialogProps {
   open: boolean
@@ -35,8 +64,6 @@ interface CreateStoryDialogProps {
   defaultSport?: string | null
   onPublished: () => void
 }
-
-type PickMode = "camera" | "gallery"
 
 export function CreateStoryDialog({
   open,
@@ -58,6 +85,23 @@ export function CreateStoryDialog({
   const galleryImageRef = useRef<HTMLInputElement>(null)
   const galleryVideoRef = useRef<HTMLInputElement>(null)
 
+  // ---- Editor Criativo (Fase 2.4) ----
+  const [elements, setElements] = useState<StoryCreativeElement[]>([])
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [textEditorOpen, setTextEditorOpen] = useState(false)
+  const [stickerPickerOpen, setStickerPickerOpen] = useState(false)
+  const [emojiPickerOpen, setEmojiPickerOpen] = useState(false)
+  /** Elemento em edição (id) — quando null e o editor de texto abre, é criação. */
+  const [editingTextId, setEditingTextId] = useState<string | null>(null)
+  /** Rascunho do texto/estilos do editor de texto. */
+  const [textDraft, setTextDraft] = useState<{
+    content: string
+    styles: StoryTextStyles
+  }>(() => {
+    const base = createTextElement("Seu texto", 0)
+    return { content: "", styles: base.styles! }
+  })
+
   const reset = () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl)
     setFile(null)
@@ -69,13 +113,19 @@ export function CreateStoryDialog({
     setPublishing(false)
     setProgressStep(null)
     setError(null)
+    setElements([])
+    setSelectedId(null)
+    setTextEditorOpen(false)
+    setStickerPickerOpen(false)
+    setEmojiPickerOpen(false)
+    setEditingTextId(null)
   }
 
   const handleOpenChange = (next: boolean) => {
     if (!publishing) {
       if (!next) reset()
-      onOpenChange(next)
     }
+    onOpenChange(next)
   }
 
   const acceptFile = async (picked: File) => {
@@ -98,6 +148,8 @@ export function CreateStoryDialog({
     if (previewUrl) URL.revokeObjectURL(previewUrl)
     setFile(picked)
     setPreviewUrl(URL.createObjectURL(picked))
+    setElements([])
+    setSelectedId(null)
   }
 
   const onInputChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -108,6 +160,118 @@ export function CreateStoryDialog({
 
   const handlePick = (ref: React.RefObject<HTMLInputElement | null>) => {
     ref.current?.click()
+  }
+
+  // ---- Ações do editor criativo ----
+  const maxLayerOrder = useMemo(
+    () => elements.reduce((m, e) => Math.max(m, e.layerOrder), -1),
+    [elements],
+  )
+
+  const addTextElement = () => {
+    if (elements.length >= MAX_STORY_ELEMENTS) return
+    const el = createTextElement("", maxLayerOrder + 1)
+    setElements((prev) => [...prev, el])
+    setEditingTextId(el.id)
+    setTextDraft({ content: "", styles: el.styles! })
+    setTextEditorOpen(true)
+    setSelectedId(el.id)
+  }
+
+  const addStickerElement = (stickerId: string) => {
+    if (elements.length >= MAX_STORY_ELEMENTS) return
+    const el = createStickerElement(stickerId, maxLayerOrder + 1)
+    setElements((prev) => [...prev, el])
+    setSelectedId(el.id)
+  }
+
+  const addEmojiElement = (emoji: string) => {
+    if (elements.length >= MAX_STORY_ELEMENTS) return
+    const el = createEmojiElement(emoji, maxLayerOrder + 1)
+    setElements((prev) => [...prev, el])
+    setSelectedId(el.id)
+  }
+
+  const updateElement = (id: string, patch: Partial<StoryCreativeElement>) => {
+    setElements((prev) =>
+      prev.map((e) => (e.id === id ? { ...e, ...patch } : e)),
+    )
+  }
+
+  const bringForward = (id: string) => {
+    setElements((prev) => {
+      const target = prev.find((e) => e.id === id)
+      if (!target) return prev
+      const maxOrder = prev.reduce((m, e) => Math.max(m, e.layerOrder), -1)
+      if (target.layerOrder === maxOrder) return prev
+      return prev.map((e) =>
+        e.id === id ? { ...e, layerOrder: maxOrder + 1 } : e,
+      )
+    })
+  }
+
+  const sendBackward = (id: string) => {
+    setElements((prev) => {
+      const target = prev.find((e) => e.id === id)
+      if (!target) return prev
+      const minOrder = prev.reduce(
+        (m, e) => Math.min(m, e.layerOrder),
+        Infinity,
+      )
+      if (target.layerOrder === minOrder) return prev
+      // Reordena: vai para a base, deslocando os demais acima
+      return prev
+        .map((e) =>
+          e.id === id
+            ? { ...e, layerOrder: minOrder - 1 }
+            : e.layerOrder < target.layerOrder && e.layerOrder >= minOrder
+              ? { ...e, layerOrder: e.layerOrder + 1 }
+              : e,
+        )
+        .map((e) => (e.layerOrder < 0 ? { ...e, layerOrder: 0 } : e))
+    })
+  }
+
+  const confirmTextDraft = () => {
+    const content = textDraft.content.trim()
+    if (!content) {
+      // Texto vazio: descarta o elemento recém-criado
+      if (editingTextId) {
+        setElements((prev) => prev.filter((e) => e.id !== editingTextId))
+      }
+      setTextEditorOpen(false)
+      setEditingTextId(null)
+      return
+    }
+    setElements((prev) =>
+      prev.map((e) =>
+        e.id === editingTextId
+          ? { ...e, content, styles: textDraft.styles }
+          : e,
+      ),
+    )
+    setTextEditorOpen(false)
+    setEditingTextId(null)
+    setSelectedId(null)
+  }
+
+  const cancelTextDraft = () => {
+    if (editingTextId) {
+      const existing = elements.find((e) => e.id === editingTextId)
+      // Criação cancelada (conteúdo vazio): remove o elemento placeholder
+      if (!existing?.content?.trim()) {
+        setElements((prev) => prev.filter((e) => e.id !== editingTextId))
+      }
+    }
+    setTextEditorOpen(false)
+    setEditingTextId(null)
+    setSelectedId(null)
+  }
+
+  const deleteSelected = () => {
+    if (!selectedId) return
+    setElements((prev) => prev.filter((e) => e.id !== selectedId))
+    setSelectedId(null)
   }
 
   const handlePublish = async () => {
@@ -142,6 +306,7 @@ export function CreateStoryDialog({
         sport,
         visibility,
         thumbBlob,
+        elements,
         onProgress: (step) =>
           setProgressStep(step === "uploading" ? "uploading" : step),
       })
@@ -191,7 +356,7 @@ export function CreateStoryDialog({
         <input
           ref={galleryImageRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept="image/jpeg,image/png,image.webp"
           className="hidden"
           onChange={onInputChange}
         />
@@ -257,12 +422,147 @@ export function CreateStoryDialog({
                   setFile(null)
                   setPreviewUrl(null)
                   setIsVideo(false)
+                  setElements([])
+                  setSelectedId(null)
                 }}
                 aria-label="Remover mídia"
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>
+
+            {/* ====== EDITOR CRIATIVO (Fase 2.4) ====== */}
+            {!publishing && (
+              <div
+                className="relative h-64 overflow-hidden rounded-xl border border-border bg-muted/30 touch-none"
+                onMouseDown={(e) => {
+                  if (e.target === e.currentTarget) setSelectedId(null)
+                }}
+              >
+                {isVideo ? (
+                  <video
+                    src={previewUrl}
+                    muted
+                    playsInline
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                  />
+                ) : (
+                  <img
+                    src={previewUrl}
+                    alt=""
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                  />
+                )}
+                <EditableElementLayer
+                  elements={elements}
+                  selectedId={selectedId}
+                  onSelect={setSelectedId}
+                  onChange={updateElement}
+                  onEditRequest={(id) => {
+                    const el = elements.find((e) => e.id === id)
+                    if (!el || el.type !== "text") return
+                    setEditingTextId(id)
+                    setTextDraft({ content: el.content, styles: el.styles! })
+                    setTextEditorOpen(true)
+                  }}
+                  onBringForward={bringForward}
+                  onSendBackward={sendBackward}
+                  onDelete={(id) => {
+                    setElements((prev) => prev.filter((e) => e.id !== id))
+                    setSelectedId((cur) => (cur === id ? null : cur))
+                  }}
+                />
+              </div>
+            )}
+
+            {/* Toolbar do editor: somente na etapa de pré-visualização */}
+            {!publishing && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={addTextElement}
+                    disabled={elements.length >= MAX_STORY_ELEMENTS}
+                  >
+                    <Plus className="mr-1 h-4 w-4" /> Texto
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setStickerPickerOpen(true)}
+                    disabled={elements.length >= MAX_STORY_ELEMENTS}
+                  >
+                    Figurinhas
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setEmojiPickerOpen(true)}
+                    disabled={elements.length >= MAX_STORY_ELEMENTS}
+                  >
+                    <Smile className="mr-1 h-4 w-4" /> Emoji
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={!selectedId}
+                    onClick={deleteSelected}
+                  >
+                    Excluir
+                  </Button>
+                </div>
+                <p className="text-center text-[10px] text-muted-foreground">
+                  Toque num elemento para selecionar: arraste para mover, use os
+                  botões ↻ ＋ － para girar/redimensionar.
+                </p>
+              </div>
+            )}
+
+            {/* Editor de texto, figurinhas e emojis (dialogs) */}
+            <StoryTextEditor
+              open={textEditorOpen}
+              onOpenChange={(next) => {
+                if (!next) cancelTextDraft()
+                return next
+              }}
+              value={textDraft.content}
+              onValueChange={(v) => setTextDraft((d) => ({ ...d, content: v }))}
+              styles={textDraft.styles}
+              onStylesChange={(patch) =>
+                setTextDraft((d) => ({
+                  ...d,
+                  styles: { ...d.styles, ...patch },
+                }))
+              }
+              onConfirm={confirmTextDraft}
+              onDelete={
+                editingTextId
+                  ? () => {
+                      setElements((prev) =>
+                        prev.filter((e) => e.id !== editingTextId),
+                      )
+                      setTextEditorOpen(false)
+                      setEditingTextId(null)
+                      setSelectedId(null)
+                    }
+                  : undefined
+              }
+            />
+            <StoryStickerPicker
+              open={stickerPickerOpen}
+              onOpenChange={setStickerPickerOpen}
+              onPick={addStickerElement}
+            />
+            <StoryEmojiPicker
+              open={emojiPickerOpen}
+              onOpenChange={setEmojiPickerOpen}
+              onPick={addEmojiElement}
+            />
 
             <div className="space-y-2">
               <Label htmlFor="story-caption">Legenda (opcional)</Label>
@@ -361,19 +661,17 @@ export function CreateStoryDialog({
 // Lista curta de modalidades para o seletor (top do catálogo)
 const SPORT_OPTIONS = [
   "Futebol",
-  "Futsal",
   "Basquete",
-  "Vôlei de quadra",
-  "Vôlei de praia",
-  "Handebol",
+  "Vôlei",
   "Natação",
-  "Judô",
-  "Jiu-jitsu",
-  "Boxe",
-  "Atletismo",
-  "Ciclismo",
   "Corrida",
+  "Ciclismo",
   "Tênis",
-  "Surfe",
+  "Judô",
+  "Boxe",
+  "Musculação",
   "Crossfit",
+  "Handebol",
+  "Rugby",
+  "Atletismo",
 ]
