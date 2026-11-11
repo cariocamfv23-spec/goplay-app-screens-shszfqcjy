@@ -1,8 +1,8 @@
 import { makeSportArtSheetImage } from "./sport-art-image"
 
 /**
- * TIRO COM ARCO — Visual Library 4.0 Etapa B (arte 3D REAL, folha 4×4).
+ * TIRO COM ARCO — Visual Library 4.0 (arte 3D REAL, folha verde 4×4).
  * Objeto central = PNG rasterizado real (alvo + arco + flechas roxos e
- * dourados), recortado da folha aprovada pelo usuário. Sem SVG no centro.
+ * dourados), célula [2,1]. Sem SVG no objeto central.
  */
 export const ArcoArt3D = makeSportArtSheetImage("Arco")

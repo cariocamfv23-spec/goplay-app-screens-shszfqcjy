@@ -6,12 +6,15 @@
  * presentes no projeto e autorizadas como padrão oficial de artes
  * esportivas (Motion Stories / Motion Gallery). Nada de terceiros.
  *
- * VISUAL LIBRARY 4.0 — ETAPA B: as artes 3D REAIS da folha única 4×4
- * aprovada pelo usuário cobrem Vôlei, Natação, Corrida, Ciclismo, Judô,
- * Boxe, Musculação, Rugby, Arco, Atletismo e CrossFit + as conquistas
- * Troféu, Medalha, Performance e Liderança (PNG rasterizado em
- * src/components/sportart3d). A arte de Handebol (versão 2.0) permanece
- * ATÉ o usuário gerar arte própria — não substituir por outra coisa.
+ * VISUAL LIBRARY 4.0 — FOLHA VERDE: as artes 3D REAIS da folha 4×4 com
+ * fundo verde croma (#00FF00) aprovada pelo usuário cobrem Vôlei,
+ * Natação, Corrida, Ciclismo, Judô, Boxe, Musculação, Rugby, Arco,
+ * Atletismo e CrossFit + as conquistas Troféu, Medalha, Performance e
+ * Liderança (PNG rasterizado, chroma-key anti-halo em render time, em
+ * src/components/sportart3d). Futebol/Basquete/Tênis continuam nos PNGs
+ * individuais da Etapa A (o Futebol da folha é duplicado — célula 8
+ * fica VAGA, vaga de Handebol). A arte de Handebol (versão 2.0)
+ * permanece ATÉ o usuário gerar arte própria — não substituir.
  */
 
 import type { ArtComponent } from "@/components/profile/ring-sport-art"

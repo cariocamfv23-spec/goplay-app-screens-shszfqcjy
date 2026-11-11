@@ -1,8 +1,8 @@
 import { makeSportArtSheetImage } from "./sport-art-image"
 
 /**
- * NATAÇÃO — Visual Library 4.0 Etapa B (arte 3D REAL, folha 4×4).
- * Objeto central = PNG rasterizado real (touca + óculos roxos e dourados),
- * recortado da folha aprovada pelo usuário. Sem SVG no objeto central.
+ * NATAÇÃO — Visual Library 4.0 (arte 3D REAL, folha verde 4×4).
+ * Objeto central = PNG rasterizado real (touca roxa + óculos
+ * dourados), célula [0,1]. Sem SVG no objeto central.
  */
 export const NatacaoArt3D = makeSportArtSheetImage("Natação")

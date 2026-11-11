@@ -1,8 +1,8 @@
 import { makeSportArtSheetImage } from "./sport-art-image"
 
 /**
- * CICLISMO — Visual Library 4.0 Etapa B (arte 3D REAL, folha 4×4).
- * Objeto central = PNG rasterizado real (bicicleta de estrada roxa e
- * dourada), recortado da folha aprovada pelo usuário. Sem SVG no centro.
+ * CICLISMO — Visual Library 4.0 (arte 3D REAL, folha verde 4×4).
+ * Objeto central = PNG rasterizado real (bike de estrada roxa com
+ * rodas douradas), célula [0,3]. Sem SVG no objeto central.
  */
 export const CiclismoArt3D = makeSportArtSheetImage("Ciclismo")

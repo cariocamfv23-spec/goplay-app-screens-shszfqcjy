@@ -71,10 +71,12 @@ export interface RingSportArtDefinition {
 }
 
 export const RING_SPORT_ART_POOL: RingSportArtDefinition[] = [
-  // VISUAL LIBRARY 4.0 (Etapa B): TODAS as modalidades da folha 4×4 aprovada
-  // usam as artes 3D REAIS (PNG rasterizado) — a MESMA fonte da galeria de
-  // figurinhas (identidade unificada galeria ↔ separadores). Handebol
-  // permanece na família 2.0 até o usuário gerar arte própria.
+  // VISUAL LIBRARY 4.0 (FOLHA VERDE): TODAS as modalidades da folha 4×4
+  // verde croma aprovada usam as artes 3D REAIS (PNG rasterizado, chroma-key
+  // anti-halo em render time) — a MESMA fonte da galeria de figurinhas
+  // (identidade unificada galeria ↔ separadores). Futebol/Basquete/Tênis
+  // seguem nos PNGs individuais da Etapa A. Handebol permanece na família
+  // 2.0 até o usuário gerar arte própria.
   { id: "Futebol", label: "Futebol", Art: FutebolArt3D },
   { id: "Basquete", label: "Basquete", Art: BasqueteArt3D },
   { id: "Tênis", label: "Tênis", Art: TenisArt3D },
