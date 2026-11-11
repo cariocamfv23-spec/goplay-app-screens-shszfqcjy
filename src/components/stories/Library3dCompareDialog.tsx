@@ -1,11 +1,14 @@
 /**
- * GoPlay Sports Visual Library 3.0 — AMOSTRA
- * Dialog de comparação antigo (ring-sport-art 2.0) vs novo (3D volumétrico)
- * para as 3 modalidades de amostra: Futebol, Basquete e Tênis.
+ * GoPlay Sports Visual Library 4.0 — COMPARAÇÃO
+ * Dialog de comparação antigo (ring-sport-art 2.0, SVG) vs nova arte
+ * 3D REAL (PNG rasterizado, alta resolução, com transparência) para as
+ * 3 modalidades de amostra: Futebol, Basquete e Tênis.
  *
- * TEMPORÁRIO: criado apenas para aprovação da direção artística pelo
- * usuário. Fácil de remover: basta apagar este arquivo e o botão que o
- * abre em StoryStickerPicker (StoryCreativeToolbar.tsx).
+ * As novas artes 3D reais JÁ ESTÃO APLICADAS na galeria de figurinhas e
+ * nos separadores (SportSeparator3D / RingFlipCard) — este dialog serve
+ * de referência visual antes × depois. Fácil de remover: basta apagar
+ * este arquivo e o botão que o abre em StoryStickerPicker
+ * (StoryCreativeToolbar.tsx).
  */
 
 import {
@@ -55,12 +58,12 @@ export function Library3dCompareDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg rounded-2xl max-h-[85dvh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Amostra Visual Library 3.0</DialogTitle>
+          <DialogTitle>Amostra Visual Library 4.0</DialogTitle>
           <DialogDescription>
-            Compare lado a lado a arte atual (2.0, traço dourado) e a nova
-            proposta 3D volumétrica (iluminação de estúdio violeta). As três
-            modalidades são uma amostra — a troca das demais só acontece depois
-            da sua aprovação.
+            Compare a arte atual (2.0, traço SVG dourado) e a nova arte 3D REAL
+            (PNG rasterizado, alta resolução, com transparência) — já aplicada
+            na galeria de figurinhas e nos separadores destas três modalidades.
+            A troca das demais só acontece depois da sua aprovação.
           </DialogDescription>
         </DialogHeader>
 
@@ -85,8 +88,8 @@ export function Library3dCompareDialog({
         <div className="space-y-4">
           {/* Cabeçalho das colunas */}
           <div className="grid grid-cols-[1fr_1fr] gap-3 text-xs font-semibold text-muted-foreground">
-            <span>Atual (2.0)</span>
-            <span>Nova (3D)</span>
+            <span>Antiga (2.0 · SVG)</span>
+            <span>Nova (4.0 · 3D real)</span>
           </div>
 
           {SAMPLES.map(({ label, Old, New }) => (
