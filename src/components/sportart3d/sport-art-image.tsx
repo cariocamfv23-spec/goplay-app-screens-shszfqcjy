@@ -9,9 +9,12 @@ import type { ArtComponent3D } from "./sport-art-3d-base"
  * em elementos de interface externa (brilhos, anéis, partículas).
  * Demais modalidades continuam na família vetorial 3.0 até a expansão.
  */
-import futebolPng from "@/assets/sportart3d/football.png"
-import basquetePng from "@/assets/sportart3d/basketball.png"
-import tenisPng from "@/assets/sportart3d/tennis.png"
+// Assets 3D reais fornecidos pelo usuário (geração externa ChatGPT), salvos
+// em src/assets/ com os nomes originais de upload. Mapeamento na ordem
+// Futebol → Basquete → Tênis (mesma ordem da amostra aprovada).
+import futebolPng from "@/assets/file00000000e258820e85747fbf96afa559-4ef03.png"
+import basquetePng from "@/assets/file00000000bb9c820e80406cb8ca23edaf-6eb46.png"
+import tenisPng from "@/assets/file000000007184820e844171813e6a4801-e5f99.png"
 
 /** Metadados do asset rasterizado (usados no diálogo de comparação). */
 export const SPORT_ART_IMAGE_SRC = {
