@@ -23,6 +23,11 @@ import {
   RugbyRingArt,
   HandebolRingArt,
 } from "./ring-sport-art-2"
+import {
+  FutebolArt3D,
+  BasqueteArt3D,
+  TenisArt3D,
+} from "@/components/sportart3d"
 
 /* ------------------------------------------------------------------ */
 /* VERSO DO FLIP: símbolo GoPlay em relevo dourado.                    */
@@ -73,9 +78,12 @@ export interface RingSportArtDefinition {
 }
 
 export const RING_SPORT_ART_POOL: RingSportArtDefinition[] = [
-  { id: "Futebol", label: "Futebol", Art: FutebolRingArt },
-  { id: "Basquete", label: "Basquete", Art: BasqueteRingArt },
-  { id: "Tênis", label: "Tênis", Art: TenisRingArt },
+  // AMOSTRA Visual Library 3.0: Futebol/Basquete/Tênis usam as novas artes
+  // 3D volumétricas (mesma fonte da galeria de figurinhas). Demais
+  // modalidades seguem na família 2.0 até aprovação do usuário.
+  { id: "Futebol", label: "Futebol", Art: FutebolArt3D },
+  { id: "Basquete", label: "Basquete", Art: BasqueteArt3D },
+  { id: "Tênis", label: "Tênis", Art: TenisArt3D },
   { id: "Musculação", label: "Musculação", Art: MusculacaoRingArt },
   { id: "Ciclismo", label: "Ciclismo", Art: CiclismoRingArt },
   { id: "Natação", label: "Natação", Art: NatacaoRingArt },

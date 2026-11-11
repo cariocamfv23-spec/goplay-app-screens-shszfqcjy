@@ -5,20 +5,22 @@
  * Artes 100% originais da família ring-sport-* (volume 1 e 2), já
  * presentes no projeto e autorizadas como padrão oficial de artes
  * esportivas (Motion Stories / Motion Gallery). Nada de terceiros.
+ *
+ * VISUAL LIBRARY 3.0 — AMOSTRA: as 3 modalidades de amostra (Futebol,
+ * Basquete e Tênis) usam as novas artes 3D volumétricas
+ * (src/components/sportart3d). As demais continuam na família 2.0 até
+ * aprovação da direção artística.
  */
 
 import type { ArtComponent } from "@/components/profile/ring-sport-art"
 import {
-  BasqueteRingArt,
   BoxeRingArt,
   CiclismoRingArt,
   CorridaRingArt,
   CrossfitRingArt,
-  FutebolRingArt,
   JiujitsuRingArt,
   MusculacaoRingArt,
   NatacaoRingArt,
-  TenisRingArt,
 } from "@/components/profile/ring-sport-art"
 import {
   ArcoRingArt,
@@ -31,12 +33,21 @@ import {
   TrofeuRingArt,
   VoleiRingArt,
 } from "@/components/profile/ring-sport-art-2"
+import {
+  BasqueteArt3D,
+  FutebolArt3D,
+  TenisArt3D,
+} from "@/components/sportart3d"
+import type { ArtComponent3D } from "@/components/sportart3d"
+
+/** Componente de arte aceito numa figurinha: família 2.0 ou 3D. */
+export type StickerArt = ArtComponent | ArtComponent3D
 
 export interface StoryStickerDef {
   id: string
   label: string
   group: "modalidades" | "conquistas"
-  Art: ArtComponent
+  Art: StickerArt
 }
 
 export const STORY_STICKER_GROUPS: {
@@ -53,13 +64,13 @@ export const STORY_STICKERS: StoryStickerDef[] = [
     id: "spt-futebol",
     label: "Futebol",
     group: "modalidades",
-    Art: FutebolRingArt,
+    Art: FutebolArt3D,
   },
   {
     id: "spt-basquete",
     label: "Basquete",
     group: "modalidades",
-    Art: BasqueteRingArt,
+    Art: BasqueteArt3D,
   },
   { id: "spt-volei", label: "Vôlei", group: "modalidades", Art: VoleiRingArt },
   {
@@ -80,7 +91,7 @@ export const STORY_STICKERS: StoryStickerDef[] = [
     group: "modalidades",
     Art: CiclismoRingArt,
   },
-  { id: "spt-tenis", label: "Tênis", group: "modalidades", Art: TenisRingArt },
+  { id: "spt-tenis", label: "Tênis", group: "modalidades", Art: TenisArt3D },
   {
     id: "spt-judo",
     label: "Judô/Jiu-jitsu",

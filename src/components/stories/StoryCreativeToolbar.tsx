@@ -19,7 +19,9 @@ import {
 } from "./story-elements"
 import { STORY_STICKERS, STORY_STICKER_GROUPS } from "./story-stickers"
 import { getStickerById } from "./story-stickers"
-import type { ArtComponent } from "@/components/profile/ring-sport-art"
+import type { StickerArt } from "./story-stickers"
+import { Library3dCompareDialog } from "./Library3dCompareDialog"
+import { useState } from "react"
 import type React from "react"
 
 export const STORY_EMOJI_OPTIONS: string[] = [
@@ -350,6 +352,9 @@ export function StoryStickerPicker({
   onOpenChange: (open: boolean) => void
   onPick: (stickerId: string) => void
 }) {
+  // AMOSTRA Visual Library 3.0 — dialog temporário de comparação; remover
+  // junto com Library3dCompareDialog.tsx após a aprovação.
+  const [compareOpen, setCompareOpen] = useState(false)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md rounded-2xl max-h-[80dvh] overflow-y-auto">
@@ -359,6 +364,13 @@ export function StoryStickerPicker({
             Toque para adicionar sobre o Story.
           </DialogDescription>
         </DialogHeader>
+        <button
+          type="button"
+          className="mb-2 w-full rounded-xl border border-primary/40 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary"
+          onClick={() => setCompareOpen(true)}
+        >
+          ✦ Amostra Visual Library 3.0 — comparar antigo × novo
+        </button>
         {STORY_STICKER_GROUPS.map((group) => (
           <div key={group.id} className="mb-4">
             <p className="mb-2 text-xs font-semibold text-muted-foreground">
@@ -384,6 +396,10 @@ export function StoryStickerPicker({
             </div>
           </div>
         ))}
+        <Library3dCompareDialog
+          open={compareOpen}
+          onOpenChange={setCompareOpen}
+        />
       </DialogContent>
     </Dialog>
   )
@@ -398,6 +414,6 @@ export function StickerThumb({
 }): React.ReactElement | null {
   const sticker = getStickerById(id)
   if (!sticker) return null
-  const Art: ArtComponent = sticker.Art
+  const Art: StickerArt = sticker.Art
   return <Art size={size} className="drop-shadow" />
 }
