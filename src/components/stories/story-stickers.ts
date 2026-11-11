@@ -25,6 +25,7 @@ import {
   AtletismoRingArt,
   HandebolRingArt,
   LiderancaRingArt,
+  MedalhaRingArt,
   PerformanceRingArt,
   RugbyRingArt,
   TrofeuRingArt,
@@ -134,7 +135,7 @@ export const STORY_STICKERS: StoryStickerDef[] = [
     id: "spt-medalha",
     label: "Medalha",
     group: "conquistas",
-    Art: AtletismoRingArt,
+    Art: MedalhaRingArt,
   },
   {
     id: "spt-performance",

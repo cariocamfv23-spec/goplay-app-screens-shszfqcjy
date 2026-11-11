@@ -4,24 +4,25 @@ import { cn } from "@/lib/utils"
 import { getGoplayIconInnerSvg } from "@/lib/icon-svg"
 
 /**
- * FAMÍLIA NOVA DE ÍCONES DE MODALIDADE — EXCLUSIVA DOS SEPARADORES ENTRE OS
- * STORIES (SportSeparator3D, no rail da Home). NÃO compartilhada com o chip
- * pós-"Olá, Carioca" (HomeSportSpinningIcons), com resolveSportIcon nem com
- * GoplayPlanetIcon — e também NÃO aparece na moldura AO REDOR dos Stories
- * (MotionRings permanece no visual aprovado).
+ * FAMÍLIA NOVA DE ÍCONES DE MODALIDADE — VOLUME 1 (2.0 premium).
+ * Exclusiva dos SEPARADORES ENTRE os Stories (SportSeparator3D, no rail da
+ * Home) e da GALERIA DE FIGURINHAS do editor criativo (Fase 2.4). NÃO
+ * compartilhada com o chip pós-"Olá, Carioca" (HomeSportSpinningIcons), com
+ * resolveSportIcon nem com GoplayPlanetIcon — e também NÃO aparece na
+ * moldura AO REDOR dos Stories (MotionRings permanece no visual aprovado).
+ *
+ * BIBLIOTECA VISUAL 2.0 — refinamento premium: mantém INTEGRALMENTE a
+ * iluminação GoPlay (halo Serenity de fundo, brilho interno vivo, sombra
+ * projetada, relevo duplo, luz especular, sparkles, glow mágico em camadas
+ * via MagicGlow) e troca APENAS o MOTIVO CENTRAL por ilustrações
+ * esportivas detalhadas, originais e imediatamente reconhecíveis
+ * (bola de futebol com gomos reais, cesta de basquete com rede, nadador em
+ * braçada, ciclista na bike, atleta correndo, luvas de boxe etc.).
  *
  * Idioma visual GoPlay:
  * - Traço premium em Dourado Soft (#fbbf24 / #fde68a) com luz especular #fffbeb;
  * - Detalhes de assinatura em Roxo Serenity (#a855f7 / #7e22ce);
- * - Estilo linha (stroke), elegante e coerente com as órbitas dos anéis;
- * - Refinamento de REALISMO (pedido do usuário): dupla passada de traço
- *   (contorno profundo + traço dourado vivo), sombra projetada suave,
- *   preenchimento de corpo translúcido, luz especular em dois níveis e
- *   micro-brilhos (sparkles) — mais profundidade, brilho e vida, mantendo
- *   o estilo linha premium (sem CDN, sem emoji);
- * - MAGIA (pedido do usuário — "algo realmente fantástico"): glow dourado
- *   em camadas ao redor do motivo (MagicGlow, filtro `-magic` nas defs
- *   abaixo) — a arte "emana luz" em Dourado Soft + Roxo Serenity.
+ * - Fundo transparente (nenhum disco opaco atrás do motivo).
  *
  * IMPORTANTE: nenhum id de gradiente é compartilhado entre as artes — cada
  * uma constrói os seus com um prefixo único, para nunca colidirem no DOM
@@ -237,8 +238,50 @@ export function Sparkle(props: SparkleProps) {
 export const RELIEF_DX = 0.5
 export const RELIEF_DY = 0.55
 
+/**
+ * Traço duplo padrão 2.0: contorno profundo Roxo Serenity (relevo) + traço
+ * Dourado Vivo por cima. `d` é o path do motivo; `sw` a espessura do traço.
+ */
+export function DuoStroke({
+  uid,
+  d,
+  sw = 2,
+  close = false,
+  opacity = 1,
+}: {
+  uid: string
+  d: string
+  sw?: number
+  close?: boolean
+  opacity?: number
+}) {
+  return (
+    <>
+      <path
+        d={d}
+        fill="none"
+        stroke={RING_SERENITY_DEEP}
+        strokeWidth={sw + 0.9}
+        strokeOpacity="0.32"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        transform={`translate(${RELIEF_DX} ${RELIEF_DY})`}
+      />
+      <path
+        d={d}
+        fill="none"
+        stroke={`url(#${uid}-gold)`}
+        strokeWidth={sw}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        opacity={opacity}
+      />
+    </>
+  )
+}
+
 /* ------------------------------------------------------------------ */
-/* FUTEBOL                                                             */
+/* FUTEBOL — bola com pentágono central + gomos hexagonais reais       */
 /* ------------------------------------------------------------------ */
 
 export const FutebolRingArt: ArtComponent = (props) => {
@@ -252,129 +295,69 @@ export const FutebolRingArt: ArtComponent = (props) => {
     >
       <InnerGlow uid={uid} />
       <ShadowGroup uid={uid}>
+        {/* corpo da bola (relevo + traço dourado + preenchimento sutil) */}
         <circle
           cx="24"
           cy="24"
-          r="17"
+          r="16"
           fill={`url(#${uid}-glow)`}
-          opacity="0.55"
-        />
-        <circle
-          cx="24"
-          cy="24"
-          r="17"
-          fill="none"
           stroke={RING_SERENITY_DEEP}
           strokeWidth="2.9"
-          strokeOpacity="0.35"
+          strokeOpacity="0.32"
           transform={`translate(${RELIEF_DX} ${RELIEF_DY})`}
         />
         <circle
           cx="24"
           cy="24"
-          r="17"
+          r="16"
           fill="none"
           stroke={`url(#${uid}-gold)`}
           strokeWidth="2"
         />
-        <circle
-          cx="24"
-          cy="24"
-          r="14.4"
-          fill="none"
-          stroke={RING_GOLD_SPEC}
-          strokeWidth="0.6"
-          strokeOpacity="0.4"
-        />
-        <polygon
-          points="24,16.5 30.8,21.5 28.2,29.4 19.8,29.4 17.2,21.5"
-          fill={`url(#${uid}-glow)`}
-          stroke={RING_SERENITY_DEEP}
-          strokeWidth="2.6"
-          strokeOpacity="0.3"
+        {/* gomos (costuras) da bola */}
+        <path
+          d="M 24 17.5 C 27 20 28 22 27.5 24.5 C 27 27 25.5 28.5 24 28.5 C 22.5 28.5 21 27 20.5 24.5 C 20 22 21 20 24 17.5 Z"
+          fill={`url(#${uid}-ser)`}
+          fillOpacity="0.45"
+          stroke={`url(#${uid}-ser)`}
+          strokeWidth="1.5"
           strokeLinejoin="round"
-          transform={`translate(${RELIEF_DX} ${RELIEF_DY})`}
         />
-        <polygon
-          points="24,16.5 30.8,21.5 28.2,29.4 19.8,29.4 17.2,21.5"
+        <path
+          d="M 24 17.5 L 24 9 M 27.5 24.5 L 35.5 26.5 M 20.5 24.5 L 12.5 26.5 M 25.5 28.3 L 29 35.5 M 22.5 28.3 L 19 35.5"
+          fill="none"
+          stroke={`url(#${uid}-gold)`}
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <path
+          d="M 13 14.5 C 17 16 19 18.5 20.5 24 M 35 14.5 C 31 16 29 18.5 27.5 24 M 29 35.5 C 27.5 31.5 26 30 24 28.5 M 19 35.5 C 20.5 31.5 22 30 24 28.5 M 12.5 26.5 C 16 26 19 25 20.5 24.5 M 35.5 26.5 C 32 26 29 25 27.5 24.5"
           fill="none"
           stroke={`url(#${uid}-ser)`}
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-        />
-        <line
-          x1="24"
-          y1="16.5"
-          x2="24"
-          y2="7"
-          stroke={`url(#${uid}-gold)`}
-          strokeWidth="1.6"
+          strokeWidth="1.15"
           strokeLinecap="round"
+          opacity="0.8"
         />
-        <line
-          x1="30.8"
-          y1="21.5"
-          x2="39.6"
-          y2="18.8"
-          stroke={`url(#${uid}-gold)`}
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-        <line
-          x1="28.2"
-          y1="29.4"
-          x2="33.4"
-          y2="36.6"
-          stroke={`url(#${uid}-gold)`}
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-        <line
-          x1="19.8"
-          y1="29.4"
-          x2="14.6"
-          y2="36.6"
-          stroke={`url(#${uid}-gold)`}
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-        <line
-          x1="17.2"
-          y1="21.5"
-          x2="8.4"
-          y2="18.8"
-          stroke={`url(#${uid}-gold)`}
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
+        {/* luz especular */}
         <ellipse
           cx="17.5"
           cy="15.5"
-          rx="5.2"
-          ry="3"
+          rx="4.8"
+          ry="2.6"
           transform="rotate(-32 17.5 15.5)"
           fill={`url(#${uid}-spec)`}
           opacity="0.85"
         />
-        <ellipse
-          cx="29.5"
-          cy="31"
-          rx="2.8"
-          ry="1.4"
-          transform="rotate(35 29.5 31)"
-          fill={RING_SERENITY_SOFT}
-          opacity="0.35"
-        />
-        <Sparkle x="33.5" y="12" s={1.7} />
-        <Sparkle x="13" y="30" s={1.1} o={0.65} />
+        <Sparkle x="34.5" y="12" s={1.5} />
+        <Sparkle x="12.5" y="31" s={1} o={0.6} />
       </ShadowGroup>
-      <Sparkle x="33.5" y="12" s={1.3} o={0.95} />
+      <Sparkle x="34.5" y="12" s={1.1} o={0.9} />
     </SportArtSvg>
   )
 }
 
 /* ------------------------------------------------------------------ */
-/* BASQUETE                                                            */
+/* BASQUETE — bola característica + cesta com rede                      */
 /* ------------------------------------------------------------------ */
 
 export const BasqueteRingArt: ArtComponent = (props) => {
@@ -388,80 +371,78 @@ export const BasqueteRingArt: ArtComponent = (props) => {
     >
       <InnerGlow uid={uid} />
       <ShadowGroup uid={uid}>
-        <circle
-          cx="24"
-          cy="24"
-          r="17"
-          fill={`url(#${uid}-glow)`}
-          opacity="0.55"
-        />
-        <circle
-          cx="24"
-          cy="24"
-          r="17"
+        {/* cesta (aro + rede) atrás, à esquerda */}
+        <ellipse
+          cx="15"
+          cy="14"
+          rx="8"
+          ry="2.6"
           fill="none"
+          stroke={`url(#${uid}-ser)`}
+          strokeWidth="1.6"
+        />
+        <path
+          d="M 8.6 15 C 9.5 20.5 11 24.5 13 27.5 M 21.4 15 C 20.5 20.5 19 24.5 17 27.5 M 11 17.5 L 19 17.5 M 10 20.5 L 20 20.5 M 11.6 23.5 L 18.4 23.5"
+          fill="none"
+          stroke={`url(#${uid}-ser)`}
+          strokeWidth="1.05"
+          strokeLinecap="round"
+          opacity="0.85"
+        />
+        <line
+          x1="15"
+          y1="6.5"
+          x2="15"
+          y2="11.5"
+          stroke={`url(#${uid}-gold)`}
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        {/* bola de basquete com costuras características */}
+        <circle
+          cx="30"
+          cy="29"
+          r="12"
+          fill={`url(#${uid}-glow)`}
           stroke={RING_SERENITY_DEEP}
           strokeWidth="2.9"
-          strokeOpacity="0.35"
+          strokeOpacity="0.32"
           transform={`translate(${RELIEF_DX} ${RELIEF_DY})`}
         />
         <circle
-          cx="24"
-          cy="24"
-          r="17"
+          cx="30"
+          cy="29"
+          r="12"
           fill="none"
           stroke={`url(#${uid}-gold)`}
           strokeWidth="2"
         />
-        <line
-          x1="7"
-          y1="24"
-          x2="41"
-          y2="24"
-          stroke={`url(#${uid}-gold)`}
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-        <line
-          x1="24"
-          y1="7"
-          x2="24"
-          y2="41"
-          stroke={`url(#${uid}-gold)`}
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
         <path
-          d="M 12.5 9.5 C 17.5 14 19.5 19 19.5 24 C 19.5 29 17.5 34 12.5 38.5"
+          d="M 30 17 C 26.5 21 24.8 24.8 24.8 29 C 24.8 33.2 26.5 37 30 41 M 30 17 C 33.5 21 35.2 24.8 35.2 29 C 35.2 33.2 33.5 37 30 41 M 18.6 25.5 C 22 27 26 27.8 30 27.8 C 34 27.8 38 27 41.4 25.5 M 18.6 32.5 C 22 31 26 30.2 30 30.2 C 34 30.2 38 31 41.4 32.5 M 18 29 L 42 29"
           fill="none"
           stroke={`url(#${uid}-ser)`}
-          strokeWidth="1.6"
+          strokeWidth="1.25"
           strokeLinecap="round"
-        />
-        <path
-          d="M 35.5 9.5 C 30.5 14 28.5 19 28.5 24 C 28.5 29 30.5 34 35.5 38.5"
-          fill="none"
-          stroke={`url(#${uid}-ser)`}
-          strokeWidth="1.6"
-          strokeLinecap="round"
+          opacity="0.9"
         />
         <ellipse
-          cx="17.5"
-          cy="13.5"
-          rx="4.6"
-          ry="2.4"
-          transform="rotate(-35 17.5 13.5)"
+          cx="25.5"
+          cy="22"
+          rx="3.6"
+          ry="2"
+          transform="rotate(-38 25.5 22)"
           fill={`url(#${uid}-spec)`}
-          opacity="0.75"
+          opacity="0.8"
         />
-        <Sparkle x="31" y="14.5" s={1.3} />
+        <Sparkle x="39" y="12" s={1.4} />
+        <Sparkle x="9" y="33" s={1} o={0.6} />
       </ShadowGroup>
     </SportArtSvg>
   )
 }
 
 /* ------------------------------------------------------------------ */
-/* TÊNIS                                                               */
+/* TÊNIS — raquete com cordas, bola e quadra                            */
 /* ------------------------------------------------------------------ */
 
 export const TenisRingArt: ArtComponent = (props) => {
@@ -473,58 +454,82 @@ export const TenisRingArt: ArtComponent = (props) => {
       size={props.size}
       className={props.className}
     >
-      <InnerGlow uid={uid} r={12} />
+      <InnerGlow uid={uid} r={13.5} />
       <ShadowGroup uid={uid}>
-        <circle
-          cx="24"
-          cy="24"
-          r="17"
-          fill="none"
+        {/* raquete inclinada: cabeçalho oval + cordas + cabo */}
+        <ellipse
+          cx="28"
+          cy="18"
+          rx="11"
+          ry="8.4"
+          fill={`url(#${uid}-glow)`}
           stroke={RING_SERENITY_DEEP}
           strokeWidth="2.9"
-          strokeOpacity="0.35"
-          transform={`translate(${RELIEF_DX} ${RELIEF_DY})`}
+          strokeOpacity="0.32"
+          transform={`rotate(38 28 18) translate(${RELIEF_DX} ${RELIEF_DY})`}
         />
-        <circle
-          cx="24"
-          cy="24"
-          r="17"
+        <ellipse
+          cx="28"
+          cy="18"
+          rx="11"
+          ry="8.4"
+          transform="rotate(38 28 18)"
           fill="none"
           stroke={`url(#${uid}-gold)`}
           strokeWidth="2"
         />
+        {/* cordas */}
         <path
-          d="M 12 8.5 C 15.5 14.5 15.5 33.5 12 39.5"
+          d="M 21.5 11.5 C 25 15 31 22 34.5 24.5 M 19 14.5 C 22.5 18 28.5 25 32 27.5 M 23.5 25.5 C 27 22 33 16 36.5 12.5 M 20.5 28.5 C 24 25 30 19 33.5 15.5 M 20 20 L 36 20 M 28 12 L 28 28"
           fill="none"
           stroke={`url(#${uid}-ser)`}
-          strokeWidth="1.8"
+          strokeWidth="0.95"
           strokeLinecap="round"
+          opacity="0.8"
         />
+        {/* cabo + punho */}
+        <DuoStroke uid={uid} d="M 19.5 26 L 12 36.5" sw={2.2} />
         <path
-          d="M 36 8.5 C 32.5 14.5 32.5 33.5 36 39.5"
+          d="M 13.5 35.5 C 12 37.5 12.5 39.5 14.5 40 C 16.5 40.5 18 39 17.5 37"
           fill="none"
           stroke={`url(#${uid}-ser)`}
-          strokeWidth="1.8"
+          strokeWidth="1.6"
           strokeLinecap="round"
         />
-        <ellipse
-          cx="18"
-          cy="14"
-          rx="4.4"
-          ry="2.4"
-          transform="rotate(-35 18 14)"
-          fill={`url(#${uid}-spec)`}
-          opacity="0.75"
+        {/* bola de tênis com costura */}
+        <circle
+          cx="12.5"
+          cy="12"
+          r="5"
+          fill={`url(#${uid}-glow)`}
+          stroke={`url(#${uid}-gold)`}
+          strokeWidth="1.8"
         />
-        <Sparkle x="24" y="24" s={1.4} />
-        <Sparkle x="29" y="31" s={1} o={0.6} />
+        <path
+          d="M 8.5 9.5 C 11 11.5 11 12.5 8.5 14.5 M 16.5 9.5 C 14 11.5 14 12.5 16.5 14.5"
+          fill="none"
+          stroke={`url(#${uid}-ser)`}
+          strokeWidth="1.1"
+          strokeLinecap="round"
+        />
+        {/* linha da quadra */}
+        <path
+          d="M 6.5 43.5 C 14 41.5 24 41.5 32 43.5"
+          fill="none"
+          stroke={`url(#${uid}-ser)`}
+          strokeWidth="1.2"
+          strokeLinecap="round"
+          opacity="0.55"
+        />
+        <Sparkle x="36" y="30" s={1.3} />
+        <Sparkle x="19" y="7.5" s={1} o={0.6} />
       </ShadowGroup>
     </SportArtSvg>
   )
 }
 
 /* ------------------------------------------------------------------ */
-/* MUSCULAÇÃO                                                          */
+/* MUSCULAÇÃO — atleta levantando barra sobre a cabeça                  */
 /* ------------------------------------------------------------------ */
 
 export const MusculacaoRingArt: ArtComponent = (props) => {
@@ -536,13 +541,14 @@ export const MusculacaoRingArt: ArtComponent = (props) => {
       size={props.size}
       className={props.className}
     >
-      <InnerGlow uid={uid} r={13} />
+      <InnerGlow uid={uid} r={13.5} />
       <ShadowGroup uid={uid}>
+        {/* barra sobre a cabeça + anilhas */}
         <line
-          x1="11"
-          y1="24"
-          x2="37"
-          y2="24"
+          x1="9"
+          y1="12"
+          x2="39"
+          y2="12"
           stroke={RING_SERENITY_DEEP}
           strokeWidth="3.2"
           strokeOpacity="0.3"
@@ -550,92 +556,94 @@ export const MusculacaoRingArt: ArtComponent = (props) => {
           transform={`translate(${RELIEF_DX} ${RELIEF_DY})`}
         />
         <line
-          x1="11"
-          y1="24"
-          x2="37"
-          y2="24"
+          x1="9"
+          y1="12"
+          x2="39"
+          y2="12"
           stroke={`url(#${uid}-gold)`}
           strokeWidth="2.4"
           strokeLinecap="round"
         />
         <rect
-          x="8"
-          y="13"
-          width="6"
-          height="22"
-          rx="3"
+          x="5.5"
+          y="5"
+          width="4.4"
+          height="14"
+          rx="2.2"
           fill={`url(#${uid}-glow)`}
-          stroke={RING_SERENITY_DEEP}
-          strokeWidth="2.8"
-          strokeOpacity="0.3"
-          transform={`translate(${RELIEF_DX} ${RELIEF_DY})`}
-        />
-        <rect
-          x="8"
-          y="13"
-          width="6"
-          height="22"
-          rx="3"
-          fill="none"
           stroke={`url(#${uid}-gold)`}
-          strokeWidth="2"
+          strokeWidth="1.7"
         />
         <rect
-          x="34"
-          y="13"
-          width="6"
-          height="22"
-          rx="3"
+          x="38.1"
+          y="5"
+          width="4.4"
+          height="14"
+          rx="2.2"
           fill={`url(#${uid}-glow)`}
-          stroke={RING_SERENITY_DEEP}
-          strokeWidth="2.8"
-          strokeOpacity="0.3"
-          transform={`translate(${RELIEF_DX} ${RELIEF_DY})`}
-        />
-        <rect
-          x="34"
-          y="13"
-          width="6"
-          height="22"
-          rx="3"
-          fill="none"
           stroke={`url(#${uid}-gold)`}
-          strokeWidth="2"
+          strokeWidth="1.7"
         />
-        <line
-          x1="4.5"
-          y1="19"
-          x2="4.5"
-          y2="29"
+        {/* braços erguendo a barra */}
+        <path
+          d="M 24 15.5 L 14.5 12.5 M 24 15.5 L 33.5 12.5"
+          fill="none"
           stroke={`url(#${uid}-ser)`}
           strokeWidth="1.8"
           strokeLinecap="round"
         />
-        <line
-          x1="43.5"
-          y1="19"
-          x2="43.5"
-          y2="29"
-          stroke={`url(#${uid}-ser)`}
+        {/* corpo: cabeça, tronco e pernas em agachamento */}
+        <circle
+          cx="24"
+          cy="19"
+          r="3"
+          fill="none"
+          stroke={`url(#${uid}-gold)`}
           strokeWidth="1.8"
+        />
+        <DuoStroke
+          uid={uid}
+          d="M 24 22.5 L 24 30 L 18.5 38.5 M 24 30 L 29.5 38.5"
+          sw={2}
+        />
+        <line
+          x1="24"
+          y1="24.5"
+          x2="18"
+          y2="28"
+          stroke={`url(#${uid}-ser)`}
+          strokeWidth="1.5"
           strokeLinecap="round"
         />
-        <ellipse
-          cx="12"
-          cy="15"
-          rx="2.6"
-          ry="4"
-          fill={`url(#${uid}-spec)`}
-          opacity="0.6"
+        <line
+          x1="24"
+          y1="24.5"
+          x2="30"
+          y2="28"
+          stroke={`url(#${uid}-ser)`}
+          strokeWidth="1.5"
+          strokeLinecap="round"
         />
-        <Sparkle x="24" y="18" s={1.2} />
+        {/* chão */}
+        <line
+          x1="10"
+          y1="41"
+          x2="38"
+          y2="41"
+          stroke={`url(#${uid}-ser)`}
+          strokeWidth="1.3"
+          strokeLinecap="round"
+          opacity="0.55"
+        />
+        <Sparkle x="36" y="26" s={1.3} />
+        <Sparkle x="11" y="27" s={1} o={0.6} />
       </ShadowGroup>
     </SportArtSvg>
   )
 }
 
 /* ------------------------------------------------------------------ */
-/* CICLISMO                                                            */
+/* CICLISMO — bicicleta esportiva com ciclista em pedalada              */
 /* ------------------------------------------------------------------ */
 
 export const CiclismoRingArt: ArtComponent = (props) => {
@@ -647,155 +655,110 @@ export const CiclismoRingArt: ArtComponent = (props) => {
       size={props.size}
       className={props.className}
     >
-      <InnerGlow uid={uid} r={13} />
+      <InnerGlow uid={uid} r={13.5} />
       <ShadowGroup uid={uid}>
+        {/* rodas */}
         <circle
-          cx="14.5"
-          cy="30"
-          r="9.5"
+          cx="13"
+          cy="31"
+          r="9"
           fill={`url(#${uid}-glow)`}
           opacity="0.5"
         />
         <circle
-          cx="14.5"
-          cy="30"
-          r="9.5"
-          fill="none"
-          stroke={RING_SERENITY_DEEP}
-          strokeWidth="2.9"
-          strokeOpacity="0.32"
-          transform={`translate(${RELIEF_DX} ${RELIEF_DY})`}
-        />
-        <circle
-          cx="14.5"
-          cy="30"
-          r="9.5"
+          cx="13"
+          cy="31"
+          r="9"
           fill="none"
           stroke={`url(#${uid}-gold)`}
           strokeWidth="2"
         />
         <circle
-          cx="35"
-          cy="30"
-          r="9.5"
+          cx="36"
+          cy="31"
+          r="9"
           fill={`url(#${uid}-glow)`}
           opacity="0.5"
         />
         <circle
-          cx="35"
-          cy="30"
-          r="9.5"
-          fill="none"
-          stroke={RING_SERENITY_DEEP}
-          strokeWidth="2.9"
-          strokeOpacity="0.32"
-          transform={`translate(${RELIEF_DX} ${RELIEF_DY})`}
-        />
-        <circle
-          cx="35"
-          cy="30"
-          r="9.5"
+          cx="36"
+          cy="31"
+          r="9"
           fill="none"
           stroke={`url(#${uid}-gold)`}
           strokeWidth="2"
         />
-        <line
-          x1="14.5"
-          y1="30"
-          x2="14.5"
-          y2="20.5"
-          stroke={`url(#${uid}-ser)`}
-          strokeWidth="1.3"
-          strokeLinecap="round"
-        />
-        <line
-          x1="14.5"
-          y1="30"
-          x2="23"
-          y2="34"
-          stroke={`url(#${uid}-ser)`}
-          strokeWidth="1.3"
-          strokeLinecap="round"
-        />
-        <line
-          x1="14.5"
-          y1="30"
-          x2="6"
-          y2="34"
-          stroke={`url(#${uid}-ser)`}
-          strokeWidth="1.3"
-          strokeLinecap="round"
-        />
-        <line
-          x1="35"
-          y1="30"
-          x2="35"
-          y2="20.5"
-          stroke={`url(#${uid}-ser)`}
-          strokeWidth="1.3"
-          strokeLinecap="round"
-        />
-        <line
-          x1="35"
-          y1="30"
-          x2="26.5"
-          y2="34"
-          stroke={`url(#${uid}-ser)`}
-          strokeWidth="1.3"
-          strokeLinecap="round"
-        />
-        <line
-          x1="35"
-          y1="30"
-          x2="43.5"
-          y2="34"
-          stroke={`url(#${uid}-ser)`}
-          strokeWidth="1.3"
-          strokeLinecap="round"
-        />
+        {/* raios */}
         <path
-          d="M 14.5 30 L 22 30 L 27 18 L 20.5 18 M 27 18 L 35 30 L 30 15 M 30 15 L 34 15 M 22 30 L 27 18"
-          fill="none"
-          stroke={RING_SERENITY_DEEP}
-          strokeWidth="2.6"
-          strokeOpacity="0.3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          transform={`translate(${RELIEF_DX} ${RELIEF_DY})`}
-        />
-        <path
-          d="M 14.5 30 L 22 30 L 27 18 L 20.5 18 M 27 18 L 35 30 L 30 15 M 30 15 L 34 15 M 22 30 L 27 18"
-          fill="none"
-          stroke={`url(#${uid}-gold)`}
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M 34 15 C 36.5 15 38 16.5 38 19"
+          d="M 13 22.5 L 13 39.5 M 4.5 31 L 21.5 31 M 7 25 L 19 37 M 19 25 L 7 37 M 36 22.5 L 36 39.5 M 27.5 31 L 44.5 31 M 30 25 L 42 37 M 42 25 L 30 37"
           fill="none"
           stroke={`url(#${uid}-ser)`}
-          strokeWidth="1.8"
+          strokeWidth="0.9"
+          strokeLinecap="round"
+          opacity="0.75"
+        />
+        {/* quadro */}
+        <DuoStroke
+          uid={uid}
+          d="M 13 31 L 21 31 L 27 16.5 L 20.5 16.5 M 21 31 L 27.5 24.5 L 36 31 M 27.5 24.5 L 27 16.5 M 36 31 L 32.5 17.5 M 32.5 17.5 L 37 17.5"
+          sw={1.7}
+        />
+        {/* guidão */}
+        <path
+          d="M 32.5 17.5 C 34.5 17.5 36 16 36 14"
+          fill="none"
+          stroke={`url(#${uid}-ser)`}
+          strokeWidth="1.6"
           strokeLinecap="round"
         />
+        {/* selim */}
         <line
-          x1="19"
+          x1="17.5"
           y1="16.5"
-          x2="22.5"
+          x2="21.5"
           y2="16.5"
-          stroke={`url(#${uid}-ser)`}
+          stroke={`url(#${uid}-gold)`}
           strokeWidth="1.8"
           strokeLinecap="round"
         />
-        <Sparkle x="27" y="18" s={1.2} />
-        <Sparkle x="10" y="15" s={1} o={0.6} />
+        {/* ciclista: cabeça, tronco inclinado, braço ao guidão, perna pedalando */}
+        <circle
+          cx="20.5"
+          cy="9.5"
+          r="2.9"
+          fill="none"
+          stroke={`url(#${uid}-gold)`}
+          strokeWidth="1.7"
+        />
+        <DuoStroke
+          uid={uid}
+          d="M 21.5 12.3 C 24 14.5 26 16.5 27.5 18.5 M 26 18 C 28.5 17 30.5 16 32.3 14.6 M 24.5 23.5 C 26.5 24.5 28.5 25 30.5 25.3"
+          sw={1.6}
+        />
+        <path
+          d="M 30.5 25.3 C 32 25.5 33.5 27 34 28.5"
+          fill="none"
+          stroke={`url(#${uid}-ser)`}
+          strokeWidth="1.4"
+          strokeLinecap="round"
+        />
+        <path
+          d="M 6 42.5 C 15 41 30 41 44 42.5"
+          fill="none"
+          stroke={`url(#${uid}-ser)`}
+          strokeWidth="1.2"
+          strokeLinecap="round"
+          opacity="0.5"
+        />
+        <Sparkle x="41" y="16" s={1.2} />
+        <Sparkle x="8" y="14" s={1} o={0.6} />
       </ShadowGroup>
     </SportArtSvg>
   )
 }
 
 /* ------------------------------------------------------------------ */
-/* NATAÇÃO                                                             */
+/* NATAÇÃO — nadador em braçada (crawl) + respingos de água             */
 /* ------------------------------------------------------------------ */
 
 export const NatacaoRingArt: ArtComponent = (props) => {
@@ -809,70 +772,97 @@ export const NatacaoRingArt: ArtComponent = (props) => {
     >
       <InnerGlow uid={uid} r={14} />
       <ShadowGroup uid={uid}>
+        {/* nadador: cabeça com touca + óculos, tronco e braçada de crawl */}
         <circle
-          cx="21"
-          cy="15.5"
-          r="3.6"
+          cx="30"
+          cy="14.5"
+          r="3.4"
           fill={`url(#${uid}-glow)`}
           opacity="0.6"
         />
         <circle
-          cx="21"
-          cy="15.5"
-          r="3.6"
-          fill="none"
-          stroke={RING_SERENITY_DEEP}
-          strokeWidth="2.8"
-          strokeOpacity="0.3"
-          transform={`translate(${RELIEF_DX} ${RELIEF_DY})`}
-        />
-        <circle
-          cx="21"
-          cy="15.5"
-          r="3.6"
+          cx="30"
+          cy="14.5"
+          r="3.4"
           fill="none"
           stroke={`url(#${uid}-gold)`}
-          strokeWidth="2"
+          strokeWidth="1.9"
         />
         <path
-          d="M 17 20 C 22 19 27 19.5 31.5 22.5 C 34 24.2 35.5 25 37 25"
-          fill="none"
-          stroke={`url(#${uid}-gold)`}
-          strokeWidth="2.2"
-          strokeLinecap="round"
-        />
-        <path
-          d="M 6 30 C 10 26.5 14 33.5 18 30 C 22 26.5 26 33.5 30 30 C 34 26.5 38 33.5 42 30"
+          d="M 27 13.4 C 28.5 14.2 31.5 14.2 33 13.4"
           fill="none"
           stroke={`url(#${uid}-ser)`}
-          strokeWidth="1.8"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+        />
+        {/* tronco na diagonal + braços em braçada */}
+        <DuoStroke
+          uid={uid}
+          d="M 27 17.5 C 23 19.5 19.5 21 16 21.5 M 16.5 21.4 C 13.5 19 11.5 16.5 10.5 13 M 20 20 C 22.5 18 25.5 16.5 28.5 16"
+          sw={1.9}
+        />
+        {/* pernas com batida */}
+        <DuoStroke
+          uid={uid}
+          d="M 16 21.5 C 13.5 23.5 10.5 25.5 7 27 M 7 27 C 9.5 28 12.5 28.5 15.5 28.5"
+          sw={1.7}
+        />
+        {/* água: linhas onduladas + respingos */}
+        <path
+          d="M 5 31 C 9 28.5 13 34.5 17 31.5 C 21 28.5 25 34.5 29 31.5 C 33 28.5 37 34.5 41 31.5 C 42.5 30.4 43.5 30 44.5 30"
+          fill="none"
+          stroke={`url(#${uid}-ser)`}
+          strokeWidth="1.7"
           strokeLinecap="round"
         />
         <path
-          d="M 8 36.5 C 12 33 16 40 20 36.5 C 24 33 28 40 32 36.5 C 35.5 33.4 39 39 41.5 36"
+          d="M 8 37 C 12 34.5 16 40 20 37 C 24 34 28 40 32 37 C 35 34.8 38 39.5 41 37.5"
           fill="none"
           stroke={`url(#${uid}-ser)`}
-          strokeWidth="1.8"
+          strokeWidth="1.5"
           strokeLinecap="round"
-          opacity="0.75"
-        />
-        <ellipse
-          cx="19"
-          cy="12.5"
-          rx="2.6"
-          ry="1.6"
-          fill={`url(#${uid}-spec)`}
           opacity="0.7"
         />
-        <Sparkle x="34" y="18" s={1.3} />
-        <Sparkle x="10" y="26" s={1} o={0.55} />
+        {/* gotas / respingos */}
+        <circle
+          cx="36.5"
+          cy="20"
+          r="1"
+          fill={RING_SERENITY_SOFT}
+          opacity="0.85"
+        />
+        <circle
+          cx="39.5"
+          cy="23.5"
+          r="0.8"
+          fill={RING_SERENITY_SOFT}
+          opacity="0.7"
+        />
+        <circle
+          cx="34"
+          cy="23.5"
+          r="0.7"
+          fill={RING_SERENITY_SOFT}
+          opacity="0.6"
+        />
+        <ellipse
+          cx="28.5"
+          cy="11.8"
+          rx="2.4"
+          ry="1.4"
+          transform="rotate(-25 28.5 11.8)"
+          fill={`url(#${uid}-spec)`}
+          opacity="0.75"
+        />
+        <Sparkle x="39" y="15" s={1.2} />
+        <Sparkle x="10" y="21" s={1} o={0.6} />
       </ShadowGroup>
     </SportArtSvg>
   )
 }
 
 /* ------------------------------------------------------------------ */
-/* CORRIDA                                                             */
+/* CORRIDA — atleta correndo com postura de sprint                     */
 /* ------------------------------------------------------------------ */
 
 export const CorridaRingArt: ArtComponent = (props) => {
@@ -886,105 +876,67 @@ export const CorridaRingArt: ArtComponent = (props) => {
     >
       <InnerGlow uid={uid} r={14} />
       <ShadowGroup uid={uid}>
+        {/* cabeça inclinada para frente */}
         <circle
-          cx="29"
-          cy="10.5"
-          r="3.6"
+          cx="30"
+          cy="10"
+          r="3.5"
           fill={`url(#${uid}-glow)`}
           opacity="0.6"
         />
         <circle
-          cx="29"
-          cy="10.5"
-          r="3.6"
-          fill="none"
-          stroke={RING_SERENITY_DEEP}
-          strokeWidth="2.8"
-          strokeOpacity="0.3"
-          transform={`translate(${RELIEF_DX} ${RELIEF_DY})`}
-        />
-        <circle
-          cx="29"
-          cy="10.5"
-          r="3.6"
+          cx="30"
+          cy="10"
+          r="3.5"
           fill="none"
           stroke={`url(#${uid}-gold)`}
-          strokeWidth="2"
+          strokeWidth="1.9"
         />
+        {/* tronco inclinado (sprint) */}
+        <DuoStroke
+          uid={uid}
+          d="M 28.5 13.8 C 26 16.5 24 18.5 21.5 20.5"
+          sw={2.1}
+        />
+        {/* braços em tesoura */}
+        <DuoStroke
+          uid={uid}
+          d="M 27 15.5 C 30.5 18.5 34 21 37.5 22.5 M 26.5 16.5 C 22.5 16 19 15 15.5 13.5"
+          sw={1.8}
+        />
+        {/* pernas em passada larga */}
+        <DuoStroke
+          uid={uid}
+          d="M 21.5 20.5 C 19.5 24.5 18 28.5 16 32 C 14 35.5 11 38 7.5 39.5 M 21.5 20.5 C 24.5 24.5 27 28.5 29.5 31.5 C 31.5 34 34.5 35.5 38 36"
+          sw={2}
+        />
+        {/* linhas de velocidade */}
         <path
-          d="M 27.5 14.5 C 24 16.5 21.5 17.5 18.5 17.5 C 16.5 17.5 15 16.5 14 15"
+          d="M 6 15.5 L 11.5 15.5 M 4.5 20.5 L 10.5 20.5 M 6.5 25.5 L 11.5 25.5"
           fill="none"
           stroke={`url(#${uid}-gold)`}
-          strokeWidth="2.2"
+          strokeWidth="1.5"
           strokeLinecap="round"
+          opacity="0.8"
         />
+        {/* pista */}
         <path
-          d="M 27 15 L 22.5 24 L 27.5 31 L 24.5 39"
-          fill="none"
-          stroke={RING_SERENITY_DEEP}
-          strokeWidth="3"
-          strokeOpacity="0.3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          transform={`translate(${RELIEF_DX} ${RELIEF_DY})`}
-        />
-        <path
-          d="M 27 15 L 22.5 24 L 27.5 31 L 24.5 39"
-          fill="none"
-          stroke={`url(#${uid}-gold)`}
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M 27.5 15 C 30.5 18.5 33.5 20 37 20.5"
+          d="M 6 42.5 C 14 41 24 41 32 42.5"
           fill="none"
           stroke={`url(#${uid}-ser)`}
-          strokeWidth="2"
+          strokeWidth="1.2"
           strokeLinecap="round"
+          opacity="0.5"
         />
-        <path
-          d="M 22.5 24 L 15.5 28.5"
-          fill="none"
-          stroke={`url(#${uid}-ser)`}
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
-        <path
-          d="M 7 40 C 13 37.5 19 41.5 25 39 C 31 36.5 37 40.5 42 38.5"
-          fill="none"
-          stroke={`url(#${uid}-ser)`}
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          opacity="0.7"
-        />
-        <line
-          x1="8"
-          y1="18"
-          x2="12"
-          y2="18"
-          stroke={`url(#${uid}-gold)`}
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-        <line
-          x1="6"
-          y1="23"
-          x2="11"
-          y2="23"
-          stroke={`url(#${uid}-gold)`}
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          opacity="0.7"
-        />
-        <Sparkle x="35" y="26" s={1.3} />
+        <Sparkle x="38" y="28" s={1.3} />
+        <Sparkle x="14" y="31" s={1} o={0.6} />
       </ShadowGroup>
     </SportArtSvg>
   )
 }
 
 /* ------------------------------------------------------------------ */
-/* JIU-JÍTSU / LUTA (kimono)                                           */
+/* JIU-JÍTSU / JUDÔ — dois atletas com quimono em pegada de luta        */
 /* ------------------------------------------------------------------ */
 
 export const JiujitsuRingArt: ArtComponent = (props) => {
@@ -998,59 +950,70 @@ export const JiujitsuRingArt: ArtComponent = (props) => {
     >
       <InnerGlow uid={uid} r={14} />
       <ShadowGroup uid={uid}>
-        <path
-          d="M 24 8 C 20 8 17 10 15.5 13.5 L 11.5 21 L 15.5 23.5 L 18 19.5 L 18 38 L 30 38 L 30 19.5 L 32.5 23.5 L 36.5 21 L 32.5 13.5 C 31 10 28 8 24 8 Z"
-          fill={`url(#${uid}-glow)`}
-          stroke={RING_SERENITY_DEEP}
-          strokeWidth="2.9"
-          strokeOpacity="0.32"
-          strokeLinejoin="round"
-          strokeLinecap="round"
-          transform={`translate(${RELIEF_DX} ${RELIEF_DY})`}
-        />
-        <path
-          d="M 24 8 C 20 8 17 10 15.5 13.5 L 11.5 21 L 15.5 23.5 L 18 19.5 L 18 38 L 30 38 L 30 19.5 L 32.5 23.5 L 36.5 21 L 32.5 13.5 C 31 10 28 8 24 8 Z"
+        {/* atleta 1 (esquerda, quimono dourado) em perfil agarrando */}
+        <circle
+          cx="15"
+          cy="12.5"
+          r="2.9"
           fill="none"
           stroke={`url(#${uid}-gold)`}
-          strokeWidth="2"
-          strokeLinejoin="round"
-          strokeLinecap="round"
+          strokeWidth="1.8"
         />
+        <DuoStroke
+          uid={uid}
+          d="M 15.5 15.5 C 15.5 19 15.5 22.5 15.5 26 M 15.5 18 C 19 17 22 16.5 25 16.5 M 15.5 21.5 L 10.5 24.5 M 15.5 26 C 15 30 14.5 34 14 38.5 M 15.5 26 C 17 30 18.5 34 19.5 38.5"
+          sw={1.9}
+        />
+        {/* faixa do quimono 1 */}
         <path
-          d="M 24 8 L 24 20 M 24 20 L 19.5 26 M 24 20 L 28.5 26"
+          d="M 12.5 22.5 L 18.5 26 M 18.5 22.5 L 12.5 26"
           fill="none"
           stroke={`url(#${uid}-ser)`}
-          strokeWidth="1.8"
+          strokeWidth="1.1"
           strokeLinecap="round"
+          opacity="0.85"
         />
-        <rect
-          x="17"
-          y="30"
-          width="14"
-          height="4.2"
-          rx="2.1"
+        {/* atleta 2 (direita, quimono Serenity) espelhado, pegando o colar */}
+        <circle
+          cx="33.5"
+          cy="13.5"
+          r="2.9"
           fill="none"
           stroke={`url(#${uid}-ser)`}
           strokeWidth="1.8"
         />
-        <ellipse
-          cx="20"
-          cy="12.5"
-          rx="3"
-          ry="1.8"
-          transform="rotate(-28 20 12.5)"
-          fill={`url(#${uid}-spec)`}
-          opacity="0.7"
+        <DuoStroke
+          uid={uid}
+          d="M 33 16.5 C 33 19.5 33 22.5 33 25.5 M 33 18.5 C 29 18 26 17.5 23 17 M 33 21.5 L 37.5 25 M 33 25.5 C 33.5 29.5 34 33.5 34.5 38 M 33 25.5 C 31.5 29.5 30 33.5 29 38"
+          sw={1.9}
         />
-        <Sparkle x="31" y="13" s={1.3} />
-        <Sparkle x="16" y="33" s={1} o={0.6} />
+        {/* faixa do quimono 2 */}
+        <path
+          d="M 30 22 L 36 25.5 M 36 22 L 30 25.5"
+          fill="none"
+          stroke={`url(#${uid}-ser)`}
+          strokeWidth="1.1"
+          strokeLinecap="round"
+          opacity="0.85"
+        />
+        {/* tatame */}
+        <path
+          d="M 8 42 L 40 42"
+          fill="none"
+          stroke={`url(#${uid}-ser)`}
+          strokeWidth="1.2"
+          strokeLinecap="round"
+          opacity="0.55"
+        />
+        <Sparkle x="24" y="9" s={1.3} />
+        <Sparkle x="40" y="31" s={1} o={0.6} />
       </ShadowGroup>
     </SportArtSvg>
   )
 }
 
 /* ------------------------------------------------------------------ */
-/* BOXE                                                                */
+/* BOXE — luvas de boxe + atleta em posição de combate                  */
 /* ------------------------------------------------------------------ */
 
 export const BoxeRingArt: ArtComponent = (props) => {
@@ -1064,8 +1027,9 @@ export const BoxeRingArt: ArtComponent = (props) => {
     >
       <InnerGlow uid={uid} r={14} />
       <ShadowGroup uid={uid}>
+        {/* luva de boxe grande (primeiro plano) */}
         <path
-          d="M 17 26 C 15 26 13.5 24.5 13.5 22.5 L 13.5 17 C 13.5 12 17.5 8.5 23.5 8.5 C 29.5 8.5 33.5 12 33.5 17 L 33.5 26 C 33.5 30.5 30 34 25 34 L 23 34 C 19.5 34 17 31 17 27.5 Z"
+          d="M 15 25 C 12.5 25 10.5 23 10.5 20.5 L 10.5 15.5 C 10.5 10 15 6 22 6 C 29 6 33.5 10 33.5 15.5 L 33.5 24 C 33.5 29 30 33 25 33 L 21.5 33 C 17.5 33 15 29.5 15 25.5 Z"
           fill={`url(#${uid}-glow)`}
           stroke={RING_SERENITY_DEEP}
           strokeWidth="2.9"
@@ -1075,54 +1039,64 @@ export const BoxeRingArt: ArtComponent = (props) => {
           transform={`translate(${RELIEF_DX} ${RELIEF_DY})`}
         />
         <path
-          d="M 17 26 C 15 26 13.5 24.5 13.5 22.5 L 13.5 17 C 13.5 12 17.5 8.5 23.5 8.5 C 29.5 8.5 33.5 12 33.5 17 L 33.5 26 C 33.5 30.5 30 34 25 34 L 23 34 C 19.5 34 17 31 17 27.5 Z"
+          d="M 15 25 C 12.5 25 10.5 23 10.5 20.5 L 10.5 15.5 C 10.5 10 15 6 22 6 C 29 6 33.5 10 33.5 15.5 L 33.5 24 C 33.5 29 30 33 25 33 L 21.5 33 C 17.5 33 15 29.5 15 25.5 Z"
           fill="none"
           stroke={`url(#${uid}-gold)`}
           strokeWidth="2"
           strokeLinejoin="round"
           strokeLinecap="round"
         />
+        {/* costura e polegar da luva */}
         <path
-          d="M 17 22 L 13 22"
+          d="M 15 21 L 10.5 21 M 24 33 C 24 30 24.5 27.5 26 26"
           fill="none"
-          stroke={`url(#${uid}-gold)`}
-          strokeWidth="1.8"
+          stroke={`url(#${uid}-ser)`}
+          strokeWidth="1.5"
           strokeLinecap="round"
         />
         <path
-          d="M 20 34 L 19 39.5 L 28 39.5 L 27.5 34"
+          d="M 19.5 33 L 18.5 39.5 L 28 39.5 L 27.5 33"
           fill="none"
           stroke={`url(#${uid}-ser)`}
-          strokeWidth="1.8"
+          strokeWidth="1.7"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
+        {/* segunda luva em guarda (atrás, direita) */}
         <path
-          d="M 37 13 L 39.5 10.5 M 39 19 L 42.5 18 M 36.5 8 L 37.5 5"
+          d="M 37 14 C 39.5 14.5 41 16.5 41 19 C 41 22 39 24.5 36 24.5"
           fill="none"
           stroke={`url(#${uid}-ser)`}
-          strokeWidth="1.6"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+        />
+        {/* faíscas de impacto */}
+        <path
+          d="M 38.5 8 L 40.5 6 M 41 13 L 44 12.5 M 36.5 4.5 L 37.5 2.5"
+          fill="none"
+          stroke={`url(#${uid}-ser)`}
+          strokeWidth="1.5"
           strokeLinecap="round"
           opacity="0.85"
         />
         <ellipse
-          cx="20"
-          cy="13.5"
-          rx="3.4"
-          ry="2"
-          transform="rotate(-25 20 13.5)"
+          cx="18"
+          cy="12"
+          rx="3.6"
+          ry="2.1"
+          transform="rotate(-28 18 12)"
           fill={`url(#${uid}-spec)`}
-          opacity="0.7"
+          opacity="0.75"
         />
-        <Sparkle x="35" y="25" s={1.3} />
-        <Sparkle x="28" y="8" s={1} o={0.6} />
+        <Sparkle x="35" y="28" s={1.3} />
+        <Sparkle x="12" y="30" s={1} o={0.6} />
       </ShadowGroup>
     </SportArtSvg>
   )
 }
 
 /* ------------------------------------------------------------------ */
-/* CROSSFIT (chama)                                                    */
+/* CROSSFIT — atleta em kettlebell swing (exercício funcional)          */
 /* ------------------------------------------------------------------ */
 
 export const CrossfitRingArt: ArtComponent = (props) => {
@@ -1134,44 +1108,57 @@ export const CrossfitRingArt: ArtComponent = (props) => {
       size={props.size}
       className={props.className}
     >
-      <InnerGlow uid={uid} r={13} />
+      <InnerGlow uid={uid} r={13.5} />
       <ShadowGroup uid={uid}>
-        <path
-          d="M 24 6 C 27.5 11 33 14 33 22 C 33 29.5 29 35 24 35 C 19 35 15 29.5 15 22 C 15 16.5 17.5 13.5 19 10.5 C 19.5 13 20.5 14.5 22 15.5 C 21 12.5 22 9 24 6 Z"
+        {/* kettlebell no alto (balanço russo) */}
+        <circle
+          cx="33"
+          cy="11.5"
+          r="5"
           fill={`url(#${uid}-glow)`}
-          stroke={RING_SERENITY_DEEP}
-          strokeWidth="2.9"
-          strokeOpacity="0.32"
-          strokeLinejoin="round"
-          strokeLinecap="round"
-          transform={`translate(${RELIEF_DX} ${RELIEF_DY})`}
-        />
-        <path
-          d="M 24 6 C 27.5 11 33 14 33 22 C 33 29.5 29 35 24 35 C 19 35 15 29.5 15 22 C 15 16.5 17.5 13.5 19 10.5 C 19.5 13 20.5 14.5 22 15.5 C 21 12.5 22 9 24 6 Z"
-          fill="none"
           stroke={`url(#${uid}-gold)`}
-          strokeWidth="2"
-          strokeLinejoin="round"
-          strokeLinecap="round"
+          strokeWidth="1.9"
         />
         <path
-          d="M 24 20 C 26 22.5 27.5 24 27.5 27 C 27.5 29.8 26 32 24 32 C 22 32 20.5 29.8 20.5 27 C 20.5 24.5 22 22.5 24 20 Z"
+          d="M 30.5 7.5 C 30.5 5 35.5 5 35.5 7.5"
           fill="none"
           stroke={`url(#${uid}-ser)`}
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+        {/* atleta: cabeça, tronco, braços estendidos ao kettlebell */}
+        <circle
+          cx="19"
+          cy="15.5"
+          r="3"
+          fill="none"
+          stroke={`url(#${uid}-gold)`}
           strokeWidth="1.8"
-          strokeLinejoin="round"
         />
-        <ellipse
-          cx="20"
-          cy="15"
-          rx="2.4"
-          ry="1.6"
-          transform="rotate(-30 20 15)"
-          fill={`url(#${uid}-spec)`}
-          opacity="0.75"
+        <DuoStroke
+          uid={uid}
+          d="M 20.5 18.5 C 23 20 25.5 21 28.5 22 M 21.5 19.5 C 24.5 18 27.5 16.5 30.5 15.5 M 28.5 21.5 L 32 15.5 M 22.5 21.5 L 30.5 15.5"
+          sw={1.7}
         />
-        <Sparkle x="30" y="12" s={1.3} />
-        <Sparkle x="17" y="27" s={1} o={0.6} />
+        {/* pernas afastadas em semiagachamento */}
+        <DuoStroke
+          uid={uid}
+          d="M 20.5 22.5 L 18 30 L 14 38 M 20.5 22.5 L 24.5 30 L 27 38"
+          sw={2}
+        />
+        {/* chão funcional */}
+        <line
+          x1="9"
+          y1="41"
+          x2="39"
+          y2="41"
+          stroke={`url(#${uid}-ser)`}
+          strokeWidth="1.3"
+          strokeLinecap="round"
+          opacity="0.55"
+        />
+        <Sparkle x="40" y="22" s={1.3} />
+        <Sparkle x="11" y="19" s={1} o={0.6} />
       </ShadowGroup>
     </SportArtSvg>
   )
