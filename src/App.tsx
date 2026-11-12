@@ -13,6 +13,7 @@ import { ThemeProvider } from "@/components/ThemeProvider"
 import { LanguageProvider } from "@/context/LanguageContext"
 import { AuthProvider } from "@/hooks/use-auth"
 import { useThemeStore } from "@/stores/useThemeStore"
+import { useTheme } from "@/components/ThemeProvider"
 import useSoundStore from "@/stores/useSoundStore"
 import { ProtectedRoute } from "./components/ProtectedRoute"
 import { FlashbackModal } from "@/components/FlashbackModal"
@@ -238,6 +239,7 @@ const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"))
 
 const App = () => {
   const { color } = useThemeStore()
+  const { theme, setTheme } = useTheme()
 
   useEffect(() => {
     const root = window.document.documentElement
@@ -247,11 +249,42 @@ const App = () => {
       "theme-orange",
       "theme-red",
       "theme-rose",
+      "theme-gold",
+      "theme-deep-purple",
+      "theme-turquoise",
+      "theme-magenta",
     )
     if (color !== "default") {
       root.classList.add(`theme-${color}`)
     }
   }, [color])
+
+  // "Noite Serenity": variação premium do dark. next-themes aplica a classe
+  // literal "noite-serenity"; o modo escuro do Tailwind exige também a classe
+  // "dark". Sincronizamos ambas aqui (raiz sempre montada) e tratamos o
+  // system (o usuário pode trocar o esquema do aparelho com o app aberto).
+  useEffect(() => {
+    const root = window.document.documentElement
+    const media = window.matchMedia("(prefers-color-scheme: dark)")
+
+    const syncNoiteSerenity = () => {
+      const isNoite = theme === "noite-serenity"
+      const isDarkSystem = theme === "system" && media.matches
+      if (isNoite) {
+        root.classList.add("dark", "noite-serenity")
+        root.style.colorScheme = "dark"
+      } else {
+        root.classList.remove("noite-serenity")
+        if (theme === "dark" || isDarkSystem) {
+          root.classList.add("dark")
+        }
+      }
+    }
+
+    syncNoiteSerenity()
+    media.addEventListener("change", syncNoiteSerenity)
+    return () => media.removeEventListener("change", syncNoiteSerenity)
+  }, [theme])
 
   useEffect(() => {
     const handleInteraction = () => {

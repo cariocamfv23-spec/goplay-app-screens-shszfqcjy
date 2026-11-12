@@ -1,7 +1,7 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
-export type ColorTheme = "default" | "blue" | "green" | "orange" | "red" | "rose"
+export type ColorTheme = "default" | "blue" | "green" | "orange" | "red" | "rose" | "gold" | "deep-purple" | "turquoise" | "magenta"
 
 interface ThemeState {
   color: ColorTheme

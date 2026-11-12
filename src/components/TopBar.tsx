@@ -5,6 +5,7 @@ import {
   Palette,
   Sun,
   Moon,
+  MoonStar,
   Check,
   User,
   MessageSquare,
@@ -24,6 +25,7 @@ import {
   ShieldCheck,
   FileText,
 } from "lucide-react"
+import { useEffect } from "react"
 import { useNavigate, useLocation, Link } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -96,6 +98,8 @@ export function TopBar() {
       icon: <Sparkles className="w-4 h-4 text-gold" />,
     })
   }
+
+  const handleSelectNoiteSerenity = () => setTheme("noite-serenity")
 
   const handleDisable = () => {
     toggle(false)
@@ -298,6 +302,13 @@ export function TopBar() {
               <span>{t("topbar.dark")}</span>
               {theme === "dark" && <Check className="ml-auto h-4 w-4" />}
             </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleSelectNoiteSerenity}>
+              <MoonStar className="mr-2 h-4 w-4" />
+              <span>{t("topbar.noiteSerenity")}</span>
+              {theme === "noite-serenity" && (
+                <Check className="ml-auto h-4 w-4" />
+              )}
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
@@ -334,6 +345,30 @@ export function TopBar() {
                   <div className="mr-2 h-4 w-4 rounded-full bg-rose-600" />
                   <span>{t("topbar.colorRose")}</span>
                   {color === "rose" && <Check className="ml-auto h-4 w-4" />}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setColor("gold")}>
+                  <div className="mr-2 h-4 w-4 rounded-full bg-[hsl(43,84%,49%)]" />
+                  <span>{t("topbar.colorGold")}</span>
+                  {color === "gold" && <Check className="ml-auto h-4 w-4" />}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setColor("deep-purple")}>
+                  <div className="mr-2 h-4 w-4 rounded-full bg-[hsl(263,60%,38%)]" />
+                  <span>{t("topbar.colorDeepPurple")}</span>
+                  {color === "deep-purple" && (
+                    <Check className="ml-auto h-4 w-4" />
+                  )}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setColor("turquoise")}>
+                  <div className="mr-2 h-4 w-4 rounded-full bg-[hsl(172,66%,34%)]" />
+                  <span>{t("topbar.colorTurquoise")}</span>
+                  {color === "turquoise" && (
+                    <Check className="ml-auto h-4 w-4" />
+                  )}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setColor("magenta")}>
+                  <div className="mr-2 h-4 w-4 rounded-full bg-[hsl(320,76%,44%)]" />
+                  <span>{t("topbar.colorMagenta")}</span>
+                  {color === "magenta" && <Check className="ml-auto h-4 w-4" />}
                 </DropdownMenuItem>
               </DropdownMenuSubContent>
             </DropdownMenuSub>

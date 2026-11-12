@@ -94,6 +94,55 @@
     --primary-foreground: 355.7 100% 97.3%;
     --ring: 346.8 77.2% 49.8%;
   }
+
+  .theme-gold {
+    --primary: 43 84% 49%;
+    --primary-foreground: 45 30% 12%;
+    --ring: 43 84% 49%;
+    --accent: 47 80% 93%;
+    --accent-foreground: 45 30% 20%;
+  }
+
+  .theme-deep-purple {
+    --primary: 263 60% 38%;
+    --primary-foreground: 263 60% 96%;
+    --ring: 263 60% 38%;
+  }
+
+  .theme-turquoise {
+    --primary: 172 66% 34%;
+    --primary-foreground: 172 70% 97%;
+    --ring: 172 66% 34%;
+    --accent: 172 50% 92%;
+    --accent-foreground: 172 60% 18%;
+  }
+
+  .theme-magenta {
+    --primary: 320 76% 44%;
+    --primary-foreground: 320 76% 98%;
+    --ring: 320 76% 44%;
+  }
+
+  /* Noite Serenity — dark aprimorado, elegante e mais profundo que o dark padrão */
+  .noite-serenity {
+    --background: 235 34% 5%;
+    --foreground: 240 30% 94%;
+    --card: 236 32% 8%;
+    --card-foreground: 240 30% 94%;
+    --popover: 236 32% 8%;
+    --popover-foreground: 240 30% 94%;
+    --primary: 263.4 80% 66%;
+    --primary-foreground: 0 0% 8%;
+    --secondary: 236 26% 14%;
+    --secondary-foreground: 240 30% 92%;
+    --muted: 236 26% 14%;
+    --muted-foreground: 240 12% 64%;
+    --accent: 263 40% 16%;
+    --accent-foreground: 263 60% 90%;
+    --border: 236 24% 16%;
+    --input: 236 24% 16%;
+    --ring: 263.4 80% 66%;
+  }
 }
 
 @layer utilities {
