@@ -476,10 +476,12 @@ export function CreateStoryDialog({
               </Button>
             </div>
 
-            {/* ====== EDITOR CRIATIVO (Fase 2.4) ====== */}
+            {/* ====== EDITOR CRIATIVO (Fase 2.4) ======
+                Frame 9:16 — MESMO aspecto do visualizador (StoryViewerModal):
+                o que o autor ajusta aqui é exatamente o que é publicado. */}
             {!publishing && (
               <div
-                className="relative h-64 overflow-hidden rounded-xl border border-border bg-muted/30"
+                className="relative mx-auto aspect-[9/16] h-96 w-auto overflow-hidden rounded-xl border border-border bg-black/40"
                 onMouseDown={(e) => {
                   if (e.target === e.currentTarget) setSelectedId(null)
                 }}

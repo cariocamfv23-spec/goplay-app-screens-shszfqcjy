@@ -8,6 +8,10 @@
  * - Duplo toque só dispara no 1º dedo — o POUSAR do 2º dedo nunca reseta;
  * - Mouse: roda do mouse = escala.
  *
+ * O DOWN do 1º dedo vem do handler React; os MOVES/UPS (e o DOWN do 2º dedo,
+ * mesmo pousando sobre uma figurinha) são processados em listeners de WINDOW —
+ * é isso que garante a pinça de dois dedos em qualquer posição.
+ *
  * A transformação é persistida no elemento type="photo" (story-elements.ts) —
  * x/y do centro normalizados 0..1 relativos ao frame, scale e rotationDeg — e é
  * respeitada pelo StoryViewerModal/StoryCreativeRenderer ao publicar/visualizar.
@@ -95,7 +99,7 @@ interface StoryPhotoLayerProps {
   onChange: (t: PhotoTransform) => void
   /** Desabilita gestos (durante a publicação, por exemplo). */
   disabled?: boolean
-  /** Trava compartilhada com EditableElementLayer (quem dono do gesto multitouch). */
+  /** Trava compartilhada com EditableElementLayer (quem é dono do gesto multitouch). */
   gestureLockRef?: StoryGestureLockRef
   /** Chamado quando um gesto começa (para desselecionar elementos, p. ex.). */
   onGestureStart?: () => void
@@ -121,6 +125,10 @@ export function StoryPhotoLayer({
   transformRef.current = transform
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
+  const disabledRef = useRef(disabled)
+  disabledRef.current = disabled
+  const onGestureStartRef = useRef(onGestureStart)
+  onGestureStartRef.current = onGestureStart
   const [dragging, setDragging] = useState(false)
 
   /** Duplo toque: enquadra automaticamente (reset ao quadro). */
@@ -128,7 +136,8 @@ export function StoryPhotoLayer({
     onChangeRef.current({ ...DEFAULT_PHOTO_TRANSFORM })
   }, [])
 
-  const capturePinchReference = (g: GestureState) => {
+  /** Captura a referência da pinça a partir dos dois ponteiros atuais. */
+  const capturePinchReference = useCallback((g: GestureState) => {
     const pts = Array.from(g.pointers.values())
     const [p0, p1] = pts
     if (!p0 || !p1) return
@@ -137,135 +146,213 @@ export function StoryPhotoLayer({
     g.startMid = { x: (p0.x + p1.x) / 2, y: (p0.y + p1.y) / 2 }
     g.startPos = { ...transformRef.current }
     g.dragOrigin = { ...g.startMid }
-    if (gestureLockRef) gestureLockRef.current = "photo"
-  }
+  }, [])
+
+  /** DOWN: registra o ponteiro e decide o modo do gesto (drag vs pinça). */
+  const processPointerDown = useCallback(
+    (
+      pointerId: number,
+      clientX: number,
+      clientY: number,
+      target: EventTarget | null,
+    ) => {
+      if (disabledRef.current) return
+      const g = gestureRef.current
+      // Foto é nova no gesto? Se a trava pertence a um elemento, não participa.
+      const isFresh = g.pointers.size === 0
+      if (
+        isFresh &&
+        gestureLockRef?.current &&
+        gestureLockRef.current !== "photo"
+      ) {
+        return
+      }
+
+      try {
+        frameRef.current?.setPointerCapture?.(pointerId)
+      } catch {
+        /* captura indisponível: gestos seguem por bubbling */
+      }
+      g.pointers.set(pointerId, { x: clientX, y: clientY })
+
+      // ---- Duplo toque: enquadra automaticamente ----
+      const now = Date.now()
+      const distFromLastTap = Math.hypot(
+        clientX - g.lastTapX,
+        clientY - g.lastTapY,
+      )
+      if (
+        g.pointers.size === 1 &&
+        now - g.lastTapTime < DOUBLE_TAP_MS &&
+        distFromLastTap < DOUBLE_TAP_RADIUS_PX
+      ) {
+        fitToFrame()
+        g.lastTapTime = 0
+        g.pointers.clear()
+        g.dragOrigin = null
+        setDragging(false)
+        return
+      }
+      g.lastTapTime = now
+      g.lastTapX = clientX
+      g.lastTapY = clientY
+
+      if (g.pointers.size === 1) {
+        g.startPos = { ...transformRef.current }
+        g.dragOrigin = { x: clientX, y: clientY }
+        g.startDist = 0
+        g.startAngle = 0
+        if (gestureLockRef) gestureLockRef.current = "photo"
+        setDragging(true)
+        onGestureStartRef.current?.()
+      } else if (g.pointers.size === 2) {
+        capturePinchReference(g)
+        setDragging(false)
+        onGestureStartRef.current?.()
+      }
+      void target
+    },
+    [capturePinchReference, fitToFrame, gestureLockRef],
+  )
+
+  /** MOVE: pinça (2 dedos) ou arraste (1 dedo), relativo ao frame. */
+  const processPointerMove = useCallback(
+    (pointerId: number, clientX: number, clientY: number) => {
+      if (disabledRef.current) return
+      const g = gestureRef.current
+      if (!g.pointers.has(pointerId)) return
+      g.pointers.set(pointerId, { x: clientX, y: clientY })
+
+      const frame = frameRef.current
+      if (!frame) return
+      const rect = frame.getBoundingClientRect()
+      const w = rect.width || 1
+      const h = rect.height || 1
+
+      // ---- 2 dedos: pinça = escala + rotação; centro da pinça também move ----
+      if (g.pointers.size >= 2) {
+        const pts = Array.from(g.pointers.values())
+        const [p0, p1] = pts
+        if (!p0 || !p1) return
+        const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y)
+        const angle = (Math.atan2(p1.y - p0.y, p1.x - p0.x) * 180) / Math.PI
+        const mid = { x: (p0.x + p1.x) / 2, y: (p0.y + p1.y) / 2 }
+        if (g.startDist < ROTATE_START_DIST) {
+          // Dedos chegaram muito juntos: recalibra a referência
+          capturePinchReference(g)
+          if (g.startDist < ROTATE_START_DIST) return
+        }
+        const scale = clamp(
+          g.startPos.scale * (dist / g.startDist),
+          MIN_SCALE,
+          MAX_SCALE,
+        )
+        const rotationDeg = wrapRotation(
+          g.startPos.rotationDeg + (angle - g.startAngle),
+        )
+        onChangeRef.current({
+          x: clamp(g.startPos.x + (mid.x - g.startMid.x) / w, 0, 1),
+          y: clamp(g.startPos.y + (mid.y - g.startMid.y) / h, 0, 1),
+          scale,
+          rotationDeg,
+        })
+        return
+      }
+
+      // ---- 1 dedo (ou mouse): arrastar ----
+      const origin = g.dragOrigin
+      if (!origin) return
+      const t = g.startPos
+      onChangeRef.current({
+        ...t,
+        x: clamp(t.x + (clientX - origin.x) / w, 0, 1),
+        y: clamp(t.y + (clientY - origin.y) / h, 0, 1),
+      })
+    },
+    [capturePinchReference],
+  )
+
+  /** UP/CANCEL: remove o ponteiro e recalibra se sobrou 1 dedo. */
+  const processPointerUp = useCallback(
+    (pointerId: number) => {
+      const g = gestureRef.current
+      if (!g.pointers.has(pointerId)) return
+      g.pointers.delete(pointerId)
+      if (gestureLockRef?.current === "photo" && g.pointers.size === 0) {
+        gestureLockRef.current = null
+      }
+      if (g.pointers.size === 0) {
+        setDragging(false)
+        g.dragOrigin = null
+        g.startDist = 0
+        g.startAngle = 0
+      } else if (g.pointers.size === 1) {
+        // Voltou de 2 para 1 dedo: recalibra a referência de arraste
+        const remaining = Array.from(g.pointers.values())[0]
+        g.startPos = { ...transformRef.current }
+        g.dragOrigin = { x: remaining.x, y: remaining.y }
+        g.startDist = 0
+        g.startAngle = 0
+      }
+    },
+    [gestureLockRef],
+  )
 
   const handlePointerDown = (e: React.PointerEvent) => {
     if (disabled) return
-    const g = gestureRef.current
-    // Foto é nova no gesto? Se a trava pertence a um elemento, não participa.
-    const isFresh = g.pointers.size === 0
-    if (
-      isFresh &&
-      gestureLockRef &&
-      gestureLockRef.current &&
-      gestureLockRef.current !== "photo"
-    ) {
-      return
-    }
-    e.currentTarget.setPointerCapture?.(e.pointerId)
-    g.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
-
-    // ---- Duplo toque: enquadra automaticamente ----
-    const now = Date.now()
-    const distFromLastTap = Math.hypot(
-      e.clientX - g.lastTapX,
-      e.clientY - g.lastTapY,
-    )
-    if (
-      g.pointers.size === 1 &&
-      now - g.lastTapTime < DOUBLE_TAP_MS &&
-      distFromLastTap < DOUBLE_TAP_RADIUS_PX
-    ) {
-      fitToFrame()
-      g.lastTapTime = 0
-      g.pointers.clear()
-      g.dragOrigin = null
-      setDragging(false)
-      return
-    }
-    g.lastTapTime = now
-    g.lastTapX = e.clientX
-    g.lastTapY = e.clientY
-
-    if (g.pointers.size === 1) {
-      g.startPos = { ...transformRef.current }
-      g.dragOrigin = { x: e.clientX, y: e.clientY }
-      g.startDist = 0
-      g.startAngle = 0
-      setDragging(true)
-      onGestureStart?.()
-    } else if (g.pointers.size === 2) {
-      capturePinchReference(g)
-      setDragging(false)
-      onGestureStart?.()
-    }
+    e.stopPropagation()
+    processPointerDown(e.pointerId, e.clientX, e.clientY, e.target)
   }
+  const handlePointerMove = (e: React.PointerEvent) =>
+    processPointerMove(e.pointerId, e.clientX, e.clientY)
+  const handlePointerUp = (e: React.PointerEvent) =>
+    processPointerUp(e.pointerId)
 
-  const handlePointerMove = (e: React.PointerEvent) => {
-    if (disabled) return
-    const g = gestureRef.current
-    if (!g.pointers.has(e.pointerId)) return
-    g.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
-
-    const frame = frameRef.current
-    if (!frame) return
-    const rect = frame.getBoundingClientRect()
-    const w = rect.width || 1
-    const h = rect.height || 1
-
-    // ---- 2 dedos: pinça = escala + rotação; centro da pinça também move ----
-    if (g.pointers.size >= 2) {
-      const pts = Array.from(g.pointers.values())
-      const [p0, p1] = pts
-      if (!p0 || !p1) return
-      const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y)
-      const angle = (Math.atan2(p1.y - p0.y, p1.x - p0.x) * 180) / Math.PI
-      const mid = { x: (p0.x + p1.x) / 2, y: (p0.y + p1.y) / 2 }
-      if (g.startDist < ROTATE_START_DIST) {
-        // Dedos chegaram muito juntos: recalibra a referência
-        capturePinchReference(g)
-        if (g.startDist < ROTATE_START_DIST) return
+  /**
+   * Listeners de WINDOW (montados uma vez): processam o DOWN do 2º dedo mesmo
+   * pousado FORA desta camada (sobre uma figurinha, p. ex.) e todos os
+   * MOVES/UPS do gesto ativo — a pinça de dois dedos funciona em qualquer
+   * posição, inclusive com um dedo sobre a figurinha.
+   */
+  useEffect(() => {
+    const onWindowPointerDown = (e: PointerEvent) => {
+      if (disabledRef.current) return
+      const g = gestureRef.current
+      // Só participa o 2º dedo de um gesto de foto já ativo.
+      if (!g || g.pointers.size !== 1 || g.pointers.has(e.pointerId)) return
+      if (gestureLockRef?.current !== "photo") return
+      const target = e.target as HTMLElement | null
+      // Controles (toolbar/botões/inputs) nunca entram no gesto.
+      if (
+        target?.closest("button, [data-no-gesture], input, select, textarea")
+      ) {
+        return
       }
-      const scale = clamp(
-        g.startPos.scale * (dist / g.startDist),
-        MIN_SCALE,
-        MAX_SCALE,
-      )
-      const rotationDeg = wrapRotation(
-        g.startPos.rotationDeg + (angle - g.startAngle),
-      )
-      const next: PhotoTransform = {
-        x: clamp(g.startPos.x + (mid.x - g.startMid.x) / w, 0, 1),
-        y: clamp(g.startPos.y + (mid.y - g.startMid.y) / h, 0, 1),
-        scale,
-        rotationDeg,
-      }
-      onChangeRef.current(next)
-      return
+      processPointerDown(e.pointerId, e.clientX, e.clientY, e.target)
     }
 
-    // ---- 1 dedo (ou mouse): arrastar ----
-    const origin = g.dragOrigin
-    if (!origin) return
-    const t = g.startPos
-    onChangeRef.current({
-      ...t,
-      x: clamp(t.x + (e.clientX - origin.x) / w, 0, 1),
-      y: clamp(t.y + (e.clientY - origin.y) / h, 0, 1),
-    })
-  }
+    const onWindowPointerMove = (e: PointerEvent) =>
+      processPointerMove(e.pointerId, e.clientX, e.clientY)
 
-  const handlePointerUp = (e: React.PointerEvent) => {
-    const g = gestureRef.current
-    g.pointers.delete(e.pointerId)
-    if (gestureLockRef?.current === "photo" && g.pointers.size === 0) {
-      gestureLockRef.current = null
+    const onWindowPointerUp = (e: PointerEvent) => processPointerUp(e.pointerId)
+
+    window.addEventListener("pointerdown", onWindowPointerDown, true)
+    window.addEventListener("pointermove", onWindowPointerMove)
+    window.addEventListener("pointerup", onWindowPointerUp)
+    window.addEventListener("pointercancel", onWindowPointerUp)
+    return () => {
+      window.removeEventListener("pointerdown", onWindowPointerDown, true)
+      window.removeEventListener("pointermove", onWindowPointerMove)
+      window.removeEventListener("pointerup", onWindowPointerUp)
+      window.removeEventListener("pointercancel", onWindowPointerUp)
     }
-    if (g.pointers.size === 0) {
-      setDragging(false)
-      g.dragOrigin = null
-      g.startDist = 0
-      g.startAngle = 0
-    } else if (g.pointers.size === 1) {
-      // Voltou de 2 para 1 dedo: recalibra a referência de arraste
-      const remaining = Array.from(g.pointers.values())[0]
-      g.startPos = { ...transformRef.current }
-      g.dragOrigin = { x: remaining.x, y: remaining.y }
-      g.startDist = 0
-      g.startAngle = 0
-    }
-  }
+  }, [
+    disabled,
+    gestureLockRef,
+    processPointerDown,
+    processPointerMove,
+    processPointerUp,
+  ])
 
   // ---- Mouse: roda = escala (listener nativo não-passivo p/ preventDefault) ----
   useEffect(() => {
