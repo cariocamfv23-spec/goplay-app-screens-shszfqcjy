@@ -8,6 +8,9 @@
  * - transform CSS (translate + rotate + scale) no WRAPPER — sem canvas;
  * - no editor: um wrapper por elemento com gestos diretos (arrastar 1 dedo,
  *   pinça 2 dedos para escala, 2 dedos girando para rotação) — sem menus;
+ * - com um elemento SELECIONADO, arrastar em qualquer ponto livre do quadro
+ *   move o elemento selecionado (padrão Instagram) — a foto só responde
+ *   quando nada está selecionado (gesturePaused no StoryPhotoLayer);
  * - no viewer: camada somente-leitura (pointer-events: none).
  */
 
@@ -170,14 +173,22 @@ interface ElementGestureState {
   startAngle: number
   startScale: number
   startRot: number
+  /** Posição do 1º toque do gesto (detecta toque sem arrasto). */
+  originX: number
+  originY: number
+  /** true quando o gesto começou em área livre do quadro (não no elemento). */
+  frameWide: boolean
+  /** true quando o gesto já deslocou além da tolerância de toque. */
+  moved: boolean
 }
 
 /**
  * Editor: camada editável dos elementos criativos (texto/figurinha/emoji).
  *
  * - A RAIZ é pointer-events-none: toques em área livre ATRAVESSAM esta camada
- *   e chegam à foto (StoryPhotoLayer) — arrastar/pinçar a foto funciona em
- *   qualquer ponto livre do quadro;
+ *   e chegam à foto (StoryPhotoLayer) — com NADA selecionado, a área livre
+ *   pertence à foto; com um elemento SELECIONADO, a área livre move o
+ *   elemento (listeners de window abaixo);
  * - Cada elemento tem wrapper pointer-events-auto; o POINTERDOWN começa o
  *   gesto e MOVE/UP são processados em listeners de WINDOW: assim o 2º dedo
  *   participa da pinça mesmo pousando FORA do elemento (na foto/área livre) —
@@ -206,6 +217,10 @@ export function EditableElementLayer({
   onChangeRef.current = onChange
   const elementsRef = useRef(elements)
   elementsRef.current = elements
+  const selectedIdRef = useRef(selectedId)
+  selectedIdRef.current = selectedId
+  const onSelectRef = useRef(onSelect)
+  onSelectRef.current = onSelect
   const lastTapRef = useRef({ time: 0, x: 0, y: 0, id: "" })
   const [frameW, setFrameW] = useState(0)
 
@@ -231,6 +246,8 @@ export function EditableElementLayer({
     }
     gestureRef.current = null
   }, [gestureLockRef])
+  const clearGestureRef = useRef(clearGesture)
+  clearGestureRef.current = clearGesture
 
   /** Captura a referência da pinça a partir dos dois ponteiros atuais. */
   const beginPinch = useCallback((g: ElementGestureState) => {
@@ -271,6 +288,8 @@ export function EditableElementLayer({
         if (rot > 180) rot -= 360
         if (rot < -180) rot += 360
         const mid = { x: (p0.x + p1.x) / 2, y: (p0.y + p1.y) / 2 }
+        g.moved =
+          g.moved || Math.hypot(mid.x - g.originX, mid.y - g.originY) > 6
         const next = {
           scale,
           rotationDeg: Math.round(rot * 10) / 10,
@@ -286,6 +305,8 @@ export function EditableElementLayer({
       }
 
       // 1 dedo (ou mouse): arrastar
+      g.moved =
+        g.moved || Math.hypot(clientX - g.originX, clientY - g.originY) > 6
       const next = {
         x: clampXY(g.elX + (clientX - g.startX) / w),
         y: clampXY(g.elY + (clientY - g.startY) / h),
@@ -312,17 +333,16 @@ export function EditableElementLayer({
     if (!el) return
 
     e.stopPropagation()
-    try {
-      frameRef.current?.setPointerCapture?.(e.pointerId)
-    } catch {
-      /* captura indisponível: gestos seguem por bubbling */
-    }
 
     let g = gestureRef.current
     if (!g || g.id !== elId) {
       g = {
         id: elId,
         pointers: new Map(),
+        originX: e.clientX,
+        originY: e.clientY,
+        frameWide: false,
+        moved: false,
         startX: e.clientX,
         startY: e.clientY,
         elX: el.x,
@@ -366,31 +386,85 @@ export function EditableElementLayer({
    * gesto ativo — inclusive os do 2º dedo pousado fora da camada de elementos
    * (na foto/área livre). É o que faz a pinça funcionar na figurinha mesmo
    * quando o segundo dedo não cai exatamente sobre ela.
+   *
+   * Sem gesto ativo e com um elemento selecionado, um toque em área livre do
+   * quadro (na foto, por exemplo) começa um gesto no ELEMENTO selecionado —
+   * arrastar de qualquer lugar move a figurinha/texto selecionado. Toque sem
+   * arrasto desseleciona e devolve o quadro para a foto.
    */
   React.useEffect(() => {
-    const onWindowPointerDown = (e: PointerEvent) => {
-      const g = gestureRef.current
-      if (!g || g.pointers.size >= 2 || g.pointers.has(e.pointerId)) return
+    /** Entra com um ponteiro no gesto ativo (2º dedo, em qualquer lugar). */
+    const joinActiveGesture = (e: PointerEvent, g: ElementGestureState) => {
+      if (g.pointers.size >= 2 || g.pointers.has(e.pointerId)) return
       if (gestureLockRef?.current !== g.id) return
       const target = e.target as HTMLElement | null
       if (!target) return
-      // Dentro desta camada o handler React (acima) já registrou o ponteiro.
-      if (frameRef.current?.contains(target)) return
+      // Controles (toolbar/botões/inputs) nunca entram no gesto.
+      if (
+        target.closest("button, [data-no-gesture], input, select, textarea")
+      ) {
+        return
+      }
+      // O 2º dedo pode pousar em QUALQUER ponto do quadro — inclusive sobre
+      // outro elemento (o handler React dele não rouba o gesto: trava).
+      g.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (g.pointers.size === 2) beginPinch(g)
+    }
+
+    const onWindowPointerDown = (e: PointerEvent) => {
+      const g = gestureRef.current
+      if (g) {
+        joinActiveGesture(e, g)
+        return
+      }
+      // Sem gesto ativo: só assume o quadro se há elemento selecionado.
+      const selId = selectedIdRef.current
+      if (!selId) return
+      if (gestureLockRef?.current) return
+      const target = e.target as HTMLElement | null
+      if (!target) return
       // Controles fora do quadro (toolbar/botões) nunca entram no gesto.
       if (
         target.closest("button, [data-no-gesture], input, select, textarea")
       ) {
         return
       }
-      g.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
-      if (g.pointers.size === 2) beginPinch(g)
-    }
-
-    const onWindowPointerMove = (e: PointerEvent) => {
-      const g = gestureRef.current
-      if (!g || !g.pointers.has(e.pointerId)) return
-      g.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
-      processMove(g, e.clientX, e.clientY)
+      // Toque sobre um elemento (o selecionado ou outro): o handler React
+      // trata — seleciona e começa o gesto nele.
+      if (target.closest("[data-el-id]")) return
+      // Precisa estar dentro do quadro do editor.
+      const frame = frameRef.current
+      if (!frame) return
+      const rect = frame.getBoundingClientRect()
+      if (
+        e.clientX < rect.left ||
+        e.clientX > rect.right ||
+        e.clientY < rect.top ||
+        e.clientY > rect.bottom
+      ) {
+        return
+      }
+      const el = elementsRef.current.find((x) => x.id === selId)
+      if (!el) return
+      gestureRef.current = {
+        id: selId,
+        pointers: new Map([[e.pointerId, { x: e.clientX, y: e.clientY }]]),
+        originX: e.clientX,
+        originY: e.clientY,
+        frameWide: true,
+        moved: false,
+        startX: e.clientX,
+        startY: e.clientY,
+        elX: el.x,
+        elY: el.y,
+        curScale: el.scale,
+        curRot: el.rotationDeg,
+        startDist: 0,
+        startAngle: 0,
+        startScale: el.scale,
+        startRot: el.rotationDeg,
+      }
+      if (gestureLockRef) gestureLockRef.current = selId
     }
 
     const onWindowPointerUp = (e: PointerEvent) => {
@@ -398,6 +472,9 @@ export function EditableElementLayer({
       if (!g || !g.pointers.has(e.pointerId)) return
       g.pointers.delete(e.pointerId)
       if (g.pointers.size === 0) {
+        // Toque (sem arrasto) iniciado em área livre com elemento selecionado:
+        // desseleciona — devolve o quadro para a foto.
+        if (g.frameWide && !g.moved) onSelectRef.current(null)
         if (gestureLockRef && gestureLockRef.current === g.id) {
           gestureLockRef.current = null
         }
@@ -413,15 +490,38 @@ export function EditableElementLayer({
       g.startAngle = 0
     }
 
+    const onWindowPointerMove = (e: PointerEvent) => {
+      const g = gestureRef.current
+      if (!g) return
+      // Mouse soltou o botão fora da janela: encerra o gesto fantasma.
+      if (e.pointerType === "mouse" && e.buttons === 0) {
+        onWindowPointerUp(e)
+        return
+      }
+      if (!g.pointers.has(e.pointerId)) return
+      g.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      processMove(g, e.clientX, e.clientY)
+    }
+
+    const clearAll = () => {
+      if (document.visibilityState === "hidden") clearGestureRef.current?.()
+    }
+
     window.addEventListener("pointerdown", onWindowPointerDown, true)
     window.addEventListener("pointermove", onWindowPointerMove)
     window.addEventListener("pointerup", onWindowPointerUp)
     window.addEventListener("pointercancel", onWindowPointerUp)
+    window.addEventListener("blur", clearAll)
+    document.addEventListener("visibilitychange", clearAll)
     return () => {
+      // Unmount no meio de um gesto (dialog fechou): libera a trava.
+      clearGestureRef.current?.()
       window.removeEventListener("pointerdown", onWindowPointerDown, true)
       window.removeEventListener("pointermove", onWindowPointerMove)
       window.removeEventListener("pointerup", onWindowPointerUp)
       window.removeEventListener("pointercancel", onWindowPointerUp)
+      window.removeEventListener("blur", clearAll)
+      document.removeEventListener("visibilitychange", clearAll)
     }
   }, [beginPinch, processMove, gestureLockRef])
 

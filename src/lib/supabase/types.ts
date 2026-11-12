@@ -2597,9 +2597,7 @@ type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
 
 type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
-type PublicTablesAndViews =
-  & DatabaseWithoutInternals["public"]["Tables"]
-  & DatabaseWithoutInternals["public"]["Views"]
+type PublicTablesAndViews = DatabaseWithoutInternals["public"]["Tables"] & DatabaseWithoutInternals["public"]["Views"]
 
 export type Tables<DefaultSchemaTableNameOrOptions extends keyof PublicTablesAndViews | {
   schema: keyof DatabaseWithoutInternals

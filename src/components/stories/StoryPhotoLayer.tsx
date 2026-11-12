@@ -103,6 +103,11 @@ interface StoryPhotoLayerProps {
   gestureLockRef?: StoryGestureLockRef
   /** Chamado quando um gesto começa (para desselecionar elementos, p. ex.). */
   onGestureStart?: () => void
+  /**
+   * true quando há um elemento (figurinha/texto) SELECIONADO: a foto recua
+   * e não disputa o gesto — arrastar no quadro move o elemento selecionado.
+   */
+  paused?: boolean
 }
 
 /**
@@ -118,6 +123,7 @@ export function StoryPhotoLayer({
   disabled = false,
   gestureLockRef,
   onGestureStart,
+  paused = false,
 }: StoryPhotoLayerProps) {
   const frameRef = useRef<HTMLDivElement>(null)
   const gestureRef = useRef<GestureState>(freshGesture())
@@ -126,7 +132,7 @@ export function StoryPhotoLayer({
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
   const disabledRef = useRef(disabled)
-  disabledRef.current = disabled
+  disabledRef.current = disabled || paused
   const onGestureStartRef = useRef(onGestureStart)
   onGestureStartRef.current = onGestureStart
   const [dragging, setDragging] = useState(false)
@@ -299,7 +305,7 @@ export function StoryPhotoLayer({
   )
 
   const handlePointerDown = (e: React.PointerEvent) => {
-    if (disabled) return
+    if (disabled || paused) return
     e.stopPropagation()
     processPointerDown(e.pointerId, e.clientX, e.clientY, e.target)
   }
@@ -318,6 +324,8 @@ export function StoryPhotoLayer({
     const onWindowPointerDown = (e: PointerEvent) => {
       if (disabledRef.current) return
       const g = gestureRef.current
+      // Foto pausada (elemento selecionado): não inicia nem entra em gesto.
+      if (paused) return
       // Só participa o 2º dedo de um gesto de foto já ativo.
       if (!g || g.pointers.size !== 1 || g.pointers.has(e.pointerId)) return
       if (gestureLockRef?.current !== "photo") return
@@ -347,6 +355,7 @@ export function StoryPhotoLayer({
       window.removeEventListener("pointercancel", onWindowPointerUp)
     }
   }, [
+    paused,
     disabled,
     gestureLockRef,
     processPointerDown,
@@ -373,7 +382,7 @@ export function StoryPhotoLayer({
 
   // ---- Duplo clique (mouse): enquadra automaticamente ----
   const handleDoubleClick = (e: React.MouseEvent) => {
-    if (disabled) return
+    if (disabled || paused) return
     e.preventDefault()
     fitToFrame()
   }
@@ -383,7 +392,7 @@ export function StoryPhotoLayer({
       ref={frameRef}
       className={cn(
         "absolute inset-0 overflow-hidden touch-none",
-        disabled
+        disabled || paused
           ? "cursor-default"
           : dragging
             ? "cursor-grabbing"

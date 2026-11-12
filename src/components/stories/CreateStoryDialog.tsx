@@ -494,6 +494,7 @@ export function CreateStoryDialog({
                   transform={photoTransform}
                   onChange={handlePhotoTransform}
                   gestureLockRef={gestureLockRef}
+                  paused={selectedId !== null}
                   onGestureStart={() => setSelectedId(null)}
                 />
                 <EditableElementLayer
