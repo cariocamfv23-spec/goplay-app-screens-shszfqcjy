@@ -1,8 +1,8 @@
-import { makeSportArtSheetImage } from "./sport-art-image"
+import { makeSportArtFileImage } from "./sport-art-image"
 
 /**
- * TROFÉU — Visual Library 4.0 (arte 3D REAL, folha verde 4×4).
- * Objeto central = PNG rasterizado real (taça dourada com base roxa),
- * célula [3,0]. Sem SVG no objeto central.
+ * TROFÉU — Visual Library 4.0 (arte 3D REAL, PNG individual transparente).
+ * Objeto central = PNG rasterizado real (troféu dourado/roxo). Sem SVG
+ * no objeto central; sem folha em render time.
  */
-export const TrofeuArt3D = makeSportArtSheetImage("Troféu")
+export const TrofeuArt3D = makeSportArtFileImage("Troféu")

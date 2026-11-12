@@ -1,8 +1,9 @@
-import { makeSportArtSheetImage } from "./sport-art-image"
+import { makeSportArtFileImage } from "./sport-art-image"
 
 /**
- * CROSSFIT — Visual Library 4.0 (arte 3D REAL, folha verde 4×4).
- * Objeto central = PNG rasterizado real (kettlebell roxo + anilha
- * dourada), célula [2,3]. Sem SVG no objeto central.
+ * CROSSFIT — Visual Library 4.0 (arte 3D REAL, PNG individual
+ * transparente). Objeto central = PNG rasterizado real (kettlebell +
+ * anilhas roxas/douradas). Sem SVG no objeto central; sem folha em
+ * render time.
  */
-export const CrossfitArt3D = makeSportArtSheetImage("Crossfit")
+export const CrossfitArt3D = makeSportArtFileImage("Crossfit")

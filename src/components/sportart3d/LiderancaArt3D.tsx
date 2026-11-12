@@ -1,8 +1,8 @@
-import { makeSportArtSheetImage } from "./sport-art-image"
+import { makeSportArtFileImage } from "./sport-art-image"
 
 /**
- * LIDERANÇA — Visual Library 4.0 (arte 3D REAL, folha verde 4×4).
- * Objeto central = PNG rasterizado real (braçadeira de capitão roxa com
- * "C" dourado e louros), célula [3,3]. Sem SVG no objeto central.
+ * LIDERANÇA — Visual Library 4.0 (arte 3D REAL, PNG individual
+ * transparente). Objeto central = PNG rasterizado real (braçadeira de
+ * capitão "C"). Sem SVG no objeto central; sem folha em render time.
  */
-export const LiderancaArt3D = makeSportArtSheetImage("Liderança")
+export const LiderancaArt3D = makeSportArtFileImage("Liderança")
