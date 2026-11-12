@@ -116,31 +116,85 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 /**
- * Chroma-key por pixel: derruba o alpha onde o verde domina (fundo croma)
- * e faz despill na franja. O roxo/dourado/branco das artes nunca tem g
- * dominante, então o objeto permanece intacto.
+ * Chroma-key AGRESSIVO (regra do usuário: remover TODO o verde do fundo —
+ * nada de retângulo nem halo persistindo).
+ *
+ * Fundo real da folha: verde croma saturado (≈ #22C55E/#00FF00). O objeto
+ * é roxo/dourado/branco — canais G nunca dominam R e B nele, então um
+ * limiar de DOMINÂNCIA com tolerância generosa remove 100% do fundo sem
+ * corroer o objeto (roxo tem B > G; dourado tem R > G; branco/cinza tem
+ * R ≈ G ≈ B ⇒ greenness ≈ 0).
+ *
+ * Faixas (greenness = g − max(r, b)):
+ *   ≥ 18  → fundo/franja externa: alpha 0 (transparente de verdade);
+ *   8–18  → feathering: alpha parcial proporcional + despill;
+ *   > 0   → contaminação verde residual dentro do objeto: só despill.
  */
 function applyChromaKey(d: Uint8ClampedArray) {
+  const SOLID = 18
+  const FEATHER = 8
   for (let i = 0; i < d.length; i += 4) {
     const r = d[i]
     const g = d[i + 1]
     const b = d[i + 2]
     // "Verdeza": o quanto o canal G domina sobre R e B.
     const greenness = g - Math.max(r, b)
-    if (greenness > 44 && g > 70) {
-      // Fundo croma puro (ou quase): transparente de verdade.
+    if (greenness >= SOLID) {
+      // Fundo croma (ou franja forte): transparente de verdade.
       d[i + 3] = 0
-    } else if (greenness > 14) {
+    } else if (greenness > FEATHER) {
       // Franja de transição: alpha parcial (feathering) + despill.
-      const t = (greenness - 14) / (44 - 14)
+      const t = (greenness - FEATHER) / (SOLID - FEATHER)
       d[i + 3] = Math.round(d[i + 3] * (1 - t))
       const m = Math.max(r, b)
       d[i + 1] = Math.min(g, m)
-    } else if (greenness > 6) {
+    } else if (greenness > 0) {
       // Contaminação verde fraca dentro do objeto: só despill.
       const m = Math.max(r, b)
       d[i + 1] = Math.min(g, m)
     }
+  }
+}
+
+/**
+ * Pós-varredura ANTI-RESÍDUO: varre a partir das BORDAS do frame e zera,
+ * em flood fill, toda mancha de verde residual (franja forte sobrevivente
+ * ao limiar, ex. entre braços/pernas do objeto) — garantia de que NENHUM
+ * pedaço do retângulo verde sobreviva, mesmo com o objeto tocando os
+ * cantos da célula. Só remove o que é VERDE (mesma dominância de canais
+ * do chroma-key); o objeto roxo/dourado/branco nunca é alcançado.
+ */
+function sweepEdgeGreenResidue(d: Uint8ClampedArray, w: number, h: number) {
+  const visited = new Uint8Array(w * h)
+  const stack: number[] = []
+  const pushIfGreen = (x: number, y: number) => {
+    const p = y * w + x
+    if (visited[p]) return
+    visited[p] = 1
+    const i = p * 4
+    if (d[i + 3] === 0) return
+    if (d[i + 1] - Math.max(d[i], d[i + 2]) >= 8) stack.push(p)
+  }
+  // Sementes: todas as bordas do frame.
+  for (let x = 0; x < w; x++) {
+    pushIfGreen(x, 0)
+    pushIfGreen(x, h - 1)
+  }
+  for (let y = 0; y < h; y++) {
+    pushIfGreen(0, y)
+    pushIfGreen(w - 1, y)
+  }
+  while (stack.length > 0) {
+    const p = stack.pop() as number
+    const i = p * 4
+    // Zera o resíduo e propaga aos 4 vizinhos.
+    d[i + 3] = 0
+    const x = p % w
+    const y = (p / w) | 0
+    if (x > 0) pushIfGreen(x - 1, y)
+    if (x < w - 1) pushIfGreen(x + 1, y)
+    if (y > 0) pushIfGreen(x, y - 1)
+    if (y < h - 1) pushIfGreen(x, y + 1)
   }
 }
 
@@ -206,8 +260,11 @@ async function extractChromaKeyedCell(
     )
     const frame = wctx.getImageData(0, 0, cellW, cellH)
 
-    // 2. Chroma-key por pixel (fundo verde → alpha 0) + despill/feather.
+    // 2. Chroma-key por pixel (fundo verde → alpha 0) + despill/feather,
+    //    seguido da varredura de borda que zera QUALQUER resíduo verde
+    //    conectado às bordas da célula (anti-retângulo).
     applyChromaKey(frame.data)
+    sweepEdgeGreenResidue(frame.data, cellW, cellH)
 
     // 3. Recorte do objeto e recentralização (comportamento "contain").
     const box = alphaBoundingBox(frame.data, cellW, cellH)
