@@ -22,8 +22,6 @@ import {
 } from "./story-elements"
 import { getStickerById } from "./story-stickers"
 
-const BASE_ROTATE_STEP = 3
-
 interface ElementVisualProps {
   el: StoryCreativeElement
   frameW: number
@@ -33,6 +31,11 @@ interface ElementVisualProps {
 
 export function ElementVisual({ el, frameW, selected }: ElementVisualProps) {
   const scaleFactor = frameW / STORY_REFERENCE_WIDTH || 1
+
+  // A foto NÃO é desenhada como elemento sobreposto: ela é a própria mídia de
+  // fundo, transformada por gestos diretos (StoryPhotoLayer no editor e estilo
+  // equivalente no visualizador). Aqui apenas ignoramos o elemento photo.
+  if (el.type === "photo") return null
 
   if (el.type === "text") {
     const s: StoryTextStyles = el.styles ?? {
@@ -322,53 +325,16 @@ export function EditableElementLayer({
                   onTouchStart={(e) => e.stopPropagation()}
                   onMouseDown={(e) => e.stopPropagation()}
                 >
-                  <button
-                    type="button"
-                    aria-label="Girar"
-                    className="h-7 w-7 rounded-full text-sm text-white hover:bg-white/20"
-                    onClick={() =>
-                      onChange(el.id, {
-                        rotationDeg:
-                          ((el.rotationDeg + BASE_ROTATE_STEP * 5 + 180) %
-                            360) -
-                          180,
-                      })
-                    }
-                  >
-                    ↻
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Aumentar"
-                    className="h-7 w-7 rounded-full text-sm text-white hover:bg-white/20"
-                    onClick={() =>
-                      onChange(el.id, {
-                        scale: Math.min(4, el.scale + 0.1),
-                      })
-                    }
-                  >
-                    ＋
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Diminuir"
-                    className="h-7 w-7 rounded-full text-sm text-white hover:bg-white/20"
-                    onClick={() =>
-                      onChange(el.id, {
-                        scale: Math.max(0.2, el.scale - 0.1),
-                      })
-                    }
-                  >
-                    －
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Editar texto"
-                    className="h-7 w-7 rounded-full text-xs text-white hover:bg-white/20"
-                    onClick={() => onEditRequest(el.id)}
-                  >
-                    ✎
-                  </button>
+                  {el.type === "text" && (
+                    <button
+                      type="button"
+                      aria-label="Editar texto"
+                      className="h-7 w-7 rounded-full text-xs text-white hover:bg-white/20"
+                      onClick={() => onEditRequest(el.id)}
+                    >
+                      ✎
+                    </button>
+                  )}
                   <button
                     type="button"
                     aria-label="Trazer para frente"

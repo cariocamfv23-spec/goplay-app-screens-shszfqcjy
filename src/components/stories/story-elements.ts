@@ -13,7 +13,7 @@
  * - styles: apenas para type="text".
  */
 
-export type StoryElementType = "text" | "sticker" | "emoji"
+export type StoryElementType = "text" | "sticker" | "emoji" | "photo"
 
 export interface StoryTextStyles {
   fontFamily: string
@@ -99,6 +99,20 @@ export const STORY_TEXT_BGS: StoryBgOption[] = [
 /* ------------------------------------------------------------------ */
 /* Fábricas de elementos                                               */
 /* ------------------------------------------------------------------ */
+
+/** Fábrica do elemento de foto (transformações padrão: centrado e íntegro). */
+export function createPhotoElement(layerOrder: number): StoryCreativeElement {
+  return {
+    id: makeId(),
+    type: "photo",
+    x: 0.5,
+    y: 0.5,
+    rotationDeg: 0,
+    scale: 1,
+    layerOrder,
+    content: "",
+  }
+}
 
 function makeId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -239,10 +253,31 @@ export function sanitizeStoryElements(
   for (const raw of input.slice(0, MAX_STORY_ELEMENTS)) {
     if (!raw || typeof raw !== "object") continue
     const r = raw as Record<string, unknown>
-    if (r.type !== "text" && r.type !== "sticker" && r.type !== "emoji") {
+    if (
+      r.type !== "text" &&
+      r.type !== "sticker" &&
+      r.type !== "emoji" &&
+      r.type !== "photo"
+    ) {
       continue
     }
     const type: StoryElementType = r.type
+    if (type === "photo") {
+      // Foto manipulada por gestos (padrão Instagram): apenas a transformação
+      // é persistida — o conteúdo é a própria mídia do story, não um texto.
+      const photoRawId = typeof r.id === "string" ? r.id.slice(0, 64) : ""
+      out.push({
+        id: /^[A-Za-z0-9_-]+$/.test(photoRawId) ? photoRawId : makeId(),
+        type: "photo",
+        x: clampNum(r.x, 0, 1, 0.5),
+        y: clampNum(r.y, 0, 1, 0.5),
+        rotationDeg: clampNum(r.rotationDeg, -180, 180, 0),
+        scale: clampNum(r.scale, 0.5, 4, 1),
+        layerOrder: clampNum(r.layerOrder, 0, 100000, 0),
+        content: "",
+      })
+      continue
+    }
     const maxLen = type === "text" ? 120 : 16
     const content =
       typeof r.content === "string" ? r.content.slice(0, maxLen) : ""

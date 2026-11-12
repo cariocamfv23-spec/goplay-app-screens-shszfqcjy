@@ -44,6 +44,7 @@ import type { StoryVisibility } from "@/services/stories"
 import {
   MAX_STORY_ELEMENTS,
   createEmojiElement,
+  createPhotoElement,
   createStickerElement,
   createTextElement,
   type StoryCreativeElement,
@@ -55,6 +56,11 @@ import {
   StoryTextEditor,
 } from "./StoryCreativeToolbar"
 import { EditableElementLayer } from "./StoryCreativeLayer"
+import {
+  DEFAULT_PHOTO_TRANSFORM,
+  StoryPhotoLayer,
+  type PhotoTransform,
+} from "./StoryPhotoLayer"
 
 interface CreateStoryDialogProps {
   open: boolean
@@ -88,6 +94,16 @@ export function CreateStoryDialog({
   // ---- Editor Criativo (Fase 2.4) ----
   const [elements, setElements] = useState<StoryCreativeElement[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  /**
+   * Transformação da FOTO de fundo (padrão Instagram) — manipulada por gestos
+   * diretos na própria foto (StoryPhotoLayer), sem menus de direção.
+   * É persistida como elemento type="photo" em stories.elements.
+   */
+  const [photoTransform, setPhotoTransform] = useState<PhotoTransform>(
+    DEFAULT_PHOTO_TRANSFORM,
+  )
+  /** true quando o usuário já manipulou a foto (há transformação a publicar). */
+  const [photoTouched, setPhotoTouched] = useState(false)
   const [textEditorOpen, setTextEditorOpen] = useState(false)
   const [stickerPickerOpen, setStickerPickerOpen] = useState(false)
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false)
@@ -115,6 +131,8 @@ export function CreateStoryDialog({
     setError(null)
     setElements([])
     setSelectedId(null)
+    setPhotoTransform(DEFAULT_PHOTO_TRANSFORM)
+    setPhotoTouched(false)
     setTextEditorOpen(false)
     setStickerPickerOpen(false)
     setEmojiPickerOpen(false)
@@ -150,6 +168,8 @@ export function CreateStoryDialog({
     setPreviewUrl(URL.createObjectURL(picked))
     setElements([])
     setSelectedId(null)
+    setPhotoTransform(DEFAULT_PHOTO_TRANSFORM)
+    setPhotoTouched(false)
   }
 
   const onInputChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -167,6 +187,20 @@ export function CreateStoryDialog({
     () => elements.reduce((m, e) => Math.max(m, e.layerOrder), -1),
     [elements],
   )
+
+  /** Foto: gesto direto na imagem (arrastar/pinça/rodar/duplo toque). */
+  const handlePhotoTransform = (t: PhotoTransform) => {
+    setPhotoTransform(t)
+    setPhotoTouched(true)
+  }
+
+  /** Publica a transformação da foto como elemento type="photo". */
+  const buildElementsForPublish = (): StoryCreativeElement[] => {
+    const others = elements.filter((e) => e.type !== "photo")
+    if (!photoTouched) return others
+    const photoEl = createPhotoElement(-1)
+    return [{ ...photoEl, ...photoTransform, layerOrder: -1 }, ...others]
+  }
 
   const addTextElement = () => {
     if (elements.length >= MAX_STORY_ELEMENTS) return
@@ -306,7 +340,7 @@ export function CreateStoryDialog({
         sport,
         visibility,
         thumbBlob,
-        elements,
+        elements: buildElementsForPublish(),
         onProgress: (step) =>
           setProgressStep(step === "uploading" ? "uploading" : step),
       })
@@ -434,25 +468,20 @@ export function CreateStoryDialog({
             {/* ====== EDITOR CRIATIVO (Fase 2.4) ====== */}
             {!publishing && (
               <div
-                className="relative h-64 overflow-hidden rounded-xl border border-border bg-muted/30 touch-none"
+                className="relative h-64 overflow-hidden rounded-xl border border-border bg-muted/30"
                 onMouseDown={(e) => {
                   if (e.target === e.currentTarget) setSelectedId(null)
                 }}
               >
-                {isVideo ? (
-                  <video
-                    src={previewUrl}
-                    muted
-                    playsInline
-                    className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-                  />
-                ) : (
-                  <img
-                    src={previewUrl}
-                    alt=""
-                    className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-                  />
-                )}
+                {/* Foto manipulável por gestos diretos (padrão Instagram):
+                    arrastar / pinça / girar / duplo toque — sem menus. */}
+                <StoryPhotoLayer
+                  src={previewUrl}
+                  isVideo={isVideo}
+                  transform={photoTransform}
+                  onChange={handlePhotoTransform}
+                  onGestureStart={() => setSelectedId(null)}
+                />
                 <EditableElementLayer
                   elements={elements}
                   selectedId={selectedId}
@@ -517,8 +546,9 @@ export function CreateStoryDialog({
                   </Button>
                 </div>
                 <p className="text-center text-[10px] text-muted-foreground">
-                  Toque num elemento para selecionar: arraste para mover, use os
-                  botões ↻ ＋ － para girar/redimensionar.
+                  Toque e arraste a foto para mover; pinça para zoom, dois dedos
+                  girando para rotacionar; duplo toque enquadra de novo. Toque
+                  num texto/figurinha para selecioná-lo.
                 </p>
               </div>
             )}

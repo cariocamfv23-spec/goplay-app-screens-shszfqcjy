@@ -565,28 +565,46 @@ export function StoryViewerModal({
             onComplete={handlePortalComplete}
           />
 
-          {/* Fundo com mídia do Story: centro 100% livre, proporção e enquadramento preservados */}
+          {/* Fundo com mídia do Story: centro 100% livre. Quando o autor
+              manipulou a foto (elemento type="photo"), a transformação dele
+              (x/y/scale/rotação, padrão Instagram) é aplicada à mídia — a foto
+              publicada fica exatamente como ajustada no editor. */}
           <div className="absolute inset-0 w-full h-full bg-black flex items-center justify-center overflow-hidden">
-            {isVideo ? (
-              <video
-                ref={videoRef}
-                src={currentStory.image}
-                autoPlay={!portalActive}
-                playsInline
-                muted
-                onLoadedMetadata={handleVideoLoadedMetadata}
-                onCanPlay={() => setMediaReady(true)}
-                onEnded={handleVideoEnded}
-                className="w-full h-full object-contain sm:object-cover"
-              />
-            ) : (
-              <img
-                src={currentStory.image}
-                alt={`Story de ${currentStory.user.name}`}
-                onLoad={handleImageLoaded}
-                className="w-full h-full object-contain sm:object-cover"
-              />
-            )}
+            {(() => {
+              const photoEl = currentStory.elements?.find(
+                (e) => e.type === "photo",
+              )
+              const mediaStyle: React.CSSProperties | undefined = photoEl
+                ? {
+                    transform: `translate(calc(-50% + ${(photoEl.x - 0.5) * 100}%), calc(-50% + ${(photoEl.y - 0.5) * 100}%)) rotate(${photoEl.rotationDeg}deg) scale(${photoEl.scale})`,
+                  }
+                : undefined
+              const mediaClass = photoEl
+                ? "absolute left-1/2 top-1/2 h-full w-full object-cover will-change-transform"
+                : "w-full h-full object-contain sm:object-cover"
+              return isVideo ? (
+                <video
+                  ref={videoRef}
+                  src={currentStory.image}
+                  autoPlay={!portalActive}
+                  playsInline
+                  muted
+                  onLoadedMetadata={handleVideoLoadedMetadata}
+                  onCanPlay={() => setMediaReady(true)}
+                  onEnded={handleVideoEnded}
+                  className={mediaClass}
+                  style={mediaStyle}
+                />
+              ) : (
+                <img
+                  src={currentStory.image}
+                  alt={`Story de ${currentStory.user.name}`}
+                  onLoad={handleImageLoaded}
+                  className={mediaClass}
+                  style={mediaStyle}
+                />
+              )
+            })()}
             {/* Gradientes periféricos suaves: topo para legibilidade dos controles, base para legenda. O CENTRO permanece 100% livre */}
             <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/85 via-black/40 to-transparent pointer-events-none" />
             <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/90 via-black/50 to-transparent pointer-events-none" />
