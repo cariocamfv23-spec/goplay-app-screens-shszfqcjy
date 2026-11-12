@@ -1,4 +1,4 @@
-import type * as CSS from "csstype"
+import React from "react"
 import type { ArtComponent3D } from "./sport-art-3d-base"
 import { cn } from "@/lib/utils"
 
@@ -13,21 +13,28 @@ import { cn } from "@/lib/utils"
  * "FOLHA VERDE" (folha 4×4 aprovada com fundo verde croma #00FF00
  * chapado): a folha é fatiada EM RENDER TIME (fora do build —
  * pré-requisito do projeto: nada de processamento de imagem dentro do
- * vite build). Cada componente empilha DUAS cópias da MESMA célula:
- *   1. cópia de fundo com blur + saturate reduzido: dilui o verde puro
- *      para um matiz neutro (chroma-key de subtração — o verde não
- *      existe nos objetos, que são roxo/dourado/branco);
- *   2. cópia nítida por cima com mask-image: gradiente composto que
- *      combina recorte elíptico feathered (anti-halo nas bordas) com
- *      vinheta que apaga os cantos do fundo verde.
+ * vite build) com CHROMA-KEY REAL por pixel em <canvas>:
+ *   1. cada célula é desenhada isolada e o alpha de CADA PIXEL é
+ *      recalculado pela "verdeza" (g dominando r e b) — o fundo verde
+ *      vira transparente de verdade, sem retângulo e sem halo;
+ *   2. DESPILL nas bordas: a contaminação verde do objeto (franja)
+ *      é neutralizada empurrando g para max(r, b);
+ *   3. feathering: pixels de transição recebem alpha parcial (borda
+ *      suave, idêntica em comportamento a um PNG recortado);
+ *   4. recorte da caixa do objeto (trim) e centralização — o resultado
+ *      comporta-se como os PNGs individuais da Etapa A (objeto isolado
+ *      flutuando sobre o fundo do card, object-fit contain).
  * REGRA INVIOLÁVEL: o objeto central NUNCA pode ser SVG, ícone Lucide,
  * emoji ou CSS simulado — a arte é sempre o PNG rasterizado real; SVG só
  * permanece em elementos de interface externa (brilhos, anéis, partículas).
  */
 // Assets 3D reais da Etapa A (Futebol → Basquete → Tênis).
-import futebolPng from "@/assets/file00000000e258820e85747fbf96afa559-4ef03.png"
+// BUG 0.0.1318 corrigido: os dois primeiros PNGs estavam TROCADOS — o arquivo
+// "e258...4ef03" contém a RAQUETE de tênis e o "7184...e5f99" contém a BOLA
+// de futebol (evidência: print do usuário). A atribuição abaixo é a correta.
+import futebolPng from "@/assets/file000000007184820e844171813e6a4801-e5f99.png"
 import basquetePng from "@/assets/file00000000bb9c820e80406cb8ca23edaf-6eb46.png"
-import tenisPng from "@/assets/file000000007184820e844171813e6a4801-e5f99.png"
+import tenisPng from "@/assets/file00000000e258820e85747fbf96afa559-4ef03.png"
 // FOLHA VERDE 4×4 (sprite sheet com fundo verde croma #00FF00 chapado) —
 // arquivo original de upload, sem reencodar (o browser fatia em render time).
 import sportartSheetPng from "@/assets/51631db86e95f4999053ad8367c63952cdd113407ff2e3e10e715380aca91ee9-d30b9.png"
@@ -75,17 +82,169 @@ export const SPORT_ART_SHEET_CELLS = {
 
 export type SportArtSheetKey = keyof typeof SPORT_ART_SHEET_CELLS
 
-/**
- * Máscara anti-halo (cópia nítida por cima): recorte elíptico feathered
- * que elimina os cantos do fundo verde, com transição suave nas bordas
- * para não cortar o objeto nem deixar franja cromática visível.
- */
-const SHEET_CELL_MASK = [
-  "radial-gradient(ellipse 47% 47% at 50% 50%, #000 66%, rgba(0,0,0,0.85) 80%, transparent 97%)",
-].join("")
+/* ------------------------------------------------------------------ */
+/* CHROMA-KEY EM RENDER TIME (canvas)                                  */
+/* ------------------------------------------------------------------ */
 
-/** Filtro da cópia de fundo: dilui o verde chapado restante (anti-halo). */
-const SHEET_CELL_BG_FILTER = "blur(7px) saturate(0.55) brightness(1.04)"
+/** Lado da célula processada em px (headroom p/ telas 2x–3x). */
+const CELL_RENDER_PX = 288
+
+/** Margem do objeto dentro da célula final (como nos PNGs da Etapa A). */
+const OBJECT_MARGIN = 0.94
+
+/** Cache da imagem da folha decodificada (compartilhado entre as 15 artes). */
+const sheetImageCache = new Map<string, Promise<HTMLImageElement>>()
+
+/** Cache das células já recortadas: "row:col" → data URL transparente. */
+const cellCache = new Map<string, string>()
+
+/** Requisições em voo, para coalescer montagens simultâneas. */
+const cellPending = new Map<string, Promise<string>>()
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  const cached = sheetImageCache.get(src)
+  if (cached) return cached
+  const promise = new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image()
+    img.decoding = "async"
+    img.onload = () => resolve(img)
+    img.onerror = () => reject(new Error("folha verde: falha ao decodificar"))
+    img.src = src
+  })
+  sheetImageCache.set(src, promise)
+  return promise
+}
+
+/**
+ * Chroma-key por pixel: derruba o alpha onde o verde domina (fundo croma)
+ * e faz despill na franja. O roxo/dourado/branco das artes nunca tem g
+ * dominante, então o objeto permanece intacto.
+ */
+function applyChromaKey(d: Uint8ClampedArray) {
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i]
+    const g = d[i + 1]
+    const b = d[i + 2]
+    // "Verdeza": o quanto o canal G domina sobre R e B.
+    const greenness = g - Math.max(r, b)
+    if (greenness > 44 && g > 70) {
+      // Fundo croma puro (ou quase): transparente de verdade.
+      d[i + 3] = 0
+    } else if (greenness > 14) {
+      // Franja de transição: alpha parcial (feathering) + despill.
+      const t = (greenness - 14) / (44 - 14)
+      d[i + 3] = Math.round(d[i + 3] * (1 - t))
+      const m = Math.max(r, b)
+      d[i + 1] = Math.min(g, m)
+    } else if (greenness > 6) {
+      // Contaminação verde fraca dentro do objeto: só despill.
+      const m = Math.max(r, b)
+      d[i + 1] = Math.min(g, m)
+    }
+  }
+}
+
+/** Caixa delimitadora do conteúdo opaco (para centralizar o objeto). */
+function alphaBoundingBox(d: Uint8ClampedArray, w: number, h: number) {
+  let minX = w
+  let minY = h
+  let maxX = -1
+  let maxY = -1
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (d[(y * w + x) * 4 + 3] > 12) {
+        if (x < minX) minX = x
+        if (x > maxX) maxX = x
+        if (y < minY) minY = y
+        if (y > maxY) maxY = y
+      }
+    }
+  }
+  if (maxX < 0) return null
+  return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 }
+}
+
+/**
+ * Fatia UMA célula da folha, aplica o chroma-key e devolve um PNG
+ * transparente (data URL) com o objeto isolado e centralizado —
+ * visualmente equivalente aos PNGs individuais da Etapa A.
+ * Resultados em cache: o trabalho pesado acontece uma única vez por célula.
+ */
+async function extractChromaKeyedCell(
+  src: string,
+  row: number,
+  col: number,
+): Promise<string> {
+  const key = `${row}:${col}`
+  const cached = cellCache.get(key)
+  if (cached) return cached
+  const pending = cellPending.get(key)
+  if (pending) return pending
+
+  const promise = (async () => {
+    const sheet = await loadImage(src)
+    const cellW = Math.floor(sheet.naturalWidth / 4)
+    const cellH = Math.floor(sheet.naturalHeight / 4)
+    const out = Math.min(CELL_RENDER_PX, Math.max(cellW, cellH))
+
+    // 1. Célula crua em canvas de trabalho.
+    const work = document.createElement("canvas")
+    work.width = cellW
+    work.height = cellH
+    const wctx = work.getContext("2d", { willReadFrequently: true })
+    if (!wctx) throw new Error("canvas 2d indisponível")
+    wctx.drawImage(
+      sheet,
+      col * cellW,
+      row * cellH,
+      cellW,
+      cellH,
+      0,
+      0,
+      cellW,
+      cellH,
+    )
+    const frame = wctx.getImageData(0, 0, cellW, cellH)
+
+    // 2. Chroma-key por pixel (fundo verde → alpha 0) + despill/feather.
+    applyChromaKey(frame.data)
+
+    // 3. Recorte do objeto e recentralização (comportamento "contain").
+    const box = alphaBoundingBox(frame.data, cellW, cellH)
+    const result = document.createElement("canvas")
+    result.width = out
+    result.height = out
+    const rctx = result.getContext("2d")
+    if (!rctx) throw new Error("canvas 2d indisponível")
+    if (box) {
+      const fit = Math.min(
+        (out * OBJECT_MARGIN) / box.w,
+        (out * OBJECT_MARGIN) / box.h,
+        1,
+      )
+      const dw = box.w * fit
+      const dh = box.h * fit
+      rctx.drawImage(
+        work,
+        box.x,
+        box.y,
+        box.w,
+        box.h,
+        (out - dw) / 2,
+        (out - dh) / 2,
+        dw,
+        dh,
+      )
+    }
+    const url = result.toDataURL("image/png")
+    cellCache.set(key, url)
+    cellPending.delete(key)
+    return url
+  })()
+
+  cellPending.set(key, promise)
+  return promise
+}
 
 /**
  * Renderiza um objeto central como <img> rasterizada real (Etapa A).
@@ -124,11 +283,10 @@ export function SportArtImage3D({
 }
 
 /**
- * Renderiza a célula da folha verde 4×4 correspondente a `artKey`:
- * o elemento mostra SOMENTE a célula da modalidade (background-size 400%
- * + background-position). Duas camadas da mesma célula:
- *   - fundo: desfocado e dessaturado (dilui o verde croma residual);
- *   - frente: nítida, com máscara elíptica feathered (anti-halo).
+ * Renderiza a célula da folha verde 4×4 correspondente a `artKey` com o
+ * objeto ISOLADO (chroma-key por pixel em canvas, cacheado por célula).
+ * Apresentação idêntica aos PNGs da Etapa A: objeto flutuando sobre o
+ * fundo do card — sem retângulo, sem halo, sem fundo verde.
  * Nenhum SVG no objeto central; nenhuma célula vizinha aparece.
  */
 export function SportArtSheet3D({
@@ -144,15 +302,30 @@ export function SportArtSheet3D({
 }) {
   const px = size ?? 120
   const cell = SPORT_ART_SHEET_CELLS[artKey]
-  const position = `${(cell.col * 100) / 3}% ${(cell.row * 100) / 3}%`
-  const layerStyle: CSS.Properties = {
-    position: "absolute",
-    inset: 0,
-    backgroundImage: `url(${SPORT_ART_SHEET_SRC})`,
-    backgroundRepeat: "no-repeat",
-    backgroundSize: "400% 400%",
-    backgroundPosition: position,
-  }
+  const [src, setSrc] = React.useState<string | null>(
+    cellCache.get(`${cell.row}:${cell.col}`) ?? null,
+  )
+
+  React.useEffect(() => {
+    let alive = true
+    const cached = cellCache.get(`${cell.row}:${cell.col}`)
+    if (cached) {
+      setSrc(cached)
+      return
+    }
+    setSrc(null)
+    extractChromaKeyedCell(SPORT_ART_SHEET_SRC, cell.row, cell.col)
+      .then((url) => {
+        if (alive) setSrc(url)
+      })
+      .catch(() => {
+        // Falha (ex.: canvas bloqueado): permanece vazio, sem quebrar a UI.
+      })
+    return () => {
+      alive = false
+    }
+  }, [cell.row, cell.col])
+
   return (
     <span
       role={title ? "img" : undefined}
@@ -167,20 +340,21 @@ export function SportArtSheet3D({
         overflow: "hidden",
       }}
     >
-      {/* Camada 1 — verde croma diluído (blur + dessaturação) */}
-      <span
-        aria-hidden="true"
-        style={{ ...layerStyle, filter: SHEET_CELL_BG_FILTER }}
-      />
-      {/* Camada 2 — arte nítida com recorte feathered anti-halo */}
-      <span
-        aria-hidden="true"
-        style={{
-          ...layerStyle,
-          WebkitMaskImage: SHEET_CELL_MASK,
-          maskImage: SHEET_CELL_MASK,
-        }}
-      />
+      {src ? (
+        <img
+          src={src}
+          alt=""
+          draggable={false}
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "contain",
+            objectPosition: "center",
+          }}
+        />
+      ) : null}
     </span>
   )
 }
