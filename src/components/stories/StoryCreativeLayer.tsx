@@ -149,7 +149,7 @@ const PINCH_MIN_DISTANCE = 24
 const DOUBLE_TAP_MS = 320
 const DOUBLE_TAP_RADIUS_PX = 40
 
-const clampXY = (v: number) => Math.min(1.08, Math.max(-0.08, v))
+const clampXY = (v: number) => Math.min(1.05, Math.max(-0.05, v))
 
 /** Ponto de tela rastreado por dedo. */
 interface GesturePoint {
@@ -160,12 +160,15 @@ interface GesturePoint {
 interface ElementGestureState {
   id: string
   pointers: Map<number, GesturePoint>
-  /** Referência do arraste (1 dedo) ou do centro da pinça (2 dedos). */
+  /** Referência fixa do arraste (1 dedo) ou do centro da pinça (2 dedos). */
   startX: number
   startY: number
-  /** Última posição/transform aplicada ao elemento. */
-  elX: number
-  elY: number
+  /** Posição do elemento no início do segmento do gesto (referência fixa sem acúmulo). */
+  startElX: number
+  startElY: number
+  /** Última posição aplicada (usada para recalibrar na transição entre 1 e 2 dedos). */
+  curElX: number
+  curElY: number
   curScale: number
   curRot: number
   /** Referência da pinça capturada quando o 2º dedo pousou. */
@@ -260,6 +263,8 @@ export function EditableElementLayer({
     g.startRot = g.curRot
     g.startX = (p0.x + p1.x) / 2
     g.startY = (p0.y + p1.y) / 2
+    g.startElX = g.curElX
+    g.startElY = g.curElY
   }, [])
 
   const processMove = useCallback(
@@ -293,26 +298,26 @@ export function EditableElementLayer({
         const next = {
           scale,
           rotationDeg: Math.round(rot * 10) / 10,
-          x: clampXY(g.elX + (mid.x - g.startX) / w),
-          y: clampXY(g.elY + (mid.y - g.startY) / h),
+          x: clampXY(g.startElX + (mid.x - g.startX) / w),
+          y: clampXY(g.startElY + (mid.y - g.startY) / h),
         }
-        g.elX = next.x
-        g.elY = next.y
+        g.curElX = next.x
+        g.curElY = next.y
         g.curScale = next.scale
         g.curRot = next.rotationDeg
         onChangeRef.current(g.id, next)
         return
       }
 
-      // 1 dedo (ou mouse): arrastar
+      // 1 dedo (ou mouse): arrastar relativo à referência fixa g.startX/g.startElX
       g.moved =
         g.moved || Math.hypot(clientX - g.originX, clientY - g.originY) > 6
       const next = {
-        x: clampXY(g.elX + (clientX - g.startX) / w),
-        y: clampXY(g.elY + (clientY - g.startY) / h),
+        x: clampXY(g.startElX + (clientX - g.startX) / w),
+        y: clampXY(g.startElY + (clientY - g.startY) / h),
       }
-      g.elX = next.x
-      g.elY = next.y
+      g.curElX = next.x
+      g.curElY = next.y
       onChangeRef.current(g.id, next)
     },
     [beginPinch],
@@ -333,6 +338,9 @@ export function EditableElementLayer({
     if (!el) return
 
     e.stopPropagation()
+    // Touch: impede o navegador assumir o gesto (seleção de texto, menu de
+    // pressão longa, scroll nativo) — o quadro é dono absoluto do toque.
+    if (e.pointerType !== "mouse") e.preventDefault()
 
     let g = gestureRef.current
     if (!g || g.id !== elId) {
@@ -345,8 +353,10 @@ export function EditableElementLayer({
         moved: false,
         startX: e.clientX,
         startY: e.clientY,
-        elX: el.x,
-        elY: el.y,
+        startElX: el.x,
+        startElY: el.y,
+        curElX: el.x,
+        curElY: el.y,
         curScale: el.scale,
         curRot: el.rotationDeg,
         startDist: 0,
@@ -455,8 +465,10 @@ export function EditableElementLayer({
         moved: false,
         startX: e.clientX,
         startY: e.clientY,
-        elX: el.x,
-        elY: el.y,
+        startElX: el.x,
+        startElY: el.y,
+        curElX: el.x,
+        curElY: el.y,
         curScale: el.scale,
         curRot: el.rotationDeg,
         startDist: 0,
@@ -482,10 +494,12 @@ export function EditableElementLayer({
         return
       }
       // voltou de 2 para 1 dedo: recalibra a referência de arraste
-      // (g.elX/g.elY já guardam a última posição aplicada)
+      // (g.curElX/g.curElY já guardam a última posição aplicada)
       const remaining = Array.from(g.pointers.values())[0]
       g.startX = remaining.x
       g.startY = remaining.y
+      g.startElX = g.curElX
+      g.startElY = g.curElY
       g.startDist = 0
       g.startAngle = 0
     }
@@ -507,12 +521,18 @@ export function EditableElementLayer({
       if (document.visibilityState === "hidden") clearGestureRef.current?.()
     }
 
+    // Menu de contexto (pressão longa no Android/iOS): jamais durante um gesto.
+    const killContextMenu = (e: Event) => {
+      if (gestureRef.current) e.preventDefault()
+    }
+
     window.addEventListener("pointerdown", onWindowPointerDown, true)
     window.addEventListener("pointermove", onWindowPointerMove)
     window.addEventListener("pointerup", onWindowPointerUp)
     window.addEventListener("pointercancel", onWindowPointerUp)
     window.addEventListener("blur", clearAll)
     document.addEventListener("visibilitychange", clearAll)
+    window.addEventListener("contextmenu", killContextMenu)
     return () => {
       // Unmount no meio de um gesto (dialog fechou): libera a trava.
       clearGestureRef.current?.()
@@ -522,6 +542,7 @@ export function EditableElementLayer({
       window.removeEventListener("pointercancel", onWindowPointerUp)
       window.removeEventListener("blur", clearAll)
       document.removeEventListener("visibilitychange", clearAll)
+      window.removeEventListener("contextmenu", killContextMenu)
     }
   }, [beginPinch, processMove, gestureLockRef])
 
@@ -531,67 +552,67 @@ export function EditableElementLayer({
       className="pointer-events-none absolute inset-0"
       onPointerDown={handlePointerDown}
     >
-      {frameW > 0 &&
-        elements.map((el) => {
-          if (el.type === "photo") return null
-          const selected = el.id === selectedId
-          return (
-            <div
-              key={el.id}
-              data-el-id={el.id}
-              className="pointer-events-auto absolute touch-none select-none"
-              style={{
-                left: `${el.x * 100}%`,
-                top: `${el.y * 100}%`,
-                transform: `translate(-50%, -50%) rotate(${el.rotationDeg}deg) scale(${el.scale})`,
-                zIndex: 10 + el.layerOrder,
-              }}
-            >
-              <ElementVisual el={el} frameW={frameW} selected={selected} />
-              {selected && (
-                <div
-                  data-no-gesture="true"
-                  className="absolute -bottom-11 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black/80 px-2 py-1 backdrop-blur"
+      {elements.map((el) => {
+        if (el.type === "photo") return null
+        const selected = el.id === selectedId
+        const effectiveW = frameW > 0 ? frameW : STORY_REFERENCE_WIDTH
+        return (
+          <div
+            key={el.id}
+            data-el-id={el.id}
+            className="pointer-events-auto absolute touch-none select-none"
+            style={{
+              left: `${el.x * 100}%`,
+              top: `${el.y * 100}%`,
+              transform: `translate(-50%, -50%) rotate(${el.rotationDeg}deg) scale(${el.scale})`,
+              zIndex: 10 + el.layerOrder,
+            }}
+          >
+            <ElementVisual el={el} frameW={effectiveW} selected={selected} />
+            {selected && (
+              <div
+                data-no-gesture="true"
+                className="absolute -bottom-11 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black/80 px-2 py-1 backdrop-blur"
+              >
+                {el.type === "text" && (
+                  <button
+                    type="button"
+                    aria-label="Editar texto"
+                    className="h-7 w-7 rounded-full text-xs text-white hover:bg-white/20"
+                    onClick={() => onEditRequest(el.id)}
+                  >
+                    ✎
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-label="Trazer para frente"
+                  className="h-7 w-7 rounded-full text-[10px] text-white hover:bg-white/20"
+                  onClick={() => onBringForward(el.id)}
                 >
-                  {el.type === "text" && (
-                    <button
-                      type="button"
-                      aria-label="Editar texto"
-                      className="h-7 w-7 rounded-full text-xs text-white hover:bg-white/20"
-                      onClick={() => onEditRequest(el.id)}
-                    >
-                      ✎
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    aria-label="Trazer para frente"
-                    className="h-7 w-7 rounded-full text-[10px] text-white hover:bg-white/20"
-                    onClick={() => onBringForward(el.id)}
-                  >
-                    ⇧
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Enviar para trás"
-                    className="h-7 w-7 rounded-full text-[10px] text-white hover:bg-white/20"
-                    onClick={() => onSendBackward(el.id)}
-                  >
-                    ⇩
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Excluir elemento"
-                    className="h-7 w-7 rounded-full text-xs text-red-400 hover:bg-red-500/20"
-                    onClick={() => onDelete(el.id)}
-                  >
-                    ✕
-                  </button>
-                </div>
-              )}
-            </div>
-          )
-        })}
+                  ⇧
+                </button>
+                <button
+                  type="button"
+                  aria-label="Enviar para trás"
+                  className="h-7 w-7 rounded-full text-[10px] text-white hover:bg-white/20"
+                  onClick={() => onSendBackward(el.id)}
+                >
+                  ⇩
+                </button>
+                <button
+                  type="button"
+                  aria-label="Excluir elemento"
+                  className="h-7 w-7 rounded-full text-xs text-red-400 hover:bg-red-500/20"
+                  onClick={() => onDelete(el.id)}
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+          </div>
+        )
+      })}
     </div>
   )
 }
