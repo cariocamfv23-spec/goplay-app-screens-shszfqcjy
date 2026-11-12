@@ -5,6 +5,7 @@
  * - 1 dedo (ou mouse): arrasta a foto livremente no quadro;
  * - 2 dedos: pinça = escala, e o movimento angular dos dedos = rotação;
  * - Duplo toque / duplo clique: enquadra automaticamente (reset ao quadro);
+ * - Duplo toque só dispara no 1º dedo — o POUSAR do 2º dedo nunca reseta;
  * - Mouse: roda do mouse = escala.
  *
  * A transformação é persistida no elemento type="photo" (story-elements.ts) —
@@ -14,6 +15,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
+import { type StoryGestureLockRef } from "./StoryCreativeLayer"
 
 /** Transformação da foto: posição do centro, escala e rotação. */
 export interface PhotoTransform {
@@ -93,6 +95,8 @@ interface StoryPhotoLayerProps {
   onChange: (t: PhotoTransform) => void
   /** Desabilita gestos (durante a publicação, por exemplo). */
   disabled?: boolean
+  /** Trava compartilhada com EditableElementLayer (quem dono do gesto multitouch). */
+  gestureLockRef?: StoryGestureLockRef
   /** Chamado quando um gesto começa (para desselecionar elementos, p. ex.). */
   onGestureStart?: () => void
 }
@@ -108,6 +112,7 @@ export function StoryPhotoLayer({
   transform,
   onChange,
   disabled = false,
+  gestureLockRef,
   onGestureStart,
 }: StoryPhotoLayerProps) {
   const frameRef = useRef<HTMLDivElement>(null)
@@ -132,11 +137,22 @@ export function StoryPhotoLayer({
     g.startMid = { x: (p0.x + p1.x) / 2, y: (p0.y + p1.y) / 2 }
     g.startPos = { ...transformRef.current }
     g.dragOrigin = { ...g.startMid }
+    if (gestureLockRef) gestureLockRef.current = "photo"
   }
 
   const handlePointerDown = (e: React.PointerEvent) => {
     if (disabled) return
     const g = gestureRef.current
+    // Foto é nova no gesto? Se a trava pertence a um elemento, não participa.
+    const isFresh = g.pointers.size === 0
+    if (
+      isFresh &&
+      gestureLockRef &&
+      gestureLockRef.current &&
+      gestureLockRef.current !== "photo"
+    ) {
+      return
+    }
     e.currentTarget.setPointerCapture?.(e.pointerId)
     g.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
 
@@ -147,6 +163,7 @@ export function StoryPhotoLayer({
       e.clientY - g.lastTapY,
     )
     if (
+      g.pointers.size === 1 &&
       now - g.lastTapTime < DOUBLE_TAP_MS &&
       distFromLastTap < DOUBLE_TAP_RADIUS_PX
     ) {
@@ -232,6 +249,9 @@ export function StoryPhotoLayer({
   const handlePointerUp = (e: React.PointerEvent) => {
     const g = gestureRef.current
     g.pointers.delete(e.pointerId)
+    if (gestureLockRef?.current === "photo" && g.pointers.size === 0) {
+      gestureLockRef.current = null
+    }
     if (g.pointers.size === 0) {
       setDragging(false)
       g.dragOrigin = null

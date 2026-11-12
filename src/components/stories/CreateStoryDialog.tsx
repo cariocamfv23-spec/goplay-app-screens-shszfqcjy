@@ -55,7 +55,10 @@ import {
   StoryStickerPicker,
   StoryTextEditor,
 } from "./StoryCreativeToolbar"
-import { EditableElementLayer } from "./StoryCreativeLayer"
+import {
+  EditableElementLayer,
+  type StoryGestureLockRef,
+} from "./StoryCreativeLayer"
 import {
   DEFAULT_PHOTO_TRANSFORM,
   StoryPhotoLayer,
@@ -109,6 +112,14 @@ export function CreateStoryDialog({
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false)
   /** Elemento em edição (id) — quando null e o editor de texto abre, é criação. */
   const [editingTextId, setEditingTextId] = useState<string | null>(null)
+  /**
+   * Trava compartilhada entre foto e figurinha: quando um gesto multitouch
+   * começa em um deles, o outro ignora novos ponteiros (sem "disputa").
+   */
+  const gestureLockRef =
+    useRef<StoryGestureLockRef extends React.MutableRefObject<infer T>
+      ? T
+      : never>(null)
   /** Rascunho do texto/estilos do editor de texto. */
   const [textDraft, setTextDraft] = useState<{
     content: string
@@ -480,6 +491,7 @@ export function CreateStoryDialog({
                   isVideo={isVideo}
                   transform={photoTransform}
                   onChange={handlePhotoTransform}
+                  gestureLockRef={gestureLockRef}
                   onGestureStart={() => setSelectedId(null)}
                 />
                 <EditableElementLayer
@@ -487,6 +499,7 @@ export function CreateStoryDialog({
                   selectedId={selectedId}
                   onSelect={setSelectedId}
                   onChange={updateElement}
+                  gestureLockRef={gestureLockRef}
                   onEditRequest={(id) => {
                     const el = elements.find((e) => e.id === id)
                     if (!el || el.type !== "text") return

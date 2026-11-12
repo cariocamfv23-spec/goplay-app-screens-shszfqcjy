@@ -3,10 +3,11 @@
  * Camada DOM leve de elementos criativos, compartilhada entre o editor
  * (CreateStoryDialog) e o visualizador (StoryViewerModal).
  *
- * - Coordendas 0..1 relativas ao frame da mídia ⇒ responsivo;
+ * - Coordenadas 0..1 relativas ao frame da mídia ⇒ responsivo;
  * - fontPx na referência de 420px escalado pela largura real;
- * - transform CSS (translate + rotate + scale) — sem canvas, sem blur;
- * - no editor: um wrapper controla drag/pinch/rotate/resize gestual;
+ * - transform CSS (translate + rotate + scale) no WRAPPER — sem canvas;
+ * - no editor: um wrapper por elemento com gestos diretos (arrastar 1 dedo,
+ *   pinça 2 dedos para escala, 2 dedos girando para rotação) — sem menus;
  * - no viewer: camada somente-leitura (pointer-events: none).
  */
 
@@ -21,6 +22,9 @@ import {
   type StoryTextStyles,
 } from "./story-elements"
 import { getStickerById } from "./story-stickers"
+
+/** Ref compartilhada que indica QUEM possui o gesto multitouch ativo. */
+export type StoryGestureLockRef = React.MutableRefObject<string | null>
 
 interface ElementVisualProps {
   el: StoryCreativeElement
@@ -87,7 +91,9 @@ export function ElementVisual({ el, frameW, selected }: ElementVisualProps) {
   }
 
   if (el.type === "sticker") {
-    const size = STORY_STICKER_BASE_PX * el.scale * scaleFactor
+    // O scale do elemento é aplicado pelo WRAPPER (transform CSS), igual no
+    // editor e no visualizador — aqui só o tamanho base escalado pelo frame.
+    const size = STORY_STICKER_BASE_PX * scaleFactor
     const sticker = getStickerById(el.content)
     if (!sticker) return null
     return (
@@ -104,7 +110,7 @@ export function ElementVisual({ el, frameW, selected }: ElementVisualProps) {
   }
 
   // emoji
-  const size = STORY_EMOJI_BASE_PX * el.scale * scaleFactor
+  const size = STORY_EMOJI_BASE_PX * scaleFactor
   return (
     <div
       className={cn(
@@ -119,7 +125,7 @@ export function ElementVisual({ el, frameW, selected }: ElementVisualProps) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Editor: wrapper com gestos (drag / pinch-scale / rotate / resize)   */
+/* Editor: wrapper com gestos (drag 1 dedo / pinça + rotação 2 dedos)  */
 /* ------------------------------------------------------------------ */
 
 interface EditableElementLayerProps {
@@ -131,11 +137,29 @@ interface EditableElementLayerProps {
   onBringForward: (id: string) => void
   onSendBackward: (id: string) => void
   onDelete: (id: string) => void
+  /** Trava compartilhada com StoryPhotoLayer (quem dono do gesto multitouch). */
+  gestureLockRef?: StoryGestureLockRef
 }
 
 /** Distância mínima (px) entre dois toques para ativar gesto multitouch. */
-const PINCH_MIN_DISTANCE = 48
+const PINCH_MIN_DISTANCE = 24
+const DOUBLE_TAP_MS = 320
+const DOUBLE_TAP_RADIUS_PX = 40
 
+const clampXY = (v: number) => Math.min(1.08, Math.max(-0.08, v))
+
+/**
+ * Editor: camada editável dos elementos criativos (texto/figurinha/emoji).
+ *
+ * - A RAIZ é pointer-events-none: toques em área livre ATRAVESSAM esta camada
+ *   e chegam à foto (StoryPhotoLayer) — arrastar/pinçar a foto funciona em
+ *   qualquer ponto livre do quadro;
+ * - Cada elemento tem wrapper pointer-events-auto e os eventos sobem para a
+ *   raiz, que administra o gesto multi-ponteiro (Pointer Events — funciona no
+ *   Android/Chrome e no desktop): 1 dedo arrasta; 2 dedos fazem pinça
+ *   (escala) + rotação simultâneas, sem menus de direção;
+ * - Duplo toque em texto abre a edição.
+ */
 export function EditableElementLayer({
   elements,
   selectedId,
@@ -145,21 +169,23 @@ export function EditableElementLayer({
   onBringForward,
   onSendBackward,
   onDelete,
+  gestureLockRef,
 }: EditableElementLayerProps) {
   const frameRef = React.useRef<HTMLDivElement>(null)
   // estado de gesto em refs para não re-renderizar a cada move
   const gestureRef = useRef<{
     id: string
+    pointers: Map<number, { x: number y: number }>
     startX: number
     startY: number
     elX: number
     elY: number
-    mode: "drag" | "transform"
     startDist: number
     startAngle: number
     startScale: number
     startRot: number
   } | null>(null)
+  const lastTapRef = useRef({ time: 0, x: 0, y: 0, id: "" })
   const [frameW, setFrameW] = useState(0)
 
   const measure = useCallback(() => {
@@ -176,154 +202,181 @@ export function EditableElementLayer({
     return () => ro.disconnect()
   }, [measure])
 
-  const beginGesture = (
-    e: React.TouchEvent,
-    el: StoryCreativeElement,
-    mode: "drag" | "transform",
-  ) => {
-    const touches = e.touches
-    const t0 = touches[0]
-    const t1 = touches[1]
-    const dist =
-      mode === "transform" && t0 && t1
-        ? Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY)
-        : 0
-    const angle =
-      mode === "transform" && t0 && t1
-        ? (Math.atan2(t1.clientY - t0.clientY, t1.clientX - t0.clientX) * 180) /
-          Math.PI
-        : 0
-    gestureRef.current = {
-      id: el.id,
-      startX: t0.clientX,
-      startY: t0.clientY,
-      elX: el.x,
-      elY: el.y,
-      mode,
-      startDist: dist,
-      startAngle: angle,
-      startScale: el.scale,
-      startRot: el.rotationDeg,
+  const clearGesture = () => {
+    gestureRef.current = null
+    if (gestureLockRef && gestureLockRef.current === gestureRef.current?.id) {
+      gestureLockRef.current = null
     }
   }
 
-  const onTouchMove = (e: React.TouchEvent) => {
+  const handlePointerDown = (e: React.PointerEvent) => {
+    const target = e.target as HTMLElement
+    // Botões da mini-toolbar (excluir etc.): não iniciam gesto.
+    if (target.closest("[data-no-gesture]")) return
+    const elWrap = target.closest("[data-el-id]") as HTMLElement | null
+    const elId = elWrap?.dataset.elId
+    if (!elId) return
+    const el = elements.find((x) => x.id === elId)
+    if (!el) return
+
+    e.stopPropagation()
+    try {
+      frameRef.current?.setPointerCapture?.(e.pointerId)
+    } catch {
+      /* captura indisponível: gestos seguem por bubbling */
+    }
+
+    let g = gestureRef.current
+    if (!g || g.id !== elId) {
+      g = {
+        id: elId,
+        pointers: new Map(),
+        startX: e.clientX,
+        startY: e.clientY,
+        elX: el.x,
+        elY: el.y,
+        startDist: 0,
+        startAngle: 0,
+        startScale: el.scale,
+        startRot: el.rotationDeg,
+      }
+      gestureRef.current = g
+    }
+    g.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+
+    if (g.pointers.size === 1) {
+      // Trava o gesto para esta camada (foto ignora novos ponteiros).
+      if (gestureLockRef) gestureLockRef.current = elId
+      onSelect(elId)
+
+      // Duplo toque em texto: abre a edição (padrão Instagram).
+      const now = Date.now()
+      const lt = lastTapRef.current
+      const isDoubleTap =
+        lt.id === elId &&
+        now - lt.time < DOUBLE_TAP_MS &&
+        Math.hypot(e.clientX - lt.x, e.clientY - lt.y) < DOUBLE_TAP_RADIUS_PX
+      lastTapRef.current = { time: now, x: e.clientX, y: e.clientY, id: elId }
+      if (isDoubleTap && el.type === "text") {
+        clearGesture()
+        onEditRequest(elId)
+      }
+    } else if (g.pointers.size === 2) {
+      // pinça/rotação: captura a referência dos dois dedos
+      const [p0, p1] = Array.from(g.pointers.values())
+      g.startDist = Math.max(1, Math.hypot(p1.x - p0.x, p1.y - p0.y))
+      g.startAngle = (Math.atan2(p1.y - p0.y, p1.x - p0.x) * 180) / Math.PI
+      g.startScale = el.scale
+      g.startRot = el.rotationDeg
+      g.elX = el.x
+      g.elY = el.y
+      g.startX = (p0.x + p1.x) / 2
+      g.startY = (p0.y + p1.y) / 2
+      lastTapRef.current = { time: 0, x: 0, y: 0, id: "" }
+    }
+  }
+
+  const handlePointerMove = (e: React.PointerEvent) => {
     const g = gestureRef.current
-    if (!g) return
-    const touches = e.touches
-    const t0 = touches[0]
-    if (!t0) return
+    if (!g || !g.pointers.has(e.pointerId)) return
+    g.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
     const frame = frameRef.current
     if (!frame) return
     const rect = frame.getBoundingClientRect()
     const w = rect.width || 1
     const h = rect.height || 1
 
-    if (g.mode === "drag" || touches.length < 2) {
-      const dx = (t0.clientX - g.startX) / w
-      const dy = (t0.clientY - g.startY) / h
-      onChange(g.id, {
-        x: Math.min(1.08, Math.max(-0.08, g.elX + dx)),
-        y: Math.min(1.08, Math.max(-0.08, g.elY + dy)),
-      })
+    if (g.pointers.size >= 2) {
+      const [p0, p1] = Array.from(g.pointers.values())
+      if (!p0 || !p1) return
+      const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y)
+      const angle = (Math.atan2(p1.y - p0.y, p1.x - p0.x) * 180) / Math.PI
+      if (g.startDist < PINCH_MIN_DISTANCE) {
+        // pinça iniciada com dedos muito próximos: recalibra a referência
+        g.startDist = dist
+        g.startAngle = angle
+        return
+      }
+      const scale = Math.min(
+        4,
+        Math.max(0.2, g.startScale * (dist / g.startDist)),
+      )
+      let rot = g.startRot + (angle - g.startAngle)
+      if (rot > 180) rot -= 360
+      if (rot < -180) rot += 360
+      const mid = { x: (p0.x + p1.x) / 2, y: (p0.y + p1.y) / 2 }
+      const next = {
+        scale,
+        rotationDeg: Math.round(rot * 10) / 10,
+        x: clampXY(g.elX + (mid.x - g.startX) / w),
+        y: clampXY(g.elY + (mid.y - g.startY) / h),
+      }
+      g.elX = next.x
+      g.elY = next.y
+      onChange(g.id, next)
       return
     }
-    const t1 = touches[1]
-    if (!t1) return
-    const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY)
-    const angle =
-      (Math.atan2(t1.clientY - t0.clientY, t1.clientX - t0.clientX) * 180) /
-      Math.PI
-    if (g.startDist < PINCH_MIN_DISTANCE) {
-      // pinch iniciado com dedos muito próximos: recalibra a referência
-      g.startDist = dist
-      g.startAngle = angle
-      return
+
+    // 1 dedo (ou mouse): arrastar
+    const next = {
+      x: clampXY(g.elX + (e.clientX - g.startX) / w),
+      y: clampXY(g.elY + (e.clientY - g.startY) / h),
     }
-    const scale = Math.min(
-      4,
-      Math.max(0.2, g.startScale * (dist / g.startDist)),
-    )
-    let rot = g.startRot + (angle - g.startAngle)
-    if (rot > 180) rot -= 360
-    if (rot < -180) rot += 360
-    onChange(g.id, { scale, rotationDeg: Math.round(rot * 10) / 10 })
+    g.elX = next.x
+    g.elY = next.y
+    onChange(g.id, next)
   }
 
-  const endGesture = () => {
-    gestureRef.current = null
+  const handlePointerUp = (e: React.PointerEvent) => {
+    const g = gestureRef.current
+    if (!g) return
+    g.pointers.delete(e.pointerId)
+    if (g.pointers.size === 0) {
+      if (gestureLockRef && gestureLockRef.current === g.id) {
+        gestureLockRef.current = null
+      }
+      gestureRef.current = null
+      return
+    }
+    // voltou de 2 para 1 dedo: recalibra a referência de arraste
+    // (g.elX/g.elY já guardam a última posição aplicada)
+    const remaining = Array.from(g.pointers.values())[0]
+    g.startX = remaining.x
+    g.startY = remaining.y
+    g.startDist = 0
+    g.startAngle = 0
   }
 
   return (
     <div
       ref={frameRef}
-      className="absolute inset-0"
-      onTouchStart={(e) => {
-        if (e.target === e.currentTarget) onSelect(null)
-      }}
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onSelect(null)
-      }}
+      className="pointer-events-none absolute inset-0"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
     >
       {frameW > 0 &&
         elements.map((el) => {
+          if (el.type === "photo") return null
           const selected = el.id === selectedId
           return (
             <div
               key={el.id}
-              className="absolute touch-none select-none"
+              data-el-id={el.id}
+              className="pointer-events-auto absolute touch-none select-none"
               style={{
                 left: `${el.x * 100}%`,
                 top: `${el.y * 100}%`,
-                transform: `translate(-50%, -50%) rotate(${el.rotationDeg}deg)`,
+                transform: `translate(-50%, -50%) rotate(${el.rotationDeg}deg) scale(${el.scale})`,
                 zIndex: 10 + el.layerOrder,
-              }}
-              onTouchStart={(e) => {
-                e.stopPropagation()
-                onSelect(el.id)
-                beginGesture(e, el, "drag")
-              }}
-              onTouchMove={onTouchMove}
-              onTouchEnd={endGesture}
-              onTouchCancel={endGesture}
-              onMouseDown={(e) => {
-                e.stopPropagation()
-                onSelect(el.id)
-                const startX = e.clientX
-                const startY = e.clientY
-                const startXel = el.x
-                const startYel = el.y
-                const frame = frameRef.current
-                if (!frame) return
-                const rect = frame.getBoundingClientRect()
-                const w = rect.width || 1
-                const h = rect.height || 1
-                const onMove = (ev: MouseEvent) => {
-                  onChange(el.id, {
-                    x: Math.min(
-                      1.08,
-                      Math.max(-0.08, startXel + (ev.clientX - startX) / w),
-                    ),
-                    y: Math.min(
-                      1.08,
-                      Math.max(-0.08, startYel + (ev.clientY - startY) / h),
-                    ),
-                  })
-                }
-                const onUp = () => {
-                  window.removeEventListener("mousemove", onMove)
-                  window.removeEventListener("mouseup", onUp)
-                }
-                window.addEventListener("mousemove", onMove)
-                window.addEventListener("mouseup", onUp)
               }}
             >
               <ElementVisual el={el} frameW={frameW} selected={selected} />
               {selected && (
                 <div
+                  data-no-gesture="true"
                   className="absolute -bottom-11 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black/80 px-2 py-1 backdrop-blur"
-                  onTouchStart={(e) => e.stopPropagation()}
-                  onMouseDown={(e) => e.stopPropagation()}
                 >
                   {el.type === "text" && (
                     <button

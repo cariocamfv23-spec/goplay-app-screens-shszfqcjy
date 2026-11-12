@@ -269,8 +269,10 @@ export function sanitizeStoryElements(
       out.push({
         id: /^[A-Za-z0-9_-]+$/.test(photoRawId) ? photoRawId : makeId(),
         type: "photo",
-        x: clampNum(r.x, 0, 1, 0.5),
-        y: clampNum(r.y, 0, 1, 0.5),
+        // x/y podem sair levemente do quadro (foto ampliada arrastada para fora
+        // do enquadramento) — a margem -0.2..1.2 preserva o ajuste do autor.
+        x: clampNum(r.x, -0.2, 1.2, 0.5),
+        y: clampNum(r.y, -0.2, 1.2, 0.5),
         rotationDeg: clampNum(r.rotationDeg, -180, 180, 0),
         scale: clampNum(r.scale, 0.5, 4, 1),
         layerOrder: clampNum(r.layerOrder, 0, 100000, 0),
