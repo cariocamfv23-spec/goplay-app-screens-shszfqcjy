@@ -398,9 +398,7 @@ const App = () => {
                           path="/explore/live/:id"
                           element={<LiveStream />}
                         />
-                        {/* Public Standalone Profile Route: Recrutadores e visitantes da busca visualizam dados públicos sem cair no login */}
-                        <Route path="/profile" element={<Profile />} />
-                        <Route path="/profile/:id" element={<Profile />} />
+
                         {/* Protected Full-Screen Routes */}
                         <Route element={<ProtectedRoute />}>
                           <Route
@@ -424,6 +422,11 @@ const App = () => {
 
                         {/* Layout Routes */}
                         <Route element={<Layout />}>
+                          {/* Rota de Perfil dentro do Layout: mantém TopBar/BottomNav visíveis e
+    reseta o scroll para o topo (cabeçalho) ao abrir — permanece pública
+    para recrutadores e visitantes (o Layout não exige autenticação). */}
+                          <Route path="/profile" element={<Profile />} />
+                          <Route path="/profile/:id" element={<Profile />} />
                           <Route
                             path="/scheduled-rides"
                             element={<ScheduledRides />}
