@@ -134,7 +134,7 @@ export default function Layout() {
     hasHydrated && isAuthenticated && !isLandingPage && !isMessageRoute
 
   return (
-    <div className="h-screen w-full bg-background font-sans antialiased flex flex-col relative overflow-hidden transition-colors duration-500 perspective-2000">
+    <div className="h-screen w-full bg-background font-sans antialiased flex flex-col relative overflow-hidden perspective-2000">
       {isOffline && (
         <div className="fixed top-0 left-0 right-0 z-[1000] bg-destructive text-destructive-foreground text-[11px] sm:text-xs font-semibold tracking-tight text-center py-1.5 flex items-center justify-center gap-2 animate-in slide-in-from-top-4 shadow-md backdrop-blur-md bg-destructive/90">
           <WifiOff className="w-3.5 h-3.5 flex-shrink-0" />

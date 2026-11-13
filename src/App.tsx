@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/toaster"
 import { Toaster as Sonner } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import Layout from "./components/Layout"
-import { Suspense, lazy, useEffect, useCallback } from "react"
+import { Suspense, lazy, useEffect, useLayoutEffect, useCallback } from "react"
 import { PageLoader } from "./components/PageLoader"
 import { ChunkLoadErrorBoundary } from "./components/ChunkLoadErrorBoundary"
 import { BrandingProvider } from "@/stores/useBrandingStore"
@@ -259,31 +259,40 @@ const App = () => {
     }
   }, [color])
 
-  // "Noite Serenity": variação premium do dark. next-themes aplica a classe
-  // literal "noite-serenity"; o modo escuro do Tailwind exige também a classe
-  // "dark". Sincronizamos ambas aqui (raiz sempre montada) e tratamos o
-  // system (o usuário pode trocar o esquema do aparelho com o app aberto).
-  useEffect(() => {
+  // "Noite Serenity" e o par dark/light: ÚNICO ponto de verdade de classes no
+  // <html>. next-themes conhece "noite-serenity" (themes do ThemeProvider) e
+  // persiste no localStorage, mas não sabe que esse literal é um dark — então
+  // aqui garantimos "dark" + "noite-serenity" juntos, tratando também o system
+  // (o usuário pode trocar o esquema do aparelho com o app aberto). Roda no
+  // mesmo tick do setState do next-themes (layout effect): 1 toque = 1 troca.
+  useLayoutEffect(() => {
     const root = window.document.documentElement
     const media = window.matchMedia("(prefers-color-scheme: dark)")
 
-    const syncNoiteSerenity = () => {
+    const syncThemeClasses = () => {
       const isNoite = theme === "noite-serenity"
+      const isDarkExplicit = theme === "dark"
       const isDarkSystem = theme === "system" && media.matches
+      const isLightExplicit = theme === "light"
+
       if (isNoite) {
         root.classList.add("dark", "noite-serenity")
-        root.style.colorScheme = "dark"
       } else {
         root.classList.remove("noite-serenity")
-        if (theme === "dark" || isDarkSystem) {
-          root.classList.add("dark")
-        }
+      }
+
+      if (isNoite || isDarkExplicit || isDarkSystem) {
+        root.classList.add("dark")
+      } else if (isLightExplicit || theme === "system") {
+        // Sistema claro ou light explícito: garante remoção do dark mesmo se um
+        // estado anterior inconsistente o deixou pendurado (sem reload).
+        root.classList.remove("dark")
       }
     }
 
-    syncNoiteSerenity()
-    media.addEventListener("change", syncNoiteSerenity)
-    return () => media.removeEventListener("change", syncNoiteSerenity)
+    syncThemeClasses()
+    media.addEventListener("change", syncThemeClasses)
+    return () => media.removeEventListener("change", syncThemeClasses)
   }, [theme])
 
   useEffect(() => {
@@ -320,7 +329,13 @@ const App = () => {
   }, [])
 
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="system"
+      enableSystem
+      themes={["light", "dark", "noite-serenity", "system"]}
+      enableColorScheme
+    >
       <LanguageProvider>
         <SplashScreen onComplete={handleSplashComplete} />
         <BrowserRouter
