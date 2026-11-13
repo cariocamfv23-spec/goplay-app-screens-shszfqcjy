@@ -22,6 +22,7 @@ import { COPA_2026_ENABLED } from "@/lib/features"
 import Index from "./pages/Index"
 import { useInvisiblePresenceStore } from "@/stores/useInvisiblePresenceStore"
 import { isProfileOrStatsRoute } from "@/lib/route-guards"
+import { prefetchMainRoutes } from "@/lib/prefetch-routes"
 
 // Lazy load pages
 const Login = lazy(() => import("./pages/auth/Login"))
@@ -326,6 +327,14 @@ const App = () => {
     } catch {
       // Ignora erro de acesso ao sessionStorage em contextos restritos
     }
+  }, [])
+
+  // Navegação instantânea entre abas: pré-carrega os chunks das rotas
+  // principais na primeira janela ociosa pós-mount, para que o 1º clique em
+  // cada aba não precise buscar o chunk sob demanda (sem fallback de
+  // carregamento na 1ª visita).
+  useEffect(() => {
+    prefetchMainRoutes()
   }, [])
 
   return (

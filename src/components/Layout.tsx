@@ -120,10 +120,17 @@ export default function Layout() {
 
   // Garante scroll no topo do container principal ao navegar entre rotas (ex: HOME -> MOVE)
   // Evita que o scroll residual de uma página longa desloque o feed de tela cheia do MOVE
+  // RESET INSTANTÂNEO (sem animação): scrollTo("instant") em vez de deixar o
+  // CSS scroll-smooth animar a volta ao topo — cada aba abre já no topo.
   useEffect(() => {
     if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollTop = 0
+      scrollContainerRef.current.scrollTo({
+        top: 0,
+        behavior: "instant" as ScrollBehavior,
+      })
     }
+    // Cobre também o scroll da própria janela (rotas fora do container / Safari iOS)
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior })
   }, [pathname])
 
   // Conditional Layout Rendering based strictly on hydration and authentication state

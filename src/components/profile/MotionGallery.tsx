@@ -44,6 +44,7 @@ export function MotionGallery({
 
   const [activeIndex, setActiveIndex] = useState(0)
   const stripRef = useRef<HTMLDivElement>(null)
+  const hasAutoScrolledOnce = useRef(false)
 
   // Garante que o activeIndex é válido ao trocar a lista de posts
   useEffect(() => {
@@ -52,19 +53,28 @@ export function MotionGallery({
     }
   }, [visualPosts.length, activeIndex])
 
-  // Scroll automático suave na tira inferior quando activeIndex mudar
+  // Scroll automático suave na tira inferior quando activeIndex mudar.
+  // IMPORTANTE: usar scrollTo no próprio contêiner da tira (NUNCA scrollIntoView,
+  // que rola todos os ancestrais roláveis e arrastava a página inteira até a galeria).
+  // A primeira execução (montagem) é pulada: abrir o perfil deve mostrar o topo.
   useEffect(() => {
     if (!stripRef.current) return
+    if (!hasAutoScrolledOnce.current) {
+      hasAutoScrolledOnce.current = true
+      return
+    }
     const activeEl = stripRef.current.querySelector<HTMLElement>(
       `[data-gallery-idx="${activeIndex}"]`,
     )
-    if (activeEl) {
-      activeEl.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
-        inline: "center",
-      })
-    }
+    if (!activeEl) return
+    const strip = stripRef.current
+    const targetLeft =
+      activeEl.offsetLeft - (strip.clientWidth - activeEl.clientWidth) / 2
+    const maxLeft = strip.scrollWidth - strip.clientWidth
+    strip.scrollTo({
+      left: Math.max(0, Math.min(targetLeft, maxLeft)),
+      behavior: "smooth",
+    })
   }, [activeIndex])
 
   const handlePrev = useCallback(() => {
@@ -248,7 +258,7 @@ export function MotionGallery({
           {/* Lista com scroll horizontal das miniaturas */}
           <div
             ref={stripRef}
-            className="flex-1 flex items-center gap-2 sm:gap-3 overflow-x-auto py-2 px-1 scrollbar-hide scroll-smooth"
+            className="relative flex-1 flex items-center gap-2 sm:gap-3 overflow-x-auto py-2 px-1 scrollbar-hide scroll-smooth"
             style={{ WebkitOverflowScrolling: "touch" }}
           >
             {visualPosts.map((post, index) => {
