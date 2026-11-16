@@ -10,10 +10,12 @@
  * - scale: multiplicador de tamanho para figurinhas/emojis (0.2..4);
  * - rotationDeg: rotação em graus (-180..180);
  * - layerOrder: ordem de sobreposição (0 = fundo); normalizado ao sanitizar;
- * - styles: apenas para type="text".
+ * - styles: apenas para type="text";
+ * - avatar: Motion Avatar (Etapa 1) — sprite sheet animado com canal alfa
+ *   verdadeiro; campos avatarId/animationId/assetSrc/fps/loop.
  */
 
-export type StoryElementType = "text" | "sticker" | "emoji" | "photo"
+export type StoryElementType = "text" | "sticker" | "emoji" | "photo" | "avatar"
 
 export interface StoryTextStyles {
   fontFamily: string
@@ -38,6 +40,22 @@ export interface StoryCreativeElement {
   content: string
   styles?: StoryTextStyles
 }
+
+/** Campos exclusivos do Motion Avatar (Etapa 1, PoC). */
+export interface StoryAvatarFields {
+  /** id do personagem no registro MOTION_AVATARS. */
+  avatarId: string
+  /** id da animação (corrida com condução na Etapa 1). */
+  animationId: string
+  /** URL estática do sprite sheet (referência estável, não estado). */
+  assetSrc: string
+  /** Frames por segundo de reprodução. */
+  fps: number
+  /** Loop contínuo (sempre true na Etapa 1). */
+  loop: boolean
+}
+
+export type StoryCreativeElementWithAvatar = StoryCreativeElement & Partial<StoryAvatarFields>
 
 /** Largura de referência para tamanhos em px (fonte). */
 export const STORY_REFERENCE_WIDTH = 420
@@ -180,6 +198,31 @@ export function createEmojiElement(
   }
 }
 
+/** Fábrica do Motion Avatar (Etapa 1): centrado, escala 1, sem rotação. */
+export function createAvatarElement(
+  avatarId: string,
+  animationId: string,
+  assetSrc: string,
+  fps: number,
+  layerOrder: number,
+): StoryCreativeElementWithAvatar {
+  return {
+    id: makeId(),
+    type: "avatar",
+    x: 0.5,
+    y: 0.6,
+    rotationDeg: 0,
+    scale: 1,
+    layerOrder,
+    content: "",
+    avatarId,
+    animationId,
+    assetSrc,
+    fps,
+    loop: true,
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Sanitização (idempotente) — usada antes do INSERT e ao ler o JSONB  */
 /* ------------------------------------------------------------------ */
@@ -257,7 +300,8 @@ export function sanitizeStoryElements(
       r.type !== "text" &&
       r.type !== "sticker" &&
       r.type !== "emoji" &&
-      r.type !== "photo"
+      r.type !== "photo" &&
+      r.type !== "avatar"
     ) {
       continue
     }
@@ -287,7 +331,9 @@ export function sanitizeStoryElements(
     if (type !== "text" && !content) continue
 
     const rawId = typeof r.id === "string" ? r.id.slice(0, 64) : ""
-    const el: StoryCreativeElement = {
+    // Tipo NOMEADO (não inline) — o formatador deste projeto colapsa
+    // interseções inline e quebra o tsc (padrão conhecido do oxfmt).
+    const el: StoryCreativeElementWithAvatar = {
       id: /^[A-Za-z0-9_-]+$/.test(rawId) ? rawId : makeId(),
       type,
       x: clampNum(r.x, 0, 1, 0.5),
@@ -300,23 +346,56 @@ export function sanitizeStoryElements(
     if (type === "text") {
       el.styles = sanitizeStyles(r.styles)
     }
+    if (type === "avatar") {
+      // Motion Avatar (Etapa 1): apenas ids + URL estática + playback. O
+      // assetSrc aceita somente caminhos relativos do próprio app (/…, ./…,
+      // import resolvido pelo bundler) ou https — nada de javascript:/data:.
+      const avatarId =
+        typeof r.avatarId === "string" ? r.avatarId.slice(0, 64) : ""
+      const animationId =
+        typeof r.animationId === "string" ? r.animationId.slice(0, 64) : ""
+      const assetSrc =
+        typeof r.assetSrc === "string" ? r.assetSrc.slice(0, 512) : ""
+      const srcOk =
+        assetSrc.startsWith("/") ||
+        assetSrc.startsWith("./") ||
+        assetSrc.startsWith("https://")
+      if (!avatarId || !srcOk) continue
+      el.avatarId = avatarId
+      el.animationId = animationId
+      el.assetSrc = assetSrc
+      el.fps = clampNum(r.fps, 1, 30, 12)
+      el.loop = r.loop !== false
+    }
     out.push(el)
   }
 
   if (out.length === 0) return null
 
-  out.sort((a, b) => a.layerOrder - b.layerOrder)
-  out.forEach((el, i) => {
+  // PoC (Etapa 1): no máximo UM Motion Avatar por Story — excedentes são
+  // descartados (o primeiro em ordem de camada permanece).
+  let avatarSeen = false
+  const limited: StoryCreativeElement[] = []
+  for (const el of out) {
+    if (el.type === "avatar") {
+      if (avatarSeen) continue
+      avatarSeen = true
+    }
+    limited.push(el)
+  }
+
+  limited.sort((a, b) => a.layerOrder - b.layerOrder)
+  limited.forEach((el, i) => {
     el.layerOrder = i
   })
 
   let jsonLen = 0
   try {
-    jsonLen = JSON.stringify(out).length
+    jsonLen = JSON.stringify(limited).length
   } catch {
     return null
   }
   if (jsonLen > MAX_STORY_ELEMENTS_JSON_CHARS) return null
 
-  return out
+  return limited
 }

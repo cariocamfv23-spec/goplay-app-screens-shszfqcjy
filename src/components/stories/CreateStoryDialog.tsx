@@ -43,6 +43,7 @@ import {
 import type { StoryVisibility } from "@/services/stories"
 import {
   MAX_STORY_ELEMENTS,
+  createAvatarElement,
   createEmojiElement,
   createPhotoElement,
   createStickerElement,
@@ -50,6 +51,7 @@ import {
   type StoryCreativeElement,
   type StoryTextStyles,
 } from "./story-elements"
+import { StoryAvatarPicker } from "./StoryAvatarPicker"
 import {
   StoryEmojiPicker,
   StoryStickerPicker,
@@ -110,6 +112,7 @@ export function CreateStoryDialog({
   const [textEditorOpen, setTextEditorOpen] = useState(false)
   const [stickerPickerOpen, setStickerPickerOpen] = useState(false)
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false)
+  const [avatarPickerOpen, setAvatarPickerOpen] = useState(false)
   /** Elemento em edição (id) — quando null e o editor de texto abre, é criação. */
   const [editingTextId, setEditingTextId] = useState<string | null>(null)
   /**
@@ -147,6 +150,7 @@ export function CreateStoryDialog({
     setTextEditorOpen(false)
     setStickerPickerOpen(false)
     setEmojiPickerOpen(false)
+    setAvatarPickerOpen(false)
     setEditingTextId(null)
   }
 
@@ -233,6 +237,26 @@ export function CreateStoryDialog({
   const addEmojiElement = (emoji: string) => {
     if (elements.length >= MAX_STORY_ELEMENTS) return
     const el = createEmojiElement(emoji, maxLayerOrder + 1)
+    setElements((prev) => [...prev, el])
+    setSelectedId(el.id)
+  }
+
+  const addAvatarElement = (
+    avatarId: string,
+    animationId: string,
+    assetSrc: string,
+    fps: number,
+  ) => {
+    // PoC: 1 Motion Avatar por Story — ignora se já houver um.
+    if (elements.some((e) => e.type === "avatar")) return
+    if (elements.length >= MAX_STORY_ELEMENTS) return
+    const el = createAvatarElement(
+      avatarId,
+      animationId,
+      assetSrc,
+      fps,
+      maxLayerOrder + 1,
+    )
     setElements((prev) => [...prev, el])
     setSelectedId(el.id)
   }
@@ -546,6 +570,18 @@ export function CreateStoryDialog({
                     type="button"
                     size="sm"
                     variant="outline"
+                    onClick={() => setAvatarPickerOpen(true)}
+                    disabled={
+                      elements.length >= MAX_STORY_ELEMENTS ||
+                      elements.some((e) => e.type === "avatar")
+                    }
+                  >
+                    Motion Avatar
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
                     onClick={() => setEmojiPickerOpen(true)}
                     disabled={elements.length >= MAX_STORY_ELEMENTS}
                   >
@@ -608,6 +644,11 @@ export function CreateStoryDialog({
               open={emojiPickerOpen}
               onOpenChange={setEmojiPickerOpen}
               onPick={addEmojiElement}
+            />
+            <StoryAvatarPicker
+              open={avatarPickerOpen}
+              onOpenChange={setAvatarPickerOpen}
+              onPick={addAvatarElement}
             />
 
             <div className="space-y-2">

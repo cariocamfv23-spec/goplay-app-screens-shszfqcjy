@@ -22,9 +22,12 @@ import {
   STORY_STICKER_BASE_PX,
   STORY_TEXT_FONTS,
   type StoryCreativeElement,
+  type StoryCreativeElementWithAvatar,
   type StoryTextStyles,
 } from "./story-elements"
+import { getMotionAvatarById } from "./motion-avatars"
 import { getStickerById } from "./story-stickers"
+import { StoryAvatarSprite } from "./StoryAvatarSprite"
 
 /** Ref compartilhada que indica QUEM possui o gesto multitouch ativo. */
 export type StoryGestureLockRef = React.MutableRefObject<string | null>
@@ -108,6 +111,34 @@ export function ElementVisual({ el, frameW, selected }: ElementVisualProps) {
         style={{ width: size, height: size }}
       >
         <sticker.Art size={size} className="drop-shadow-lg" />
+      </div>
+    )
+  }
+
+  if (el.type === "avatar") {
+    // Motion Avatar (Etapa 1): sprite sheet com alfa verdadeiro, renderizado
+    // pelo StoryAvatarSprite (rAF + background-position) — idêntico no editor
+    // e no viewer; o scale do WRAPPER amplia/reduz via gestos validados.
+    const av = el as StoryCreativeElementWithAvatar
+    const def = getMotionAvatarById(av.avatarId ?? "")
+    if (!def || !av.assetSrc) return null
+    const size = def.basePx * scaleFactor
+    return (
+      <div
+        className={cn(
+          "select-none",
+          selected && "outline-2 outline-dashed outline-white/70",
+        )}
+      >
+        <StoryAvatarSprite
+          src={av.assetSrc}
+          cols={def.cols}
+          rows={def.rows}
+          frameCount={def.frameCount}
+          fps={av.fps ?? def.fps}
+          cellAspect={def.cellAspect}
+          widthPx={size}
+        />
       </div>
     )
   }
