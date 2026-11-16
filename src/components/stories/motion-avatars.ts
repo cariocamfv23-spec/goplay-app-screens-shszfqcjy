@@ -3,27 +3,22 @@
  * Registro dos personagens esportivos animados disponíveis para o editor
  * de Stories (elemento type="avatar" em stories.elements JSONB).
  *
- * O CATÁLOGO ESTÁ VAZIO: nenhum sprite sheet de futebolista existe ainda no
- * projeto (verificado em public/, src/assets/ e scripts/ nesta rodada) e a
- * geração com canal alfa verdadeiro não pôde ser executada dentro do Skip
- * (sem shell; PNG binário com transparência não é gerável por aqui — a regra
- * do usuário proíbe improvisar com SVG/emoji/fundo sólido).
+ * ASSET REAL RECEBIDO (Etapa 1 ativada): sprite sheet 4×4 (16 frames) do
+ * futebolista 3D premium — corpo inteiro, correndo conduzindo a bola,
+ * uniforme Roxo Serenity com detalhes Dourado Soft, meião roxo, chuteira
+ * dourada, número 10, fundo com canal alfa verdadeiro (transparente).
+ * O arquivo vive em src/assets/ (salvo via upload) e é servido pelo Vite
+ * com hash de conteúdo no nome — cache busting automático do bundle — e o
+ * URL persistido no JSONB recebe ainda um sufixo ?v= explícito para forçar
+ * o PWA a baixar o asset fresco (padrão anti-cache já usado no projeto).
  *
- * ARQUIVO NECESSÁRIO (regra do usuário — não improvisar):
- * - Nome: public/motion-avatars/futebolista-corrida.png (ou .webp)
- * - Formato: PNG/WebP COM CANAL ALFA REAL (sem retângulo, sem disco, sem
- *   fundo sólido — a folha com fundo sólido foi rejeitada neste projeto)
- * - Conteúdo: atleta de futebol 3D premium, corpo inteiro, conduzindo a bola
- *   (movimento contínuo de corrida com condução), uniforme GoPlay
- *   (Roxo Serenity + Dourado Soft)
- * - Grade: 12–16 frames em GRADE REGULAR (ex.: 4 colunas × 4 linhas), todos
- *   os quadros com DIMENSÕES IGUAIS (célula exata: largura = sheetW / cols)
- * - Resolução sugerida: célula 256×256 px ⇒ folha 1024×1024 (16 frames) ou
- *   4×3 de 256 (12 frames ⇒ 1024×768)
- * - Ao recebê-lo: basta registrá-lo em MOTION_AVATARS abaixo (com cols/rows/
- *   frameCount/cellAspect) — toda a pipeline (seletor, renderer, gestos,
- *   persistência) já está implementada e pronta.
+ * Grade regular 4 colunas × 4 linhas, leitura row-major, todas as células
+ * quadradas e de dimensões iguais (célula = folha/4 em cada eixo).
  */
+import futebolistaCorridaSheet from "@/assets/goplaymotionavatarfutebolistacorridaspritesheet-1e319.png"
+
+/** Sufixo anti-cache PWA (padrão do projeto: novo valor a cada asset novo). */
+const MOTION_AVATAR_CACHE_BUSTER = "mv-poc-1"
 
 export interface MotionAvatarDef {
   /** id estável persistido no elemento (stories.elements.avatarId). */
@@ -49,11 +44,24 @@ export interface MotionAvatarDef {
 }
 
 /**
- * Catálogo de Motion Avatars. VAZIO até o sprite sheet real (com alfa
- * verdadeiro) ser recebido e registrado — a regra do usuário proíbe
- * substituí-lo por SVG/emoji/imagem estática/CSS.
+ * Catálogo de Motion Avatars (Etapa 1): apenas o futebolista, animação
+ * "corrida com bola" — Sem troca de uniforme, sem outros personagens
+ * (regra da Etapa 1: nada de Etapa 2 nesta rodada).
  */
-export const MOTION_AVATARS: MotionAvatarDef[] = []
+export const MOTION_AVATARS: MotionAvatarDef[] = [
+  {
+    id: "futebolista",
+    label: "Futebolista · corrida com bola",
+    src: `${futebolistaCorridaSheet}?v=${MOTION_AVATAR_CACHE_BUSTER}`,
+    cols: 4,
+    rows: 4,
+    frameCount: 16,
+    fps: 10,
+    loop: true,
+    cellAspect: 1,
+    basePx: 120,
+  },
+]
 
 export function getMotionAvatarById(id: string): MotionAvatarDef | undefined {
   return MOTION_AVATARS.find((a) => a.id === id)
