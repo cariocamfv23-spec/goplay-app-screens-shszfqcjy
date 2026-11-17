@@ -55,7 +55,20 @@ export interface StoryAvatarFields {
   loop: boolean
 }
 
-export type StoryCreativeElementWithAvatar = StoryCreativeElement & Partial<StoryAvatarFields>
+/**
+ * Etapa 2A — cores personalizadas do uniforme, em hex "#rrggbb" validado.
+ * "original" restaura a peça. Campo OPCIONAL: Stories antigos sem uniform
+ * continuam exibindo o personagem original da 0.0.1336.
+ */
+export interface StoryUniformColors {
+  shirt: string
+  shorts: string
+  socks: string
+}
+
+export type StoryCreativeElementWithAvatar = StoryCreativeElement & Partial<StoryAvatarFields> & {
+  uniform?: StoryUniformColors
+}
 
 /** Largura de referência para tamanhos em px (fonte). */
 export const STORY_REFERENCE_WIDTH = 420
@@ -205,8 +218,9 @@ export function createAvatarElement(
   assetSrc: string,
   fps: number,
   layerOrder: number,
+  uniform?: StoryUniformColors,
 ): StoryCreativeElementWithAvatar {
-  return {
+  const el: StoryCreativeElementWithAvatar = {
     id: makeId(),
     type: "avatar",
     x: 0.5,
@@ -221,6 +235,10 @@ export function createAvatarElement(
     fps,
     loop: true,
   }
+  if (uniform) {
+    el.uniform = uniform
+  }
+  return el
 }
 
 /* ------------------------------------------------------------------ */
@@ -265,6 +283,30 @@ function safeFontCss(v: unknown): string {
 
 function safeAlign(v: unknown): StoryTextStyles["align"] {
   return v === "left" || v === "right" ? v : "center"
+}
+
+/**
+ * Etapa 2A: valida o objeto uniform do elemento avatar. Cada peça aceita
+ * apenas hex "#rrggbb" (ou "original"); peças inválidas voltam a "original".
+ * Retorna undefined quando não há uniform válido (Stories antigos intactos).
+ */
+export function sanitizeUniform(raw: unknown): StoryUniformColors | undefined {
+  if (!raw || typeof raw !== "object") return undefined
+  const r = raw as Record<string, unknown>
+  const piece = (v: unknown): string => {
+    if (typeof v === "string" && v === "original") return "original"
+    if (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v.trim())) {
+      return v.trim().toLowerCase()
+    }
+    return "original"
+  }
+  const shirt = piece(r.shirt)
+  const shorts = piece(r.shorts)
+  const socks = piece(r.socks)
+  const anyCustom =
+    shirt !== "original" || shorts !== "original" || socks !== "original"
+  if (!anyCustom) return undefined
+  return { shirt, shorts, socks }
 }
 
 function sanitizeStyles(raw: unknown): StoryTextStyles {
@@ -366,6 +408,12 @@ export function sanitizeStoryElements(
       el.assetSrc = assetSrc
       el.fps = clampNum(r.fps, 1, 30, 12)
       el.loop = r.loop !== false
+      // Etapa 2A: cores do uniforme (opcional; hex validado). Ausente ou
+      // inválido = personagem original da 0.0.1336, sem tocar em nada mais.
+      const uniform = sanitizeUniform(r.uniform)
+      if (uniform) {
+        ;(el as StoryCreativeElementWithAvatar).uniform = uniform
+      }
     }
     out.push(el)
   }

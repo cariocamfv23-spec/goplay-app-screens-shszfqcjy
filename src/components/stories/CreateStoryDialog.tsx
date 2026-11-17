@@ -50,6 +50,7 @@ import {
   createTextElement,
   type StoryCreativeElement,
   type StoryTextStyles,
+  type StoryUniformColors,
 } from "./story-elements"
 import { StoryAvatarPicker } from "./StoryAvatarPicker"
 import {
@@ -246,6 +247,7 @@ export function CreateStoryDialog({
     animationId: string,
     assetSrc: string,
     fps: number,
+    uniform?: StoryUniformColors,
   ) => {
     // PoC: 1 Motion Avatar por Story — ignora se já houver um.
     if (elements.some((e) => e.type === "avatar")) return
@@ -256,6 +258,7 @@ export function CreateStoryDialog({
       assetSrc,
       fps,
       maxLayerOrder + 1,
+      uniform,
     )
     setElements((prev) => [...prev, el])
     setSelectedId(el.id)

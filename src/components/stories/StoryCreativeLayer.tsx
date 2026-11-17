@@ -28,6 +28,12 @@ import {
 import { getMotionAvatarById } from "./motion-avatars"
 import { getStickerById } from "./story-stickers"
 import { StoryAvatarSprite } from "./StoryAvatarSprite"
+import {
+  StoryAvatarUniformSprite,
+  isUniformActive,
+  type UniformColors,
+} from "./StoryAvatarUniformSprite"
+import type { StoryUniformColors } from "./story-elements"
 
 /** Ref compartilhada que indica QUEM possui o gesto multitouch ativo. */
 export type StoryGestureLockRef = React.MutableRefObject<string | null>
@@ -123,6 +129,33 @@ export function ElementVisual({ el, frameW, selected }: ElementVisualProps) {
     const def = getMotionAvatarById(av.avatarId ?? "")
     if (!def || !av.assetSrc) return null
     const size = def.basePx * scaleFactor
+    // Etapa 2A: com uniform válido, usa o sprite recolorido (mesmo sheet,
+    // mesma animação); sem uniform, mantém o sprite original da PoC.
+    const u = av.uniform as StoryUniformColors | undefined
+    const uniform = isUniformActive(u as UniformColors | null)
+      ? u as UniformColors
+      : undefined
+    if (uniform) {
+      return (
+        <div
+          className={cn(
+            "select-none",
+            selected && "outline-2 outline-dashed outline-white/70",
+          )}
+        >
+          <StoryAvatarUniformSprite
+            src={av.assetSrc}
+            cols={def.cols}
+            rows={def.rows}
+            frameCount={def.frameCount}
+            fps={av.fps ?? def.fps}
+            cellAspect={def.cellAspect}
+            widthPx={size}
+            uniform={uniform}
+          />
+        </div>
+      )
+    }
     return (
       <div
         className={cn(

@@ -1,11 +1,13 @@
 /**
- * GoPlay Motion Avatar — Etapa 1 (PoC)
- * Seletor do Motion Avatar no editor de Stories: dialog discreto exibindo os
- * personagens registrados com PRÉVIA ANIMADA (o mesmo StoryAvatarSprite do
- * viewer, em tamanho de prévia). Entra na fila da toolbar junto de
- * Texto/Figurinhas/Emoji, sem reorganizar recursos.
+ * GoPlay Motion Avatar — Etapa 2A
+ * Seletor do Motion Avatar com área "PERSONALIZAR UNIFORME": três controles
+ * independentes (camisa, calção, meiões), paleta + hex custom, combinações
+ * Roxo Serenity / Dourado Soft e restaurar original. A prévia animada usa o
+ * StoryAvatarUniformSprite (recolor por máscara em render time, com cache) e
+ * atualiza IMEDIATAMENTE a cada troca de cor.
  */
 
+import { useMemo, useState } from "react"
 import {
   Dialog,
   DialogContent,
@@ -13,8 +15,55 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { cn } from "@/lib/utils"
 import { MOTION_AVATARS } from "./motion-avatars"
-import { StoryAvatarSprite } from "./StoryAvatarSprite"
+import {
+  StoryAvatarUniformSprite,
+  type UniformColors,
+} from "./StoryAvatarUniformSprite"
+
+export const UNIFORM_PRESETS: { label: string uniform: UniformColors }[] = [
+  {
+    label: "Roxo Serenity",
+    uniform: { shirt: "#7c3aed", shorts: "#4c1d95", socks: "#7c3aed" },
+  },
+  {
+    label: "Dourado Soft",
+    uniform: { shirt: "#fbbf24", shorts: "#b45309", socks: "#fbbf24" },
+  },
+]
+
+/** Paleta de cores do uniforme (hex). */
+export const UNIFORM_PALETTE: string[] = [
+  "#ffffff",
+  "#0f172a",
+  "#7c3aed",
+  "#4c1d95",
+  "#fbbf24",
+  "#b45309",
+  "#dc2626",
+  "#16a34a",
+  "#2563eb",
+  "#0ea5e9",
+  "#f97316",
+  "#ec4899",
+]
+
+export const ORIGINAL_UNIFORM: UniformColors = {
+  shirt: "original",
+  shorts: "original",
+  socks: "original",
+}
+
+type PieceKey = keyof UniformColors
+
+const PIECE_LABELS: Record<PieceKey, string> = {
+  shirt: "Cor da camisa",
+  shorts: "Cor do calção",
+  socks: "Cor dos meiões",
+}
 
 interface StoryAvatarPickerProps {
   open: boolean
@@ -24,6 +73,7 @@ interface StoryAvatarPickerProps {
     animationId: string,
     assetSrc: string,
     fps: number,
+    uniform?: UniformColors,
   ) => void
 }
 
@@ -32,13 +82,43 @@ export function StoryAvatarPicker({
   onOpenChange,
   onPick,
 }: StoryAvatarPickerProps) {
+  const [uniform, setUniform] = useState<UniformColors>(ORIGINAL_UNIFORM)
+  const [hexDraft, setHexDraft] = useState<Record<PieceKey, string>>({
+    shirt: "",
+    shorts: "",
+    socks: "",
+  })
+
+  const first = MOTION_AVATARS[0]
+  const previewUniform = useMemo(() => uniform, [uniform])
+
+  const setPiece = (piece: PieceKey, color: string) => {
+    setUniform((prev) => ({ ...prev, [piece]: color }))
+    setHexDraft((prev) => ({ ...prev, [piece]: "" }))
+  }
+
+  const isValidHex = (v: string) => /^#[0-9a-fA-F]{6}$/.test(v)
+
+  const applyHex = (piece: PieceKey) => {
+    const v = hexDraft[piece]?.trim()
+    if (!v) return
+    const normalized = v.startsWith("#") ? v : `#${v}`
+    if (!isValidHex(normalized)) return
+    setPiece(piece, normalized.toLowerCase())
+  }
+
+  const isOriginal =
+    uniform.shirt === "original" &&
+    uniform.shorts === "original" &&
+    uniform.socks === "original"
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[80dvh] overflow-y-auto rounded-2xl sm:max-w-md">
+      <DialogContent className="max-h-[86dvh] overflow-y-auto rounded-2xl sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Motion Avatar</DialogTitle>
           <DialogDescription>
-            Escolha um personagem esportivo animado para o seu Story.
+            Escolha um personagem esportivo animado e personalize o uniforme.
           </DialogDescription>
         </DialogHeader>
 
@@ -53,36 +133,216 @@ export function StoryAvatarPicker({
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-3">
-            {MOTION_AVATARS.map((a) => (
-              <button
-                key={a.id}
-                type="button"
-                className="flex flex-col items-center gap-2 rounded-xl border border-border p-3 transition-transform hover:bg-muted active:scale-95"
-                onClick={() => {
-                  onPick(a.id, "run-with-ball", a.src, a.fps)
-                  onOpenChange(false)
-                }}
-              >
-                <div className="flex h-24 w-24 items-center justify-center rounded-lg bg-muted/40">
-                  <StoryAvatarSprite
-                    src={a.src}
-                    cols={a.cols}
-                    rows={a.rows}
-                    frameCount={a.frameCount}
-                    fps={a.fps}
-                    cellAspect={a.cellAspect}
-                    widthPx={88}
+          <>
+            {/* ---------- Prévia animada ---------- */}
+            <div className="flex flex-col items-center gap-2">
+              <div className="flex h-36 w-36 items-center justify-center rounded-xl bg-muted/40">
+                <StoryAvatarUniformSprite
+                  src={first.src}
+                  cols={first.cols}
+                  rows={first.rows}
+                  frameCount={first.frameCount}
+                  fps={first.fps}
+                  cellAspect={first.cellAspect}
+                  widthPx={128}
+                  uniform={previewUniform}
+                />
+              </div>
+              <span className="text-xs font-medium text-muted-foreground">
+                Prévia ao vivo — {first.label}
+              </span>
+            </div>
+
+            {/* ---------- Personagens ---------- */}
+            <div className="grid grid-cols-3 gap-3">
+              {MOTION_AVATARS.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  className="flex flex-col items-center gap-2 rounded-xl border border-border p-3 transition-transform hover:bg-muted active:scale-95"
+                  onClick={() => {
+                    onPick(
+                      a.id,
+                      "run-with-ball",
+                      a.src,
+                      a.fps,
+                      isOriginal ? undefined : uniform,
+                    )
+                    onOpenChange(false)
+                  }}
+                >
+                  <div className="flex h-24 w-24 items-center justify-center rounded-lg bg-muted/40">
+                    <StoryAvatarUniformSprite
+                      src={a.src}
+                      cols={a.cols}
+                      rows={a.rows}
+                      frameCount={a.frameCount}
+                      fps={a.fps}
+                      cellAspect={a.cellAspect}
+                      widthPx={88}
+                      uniform={previewUniform}
+                    />
+                  </div>
+                  <span className="text-center text-[11px] font-medium leading-tight text-foreground">
+                    {a.label}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            {/* ---------- PERSONALIZAR UNIFORME ---------- */}
+            <div className="rounded-xl border border-border p-4">
+              <h4 className="mb-3 text-sm font-semibold tracking-wide text-foreground">
+                PERSONALIZAR UNIFORME
+              </h4>
+
+              <div className="space-y-4">
+                {(Object.keys(PIECE_LABELS) as PieceKey[]).map((piece) => (
+                  <UniformPieceControl
+                    key={piece}
+                    piece={piece}
+                    label={PIECE_LABELS[piece]}
+                    value={uniform[piece]}
+                    hexDraft={hexDraft[piece] ?? ""}
+                    onHexDraftChange={(v) =>
+                      setHexDraft((prev) => ({ ...prev, [piece]: v }))
+                    }
+                    onPickColor={(c) => setPiece(piece, c)}
+                    onApplyHex={() => applyHex(piece)}
                   />
-                </div>
-                <span className="text-center text-[11px] font-medium leading-tight text-foreground">
-                  {a.label}
-                </span>
-              </button>
-            ))}
-          </div>
+                ))}
+              </div>
+
+              {/* Combinações iniciais */}
+              <div className="mt-4 flex flex-wrap gap-2">
+                {UNIFORM_PRESETS.map((p) => (
+                  <button
+                    key={p.label}
+                    type="button"
+                    className="rounded-full border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                    onClick={() => setUniform(p.uniform)}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className={cn(
+                    "rounded-full border border-border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted",
+                    isOriginal
+                      ? "border-primary text-primary"
+                      : "text-muted-foreground",
+                  )}
+                  onClick={() => setUniform(ORIGINAL_UNIFORM)}
+                >
+                  Restaurar original
+                </button>
+              </div>
+            </div>
+
+            {/* ---------- Inserir ---------- */}
+            <Button
+              type="button"
+              className="w-full rounded-xl"
+              onClick={() => {
+                if (!first) return
+                onPick(
+                  first.id,
+                  "run-with-ball",
+                  first.src,
+                  first.fps,
+                  isOriginal ? undefined : uniform,
+                )
+                onOpenChange(false)
+              }}
+            >
+              Inserir no Story
+            </Button>
+          </>
         )}
       </DialogContent>
     </Dialog>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Controle de uma peça (paleta + hex)                                 */
+/* ------------------------------------------------------------------ */
+
+interface UniformPieceControlProps {
+  piece: PieceKey
+  label: string
+  value: string
+  hexDraft: string
+  onHexDraftChange: (v: string) => void
+  onPickColor: (color: string) => void
+  onApplyHex: () => void
+}
+
+function UniformPieceControl({
+  label,
+  value,
+  hexDraft,
+  onHexDraftChange,
+  onPickColor,
+  onApplyHex,
+}: UniformPieceControlProps) {
+  const isOriginal = value === "original"
+  return (
+    <div>
+      <div className="mb-1.5 flex items-center gap-2">
+        <span
+          className="h-4 w-4 rounded-full border border-border"
+          style={{
+            background: isOriginal ? "transparent" : value,
+            backgroundImage: isOriginal
+              ? "linear-gradient(135deg, transparent 44%, #dc2626 44%, #dc2626 56%, transparent 56%)"
+              : undefined,
+          }}
+        />
+        <span className="text-xs font-medium text-foreground">{label}</span>
+        {isOriginal && (
+          <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+            original
+          </span>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {UNIFORM_PALETTE.map((c) => (
+          <button
+            key={c}
+            type="button"
+            aria-label={`${label} ${c}`}
+            className={cn(
+              "h-6 w-6 rounded-full border transition-transform",
+              value === c
+                ? "border-primary ring-2 ring-primary/40"
+                : "border-border",
+              !isOriginal && "hover:scale-110",
+            )}
+            style={{ background: c }}
+            onClick={() => onPickColor(c)}
+          />
+        ))}
+      </div>
+      <div className="mt-2 flex gap-1.5">
+        <Input
+          value={hexDraft}
+          onChange={(e) => onHexDraftChange(e.target.value)}
+          placeholder="#rrggbb"
+          className="h-8 flex-1 rounded-lg text-xs"
+          inputMode="text"
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-8 rounded-lg px-3 text-xs"
+          onClick={onApplyHex}
+        >
+          Aplicar
+        </Button>
+      </div>
+    </div>
   )
 }
