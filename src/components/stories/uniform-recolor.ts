@@ -1,129 +1,95 @@
 /**
- * GoPlay Motion Avatar — Etapa 2A
- * Recoloração por camadas do futebolista: camisa, calção e meiões com
- * MÁSCARAS SEPARADAS derivadas da calibração do asset real
- * (uniform-calibrate.ts: histograma de matiz + perfil vertical + Otsu/vales).
+ * GoPlay Motion Avatar — Etapa 2A (recoloração corrigida)
  *
- * TÉCNICA (auditada e autorizada pelo usuário):
- * Cada peça tem uma janela HSV PRÓPRIA + BANDA VERTICAL PRÓPRIA por frame
- * (pieceBandsForFrame), mais exclusões globais de pele/cabelo/chuteira
- * dourada/bola acromática (inExclusion). A máscara de uma peça nunca é a
- * mesma da outra; em modo "partial" (calção/meiões indistinguíveis) as duas
- * peças são recoloridas JUNTAS com a cor do calção (o seletor sincroniza);
- * em "whole" NADA é recolorido.
+ * Consome as máscaras reconstruídas de uniform-calibrate.ts (âncora por peça +
+ * flood fill 4-conectado + janela de cor estreita com piso de saturação +
+ * exclusões duras de bola/chuteiras/sombras). A recoloração mantém o brilho
+ * (V) e a saturação RELATIVA do pixel — dobras, costuras, sombras, volumes e
+ * textura do tecido permanecem idênticos. Pixels fora da máscara são copiados
+ * byte a byte: nada externo às peças é tocado.
  *
- * O recolor preserva o BRILHO (V) por pixel — dobras, costuras, sombras,
- * volumes e textura do tecido permanecem idênticos; só matiz/saturação mudam,
- * modulados pela saturação relativa ao tecido real (refSaturation da
- * calibração). O canal alfa é intocado. Nada de filtro global de matiz.
- *
- * Performance: o sheet é decodificado UMA VEZ por sessão; máscaras e ImageData
- * de cada uma das 16 células são extraídos uma única vez na carga. O recolor
- * de uma combinação de cores roda sobre cópias desses buffers e o resultado
- * (canvas por frame) é cacheado (LRU) — a animação nunca é refeita e não há
- * processamento por frame de exibição.
+ * O sheet é decodificado UMA VEZ por sessão; máscaras das 16 células são
+ * pré-computadas na carga; o recolor de cada combinação de cores roda sobre
+ * cópias dos buffers e o resultado (canvas por frame) é cacheado (LRU).
  */
 
-import spriteUrl from "@/assets/goplaymotionavatarfutebolistacorridaspritesheet-1e319.png"
 import {
-  analyzeUniformSheet,
-  hueIn,
-  inExclusion,
-  loadSheetImage,
-  pieceBandsForFrame,
-  rgbToHsv,
-  hexToRgb,
-  hsvToRgb,
+  getUniformCalibration,
+  getSheetMasks,
+  getFrameImageData,
   SHEET_COLS,
   SHEET_FRAMES,
   SHEET_ROWS,
-  type Calibration,
+  type CalibrationEvidence,
+  type UniformPieceKey,
 } from "./uniform-calibrate"
 
 export { SHEET_COLS, SHEET_ROWS, SHEET_FRAMES } from "./uniform-calibrate"
-
-/** Atalho: calibração do asset real (memoizada em uniform-calibrate). */
-export function getUniformCalibration(): Promise<Calibration> {
-  return analyzeUniformSheet()
-}
-
-/** Janela HSV de uma peça (mantida para compatibilidade de import). */
-export interface PieceHsvRange {
-  hMin: number
-  hMax: number
-  sMin: number
-  sMax: number
-  vMin: number
-  vMax: number
-}
+export type { UniformPieceKey } from "./uniform-calibrate"
+export { getUniformCalibration }
 
 /** Matiz alvo padrão (vermelho vivo) para detecção de vazamento na prova. */
 export const PROOF_TARGET = "#e02020"
 
-/** Resultado de getPieceMask (máscara de uma peça em um frame). */
-export interface PieceMaskResult {
-  mask: Uint8Array
-  w: number
-  h: number
-}
-
 /** Sentinela "use a cor original" nos slots do seletor. */
 export const ORIGINAL_SLOT = "original"
-
-export type UniformPieceKey = "shirt" | "shorts" | "socks"
-
-/* ------------------------------------------------------------------ */
-/* Máscaras por peça (janela calibrada + banda vertical + exclusões)   */
-/* ------------------------------------------------------------------ */
-
-/**
- * Máscara da peça para UM frame (célula): Uint8Array (1 = pixel da peça).
- * Exige matiz/sat/val dentro da janela calibrada DA PEÇA, y dentro da banda
- * vertical DA PEÇA naquele frame, e fora das zonas protegidas. Alfa baixo =
- * fora. Nenhuma peça compartilha máscara: os parâmetros vêm da calibração.
- */
-export function buildPieceMask(
-  data: Uint8ClampedArray,
-  width: number,
-  height: number,
-  spec: {
-    hMin: number
-    hMax: number
-    sMin: number
-    sMax: number
-    vMin: number
-    vMax: number
-  },
-  yTop: number,
-  yBottom: number,
-): Uint8Array {
-  const mask = new Uint8Array(width * height)
-  for (let i = 0, p = 0; i < mask.length; i++, p += 4) {
-    if (data[p + 3] < 24) continue // fora do personagem
-    const [h, s, v] = rgbToHsv(data[p], data[p + 1], data[p + 2])
-    if (!hueIn(h, spec.hMin, spec.hMax)) continue
-    if (s < spec.sMin || s > spec.sMax) continue
-    if (v < spec.vMin || v > spec.vMax) continue
-    if (inExclusion(h, s, v)) continue // pele/cabelo/chuteira/bola
-    const y = Math.floor(i / width) / height
-    if (y < yTop || y >= yBottom) continue // banda vertical da peça
-    mask[i] = 1
-  }
-  return mask
-}
 
 /* ------------------------------------------------------------------ */
 /* Recolor (preserva brilho/luminosidade por pixel)                    */
 /* ------------------------------------------------------------------ */
 
-/** Saturação de referência do tecido (definida após a calibração). */
-let REF_SAT = 0.55
+/** Saturação de referência do tecido (Roxo Serenity ≈ 0,45 medido). */
+const REF_SAT = 0.45
+
+function hexToRgb(hex: string): [number, number, number] {
+  const v = hex.replace("#", "")
+  return [
+    parseInt(v.slice(0, 2), 16),
+    parseInt(v.slice(2, 4), 16),
+    parseInt(v.slice(4, 6), 16),
+  ]
+}
+
+function rgbToHsv(r: number, g: number, b: number): [number, number, number] {
+  const rr = r / 255
+  const gg = g / 255
+  const bb = b / 255
+  const max = Math.max(rr, gg, bb)
+  const min = Math.min(rr, gg, bb)
+  const d = max - min
+  let h = 0
+  if (d !== 0) {
+    if (max === rr) h = ((gg - bb) / d) % 6
+    else if (max === gg) h = (bb - rr) / d + 2
+    else h = (rr - gg) / d + 4
+    h *= 60
+    if (h < 0) h += 360
+  }
+  return [h, max === 0 ? 0 : d / max, max]
+}
+
+function hsvToRgb(h: number, s: number, v: number): [number, number, number] {
+  const c = v * s
+  const hp = h / 60
+  const x = c * (1 - Math.abs((hp % 2) - 1))
+  let r = 0
+  let g = 0
+  let b = 0
+  if (hp < 1) [r, g, b] = [c, x, 0]
+  else if (hp < 2) [r, g, b] = [x, c, 0]
+  else if (hp < 3) [r, g, b] = [0, c, x]
+  else if (hp < 4) [r, g, b] = [0, x, c]
+  else if (hp < 5) [r, g, b] = [x, 0, c]
+  else [r, g, b] = [c, 0, x]
+  const m = v - c
+  return [(r + m) * 255, (g + m) * 255, (b + m) * 255]
+}
 
 /**
  * Recolore os pixels marcados na máscara para o tom alvo PRESERVANDO o brilho
  * (V) exato do pixel original — dobras, costuras, sombras, volumes e textura
  * permanecem. A saturação do alvo é modulada pela saturação relativa do pixel
- * (REF_SAT da calibração). Alfa e pixels fora da máscara: intocados.
+ * (REF_SAT). Alfa e pixels fora da máscara: intocados.
  */
 export function recolorWithMask(
   data: Uint8ClampedArray,
@@ -145,111 +111,50 @@ export function recolorWithMask(
 }
 
 /* ------------------------------------------------------------------ */
-/* Carga do sheet, máscaras por célula e cache de recolor              */
+/* Carga do sheet + máscaras pré-computadas + cache de recolor          */
 /* ------------------------------------------------------------------ */
-
-interface CellData {
-  /** Célula recortada do sheet original (com alfa), extraída uma vez. */
-  imageData: ImageData
-  /** Máscara POR PEÇA para esta célula (janelas/bandas separadas). */
-  shirtMask: Uint8Array
-  shortsMask: Uint8Array
-  socksMask: Uint8Array
-}
 
 interface SheetData {
   width: number
   height: number
   cellW: number
   cellH: number
-  mode: Calibration["mode"]
-  cells: CellData[]
+  mode: CalibrationEvidence["mode"]
+  /** imageData por frame (original, com alfa). */
+  frames: ImageData[]
+  /** mask[piece][frame] */
+  masks: Record<UniformPieceKey, Uint8Array[]>
+  /** seed[piece][frame] — sementes antes do flood fill (prova visual). */
+  seeds: Record<UniformPieceKey, Uint8Array[]>
 }
 
-let sheetCache: SheetData | null = null
-let sheetLoadPromise: Promise<SheetData> | null = null
+let sheetCache: Promise<SheetData> | null = null
 
 /**
- * Carga do sheet + calibração + recorte das 16 células com máscaras POR PEÇA
- * (banda vertical refinada por frame) — TUDO uma única vez por sessão.
- * Falhas propagam para o chamador exibir fallback.
+ * Carga do sheet + cálculo das máscaras das 16 células — UMA única vez por
+ * sessão. Falhas propagam para o chamador exibir fallback.
  */
 export function loadSheetWithMasks(): Promise<SheetData> {
-  if (sheetCache) return Promise.resolve(sheetCache)
-  if (sheetLoadPromise) return sheetLoadPromise
-  sheetLoadPromise = (async () => {
-    const cal = await analyzeUniformSheet()
-    const img = await loadSheetImage()
-    const canvas = document.createElement("canvas")
-    canvas.width = img.naturalWidth
-    canvas.height = img.naturalHeight
-    const ctx = canvas.getContext("2d", { willReadFrequently: true })
-    if (!ctx) throw new Error("canvas 2d indisponível")
-    ctx.drawImage(img, 0, 0)
-    const cellW = cal.cellW
-    const cellH = cal.cellH
-    REF_SAT = cal.refSaturation
-    const cells: CellData[] = []
+  if (sheetCache) return sheetCache
+  sheetCache = (async () => {
+    const masks = await getSheetMasks()
+    const frames: ImageData[] = []
     for (let f = 0; f < SHEET_FRAMES; f++) {
-      const col = f % SHEET_COLS
-      const row = Math.floor(f / SHEET_COLS)
-      const c = document.createElement("canvas")
-      c.width = cellW
-      c.height = cellH
-      const cctx = c.getContext("2d", { willReadFrequently: true })!
-      cctx.drawImage(
-        ctx.canvas,
-        col * cellW,
-        row * cellH,
-        cellW,
-        cellH,
-        0,
-        0,
-        cellW,
-        cellH,
-      )
-      const imageData = cctx.getImageData(0, 0, cellW, cellH)
-      // Bandas separadas por peça neste frame (refinadas pela calibração).
-      const [bShirt, bShorts, bSocks] = pieceBandsForFrame(cal, f)
-      cells.push({
-        imageData,
-        shirtMask: buildPieceMask(
-          imageData.data,
-          cellW,
-          cellH,
-          cal.shirt,
-          bShirt[0],
-          bShirt[1],
-        ),
-        shortsMask: buildPieceMask(
-          imageData.data,
-          cellW,
-          cellH,
-          cal.shorts,
-          bShorts[0],
-          bShorts[1],
-        ),
-        socksMask: buildPieceMask(
-          imageData.data,
-          cellW,
-          cellH,
-          cal.socks,
-          bSocks[0],
-          bSocks[1],
-        ),
-      })
+      const img = await getFrameImageData(f)
+      frames.push(img)
     }
-    sheetCache = {
-      width: canvas.width,
-      height: canvas.height,
-      cellW,
-      cellH,
-      mode: cal.mode,
-      cells,
+    return {
+      width: masks.w * SHEET_COLS,
+      height: masks.h * SHEET_ROWS,
+      cellW: masks.w,
+      cellH: masks.h,
+      mode: (await getUniformCalibration()).mode,
+      frames,
+      masks: masks.masks,
+      seeds: masks.seeds,
     }
-    return sheetCache
   })()
-  return sheetLoadPromise
+  return sheetCache
 }
 
 /** Cache de frames recoloridos: "shirt|shorts|socks" → canvas por frame. */
@@ -281,24 +186,24 @@ export async function getRecoloredFrames(
   const anyCustom =
     sheet.mode !== "whole" &&
     [shirt, shorts, effSocks].some((c) => c !== ORIGINAL_SLOT)
-  const frames: HTMLCanvasElement[] = sheet.cells.map((cell) => {
+  const frames: HTMLCanvasElement[] = sheet.frames.map((src, f) => {
     const c = document.createElement("canvas")
     c.width = sheet.cellW
     c.height = sheet.cellH
     const cctx = c.getContext("2d")!
-    // Cópia do buffer original da célula — o original nunca é alterado.
+    // Cópia do buffer original do frame — o original nunca é alterado.
     const img = new ImageData(
-      new Uint8ClampedArray(cell.imageData.data),
+      new Uint8ClampedArray(src.data),
       sheet.cellW,
       sheet.cellH,
     )
     if (anyCustom) {
       if (shirt !== ORIGINAL_SLOT)
-        recolorWithMask(img.data, cell.shirtMask, shirt)
+        recolorWithMask(img.data, sheet.masks.shirt[f], shirt)
       if (shorts !== ORIGINAL_SLOT)
-        recolorWithMask(img.data, cell.shortsMask, shorts)
+        recolorWithMask(img.data, sheet.masks.shorts[f], shorts)
       if (effSocks !== ORIGINAL_SLOT)
-        recolorWithMask(img.data, cell.socksMask, effSocks)
+        recolorWithMask(img.data, sheet.masks.socks[f], effSocks)
     }
     cctx.putImageData(img, 0, 0)
     return c
@@ -321,29 +226,41 @@ export async function getOriginalFrameImageData(
   frame: number,
 ): Promise<ImageData> {
   const sheet = await loadSheetWithMasks()
-  const cell = sheet.cells[Math.max(0, Math.min(SHEET_FRAMES - 1, frame))]
+  const cell = sheet.frames[Math.max(0, Math.min(SHEET_FRAMES - 1, frame))]
   return new ImageData(
-    new Uint8ClampedArray(cell.imageData.data),
+    new Uint8ClampedArray(cell.data),
     sheet.cellW,
     sheet.cellH,
   )
 }
 
 /** Máscara de UMA peça em UM frame, para a prova visual de vazamento. */
+export interface PieceMaskResult {
+  mask: Uint8Array
+  w: number
+  h: number
+}
+
 export async function getPieceMask(
   frame: number,
   piece: UniformPieceKey,
 ): Promise<PieceMaskResult> {
   const sheet = await loadSheetWithMasks()
-  const cell = sheet.cells[Math.max(0, Math.min(SHEET_FRAMES - 1, frame))]
-  const m =
-    piece === "shirt"
-      ? cell.shirtMask
-      : piece === "shorts"
-        ? cell.shortsMask
-        : cell.socksMask
+  const f = Math.max(0, Math.min(SHEET_FRAMES - 1, frame))
+  const m = sheet.masks[piece][f]
   return { mask: m, w: sheet.cellW, h: sheet.cellH }
 }
 
-/** URL do sheet real (prova visual / fallback do painel de depuração). */
-export { spriteUrl as PROOF_SPRITE_URL }
+/** Sementes (critério de cor ANTES do flood fill) de UMA peça em UM frame. */
+export async function getPieceSeed(
+  frame: number,
+  piece: UniformPieceKey,
+): Promise<PieceMaskResult> {
+  const sheet = await loadSheetWithMasks()
+  const f = Math.max(0, Math.min(SHEET_FRAMES - 1, frame))
+  const s = sheet.seeds[piece][f]
+  return { mask: s, w: sheet.cellW, h: sheet.cellH }
+}
+
+// A URL do sheet é exportada por uniform-calibrate via getSheetSrc (prova visual
+// usa getOriginalFrameImageData/getPieceMask — não precisa da URL crua aqui).

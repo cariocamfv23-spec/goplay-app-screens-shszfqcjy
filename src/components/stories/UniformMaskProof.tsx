@@ -1,17 +1,27 @@
 /**
  * GoPlay Motion Avatar — Etapa 2A
- * PROVA VISUAL DAS MÁSCARAS (/debug/avatar-mask): cada peça isolada sobre o
- * frame original, com a recoloração de prova (PROOF_TARGET) e evidências
- * numéricas da calibração. O usuário valida aqui se a máscara vaza (bola, pele,
- * chuteiras, sombras) ANTES de recolorir de verdade.
+ * PROVA VISUAL DAS MÁSCARAS (/debug/avatar-mask)
+ *
+ * Mostra, para o frame selecionado:
+ * 1. sprite original;
+ * 2. máscara ISOLADA de cada peça (cores de diagnóstico contrastantes);
+ * 3. sobreposição de TODAS as máscaras sobre o personagem (vazamento fica
+ *    visível como mancha colorida em pele/bola/chuteiras/sombras);
+ * 4. resultado recolorido com PROOF_TARGET (vermelho vivo);
+ * 5. sementes (critério de cor antes do flood fill) — evidencia o que a
+ *    janela de cor atinge e o que a ancoragem excluiu;
+ * 6. comparação das 16 frames recoloridas (galeria de prova).
+ *
+ * Vazou cor para pele, bola, chuteiras ou sombras? NÃO recolorir — reportar.
  */
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 import {
   PROOF_TARGET,
   SHEET_FRAMES,
   getOriginalFrameImageData,
   getPieceMask,
+  getPieceSeed,
   getUniformCalibration,
   recolorWithMask,
   type UniformPieceKey,
@@ -23,6 +33,13 @@ const PIECE_LABEL: Record<UniformPieceKey, string> = {
   shirt: "Camisa",
   shorts: "Calção",
   socks: "Meiões",
+}
+
+/** Diagnóstico: cores BEM contrastantes entre si e com o uniforme real. */
+const PIECE_TINT: Record<UniformPieceKey, [number, number, number]> = {
+  shirt: [224, 32, 32], // vermelho vivo
+  shorts: [32, 160, 224], // azul ciano
+  socks: [250, 204, 21], // amarelo
 }
 
 function maskToImageData(
@@ -50,7 +67,13 @@ function imageDataToCanvas(img: ImageData): HTMLCanvasElement {
   return c
 }
 
-function Cell({ canvas }: { canvas: HTMLCanvasElement | null }) {
+function Cell({
+  canvas,
+  label,
+}: {
+  canvas: HTMLCanvasElement | null
+  label?: string
+}) {
   const ref = (node: HTMLDivElement | null) => {
     if (node) {
       node.replaceChildren()
@@ -58,18 +81,35 @@ function Cell({ canvas }: { canvas: HTMLCanvasElement | null }) {
     }
   }
   return (
-    <div
-      ref={ref}
-      className="h-40 w-40 rounded-lg border border-white/10 bg-[repeating-conic-gradient(#27272a_0%_25%,#3f3f46_0%_50%)] bg-[length:16px_16px]"
-      style={{ imageRendering: "pixelated" }}
-    />
+    <div>
+      {label && (
+        <p className="mb-1 text-xs font-semibold text-zinc-400">{label}</p>
+      )}
+      <div
+        ref={ref}
+        className="h-40 w-40 rounded-lg border border-white/10 bg-[repeating-conic-gradient(#27272a_0%_25%,#3f3f46_0%_50%)] bg-[length:16px_16px]"
+        style={{ imageRendering: "pixelated" }}
+      />
+    </div>
   )
 }
 
 export default function UniformMaskProof() {
   const [frame, setFrame] = useState(0)
   const [original, setOriginal] = useState<HTMLCanvasElement | null>(null)
+  const [masksOnly, setMasksOnly] =
+    useState<Record<UniformPieceKey, HTMLCanvasElement | null>>({
+      shirt: null,
+      shorts: null,
+      socks: null,
+    })
   const [overlays, setOverlays] =
+    useState<Record<UniformPieceKey, HTMLCanvasElement | null>>({
+      shirt: null,
+      shorts: null,
+      socks: null,
+    })
+  const [seeds, setSeeds] =
     useState<Record<UniformPieceKey, HTMLCanvasElement | null>>({
       shirt: null,
       shorts: null,
@@ -81,6 +121,7 @@ export default function UniformMaskProof() {
       shorts: null,
       socks: null,
     })
+  const [allFrames, setAllFrames] = useState<HTMLCanvasElement[] | null>(null)
   const [evidence, setEvidence] = useState<string>("")
   const [error, setError] = useState<string | null>(null)
 
@@ -93,54 +134,81 @@ export default function UniformMaskProof() {
           getUniformCalibration(),
         ])
         if (cancelled) return
-        const origCanvas = imageDataToCanvas(orig)
-        setOriginal(origCanvas)
-        const nextOverlays: typeof overlays = {
-          shirt: null,
-          shorts: null,
-          socks: null,
-        }
-        const nextRecolors: typeof recolors = {
-          shirt: null,
-          shorts: null,
-          socks: null,
-        }
+        setOriginal(imageDataToCanvas(orig))
+
+        const nextMasks = { ...masksOnly }
+        const nextOverlays = { ...overlays }
+        const nextSeeds = { ...seeds }
+        const nextRecolors = { ...recolors }
         for (const piece of PIECES) {
-          const { mask, w, h } = await getPieceMask(frame, piece)
+          const [{ mask, w, h }, seedRes] = await Promise.all([
+            getPieceMask(frame, piece),
+            getPieceSeed(frame, piece),
+          ])
           if (cancelled) return
-          const tint =
-            piece === "shirt"
-              ? [224, 32, 32]
-              : piece === "shorts"
-                ? [32, 160, 224]
-                : [250, 204, 21]
-          nextOverlays[piece] = imageDataToCanvas(
-            maskToImageData(mask, w, h, tint as [number, number, number]),
+          const tint = PIECE_TINT[piece]
+          nextMasks[piece] = imageDataToCanvas(
+            maskToImageData(mask, w, h, tint),
           )
-          const recolored = new ImageData(
+          nextSeeds[piece] = imageDataToCanvas(
+            maskToImageData(seedRes.mask, w, h, tint),
+          )
+
+          // Sobreposição: original + máscara 55% opaca por cima.
+          const ov = new ImageData(
             new Uint8ClampedArray(orig.data),
             orig.width,
             orig.height,
           )
-          recolorWithMask(recolored.data, mask, PROOF_TARGET)
-          nextRecolors[piece] = imageDataToCanvas(recolored)
+          for (let i = 0, p = 0; i < mask.length; i++, p += 4) {
+            if (!mask[i]) continue
+            ov.data[p] = ov.data[p] * 0.45 + tint[0] * 0.55
+            ov.data[p + 1] = ov.data[p + 1] * 0.45 + tint[1] * 0.55
+            ov.data[p + 2] = ov.data[p + 2] * 0.45 + tint[2] * 0.55
+          }
+          nextOverlays[piece] = imageDataToCanvas(ov)
+
+          // Recolor de prova (vermelho vivo) da peça isolada.
+          const rec = new ImageData(
+            new Uint8ClampedArray(orig.data),
+            orig.width,
+            orig.height,
+          )
+          recolorWithMask(rec.data, mask, PROOF_TARGET)
+          nextRecolors[piece] = imageDataToCanvas(rec)
         }
         if (cancelled) return
+        setMasksOnly(nextMasks)
         setOverlays(nextOverlays)
+        setSeeds(nextSeeds)
         setRecolors(nextRecolors)
+
+        // Comparação das 16 frames com as 3 peças recoloridas em cores de
+        // diagnóstico (cada peça numa cor diferente, vazamento fica óbvio).
+        const gallery: HTMLCanvasElement[] = []
+        for (let f = 0; f < SHEET_FRAMES; f++) {
+          const base = await getOriginalFrameImageData(f)
+          for (const piece of PIECES) {
+            const { mask } = await getPieceMask(f, piece)
+            recolorWithMask(
+              base.data,
+              mask,
+              `#${PIECE_TINT[piece].map((c) => c.toString(16).padStart(2, "0")).join("")}`,
+            )
+          }
+          gallery.push(imageDataToCanvas(base))
+        }
+        if (cancelled) return
+        setAllFrames(gallery)
+
         const pct = (n: number) => `${(n * 100).toFixed(1)}%`
         setEvidence(
           [
             `modo: ${cal.mode.toUpperCase()}`,
-            `célula ${cal.cellW}×${cal.cellH}`,
-            `uniforme: ${cal.evidence.garmentPixels.toLocaleString("pt-BR")} px (${pct(cal.evidence.garmentPctOfOpaque)} dos opacos)`,
-            ...cal.evidence.pieces.map(
+            `pixels opacos (frame 0): ${cal.opaquePixels.toLocaleString("pt-BR")}`,
+            ...cal.pieces.map(
               (p) =>
-                `${PIECE_LABEL[p.piece]}: ${p.pixels.toLocaleString("pt-BR")} px (${pct(p.pctOfGarment)} do uniforme), matiz ${p.hueMean.toFixed(0)}°±${p.hueStd.toFixed(0)}, S ${p.sP5.toFixed(2)}–${p.sP95.toFixed(2)}`,
-            ),
-            ...cal.evidence.runs.map(
-              (r, i) =>
-                `run ${i + 1}: y ${r.start.toFixed(2)}–${r.end.toFixed(2)} (${r.pixels.toLocaleString("pt-BR")} px)`,
+                `${PIECE_LABEL[p.piece]}: ${p.pixels.toLocaleString("pt-BR")} px marcados (${pct(p.pctOfOpaque)} dos opacos do frame)`,
             ),
           ].join("\n"),
         )
@@ -151,12 +219,9 @@ export default function UniformMaskProof() {
     return () => {
       cancelled = true
     }
-  }, [frame])
+  }, [frame]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const frameButtons = useMemo(
-    () => Array.from({ length: SHEET_FRAMES }, (_, i) => i),
-    [],
-  )
+  const frameButtons = Array.from({ length: SHEET_FRAMES }, (_, i) => i)
 
   return (
     <div className="min-h-screen bg-zinc-950 p-4 text-zinc-100">
@@ -164,14 +229,15 @@ export default function UniformMaskProof() {
         Prova de máscaras do uniforme — Motion Avatar 2A
       </h1>
       <p className="mt-1 text-sm text-zinc-400">
-        Cada peça isolada sobre o frame original + recoloração de prova (
-        {PROOF_TARGET}). Vazou cor para pele, bola, chuteiras ou sombras? NÃO
-        recolorir — reportar o vazamento.
+        Máscaras por âncora + flood fill. Vazou cor em pele, bola, chuteiras ou
+        sombras? NÃO recolorir — reportar o vazamento.
       </p>
+
       <div className="mt-3 flex flex-wrap gap-1">
         {frameButtons.map((i) => (
           <button
             key={i}
+            type="button"
             onClick={() => setFrame(i)}
             className={`h-7 w-7 rounded text-xs ${
               i === frame
@@ -183,36 +249,59 @@ export default function UniformMaskProof() {
           </button>
         ))}
       </div>
+
       {error ? (
         <p className="mt-4 text-sm text-red-400">Erro: {error}</p>
       ) : (
         <>
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div>
-              <p className="mb-1 text-xs font-semibold text-zinc-400">
-                Frame {frame} — original
-              </p>
-              <Cell canvas={original} />
-            </div>
+            <Cell canvas={original} label={`Frame ${frame} — original`} />
             {PIECES.map((piece) => (
-              <div key={piece}>
-                <p className="mb-1 text-xs font-semibold text-zinc-400">
-                  {PIECE_LABEL[piece]} — máscara isolada
-                </p>
-                <Cell canvas={overlays[piece]} />
-              </div>
+              <Cell
+                key={piece}
+                canvas={masksOnly[piece]}
+                label={`${PIECE_LABEL[piece]} — máscara isolada`}
+              />
             ))}
           </div>
+
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {PIECES.map((piece) => (
-              <div key={piece}>
-                <p className="mb-1 text-xs font-semibold text-zinc-400">
-                  {PIECE_LABEL[piece]} — recolorida ({PROOF_TARGET})
-                </p>
-                <Cell canvas={recolors[piece]} />
-              </div>
+              <Cell
+                key={piece}
+                canvas={overlays[piece]}
+                label={`${PIECE_LABEL[piece]} — sobreposta ao personagem`}
+              />
+            ))}
+            <Cell
+              canvas={recolors.shirt}
+              label={`Camisa recolorida (${PROOF_TARGET})`}
+            />
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {PIECES.map((piece) => (
+              <Cell
+                key={piece}
+                canvas={seeds[piece]}
+                label={`${PIECE_LABEL[piece]} — sementes (antes do flood fill)`}
+              />
+            ))}
+            <Cell
+              canvas={recolors.shorts}
+              label={`Calção recolorido (${PROOF_TARGET})`}
+            />
+          </div>
+
+          <h2 className="mt-6 text-sm font-bold">
+            Comparação das 16 frames — 3 peças em cores de diagnóstico
+          </h2>
+          <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-8">
+            {(allFrames ?? []).map((c, i) => (
+              <Cell key={i} canvas={c} label={`#${i}`} />
             ))}
           </div>
+
           <pre className="mt-4 whitespace-pre-wrap rounded-lg bg-zinc-900 p-3 text-xs text-zinc-300">
             {evidence || "calibrando…"}
           </pre>

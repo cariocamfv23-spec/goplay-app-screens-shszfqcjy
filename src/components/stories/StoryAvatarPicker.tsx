@@ -23,7 +23,10 @@ import {
   StoryAvatarUniformSprite,
   type UniformColors,
 } from "./StoryAvatarUniformSprite"
-import { analyzeUniformSheet, type Calibration } from "./uniform-calibrate"
+import {
+  getUniformCalibration,
+  type CalibrationEvidence,
+} from "./uniform-calibrate"
 
 export interface UniformPreset {
   label: string
@@ -89,7 +92,7 @@ export function StoryAvatarPicker({
   onPick,
 }: StoryAvatarPickerProps) {
   const [uniform, setUniform] = useState<UniformColors>(ORIGINAL_UNIFORM)
-  const [cal, setCal] = useState<Calibration | null>(null)
+  const [cal, setCal] = useState<CalibrationEvidence | null>(null)
   const [calFailed, setCalFailed] = useState(false)
   const [hexDraft, setHexDraft] = useState<Record<PieceKey, string>>({
     shirt: "",
@@ -101,7 +104,7 @@ export function StoryAvatarPicker({
   useEffect(() => {
     if (!open || cal || calFailed) return
     let cancelled = false
-    analyzeUniformSheet()
+    getUniformCalibration()
       .then((c) => {
         if (!cancelled) setCal(c)
       })

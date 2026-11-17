@@ -20,6 +20,9 @@ import futebolistaCorridaSheet from "@/assets/goplaymotionavatarfutebolistacorri
 /** Sufixo anti-cache PWA (padrão do projeto: novo valor a cada asset novo). */
 const MOTION_AVATAR_CACHE_BUSTER = "mv-poc-1"
 
+/** Mesmo buster, exportado para o pipeline de recoloração do uniforme. */
+export const MOTION_AVATAR_SHEET_BUSTER = MOTION_AVATAR_CACHE_BUSTER
+
 export interface MotionAvatarDef {
   /** id estável persistido no elemento (stories.elements.avatarId). */
   id: string

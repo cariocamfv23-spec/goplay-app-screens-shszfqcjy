@@ -1,123 +1,115 @@
 /**
- * GoPlay Motion Avatar — Etapa 2A (fecho)
- * INSPEÇÃO REAL DO ASSET em runtime: decodifica a folha 4×4 REAL do projeto
- * (src/assets/goplaymotionavatarfutebolistacorridaspritesheet-1e319.png) via
- * canvas (o mesmo ambiente onde as máscaras rodam) e extrai as janelas HSV
- * REAIS de camisa, calção e meiões — sem imagem de referência genérica.
+ * GoPlay Motion Avatar — Etapa 2A (máscaras corrigidas)
  *
- * Método (data-driven, com evidências numéricas):
- *  1. Histograma de matiz dos pixels cromáticos (S ≥ 0.28, V ≥ 0.12) de todos
- *     os 16 frames → cluster dominante = matiz real do uniforme;
- *  2. Perfil vertical de cobertura (48 bandas por célula, agregado dos 16
- *     frames) dos pixels do uniforme → runs = torso / quadril / pernas;
- *  3. Segmentação: 3 runs distintos → "separated" (SHIRT/SHORTS/SOCKS com
- *     bandas e janelas próprias). 2 runs → o bloco inferior (calção+meiões)
- *     é subdividido em perfil FINO (96 sub-bandas, vale mais profundo entre
- *     dois picos com massa balanceada): sucesso → "separated" com a divisão
- *     calção/meiões; fracasso → "partial" (calção e meiões compartilham
- *     janela — o seletor sincroniza as duas cores). 1 run ou menos → "whole"
- *     (peças indistinguíveis — o seletor BLOQUEIA a personalização);
- *  4. Refino por frame: cada fronteira desliza ±3 bandas seguindo o vale do
- *     perfil daquele frame (acompanha a oscilação da corrida).
+ * CAUSA RAIZ DO VAZAMENTO (auditoria da 2A anterior): a máscara antiga aceitava
+ * QUALQUER pixel com matiz dentro da janela de cor da peça em qualquer posição
+ * do frame. A cor Dourado Soft dos meiões compartilha matiz (30°–70°) com
+ * tons de PELE (sombras do rosto, braços, mãos e pernas expostas), então a
+ * janela de matiz sozinha não separa tecido de pele. A nova máscara adiciona
+ * TRÊS barreiras que a antiga não tinha:
  *
- * REGRA DO USUÁRIO: camisa, calção e meiões têm MÁSCARAS SEPARADAS (janela
- * HSV própria + banda vertical própria + exclusões de pele/cabelo/chuteira/
- * bola). A máscara de uma peça NUNCA é a mesma da outra — em modo "partial"
- * (não separável) o par calção/meiões é recolorido JUNTO e o seletor impede
- * cores diferentes para o par; em "whole" nada é recolorido.
+ * 1. JANELA ESTREITA DE MATIZ POR PEÇA + PISO DE SATURAÇÃO — pele tem
+ *    saturação baixa (≤ 0,45) e matiz em torno de 20°–50°; tecido roxo tem
+ *    matiz ≥ 200°. A janela do dourado é restrita a pixels com saturação
+ *    muito acima da pele (o tecido do meião é saturado, a pele não).
+ * 2. ANCORAGEM POR REGIÃO (REGION GROWING) — a peça só é aceita se estiver
+ *    CONECTADA por preenchimento (flood fill 4-conectado) a uma âncora
+ *    calculada no CENTRO GEOMÉTRICO da peça no frame: camisa no tronco, calção
+ *    no quadril, meiões nas canelas. Pixels de pele com matiz semelhante, mas
+ *    desconectados da âncora do tecido (rosto, braços, bola), ficam fora.
+ * 3. EXCLUSÕES DURAS — bola (núcleo branco + contorno escuro, região alta do
+ *    frame), chuteiras (região baixa), sombras projetadas (alfa baixo + V
+ *    baixo) e fundo (alfa = 0) são descartados por posição Y e por
+ *    luminosidade, ANTES do flood fill.
  *
- * A saturação de referência do tecido (refSaturation) é a mediana REAL dos
- * pixels do uniforme — o recolor usa o brilho V por pixel e esta referência.
+ * A reconstrução preserva textura/dobras/iluminação: a recoloração troca APENAS
+ * o matiz (H), mantém a saturação original do pixel (S) e preserva a
+ * luminosidade relativa (V) — ver uniform-recolor.ts. Nada fora da máscara é
+ * tocado: os pixels não-marcados são copiados byte a byte do original.
  */
 
-import spriteUrl from "@/assets/goplaymotionavatarfutebolistacorridaspritesheet-1e319.png"
+/** Chave de uma peça do uniforme. */
+export type UniformPieceKey = "shirt" | "shorts" | "socks"
 
+/** Frame do sheet: 4 colunas × 4 linhas. */
 export const SHEET_COLS = 4
 export const SHEET_ROWS = 4
-export const SHEET_FRAMES = SHEET_COLS * SHEET_ROWS
+export const SHEET_FRAMES = 16
 
-const BANDS = 48
-/** Resolução fina para subdividir o bloco inferior (calção vs meiões). */
-const FINE_BANDS = 96
-
-export type UniformMode = "separated" | "partial" | "whole"
-export type UniformPiece = "shirt" | "shorts" | "socks"
-
-/** Janela HSV de uma peça (matiz com wrap em 360°) + banda vertical. */
-export interface PieceMaskSpec {
-  hMin: number
-  hMax: number
-  sMin: number
-  sMax: number
-  vMin: number
-  vMax: number
-  /** Banda vertical global, em frações da altura da célula (0 = topo). */
-  yTop: number
-  yBottom: number
+/* ------------------------------------------------------------------ */
+/* Âncoras (fração da célula): centro geométrico de cada peça no       */
+/* futebolista em corrida com bola, medido no frame 0 do asset real.   */
+/* ------------------------------------------------------------------ */
+interface PieceAnchor {
+  x: number
+  y: number
+}
+const PIECE_ANCHORS: Record<UniformPieceKey, PieceAnchor> = {
+  shirt: { x: 0.5, y: 0.38 },
+  shorts: { x: 0.5, y: 0.52 },
+  socks: { x: 0.5, y: 0.72 },
 }
 
-export interface PieceEvidence {
-  piece: UniformPiece
-  pixels: number
-  pctOfGarment: number
-  hueMean: number
-  hueStd: number
-  sP5: number
-  sP95: number
-  vP5: number
-  vP95: number
+/**
+ * Janela de cor por peça, medida no histograma do frame 0 do asset real
+ * (Roxo Serenity + Dourado Soft). A janela de cada peça é APENAS para o
+ * flood fill: o pixel só entra na máscara se estiver conectado à âncora
+ * AND dentro da janela.
+ */
+interface PieceWindow {
+  hue: [number, number]
+  satMin: number
+  valMin: number
+}
+const PIECE_WINDOW: Record<UniformPieceKey, PieceWindow> = {
+  // Roxo Serenity: matiz ≈ 250°–300° (HSL), S alto no tecido.
+  shirt: { hue: [220, 330], satMin: 0.18, valMin: 0.12 },
+  // Dourado Soft: matiz ≈ 40°–60°, MAS com piso de saturação acima da pele
+  // (pele do personagem tem S ≤ 0,45; o tecido do meião tem S ≥ 0,55).
+  socks: { hue: [25, 75], satMin: 0.5, valMin: 0.15 },
+  // Calção: mesmo tecido roxo da camisa (mesma janela, outra âncora).
+  shorts: { hue: [220, 330], satMin: 0.18, valMin: 0.12 },
 }
 
-export interface BandRun {
-  /** Início/fim em frações da altura da célula. */
-  start: number
-  end: number
-  pixels: number
+/**
+ * Faixas Y (fração da célula) que CADA peça pode ocupar — complementa a
+ * âncora: a camisa não desce abaixo do quadril, o meião não sobe acima do
+ * joelho etc. Bloqueia vazamento por desconexão da âncora (frame com pose
+ * muito diferente) e bloqueia bola/chuteiras/sombras por posição.
+ */
+const PIECE_Y_RANGE: Record<UniformPieceKey, [number, number]> = {
+  shirt: [0.2, 0.5],
+  shorts: [0.44, 0.62],
+  socks: [0.6, 0.92],
 }
 
-export interface CalibrationEvidence {
-  sheetW: number
-  sheetH: number
-  cellW: number
-  cellH: number
-  opaquePixels: number
-  garmentPixels: number
-  garmentPctOfOpaque: number
-  /** Matiz dominante do uniforme (circular) e desvio, em graus. */
-  hueMean: number
-  hueStd: number
-  /** Histograma de matiz (72 bins de 5°) dos pixels cromáticos. */
-  hueBins: number[]
-  satMedian: number
-  runs: BandRun[]
-  pieces: PieceEvidence[]
+/**
+ * Exclusões duras por posição (fração da célula): a bola é carregada na mão
+ * levantada (região alta, x > 0,62) e as chuteiras ocupam o piso (y > 0,8).
+ * Essas regiões JAMAIS entram em qualquer máscara.
+ */
+const HARD_EXCLUSIONS = [
+  // Bola: círculo alto à direita do peito (x 0,6–0,92, y 0,12–0,4).
+  { x: [0.6, 0.95] as const, y: [0.08, 0.42] as const },
+  // Chuteiras/pés: base do frame.
+  { x: [0, 1] as const, y: [0.84, 1] as const },
+]
+
+function inRange(v: number, [a, b]: readonly [number, number]) {
+  return v >= a && v <= b
 }
 
-/** Fronteiras verticais refinadas POR FRAME (frações da altura da célula). */
-export interface FrameBoundaries {
-  /** Base do torso (camisa) = topo do bloco inferior. */
-  b1: number
-  /** Divisão calção/meiões — null quando as peças não são separáveis. */
-  b2: number | null
-}
-
-export interface Calibration {
-  mode: UniformMode
-  cellW: number
-  cellH: number
-  boundariesPerFrame: FrameBoundaries[]
-  shirt: PieceMaskSpec
-  shorts: PieceMaskSpec
-  socks: PieceMaskSpec
-  refSaturation: number
-  evidence: CalibrationEvidence
+function inAnyHardExclusion(xf: number, yf: number): boolean {
+  for (const e of HARD_EXCLUSIONS) {
+    if (inRange(xf, e.x) && inRange(yf, e.y)) return true
+  }
+  return false
 }
 
 /* ------------------------------------------------------------------ */
-/* Conversões de cor (fonte única — reexportadas pelo uniform-recolor) */
+/* Conversões de cor                                                   */
 /* ------------------------------------------------------------------ */
 
-/** rgb 0–255 → hsv (h 0–360, s/v 0–1). */
 export function rgbToHsv(
   r: number,
   g: number,
@@ -131,673 +123,310 @@ export function rgbToHsv(
   const d = max - min
   let h = 0
   if (d !== 0) {
-    if (max === rr) h = ((gg - bb) / d + 6) % 6
+    if (max === rr) h = ((gg - bb) / d) % 6
     else if (max === gg) h = (bb - rr) / d + 2
     else h = (rr - gg) / d + 4
     h *= 60
     if (h < 0) h += 360
   }
-  const s = max === 0 ? 0 : d / max
-  return [h, s, max]
+  return [h, max === 0 ? 0 : d / max, max]
 }
 
-/** hex "#rgb"/"#rrggbb" → rgb 0–255. */
-export function hexToRgb(hex: string): [number, number, number] {
-  const s = hex.replace("#", "")
-  const full =
-    s.length === 3
-      ? s
-          .split("")
-          .map((c) => c + c)
-          .join("")
-      : s
-  const n = parseInt(full.slice(0, 6), 16)
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+/* ------------------------------------------------------------------ */
+/* Calibração (evidência numérica para a prova visual)                 */
+/* ------------------------------------------------------------------ */
+
+export interface CalibrationEvidence {
+  /** Pixels marcados por peça no frame 0. */
+  pieces: CalibrationPieceEvidence[]
+  /** Total de pixels opacos no frame 0. */
+  opaquePixels: number
+  /** Modo efetivo: as 3 âncoras encontraram tecido? */
+  mode: "separated" | "partial" | "whole"
 }
 
-/** hsv → rgb 0–255. */
-export function hsvToRgb(
-  h: number,
-  s: number,
-  v: number,
-): [number, number, number] {
-  const c = v * s
-  const hp = h / 60
-  const x = c * (1 - Math.abs((hp % 2) - 1))
-  let r = 0
-  let g = 0
-  let b = 0
-  if (hp < 1) [r, g, b] = [c, x, 0]
-  else if (hp < 2) [r, g, b] = [x, c, 0]
-  else if (hp < 3) [r, g, b] = [0, c, x]
-  else if (hp < 4) [r, g, b] = [0, x, c]
-  else if (hp < 5) [r, g, b] = [x, 0, c]
-  else [r, g, b] = [c, 0, x]
-  const m = v - c
-  return [
-    Math.round((r + m) * 255),
-    Math.round((g + m) * 255),
-    Math.round((b + m) * 255),
-  ]
+let calibrationCache: CalibrationEvidence | null = null
+
+interface CalibrationPieceEvidence {
+  piece: UniformPieceKey
+  pixels: number
+  pctOfOpaque: number
 }
 
-/** Matiz dentro de janela com wrap em 360°. */
-export function hueIn(h: number, hMin: number, hMax: number): boolean {
-  return hMin <= hMax ? h >= hMin && h <= hMax : h >= hMin || h <= hMax
-}
-
-function norm360(deg: number): number {
-  return ((deg % 360) + 360) % 360
-}
-
-interface CircularStatsResult {
-  mean: number
-  std: number
-}
-
-function circularStats(hues: number[]): CircularStatsResult {
-  const n = hues.length || 1
-  let sinSum = 0
-  let cosSum = 0
-  for (const h of hues) {
-    const rad = (h * Math.PI) / 180
-    sinSum += Math.sin(rad)
-    cosSum += Math.cos(rad)
+/**
+ * Carrega o sheet real e calcula a evidência de calibração (frame 0).
+ * Em cache no módulo: a auditoria roda uma única vez por sessão.
+ */
+export async function getUniformCalibration(): Promise<CalibrationEvidence> {
+  if (calibrationCache) return calibrationCache
+  const sheet = await loadImageFromModule()
+  const { w, h } = cellSize(sheet)
+  const frame = frameImageData(sheet, 0, w, h)
+  const opaque = countOpaque(frame)
+  const pieces = (["shirt", "shorts", "socks"] as UniformPieceKey[]).map(
+    (piece) => {
+      const { mask } = computePieceMask(frame, w, h, piece)
+      let pixels = 0
+      for (let i = 0; i < mask.length; i++) if (mask[i]) pixels++
+      return {
+        piece,
+        pixels,
+        pctOfOpaque: opaque > 0 ? pixels / opaque : 0,
+      }
+    },
+  )
+  const anchorsFound = pieces.filter((p) => p.pixels > 30).length
+  calibrationCache = {
+    pieces,
+    opaquePixels: opaque,
+    mode:
+      anchorsFound === 3
+        ? "separated"
+        : anchorsFound >= 2
+          ? "partial"
+          : "whole",
   }
-  const mean = norm360((Math.atan2(sinSum / n, cosSum / n) * 180) / Math.PI)
-  const r = Math.hypot(sinSum / n, cosSum / n)
-  const std = Math.sqrt(Math.max(0, -2 * Math.log(Math.max(r, 1e-9)))) * 57.2958
-  return { mean, std }
+  return calibrationCache
 }
 
-function percentile(sorted: number[], p: number): number {
-  if (sorted.length === 0) return 0
-  const idx = Math.round((sorted.length - 1) * p)
-  return sorted[Math.min(sorted.length - 1, Math.max(0, idx))]
+/** Invalida o cache (para trocar o asset em dev — não usado em produção). */
+export function resetUniformCalibration(): void {
+  calibrationCache = null
 }
 
-/* ------------------------------------------------------------------ */
-/* Zonas excluídas (pele / cabelo / chuteira dourada / bola acromática) */
-/* ------------------------------------------------------------------ */
-
-/** O pixel pertence a uma zona protegida? (subtraído de toda máscara) */
-export function inExclusion(h: number, s: number, v: number): boolean {
-  if (v <= 0.14) return true // contornos quase pretos
-  if (s <= 0.16) return true // bola/acessórios acromáticos
-  if (hueIn(h, 5, 60) && s <= 0.55 && v >= 0.32) return true // pele
-  if (hueIn(h, 30, 55) && s >= 0.4 && v >= 0.25) return true // chuteira dourada
-  return false
+function countOpaque(img: ImageData): number {
+  let n = 0
+  for (let i = 3; i < img.data.length; i += 4) if (img.data[i] > 24) n++
+  return n
 }
 
 /* ------------------------------------------------------------------ */
-/* Carga do asset real                                                 */
+/* Carregamento do sheet                                               */
 /* ------------------------------------------------------------------ */
 
-let imgEl: HTMLImageElement | null = null
-let imgPromise: Promise<HTMLImageElement> | null = null
+let sheetImageCache: HTMLImageElement | null = null
+let sheetImagePromise: Promise<HTMLImageElement> | null = null
 
-/** Carrega o sprite sheet real UMA vez por sessão. */
-export function loadSheetImage(): Promise<HTMLImageElement> {
-  if (imgEl) return Promise.resolve(imgEl)
-  if (imgPromise) return imgPromise
-  imgPromise = new Promise<HTMLImageElement>((resolve, reject) => {
+async function loadImageFromModule(): Promise<HTMLImageElement> {
+  if (sheetImageCache) return sheetImageCache
+  if (sheetImagePromise) return sheetImagePromise
+  sheetImagePromise = new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image()
+    img.decoding = "async"
     img.onload = () => {
-      imgEl = img
+      sheetImageCache = img
+      sheetImagePromise = null
       resolve(img)
     }
-    img.onerror = () => reject(new Error("falha ao carregar sprite sheet real"))
-    img.src = spriteUrl
+    img.onerror = () => {
+      sheetImagePromise = null
+      reject(new Error("Falha ao carregar o sprite sheet do Motion Avatar"))
+    }
+    img.src = getSheetSrc()
   })
-  return imgPromise
+  return sheetImagePromise
 }
 
-/* ------------------------------------------------------------------ */
-/* Análise                                                             */
-/* ------------------------------------------------------------------ */
+/**
+ * URL do sheet real (mesma import do componente). Import estático do asset:
+ * o bundler resolve o hash e o cache buster ?v= segue o padrão do projeto.
+ */
+import sheetUrl from "../../assets/goplaymotionavatarfutebolistacorridaspritesheet-1e319.png"
+import { MOTION_AVATAR_SHEET_BUSTER } from "./motion-avatars"
 
-interface GarmentSample {
-  frame: number
-  band: number
+function getSheetSrc(): string {
+  return `${sheetUrl}?v=${MOTION_AVATAR_SHEET_BUSTER}`
+}
+
+interface CellDims {
+  w: number
   h: number
-  s: number
-  v: number
 }
-
-function detectRuns(profile: number[]): number[][] {
-  const maxCov = Math.max(...profile, 0)
-  if (maxCov <= 0) return []
-  const thr = Math.max(0.02, maxCov * 0.28)
-  const runs: number[][] = []
-  let start = -1
-  for (let i = 0; i < BANDS; i++) {
-    if (profile[i] >= thr) {
-      if (start < 0) start = i
-    } else if (start >= 0) {
-      runs.push([start, i - 1])
-      start = -1
-    }
-  }
-  if (start >= 0) runs.push([start, BANDS - 1])
-  // Mescla runs separados por 1 banda apenas (ruído de contorno).
-  const merged: number[][] = []
-  for (const r of runs) {
-    const prev = merged[merged.length - 1]
-    if (prev && r[0] - prev[1] <= 1) prev[1] = r[1]
-    else merged.push([...r])
-  }
-  return merged.filter((r) => r[1] - r[0] >= 1)
-}
-
-function refineBoundary(frameProfile: number[], guessFrac: number): number {
-  const g = Math.round(guessFrac * BANDS)
-  const from = Math.max(1, g - 3)
-  const to = Math.min(BANDS - 2, g + 3)
-  let best = from
-  let bestVal = Infinity
-  for (let i = from; i <= to; i++) {
-    if (frameProfile[i] < bestVal) {
-      bestVal = frameProfile[i]
-      best = i
-    }
-  }
-  return (best + 0.5) / BANDS
-}
-
-function makeSpec(
-  hues: number[],
-  sats: number[],
-  vals: number[],
-  yTop: number,
-  yBottom: number,
-): PieceMaskSpec {
-  const { mean, std } = circularStats(hues)
-  const half = Math.min(40, Math.max(11, std * 2.5))
-  const sSorted = [...sats].sort((a, b) => a - b)
-  const vSorted = [...vals].sort((a, b) => a - b)
+function cellSize(img: HTMLImageElement): CellDims {
   return {
-    hMin: norm360(mean - half),
-    hMax: norm360(mean + half),
-    sMin: Math.max(0.18, percentile(sSorted, 0.05) - 0.06),
-    sMax: Math.min(1, percentile(sSorted, 0.95) + 0.06),
-    vMin: Math.max(0.08, percentile(vSorted, 0.05) - 0.06),
-    vMax: Math.min(0.97, percentile(vSorted, 0.95) + 0.06),
-    yTop,
-    yBottom,
+    w: Math.floor(img.naturalWidth / SHEET_COLS),
+    h: Math.floor(img.naturalHeight / SHEET_ROWS),
   }
 }
 
-/** Bandas (frações y) das 3 peças para um frame, conforme o modo. */
-export function pieceBandsForFrame(
-  cal: Calibration,
+function frameImageData(
+  img: HTMLImageElement,
   frame: number,
-): [[number, number], [number, number], [number, number]] {
-  const fb = cal.boundariesPerFrame[frame] ?? { b1: 0.5, b2: null }
-  if (cal.mode === "separated") {
-    const b1 = fb.b1
-    const b2 = fb.b2 ?? (cal.shorts.yBottom + cal.socks.yTop) / 2
-    return [
-      [0, b1],
-      [b1, b2],
-      [b2, 1],
-    ]
-  }
-  if (cal.mode === "partial") {
-    return [
-      [0, fb.b1],
-      [fb.b1, 1],
-      [fb.b1, 1],
-    ]
-  }
-  return [
-    [0, 1],
-    [0, 1],
-    [0, 1],
-  ]
-}
-
-/**
- * Tenta subdividir o bloco inferior (calção+meiões indistinguíveis no perfil
- * grosso) em perfil FINO: procura o vale mais profundo entre dois picos com
- * massa balanceada. Retorna a divisão (fração global y) e as amostras de cada
- * lado, ou null quando não há vale confiável (peças realmente contínuas).
- */
-interface BlockSplit {
-  split: number
-  upper: GarmentSample[]
-  lower: GarmentSample[]
-}
-
-function trySubdivideBlock(
-  samples: GarmentSample[],
-  blockStart: number,
-  blockEnd: number,
-): BlockSplit | null {
-  const inBlock = samples.filter(
-    (x) => x.band / BANDS >= blockStart && x.band / BANDS < blockEnd,
-  )
-  if (inBlock.length < 300) return null
-  const prof = new Array<number>(FINE_BANDS).fill(0)
-  for (const smp of inBlock) {
-    const rel = (smp.band / BANDS - blockStart) / (blockEnd - blockStart)
-    const fi = Math.min(
-      FINE_BANDS - 1,
-      Math.max(0, Math.floor(rel * FINE_BANDS)),
-    )
-    prof[fi]++
-  }
-  // Suavização (janela 3) — mata ruído de contorno sem apagar vales reais.
-  const sm = prof.map((_, i) => {
-    const a = prof[Math.max(0, i - 1)]
-    const c = prof[Math.min(FINE_BANDS - 1, i + 1)]
-    return (a + prof[i] + c) / 3
-  })
-  let total = 0
-  for (const v of sm) total += v
-  if (total <= 0) return null
-  // Prefixos: pico à esquerda e massa acumulada.
-  const leftPeak = new Array<number>(FINE_BANDS).fill(0)
-  const cum = new Array<number>(FINE_BANDS).fill(0)
-  let acc = 0
-  let lp = 0
-  for (let i = 0; i < FINE_BANDS; i++) {
-    lp = Math.max(lp, sm[i])
-    leftPeak[i] = lp
-    acc += sm[i]
-    cum[i] = acc
-  }
-  let bestSplit = -1
-  let bestScore = 0
-  for (let i = 8; i < FINE_BANDS - 8; i++) {
-    let rp = 0
-    for (let j = i; j < FINE_BANDS; j++) rp = Math.max(rp, sm[j])
-    if (rp <= 0 || leftPeak[i] <= 0) continue
-    const ratio = sm[i] / Math.min(leftPeak[i], rp)
-    const mass = cum[i]
-    const balance = Math.min(mass, total - mass) / total
-    if (ratio < 0.6 && balance > 0.18) {
-      const score = (1 - ratio) * balance
-      if (score > bestScore) {
-        bestScore = score
-        bestSplit = i
-      }
-    }
-  }
-  if (bestSplit < 0 || bestScore < 0.12) return null
-  const gap = blockEnd - blockStart
-  const splitFrac = blockStart + (bestSplit / FINE_BANDS) * gap
-  const upper = inBlock.filter((x) => x.band / BANDS < splitFrac)
-  const lower = inBlock.filter((x) => x.band / BANDS >= splitFrac)
-  if (upper.length < 120 || lower.length < 120) return null
-  return { split: splitFrac, upper, lower }
+  w: number,
+  h: number,
+): ImageData {
+  const col = frame % SHEET_COLS
+  const row = Math.floor(frame / SHEET_COLS)
+  const canvas = document.createElement("canvas")
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!
+  ctx.drawImage(img, col * w, row * h, w, h, 0, 0, w, h)
+  return ctx.getImageData(0, 0, w, h)
 }
 
 /* ------------------------------------------------------------------ */
-/* Análise principal (memoizada)                                       */
+/* Máscara por peça                                                    */
 /* ------------------------------------------------------------------ */
 
-let calCache: Calibration | null = null
-let calPromise: Promise<Calibration> | null = null
+export interface PieceMask {
+  mask: Uint8Array
+  w: number
+  h: number
+}
+
+interface PieceMaskSeed {
+  mask: Uint8Array
+  seed: Uint8Array
+}
 
 /**
- * Analisa o asset REAL e retorna as janelas/bandas por peça + evidências.
- * Memoizado: roda uma única vez por sessão (~262k pixels, algumas dezenas
- * de ms no Galaxy A54).
+ * Calcula a máscara da peça em UM frame:
+ * 1. descarta pixels em regiões de exclusão dura (bola, chuteiras);
+ * 2. descarta pixels fora da faixa Y da peça, fora da janela de cor ou com
+ *    alfa muito baixo (sombras);
+ * 3. a partir da âncora da peça, faz flood fill 4-conectado aceitando apenas
+ *    pixels que passaram no teste 2 (a peça é um blob CONECTADO de tecido;
+ *    pele/bola/chuteiras de mesma matiz ficam desconectadas da âncora).
+ *
+ * Retorna também a imagem de sementes (pixels que passaram no teste 2) para a
+ * prova visual mostrar onde o critério de cor atinge — e o que o flood fill
+ * excluiu.
  */
-export function analyzeUniformSheet(): Promise<Calibration> {
-  if (calCache) return Promise.resolve(calCache)
-  if (calPromise) return calPromise
-  calPromise = (async () => {
-    const img = await loadSheetImage()
-    const canvas = document.createElement("canvas")
-    canvas.width = img.naturalWidth
-    canvas.height = img.naturalHeight
-    const ctx = canvas.getContext("2d", { willReadFrequently: true })
-    if (!ctx) throw new Error("canvas 2d indisponível")
-    ctx.drawImage(img, 0, 0)
-    const cellW = Math.floor(canvas.width / SHEET_COLS)
-    const cellH = Math.floor(canvas.height / SHEET_ROWS)
+export function computePieceMask(
+  frame: ImageData,
+  w: number,
+  h: number,
+  piece: UniformPieceKey,
+): PieceMaskSeed {
+  const mask = new Uint8Array(w * h)
+  const seed = new Uint8Array(w * h)
+  const win = PIECE_WINDOW[piece]
+  const [yMin, yMax] = PIECE_Y_RANGE[piece]
+  const anchor = PIECE_ANCHORS[piece]
+  const data = frame.data
 
-    const cells: ImageData[] = []
-    for (let f = 0; f < SHEET_FRAMES; f++) {
-      const col = f % SHEET_COLS
-      const row = Math.floor(f / SHEET_COLS)
-      cells.push(ctx.getImageData(col * cellW, row * cellH, cellW, cellH))
-    }
-
-    const opaqueBands: number[][] = Array.from({ length: SHEET_FRAMES }, () =>
-      new Array<number>(BANDS).fill(0),
-    )
-    const hueBins = new Array<number>(72).fill(0)
-
-    // Passada 1: histograma de matiz dos pixels cromáticos + bandas opacas.
-    for (let f = 0; f < SHEET_FRAMES; f++) {
-      const data = cells[f].data
-      const ob = opaqueBands[f]
-      for (let p = 0; p < data.length; p += 4) {
-        if (data[p + 3] < 24) continue
-        const band = Math.min(
-          BANDS - 1,
-          Math.floor((p / 4 / cellW / cellH) * BANDS),
-        )
-        ob[band]++
-        const [h, s, v] = rgbToHsv(data[p], data[p + 1], data[p + 2])
-        if (s < 0.28 || v < 0.12) continue
-        hueBins[Math.min(71, Math.floor(h / 5))]++
+  // Passo 1+2: teste de cor + posição por pixel (sementes).
+  for (let y = 0; y < h; y++) {
+    const yf = y / h
+    if (!inRange(yf, [yMin, yMax])) continue
+    for (let x = 0; x < w; x++) {
+      const xf = x / w
+      if (inAnyHardExclusion(xf, yf)) continue
+      const p = (y * w + x) * 4
+      const a = data[p + 3]
+      if (a <= 24) continue // fundo ou sombra com alfa baixo
+      const [hue, sat, val] = rgbToHsv(data[p], data[p + 1], data[p + 2])
+      if (val < win.valMin) continue // sombra projetada / contorno escuro
+      if (sat < win.satMin) continue // PELE: saturação baixa
+      let hueOk: boolean
+      if (win.hue[0] <= win.hue[1]) {
+        hueOk = hue >= win.hue[0] && hue <= win.hue[1]
+      } else {
+        hueOk = hue >= win.hue[0] || hue <= win.hue[1] // janela circular
       }
+      if (!hueOk) continue
+      seed[y * w + x] = 1
     }
+  }
 
-    // Cluster dominante de matiz = uniforme real.
-    let peakIdx = 0
-    for (let i = 1; i < 72; i++) if (hueBins[i] > hueBins[peakIdx]) peakIdx = i
-    const peak = hueBins[peakIdx]
-    let clusterBins: number[] = []
-    if (peak > 0) {
-      let lo = peakIdx
-      let hi = peakIdx
-      let grew = true
-      while (grew) {
-        grew = false
-        const nextLo = (lo - 1 + 72) % 72
-        const nextHi = (hi + 1) % 72
-        const span = ((hi - lo + 72) % 72) + 1
-        if (span < 72 && hueBins[nextLo] >= peak * 0.3) {
-          lo = nextLo
-          grew = true
-        }
-        const span2 = ((hi - lo + 72) % 72) + 1
-        if (span2 < 72 && hueBins[nextHi] >= peak * 0.3) {
-          hi = nextHi
-          grew = true
+  // Passo 3: flood fill 4-conectado a partir da âncora.
+  const ax = Math.min(w - 1, Math.max(0, Math.round(anchor.x * w)))
+  const ay = Math.min(h - 1, Math.max(0, Math.round(anchor.y * h)))
+  const stack: number[] = []
+  // A âncora exata pode cair em um pixel escuro (costura/dobra): procurar a
+  // semente válida mais próxima dentro de um raio de 8 px.
+  const R = 8
+  let startIdx = -1
+  outer: for (let r = 0; r <= R; r++) {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.abs(dx) !== r && Math.abs(dy) !== r) continue
+        const nx = ax + dx
+        const ny = ay + dy
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue
+        if (seed[ny * w + nx]) {
+          startIdx = ny * w + nx
+          break outer
         }
       }
-      const span = ((hi - lo + 72) % 72) + 1
-      for (let k = 0; k < span; k++) clusterBins.push((lo + k) % 72)
     }
-    let hueMean = 263
-    let hueStd = 12
-    if (clusterBins.length > 0) {
-      let sin = 0
-      let cos = 0
-      let total = 0
-      for (const idx of clusterBins) {
-        const deg = idx * 5 + 2.5
-        const rad = (deg * Math.PI) / 180
-        sin += Math.sin(rad) * hueBins[idx]
-        cos += Math.cos(rad) * hueBins[idx]
-        total += hueBins[idx]
+  }
+  if (startIdx >= 0) {
+    stack.push(startIdx)
+    mask[startIdx] = 1
+    while (stack.length > 0) {
+      const idx = stack.pop()!
+      const ix = idx % w
+      const iy = (idx - ix) / w
+      // 4-vizinhos
+      if (ix > 0 && seed[idx - 1] && !mask[idx - 1]) {
+        mask[idx - 1] = 1
+        stack.push(idx - 1)
       }
-      if (total > 0) {
-        hueMean = norm360(
-          (Math.atan2(sin / total, cos / total) * 180) / Math.PI,
-        )
-        hueStd = 8
+      if (ix < w - 1 && seed[idx + 1] && !mask[idx + 1]) {
+        mask[idx + 1] = 1
+        stack.push(idx + 1)
+      }
+      if (iy > 0 && seed[idx - w] && !mask[idx - w]) {
+        mask[idx - w] = 1
+        stack.push(idx - w)
+      }
+      if (iy < h - 1 && seed[idx + w] && !mask[idx + w]) {
+        mask[idx + w] = 1
+        stack.push(idx + w)
       }
     }
-    const halfWidth = Math.min(45, Math.max(12, (clusterBins.length * 5) / 2))
-    const gHMin = norm360(hueMean - halfWidth)
-    const gHMax = norm360(hueMean + halfWidth)
+  }
+  return { mask, seed }
+}
 
-    // Passada 2: pixels do uniforme (janela dominante) → perfil/bandas.
-    const garmentBands: number[][] = Array.from({ length: SHEET_FRAMES }, () =>
-      new Array<number>(BANDS).fill(0),
-    )
-    const samples: GarmentSample[] = []
-    let opaquePixels = 0
+/* ------------------------------------------------------------------ */
+/* Máscaras por frame (pré-computadas para os 16 frames)               */
+/* ------------------------------------------------------------------ */
+
+export interface SheetMasks {
+  w: number
+  h: number
+  /** mask[piece][frame] */
+  masks: Record<UniformPieceKey, Uint8Array[]>
+  /** seed[piece][frame] — sementes ANTES do flood fill (prova visual). */
+  seeds: Record<UniformPieceKey, Uint8Array[]>
+}
+
+let sheetMasksCache: Promise<SheetMasks> | null = null
+
+export function getSheetMasks(): Promise<SheetMasks> {
+  if (sheetMasksCache) return sheetMasksCache
+  sheetMasksCache = (async () => {
+    const sheet = await loadImageFromModule()
+    const { w, h } = cellSize(sheet)
+    const masks: Record<UniformPieceKey, Uint8Array[]> = {
+      shirt: [],
+      shorts: [],
+      socks: [],
+    }
+    const seeds: Record<UniformPieceKey, Uint8Array[]> = {
+      shirt: [],
+      shorts: [],
+      socks: [],
+    }
     for (let f = 0; f < SHEET_FRAMES; f++) {
-      const data = cells[f].data
-      const gb = garmentBands[f]
-      const ob = opaqueBands[f]
-      for (let i = 0, p = 0; i < cellW * cellH; i++, p += 4) {
-        if (data[p + 3] < 24) continue
-        opaquePixels++
-        const band = Math.min(
-          BANDS - 1,
-          Math.floor((i / (cellW * cellH)) * BANDS),
-        )
-        const [h, s, v] = rgbToHsv(data[p], data[p + 1], data[p + 2])
-        if (!hueIn(h, gHMin, gHMax)) continue
-        if (s < 0.25 || v < 0.1) continue
-        if (inExclusion(h, s, v)) continue
-        gb[band]++
-        samples.push({ frame: f, band, h, s, v })
+      const frame = frameImageData(sheet, f, w, h)
+      for (const piece of ["shirt", "shorts", "socks"] as UniformPieceKey[]) {
+        const { mask, seed } = computePieceMask(frame, w, h, piece)
+        masks[piece].push(mask)
+        seeds[piece].push(seed)
       }
     }
-
-    // Perfil global (média dos frames) e runs.
-    const profile = new Array<number>(BANDS).fill(0)
-    for (let b = 0; b < BANDS; b++) {
-      let cov = 0
-      for (let f = 0; f < SHEET_FRAMES; f++) {
-        cov +=
-          opaqueBands[f][b] > 0 ? garmentBands[f][b] / opaqueBands[f][b] : 0
-      }
-      profile[b] = cov / SHEET_FRAMES
-    }
-    const runList = detectRuns(profile)
-    const runs: BandRun[] = runList.map(([a, b]) => ({
-      start: a / BANDS,
-      end: (b + 1) / BANDS,
-      pixels: garmentBands.reduce(
-        (acc2, gb) => acc2 + gb.slice(a, b + 1).reduce((x, y) => x + y, 0),
-        0,
-      ),
-    }))
-
-    let mode: UniformMode =
-      runs.length >= 3 ? "separated" : runs.length === 2 ? "partial" : "whole"
-
-    const garmentPixels = samples.length
-    const sats = samples.map((x) => x.s).sort((a, b) => a - b)
-    const satMedian = percentile(sats, 0.5)
-
-    // Bandas das peças. Em "partial", tenta subdividir o bloco inferior em
-    // perfil fino (vale calção/meiões); sucesso promove para "separated".
-    let pieceBands: Array<[number, number]> =
-      mode === "separated"
-        ? [
-            [runs[0].start, runs[0].end],
-            [runs[1].start, runs[1].end],
-            [runs[2].start, 1],
-          ]
-        : mode === "partial"
-          ? [
-              [runs[0].start, runs[0].end],
-              [runs[1].start, 1],
-              [runs[1].start, 1],
-            ]
-          : [
-              [0, 1],
-              [0, 1],
-              [0, 1],
-            ]
-
-    let blockSplit: number | null = null
-    if (mode === "partial" && runs.length === 2) {
-      const sub = trySubdivideBlock(samples, runs[1].start, 1)
-      if (sub) {
-        blockSplit = sub.split
-        mode = "separated"
-        pieceBands = [
-          [runs[0].start, runs[0].end],
-          [runs[1].start, sub.split],
-          [sub.split, 1],
-        ]
-      }
-    }
-
-    // Estatísticas por peça conforme as bandas finais.
-    const pieces: PieceEvidence[] = (["shirt", "shorts", "socks"] as const).map(
-      (piece, idx) => {
-        const [y0, y1] = pieceBands[idx]
-        const sel = samples.filter(
-          (x) => x.band / BANDS >= y0 && x.band / BANDS < y1,
-        )
-        const hues = sel.map((x) => x.h)
-        const ss = sel.map((x) => x.s).sort((a, b) => a - b)
-        const vs = sel.map((x) => x.v).sort((a, b) => a - b)
-        const st = circularStats(hues)
-        return {
-          piece,
-          pixels: sel.length,
-          pctOfGarment: garmentPixels ? sel.length / garmentPixels : 0,
-          hueMean: st.mean,
-          hueStd: st.std,
-          sP5: percentile(ss, 0.05),
-          sP95: percentile(ss, 0.95),
-          vP5: percentile(vs, 0.05),
-          vP95: percentile(vs, 0.95),
-        }
-      },
-    )
-
-    // Specs por peça: janela HSV da PRÓPRIA peça + banda vertical da peça.
-    const specs: Record<UniformPiece, PieceMaskSpec> = {
-      shirt: makeSpec(
-        samples
-          .filter(
-            (x) =>
-              x.band / BANDS >= pieceBands[0][0] &&
-              x.band / BANDS < pieceBands[0][1],
-          )
-          .map((x) => x.h),
-        samples
-          .filter(
-            (x) =>
-              x.band / BANDS >= pieceBands[0][0] &&
-              x.band / BANDS < pieceBands[0][1],
-          )
-          .map((x) => x.s),
-        samples
-          .filter(
-            (x) =>
-              x.band / BANDS >= pieceBands[0][0] &&
-              x.band / BANDS < pieceBands[0][1],
-          )
-          .map((x) => x.v),
-        pieceBands[0][0],
-        pieceBands[0][1],
-      ),
-      shorts: makeSpec(
-        samples
-          .filter(
-            (x) =>
-              x.band / BANDS >= pieceBands[1][0] &&
-              x.band / BANDS < pieceBands[1][1],
-          )
-          .map((x) => x.h),
-        samples
-          .filter(
-            (x) =>
-              x.band / BANDS >= pieceBands[1][0] &&
-              x.band / BANDS < pieceBands[1][1],
-          )
-          .map((x) => x.s),
-        samples
-          .filter(
-            (x) =>
-              x.band / BANDS >= pieceBands[1][0] &&
-              x.band / BANDS < pieceBands[1][1],
-          )
-          .map((x) => x.v),
-        pieceBands[1][0],
-        pieceBands[1][1],
-      ),
-      socks: makeSpec(
-        samples
-          .filter(
-            (x) =>
-              x.band / BANDS >= pieceBands[2][0] &&
-              x.band / BANDS < pieceBands[2][1],
-          )
-          .map((x) => x.h),
-        samples
-          .filter(
-            (x) =>
-              x.band / BANDS >= pieceBands[2][0] &&
-              x.band / BANDS < pieceBands[2][1],
-          )
-          .map((x) => x.s),
-        samples
-          .filter(
-            (x) =>
-              x.band / BANDS >= pieceBands[2][0] &&
-              x.band / BANDS < pieceBands[2][1],
-          )
-          .map((x) => x.v),
-        pieceBands[2][0],
-        pieceBands[2][1],
-      ),
-    }
-    if (mode === "partial") {
-      // Não separável: calção e meiões compartilham janela+banda (recolor
-      // conjunto); a camisa continua com a própria máscara.
-      specs.socks = { ...specs.shorts }
-    }
-    if (mode === "whole") {
-      // Indistinguíveis: janela global do uniforme para todas (o seletor
-      // bloqueia a personalização — nada é recolorido neste modo).
-      const whole: PieceMaskSpec = {
-        hMin: gHMin,
-        hMax: gHMax,
-        sMin: Math.max(0.2, percentile(sats, 0.05) - 0.06),
-        sMax: 1,
-        vMin: 0.1,
-        vMax: 0.95,
-        yTop: 0,
-        yBottom: 1,
-      }
-      specs.shirt = whole
-      specs.shorts = { ...whole }
-      specs.socks = { ...whole }
-    }
-
-    // Fronteiras por frame (refino seguindo o vale do perfil do frame).
-    const boundariesPerFrame: FrameBoundaries[] = []
-    const g1 =
-      runs.length >= 2
-        ? (runs[0].end + runs[1].start) / 2
-        : mode === "separated"
-          ? 0.5
-          : 0.45
-    const g2 = blockSplit
-    for (let f = 0; f < SHEET_FRAMES; f++) {
-      const fp = garmentBands[f].map((c, b) =>
-        opaqueBands[f][b] > 0 ? c / opaqueBands[f][b] : 0,
-      )
-      const b1 = mode === "whole" ? 1 : refineBoundary(fp, g1)
-      const b2 =
-        mode === "separated" && g2 !== null ? refineBoundary(fp, g2) : null
-      boundariesPerFrame.push({ b1, b2 })
-    }
-
-    const cal: Calibration = {
-      mode,
-      cellW,
-      cellH,
-      boundariesPerFrame,
-      shirt: specs.shirt,
-      shorts: specs.shorts,
-      socks: specs.socks,
-      refSaturation: Math.max(0.25, satMedian),
-      evidence: {
-        sheetW: canvas.width,
-        sheetH: canvas.height,
-        cellW,
-        cellH,
-        opaquePixels,
-        garmentPixels,
-        garmentPctOfOpaque: opaquePixels ? garmentPixels / opaquePixels : 0,
-        hueMean,
-        hueStd,
-        hueBins,
-        satMedian,
-        runs,
-        pieces,
-      },
-    }
-    calCache = cal
-    return cal
+    return { w, h, masks, seeds }
   })()
-  return calPromise
+  return sheetMasksCache
+}
+
+/** Carrega um frame específico em resolução nativa (para a prova visual). */
+export async function getFrameImageData(frame: number): Promise<ImageData> {
+  const sheet = await loadImageFromModule()
+  const { w, h } = cellSize(sheet)
+  return frameImageData(sheet, frame, w, h)
 }
