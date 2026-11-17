@@ -60,6 +60,13 @@ export interface PieceHsvRange {
 /** Matiz alvo padrão (vermelho vivo) para detecção de vazamento na prova. */
 export const PROOF_TARGET = "#e02020"
 
+/** Resultado de getPieceMask (máscara de uma peça em um frame). */
+export interface PieceMaskResult {
+  mask: Uint8Array
+  w: number
+  h: number
+}
+
 /** Sentinela "use a cor original" nos slots do seletor. */
 export const ORIGINAL_SLOT = "original"
 
@@ -326,7 +333,7 @@ export async function getOriginalFrameImageData(
 export async function getPieceMask(
   frame: number,
   piece: UniformPieceKey,
-): Promise<{ mask: Uint8Array w: number h: number }> {
+): Promise<PieceMaskResult> {
   const sheet = await loadSheetWithMasks()
   const cell = sheet.cells[Math.max(0, Math.min(SHEET_FRAMES - 1, frame))]
   const m =

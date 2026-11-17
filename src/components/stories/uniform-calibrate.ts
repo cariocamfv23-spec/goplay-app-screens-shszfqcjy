@@ -190,7 +190,12 @@ function norm360(deg: number): number {
   return ((deg % 360) + 360) % 360
 }
 
-function circularStats(hues: number[]): { mean: number std: number } {
+interface CircularStatsResult {
+  mean: number
+  std: number
+}
+
+function circularStats(hues: number[]): CircularStatsResult {
   const n = hues.length || 1
   let sinSum = 0
   let cosSum = 0
@@ -357,11 +362,17 @@ export function pieceBandsForFrame(
  * massa balanceada. Retorna a divisão (fração global y) e as amostras de cada
  * lado, ou null quando não há vale confiável (peças realmente contínuas).
  */
+interface BlockSplit {
+  split: number
+  upper: GarmentSample[]
+  lower: GarmentSample[]
+}
+
 function trySubdivideBlock(
   samples: GarmentSample[],
   blockStart: number,
   blockEnd: number,
-): { split: number upper: GarmentSample[] lower: GarmentSample[] } | null {
+): BlockSplit | null {
   const inBlock = samples.filter(
     (x) => x.band / BANDS >= blockStart && x.band / BANDS < blockEnd,
   )

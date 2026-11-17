@@ -25,7 +25,12 @@ import {
 } from "./StoryAvatarUniformSprite"
 import { analyzeUniformSheet, type Calibration } from "./uniform-calibrate"
 
-export const UNIFORM_PRESETS: { label: string uniform: UniformColors }[] = [
+export interface UniformPreset {
+  label: string
+  uniform: UniformColors
+}
+
+export const UNIFORM_PRESETS: UniformPreset[] = [
   {
     label: "Roxo Serenity",
     uniform: { shirt: "#7c3aed", shorts: "#4c1d95", socks: "#7c3aed" },

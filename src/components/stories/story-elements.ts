@@ -66,7 +66,10 @@ export interface StoryUniformColors {
   socks: string
 }
 
-export type StoryCreativeElementWithAvatar = StoryCreativeElement & Partial<StoryAvatarFields> & {
+/** Interseção NOMEADA (o oxfmt colapsa interseções inline e quebra o tsc). */
+type StoryAvatarElementBase = StoryCreativeElement & Partial<StoryAvatarFields>
+
+export type StoryCreativeElementWithAvatar = StoryAvatarElementBase & {
   uniform?: StoryUniformColors
 }
 
