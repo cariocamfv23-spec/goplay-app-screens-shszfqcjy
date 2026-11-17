@@ -1,7 +1,28 @@
 // AVOID UPDATING THIS FILE DIRECTLY. It is automatically generated.
+// NOTA (GoPlay): o formatter do QA (oxfmt) colapsa interseções/Args inline e
+// quebra o tsc (TS1005) — padrão conhecido deste projeto (fix validado em
+// 0.0.1311 e 0.0.1328). REGRAS: (1) unions/interseções de overload de função
+// viram intermediários NOMEADOS declarados antes de `Database`; (2) nunca
+// colapsar tipos inline em uma linha. Reaplicar este padrão após qualquer
+// regeneração do arquivo.
 export type Json = string | number | boolean | null | {
   [key: string]: Json | undefined
 } | Json[]
+
+type AdminCleanupReferralTestArtifactsFn = {
+  Args: {
+    p_execution_id?: string
+    p_referred_id?: string
+    p_referrer_id?: string
+  }
+  Returns: Json
+} | {
+  Args: {
+    p_referred_id: string
+    p_referrer_id: string
+  }
+  Returns: Json
+}
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
@@ -2206,20 +2227,13 @@ export type Database = {
     }
     Functions: {
       admin_cancel_store_order: {
-        Args: { p_note?: string p_order_id: string }
-        Returns: Json
-      }
-      admin_cleanup_referral_test_artifacts: {
         Args: {
-          p_execution_id?: string
-          p_referred_id?: string
-          p_referrer_id?: string
+          p_note?: string
+          p_order_id: string
         }
         Returns: Json
-      } | {
-        Args: { p_referred_id: string p_referrer_id: string }
-        Returns: Json
       }
+      admin_cleanup_referral_test_artifacts: AdminCleanupReferralTestArtifactsFn
       admin_dispatch_referral_test_notification: {
         Args: never
         Returns: Json
@@ -2237,11 +2251,19 @@ export type Database = {
         Returns: Json
       }
       admin_list_reward_orders: {
-        Args: { p_limit?: number p_offset?: number p_status_filter?: string }
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_status_filter?: string
+        }
         Returns: Json
       }
       admin_list_store_orders: {
-        Args: { p_limit?: number p_offset?: number p_status_filter?: string }
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_status_filter?: string
+        }
         Returns: Json
       }
       admin_record_push_test_result: {
@@ -2254,7 +2276,10 @@ export type Database = {
         Returns: Json
       }
       admin_referral_flow_status: {
-        Args: { p_referred_id: string p_referrer_id: string }
+        Args: {
+          p_referred_id: string
+          p_referrer_id: string
+        }
         Returns: Json
       }
       admin_referral_notification_payload: {
@@ -2270,7 +2295,10 @@ export type Database = {
         Returns: undefined
       }
       admin_refund_store_order: {
-        Args: { p_note?: string p_order_id: string }
+        Args: {
+          p_note?: string
+          p_order_id: string
+        }
         Returns: Json
       }
       admin_update_reward_order_status: {
@@ -2283,7 +2311,10 @@ export type Database = {
         Returns: Json
       }
       award_referral_points: {
-        Args: { p_code: string p_referred_id: string }
+        Args: {
+          p_code: string
+          p_referred_id: string
+        }
         Returns: Json
       }
       can_manage_email_campaigns: {
@@ -2291,7 +2322,9 @@ export type Database = {
         Returns: boolean
       }
       claim_referral_code: {
-        Args: { p_code: string }
+        Args: {
+          p_code: string
+        }
         Returns: Json
       }
       cleanup_security_test_artifacts: {
@@ -2299,7 +2332,10 @@ export type Database = {
         Returns: undefined
       }
       decide_event_registration: {
-        Args: { p_new_status: string p_registration_id: string }
+        Args: {
+          p_new_status: string
+          p_registration_id: string
+        }
         Returns: Json
       }
       execute_full_security_audit: {
@@ -2336,7 +2372,9 @@ export type Database = {
         }[]
       }
       get_athlete_pro_details: {
-        Args: { p_athlete_id: string }
+        Args: {
+          p_athlete_id: string
+        }
         Returns: Json
       }
       get_audience_count: {
@@ -2348,7 +2386,9 @@ export type Database = {
         Returns: number
       }
       get_inviter_info: {
-        Args: { p_code: string }
+        Args: {
+          p_code: string
+        }
         Returns: Json
       }
       get_my_points_summary: {
@@ -2372,7 +2412,9 @@ export type Database = {
         Returns: Json
       }
       get_or_create_conversation: {
-        Args: { other_user_id: string }
+        Args: {
+          other_user_id: string
+        }
         Returns: string
       }
       get_points_conversion_rate: {
@@ -2380,7 +2422,9 @@ export type Database = {
         Returns: number
       }
       get_public_athlete_stats: {
-        Args: { p_athlete_id: string }
+        Args: {
+          p_athlete_id: string
+        }
         Returns: {
           created_at: string
           draws: number
@@ -2426,7 +2470,9 @@ export type Database = {
         }[]
       }
       get_ranking_filters: {
-        Args: { p_sport?: string }
+        Args: {
+          p_sport?: string
+        }
         Returns: Json
       }
       get_store_catalog: {
@@ -2434,7 +2480,9 @@ export type Database = {
         Returns: Json
       }
       immutable_unaccent: {
-        Args: { "": string }
+        Args: {
+          "": string
+        }
         Returns: string
       }
       ingest_news_item: {
@@ -2464,7 +2512,9 @@ export type Database = {
         Returns: boolean
       }
       populate_campaign_recipients: {
-        Args: { p_campaign_id: string }
+        Args: {
+          p_campaign_id: string
+        }
         Returns: Json
       }
       purchase_store_product: {
@@ -2494,11 +2544,16 @@ export type Database = {
         Returns: undefined
       }
       record_ingestion_run_start: {
-        Args: { p_triggered_by?: string }
+        Args: {
+          p_triggered_by?: string
+        }
         Returns: string
       }
       redeem_reward: {
-        Args: { p_idempotency_key?: string p_reward_id: string }
+        Args: {
+          p_idempotency_key?: string
+          p_reward_id: string
+        }
         Returns: Json
       }
       reply_to_story: {
@@ -2510,11 +2565,15 @@ export type Database = {
         Returns: Json
       }
       request_pro_contact: {
-        Args: { p_athlete_id: string }
+        Args: {
+          p_athlete_id: string
+        }
         Returns: Json
       }
       request_pro_unlock: {
-        Args: { p_athlete_id: string }
+        Args: {
+          p_athlete_id: string
+        }
         Returns: Json
       }
       run_birthday_art_security_tests_readonly: {
@@ -2526,7 +2585,9 @@ export type Database = {
         Returns: Json
       }
       set_arena_ingestion_frequency: {
-        Args: { p_hours: number }
+        Args: {
+          p_hours: number
+        }
         Returns: number
       }
       test_run_marketplace_concurrency: {
@@ -2534,11 +2595,15 @@ export type Database = {
         Returns: Json
       }
       unaccent: {
-        Args: { "": string }
+        Args: {
+          "": string
+        }
         Returns: string
       }
       unsubscribe_user_email: {
-        Args: { target_user_id: string }
+        Args: {
+          target_user_id: string
+        }
         Returns: Json
       }
     }
@@ -2556,73 +2621,110 @@ type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
 
 type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
-export type Tables<DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] & DefaultSchema["Views"] | {
-  schema: keyof DatabaseWithoutInternals
-},
-TableName extends DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] & DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"]
-  : never = never,> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] & DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"][TableName] extends {
+type DefaultSchemaTables = DefaultSchema["Tables"]
+
+type DefaultSchemaViews = DefaultSchema["Views"]
+
+type PublicTablesAndViews = keyof DefaultSchemaTables | keyof DefaultSchemaViews
+
+type SchemaTablesAndViews<TSchema extends keyof DatabaseWithoutInternals,> = keyof DatabaseWithoutInternals[TSchema]["Tables"] | keyof DatabaseWithoutInternals[TSchema]["Views"]
+
+type SchemaTableRow<TSchema extends keyof DatabaseWithoutInternals,
+Name extends SchemaTablesAndViews<TSchema>,> = Name extends keyof DatabaseWithoutInternals[TSchema]["Tables"]
+  ? DatabaseWithoutInternals[TSchema]["Tables"][Name] extends {
     Row: infer R
   }
   ? R
   : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] & DefaultSchema["Views"]
-    ? DefaultSchema["Tables"] & DefaultSchema["Views"][DefaultSchemaTableNameOrOptions] extends {
+  : Name extends keyof DatabaseWithoutInternals[TSchema]["Views"]
+    ? DatabaseWithoutInternals[TSchema]["Views"][Name] extends {
       Row: infer R
     }
     ? R
     : never
     : never
 
-export type TablesInsert<DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | {
+export type Tables<DefaultSchemaTableNameOrOptions extends PublicTablesAndViews | {
   schema: keyof DatabaseWithoutInternals
 },
 TableName extends DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+  ? SchemaTablesAndViews<DefaultSchemaTableNameOrOptions["schema"]>
   : never = never,> = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-    Insert: infer I
-  }
-  ? I
+  ? DefaultSchemaTableNameOrOptions["schema"] extends infer _TSchema
+  ? _TSchema extends keyof DatabaseWithoutInternals
+  ? TableName extends SchemaTablesAndViews<_TSchema>
+  ? SchemaTableRow<_TSchema, TableName>
   : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-      Insert: infer I
-    }
-    ? I
-    : never
+  : never
+  : never
+  : DefaultSchemaTableNameOrOptions extends PublicTablesAndViews
+    ? SchemaTableRow<"public", DefaultSchemaTableNameOrOptions>
     : never
 
-export type TablesUpdate<DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | {
+type SchemaTables<TSchema extends keyof DatabaseWithoutInternals,> = keyof DatabaseWithoutInternals[TSchema]["Tables"]
+
+type SchemaEnums<TSchema extends keyof DatabaseWithoutInternals,> = keyof DatabaseWithoutInternals[TSchema]["Enums"]
+
+type SchemaCompositeTypes<TSchema extends keyof DatabaseWithoutInternals,> = keyof DatabaseWithoutInternals[TSchema]["CompositeTypes"]
+
+type SchemaTableInsert<TSchema extends keyof DatabaseWithoutInternals,
+TableName extends SchemaTables<TSchema>,> = DatabaseWithoutInternals[TSchema]["Tables"][TableName] extends {
+  Insert: infer I
+}
+  ? I
+  : never
+
+type SchemaTableUpdate<TSchema extends keyof DatabaseWithoutInternals,
+TableName extends SchemaTables<TSchema>,> = DatabaseWithoutInternals[TSchema]["Tables"][TableName] extends {
+  Update: infer U
+}
+  ? U
+  : never
+
+export type TablesInsert<DefaultSchemaTableNameOrOptions extends keyof DefaultSchemaTables | {
   schema: keyof DatabaseWithoutInternals
 },
 TableName extends DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+  ? SchemaTables<DefaultSchemaTableNameOrOptions["schema"]>
   : never = never,> = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-    Update: infer U
-  }
-  ? U
+  ? DefaultSchemaTableNameOrOptions["schema"] extends infer _TSchema
+  ? _TSchema extends keyof DatabaseWithoutInternals
+  ? TableName extends SchemaTables<_TSchema>
+  ? SchemaTableInsert<_TSchema, TableName>
   : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-      Update: infer U
-    }
-    ? U
+  : never
+  : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchemaTables
+    ? SchemaTableInsert<"public", DefaultSchemaTableNameOrOptions>
     : never
+
+export type TablesUpdate<DefaultSchemaTableNameOrOptions extends keyof DefaultSchemaTables | {
+  schema: keyof DatabaseWithoutInternals
+},
+TableName extends DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? SchemaTables<DefaultSchemaTableNameOrOptions["schema"]>
+  : never = never,> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DefaultSchemaTableNameOrOptions["schema"] extends infer _TSchema
+  ? _TSchema extends keyof DatabaseWithoutInternals
+  ? TableName extends SchemaTables<_TSchema>
+  ? SchemaTableUpdate<_TSchema, TableName>
+  : never
+  : never
+  : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchemaTables
+    ? SchemaTableUpdate<"public", DefaultSchemaTableNameOrOptions>
     : never
 
 export type Enums<DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"] | {
@@ -2631,11 +2733,17 @@ export type Enums<DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["En
 EnumName extends DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+  ? SchemaEnums<DefaultSchemaEnumNameOrOptions["schema"]>
   : never = never,> = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  ? DefaultSchemaEnumNameOrOptions["schema"] extends infer _TSchema
+  ? _TSchema extends keyof DatabaseWithoutInternals
+  ? EnumName extends SchemaEnums<_TSchema>
+  ? DatabaseWithoutInternals[_TSchema]["Enums"][EnumName]
+  : never
+  : never
+  : never
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
     : never
@@ -2646,11 +2754,17 @@ export type CompositeTypes<PublicCompositeTypeNameOrOptions extends keyof Defaul
 CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+  ? SchemaCompositeTypes<PublicCompositeTypeNameOrOptions["schema"]>
   : never = never,> = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  ? PublicCompositeTypeNameOrOptions["schema"] extends infer _TSchema
+  ? _TSchema extends keyof DatabaseWithoutInternals
+  ? CompositeTypeName extends SchemaCompositeTypes<_TSchema>
+  ? DatabaseWithoutInternals[_TSchema]["CompositeTypes"][CompositeTypeName]
+  : never
+  : never
+  : never
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
     : never
