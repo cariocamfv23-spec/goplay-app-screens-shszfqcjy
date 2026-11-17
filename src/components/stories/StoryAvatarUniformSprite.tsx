@@ -65,6 +65,11 @@ export function StoryAvatarUniformSprite({
   const frameRef = useRef(0)
   const elRef = useRef<HTMLDivElement>(null)
   const uniformOn = isUniformActive(uniform)
+  // Primitivas de cor estáveis: o useEffect de preparação depende delas (e não
+  // do objeto `uniform`, que muda de identidade a cada render do seletor).
+  const shirtColor = uniform?.shirt ?? "original"
+  const shortsColor = uniform?.shorts ?? "original"
+  const socksColor = uniform?.socks ?? "original"
 
   // prefers-reduced-motion: apenas o frame 0 estático.
   useEffect(() => {
@@ -94,14 +99,16 @@ export function StoryAvatarUniformSprite({
     return () => document.removeEventListener("visibilitychange", onVis)
   }, [])
 
-  // Pré-processa os frames recoloridos UMA VEZ por combinação de cores.
+  // Pré-processa os frames recoloridos UMA VEZ por combinação de cores. Os
+  // frames anteriores permanecem em tela até o novo lote chegar (sem
+  // cintilação ao trocar de cor no seletor).
   useEffect(() => {
-    if (!uniformOn || !uniform) {
+    if (!uniformOn) {
       setFrames(null)
       return
     }
     let cancelled = false
-    getRecoloredFrames(uniform.shirt, uniform.shorts, uniform.socks)
+    getRecoloredFrames(shirtColor, shortsColor, socksColor)
       .then((f) => {
         if (!cancelled) setFrames(f)
       })
@@ -111,7 +118,7 @@ export function StoryAvatarUniformSprite({
     return () => {
       cancelled = true
     }
-  }, [uniformOn, uniform?.shirt, uniform?.shorts, uniform?.socks])
+  }, [uniformOn, shirtColor, shortsColor, socksColor])
 
   const animating =
     !staticFrame &&
@@ -157,7 +164,6 @@ export function StoryAvatarUniformSprite({
     animating,
     reducedMotion,
     staticFrame,
-    cols,
     frameCount,
     fps,
     uniformOn,
@@ -171,8 +177,8 @@ export function StoryAvatarUniformSprite({
   const posX = cols > 1 ? (col / (cols - 1)) * 100 : 0
   const posY = rows > 1 ? (row / (rows - 1)) * 100 : 0
 
-  // Com uniform: renderiza o frame recolorido como <img> (canvas → dataURL
-  // seria caro por frame; canvas direto é mais barato e sem cintilação).
+  // Com uniform: desenha o frame recolorido num canvas — o mesmo nó persiste
+  // entre frames e trocas de cor (sem recriar elemento, sem cintilação).
   if (uniformOn && frames) {
     const canvas = frames[f] ?? frames[0]
     return (
@@ -183,19 +189,7 @@ export function StoryAvatarUniformSprite({
         className={className}
         style={{ width: widthPx, height: heightPx }}
       >
-        <canvas
-          width={canvas.width}
-          height={canvas.height}
-          className="h-full w-full"
-          style={{ imageRendering: "auto" }}
-          ref={(node) => {
-            if (node) {
-              const ctx = node.getContext("2d")
-              ctx?.clearRect(0, 0, node.width, node.height)
-              ctx?.drawImage(canvas, 0, 0)
-            }
-          }}
-        />
+        <UniformCanvas canvas={canvas} width={widthPx} height={heightPx} />
       </div>
     )
   }
@@ -222,3 +216,33 @@ export function StoryAvatarUniformSprite({
 
 /** Export interno para os testes (T1–T10) e prova visual. */
 export { loadSheetWithMasks as debugLoadSheetWithMasks }
+
+/** Canvas estável: redesenha sem recriar o nó quando o frame muda. */
+function UniformCanvas({
+  canvas,
+  width,
+  height,
+}: {
+  canvas: HTMLCanvasElement
+  width: number
+  height: number
+}) {
+  const nodeRef = useRef<HTMLCanvasElement | null>(null)
+  useEffect(() => {
+    const node = nodeRef.current
+    if (!node) return
+    const ctx = node.getContext("2d")
+    if (!ctx) return
+    ctx.clearRect(0, 0, node.width, node.height)
+    ctx.drawImage(canvas, 0, 0)
+  }, [canvas])
+  return (
+    <canvas
+      ref={nodeRef}
+      width={canvas.width}
+      height={canvas.height}
+      className="h-full w-full"
+      style={{ width, height, imageRendering: "auto" }}
+    />
+  )
+}

@@ -23,6 +23,7 @@ import Index from "./pages/Index"
 import { useInvisiblePresenceStore } from "@/stores/useInvisiblePresenceStore"
 import { isProfileOrStatsRoute } from "@/lib/route-guards"
 import { prefetchMainRoutes } from "@/lib/prefetch-routes"
+import UniformMaskProof from "@/components/stories/UniformMaskProof"
 
 // Lazy load pages
 const Login = lazy(() => import("./pages/auth/Login"))
@@ -370,6 +371,10 @@ const App = () => {
                           element={<UnsubscribePage />}
                         />
 
+                        <Route
+                          path="/debug/avatar-mask"
+                          element={<UniformMaskProof />}
+                        />
                         <Route path="/login" element={<Login />} />
                         <Route path="/register" element={<Register />} />
                         <Route

@@ -7,7 +7,7 @@
  * atualiza IMEDIATAMENTE a cada troca de cor.
  */
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import {
   Dialog,
   DialogContent,
@@ -23,6 +23,7 @@ import {
   StoryAvatarUniformSprite,
   type UniformColors,
 } from "./StoryAvatarUniformSprite"
+import { analyzeUniformSheet, type Calibration } from "./uniform-calibrate"
 
 export const UNIFORM_PRESETS: { label: string uniform: UniformColors }[] = [
   {
@@ -83,19 +84,49 @@ export function StoryAvatarPicker({
   onPick,
 }: StoryAvatarPickerProps) {
   const [uniform, setUniform] = useState<UniformColors>(ORIGINAL_UNIFORM)
+  const [cal, setCal] = useState<Calibration | null>(null)
+  const [calFailed, setCalFailed] = useState(false)
   const [hexDraft, setHexDraft] = useState<Record<PieceKey, string>>({
     shirt: "",
     shorts: "",
     socks: "",
   })
 
-  const first = MOTION_AVATARS[0]
-  const previewUniform = useMemo(() => uniform, [uniform])
+  // Calibração do asset real (memoizada no módulo): define o modo das máscaras.
+  useEffect(() => {
+    if (!open || cal || calFailed) return
+    let cancelled = false
+    analyzeUniformSheet()
+      .then((c) => {
+        if (!cancelled) setCal(c)
+      })
+      .catch(() => {
+        if (!cancelled) setCalFailed(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [open, cal, calFailed])
 
+  const mode: "separated" | "partial" | "whole" = calFailed
+    ? "whole"
+    : (cal?.mode ?? "separated")
+  const personalizationLocked = mode === "whole"
+  // Em "partial" o par calção/meiões é inseparável: as duas cores andam juntas.
   const setPiece = (piece: PieceKey, color: string) => {
-    setUniform((prev) => ({ ...prev, [piece]: color }))
+    setUniform((prev) => {
+      const next = { ...prev, [piece]: color }
+      if (mode === "partial") {
+        if (piece === "shorts") next.socks = color
+        if (piece === "socks") next.shorts = color
+      }
+      return next
+    })
     setHexDraft((prev) => ({ ...prev, [piece]: "" }))
   }
+
+  const first = MOTION_AVATARS[0]
+  const previewUniform = useMemo(() => uniform, [uniform])
 
   const isValidHex = (v: string) => /^#[0-9a-fA-F]{6}$/.test(v)
 
@@ -195,49 +226,66 @@ export function StoryAvatarPicker({
               <h4 className="mb-3 text-sm font-semibold tracking-wide text-foreground">
                 PERSONALIZAR UNIFORME
               </h4>
-
-              <div className="space-y-4">
-                {(Object.keys(PIECE_LABELS) as PieceKey[]).map((piece) => (
-                  <UniformPieceControl
-                    key={piece}
-                    piece={piece}
-                    label={PIECE_LABELS[piece]}
-                    value={uniform[piece]}
-                    hexDraft={hexDraft[piece] ?? ""}
-                    onHexDraftChange={(v) =>
-                      setHexDraft((prev) => ({ ...prev, [piece]: v }))
-                    }
-                    onPickColor={(c) => setPiece(piece, c)}
-                    onApplyHex={() => applyHex(piece)}
-                  />
-                ))}
-              </div>
-
-              {/* Combinações iniciais */}
-              <div className="mt-4 flex flex-wrap gap-2">
-                {UNIFORM_PRESETS.map((p) => (
-                  <button
-                    key={p.label}
-                    type="button"
-                    className="rounded-full border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-                    onClick={() => setUniform(p.uniform)}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  className={cn(
-                    "rounded-full border border-border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted",
-                    isOriginal
-                      ? "border-primary text-primary"
-                      : "text-muted-foreground",
+              {personalizationLocked ? (
+                <p className="text-xs text-muted-foreground">
+                  Personalização indisponível para este personagem: as peças do
+                  uniforme não puderam ser separadas com segurança nesta
+                  calibração — a máscara correta é pré-requisito (regra do
+                  projeto: nunca recolorir aproximado).
+                </p>
+              ) : (
+                <>
+                  {mode === "partial" && (
+                    <p className="mb-3 text-xs text-amber-500">
+                      Neste personagem calção e meiões são inseparáveis — as
+                      duas cores mudam juntas.
+                    </p>
                   )}
-                  onClick={() => setUniform(ORIGINAL_UNIFORM)}
-                >
-                  Restaurar original
-                </button>
-              </div>
+
+                  <div className="space-y-4">
+                    {(Object.keys(PIECE_LABELS) as PieceKey[]).map((piece) => (
+                      <UniformPieceControl
+                        key={piece}
+                        piece={piece}
+                        label={PIECE_LABELS[piece]}
+                        value={uniform[piece]}
+                        hexDraft={hexDraft[piece] ?? ""}
+                        onHexDraftChange={(v) =>
+                          setHexDraft((prev) => ({ ...prev, [piece]: v }))
+                        }
+                        onPickColor={(c) => setPiece(piece, c)}
+                        onApplyHex={() => applyHex(piece)}
+                      />
+                    ))}
+                  </div>
+
+                  {/* Combinações iniciais */}
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {UNIFORM_PRESETS.map((p) => (
+                      <button
+                        key={p.label}
+                        type="button"
+                        className="rounded-full border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                        onClick={() => setUniform(p.uniform)}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      className={cn(
+                        "rounded-full border border-border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted",
+                        isOriginal
+                          ? "border-primary text-primary"
+                          : "text-muted-foreground",
+                      )}
+                      onClick={() => setUniform(ORIGINAL_UNIFORM)}
+                    >
+                      Restaurar original
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
 
             {/* ---------- Inserir ---------- */}

@@ -11,21 +11,34 @@
  *  2. Perfil vertical de cobertura (48 bandas por célula, agregado dos 16
  *     frames) dos pixels do uniforme → runs = torso / quadril / pernas;
  *  3. Segmentação: 3 runs distintos → "separated" (SHIRT/SHORTS/SOCKS com
- *     bandas e janelas próprias); 2 runs → "partial" (camisa separada do
- *     bloco inferior; calção e meiões compartilham janela); 1 run ou menos →
- *     "whole" (peças indistinguíveis — recolor do uniforme inteiro);
- *  4. Refino por frame: cada fronteira de banda desliza ±3 bandas seguindo o
- *     vale do perfil daquele frame (acompanha a oscilação da corrida).
+ *     bandas e janelas próprias). 2 runs → o bloco inferior (calção+meiões)
+ *     é subdividido em perfil FINO (96 sub-bandas, vale mais profundo entre
+ *     dois picos com massa balanceada): sucesso → "separated" com a divisão
+ *     calção/meiões; fracasso → "partial" (calção e meiões compartilham
+ *     janela — o seletor sincroniza as duas cores). 1 run ou menos → "whole"
+ *     (peças indistinguíveis — o seletor BLOQUEIA a personalização);
+ *  4. Refino por frame: cada fronteira desliza ±3 bandas seguindo o vale do
+ *     perfil daquele frame (acompanha a oscilação da corrida).
+ *
+ * REGRA DO USUÁRIO: camisa, calção e meiões têm MÁSCARAS SEPARADAS (janela
+ * HSV própria + banda vertical própria + exclusões de pele/cabelo/chuteira/
+ * bola). A máscara de uma peça NUNCA é a mesma da outra — em modo "partial"
+ * (não separável) o par calção/meiões é recolorido JUNTO e o seletor impede
+ * cores diferentes para o par; em "whole" nada é recolorido.
  *
  * A saturação de referência do tecido (refSaturation) é a mediana REAL dos
  * pixels do uniforme — o recolor usa o brilho V por pixel e esta referência.
  */
+
+import spriteUrl from "@/assets/goplaymotionavatarfutebolistacorridaspritesheet-1e319.png"
 
 export const SHEET_COLS = 4
 export const SHEET_ROWS = 4
 export const SHEET_FRAMES = SHEET_COLS * SHEET_ROWS
 
 const BANDS = 48
+/** Resolução fina para subdividir o bloco inferior (calção vs meiões). */
+const FINE_BANDS = 96
 
 export type UniformMode = "separated" | "partial" | "whole"
 export type UniformPiece = "shirt" | "shorts" | "socks"
@@ -80,12 +93,19 @@ export interface CalibrationEvidence {
   pieces: PieceEvidence[]
 }
 
+/** Fronteiras verticais refinadas POR FRAME (frações da altura da célula). */
+export interface FrameBoundaries {
+  /** Base do torso (camisa) = topo do bloco inferior. */
+  b1: number
+  /** Divisão calção/meiões — null quando as peças não são separáveis. */
+  b2: number | null
+}
+
 export interface Calibration {
   mode: UniformMode
   cellW: number
   cellH: number
-  /** Por frame: [b1, b2] em frações (whole: placeholders). */
-  boundariesPerFrame: Array<[number, number]>
+  boundariesPerFrame: FrameBoundaries[]
   shirt: PieceMaskSpec
   shorts: PieceMaskSpec
   socks: PieceMaskSpec
@@ -302,26 +322,15 @@ function makeSpec(
   }
 }
 
-function wholeSpecFallback(): PieceMaskSpec {
-  return {
-    hMin: 235,
-    hMax: 295,
-    sMin: 0.2,
-    sMax: 1,
-    vMin: 0.1,
-    vMax: 0.95,
-    yTop: 0,
-    yBottom: 1,
-  }
-}
-
 /** Bandas (frações y) das 3 peças para um frame, conforme o modo. */
 export function pieceBandsForFrame(
   cal: Calibration,
   frame: number,
 ): [[number, number], [number, number], [number, number]] {
+  const fb = cal.boundariesPerFrame[frame] ?? { b1: 0.5, b2: null }
   if (cal.mode === "separated") {
-    const [b1, b2] = cal.boundariesPerFrame[frame] ?? [0.5, 0.75]
+    const b1 = fb.b1
+    const b2 = fb.b2 ?? (cal.shorts.yBottom + cal.socks.yTop) / 2
     return [
       [0, b1],
       [b1, b2],
@@ -329,11 +338,10 @@ export function pieceBandsForFrame(
     ]
   }
   if (cal.mode === "partial") {
-    const [b1] = cal.boundariesPerFrame[frame] ?? [0.5]
     return [
-      [0, b1],
-      [b1, 1],
-      [b1, 1],
+      [0, fb.b1],
+      [fb.b1, 1],
+      [fb.b1, 1],
     ]
   }
   return [
@@ -341,6 +349,76 @@ export function pieceBandsForFrame(
     [0, 1],
     [0, 1],
   ]
+}
+
+/**
+ * Tenta subdividir o bloco inferior (calção+meiões indistinguíveis no perfil
+ * grosso) em perfil FINO: procura o vale mais profundo entre dois picos com
+ * massa balanceada. Retorna a divisão (fração global y) e as amostras de cada
+ * lado, ou null quando não há vale confiável (peças realmente contínuas).
+ */
+function trySubdivideBlock(
+  samples: GarmentSample[],
+  blockStart: number,
+  blockEnd: number,
+): { split: number upper: GarmentSample[] lower: GarmentSample[] } | null {
+  const inBlock = samples.filter(
+    (x) => x.band / BANDS >= blockStart && x.band / BANDS < blockEnd,
+  )
+  if (inBlock.length < 300) return null
+  const prof = new Array<number>(FINE_BANDS).fill(0)
+  for (const smp of inBlock) {
+    const rel = (smp.band / BANDS - blockStart) / (blockEnd - blockStart)
+    const fi = Math.min(
+      FINE_BANDS - 1,
+      Math.max(0, Math.floor(rel * FINE_BANDS)),
+    )
+    prof[fi]++
+  }
+  // Suavização (janela 3) — mata ruído de contorno sem apagar vales reais.
+  const sm = prof.map((_, i) => {
+    const a = prof[Math.max(0, i - 1)]
+    const c = prof[Math.min(FINE_BANDS - 1, i + 1)]
+    return (a + prof[i] + c) / 3
+  })
+  let total = 0
+  for (const v of sm) total += v
+  if (total <= 0) return null
+  // Prefixos: pico à esquerda e massa acumulada.
+  const leftPeak = new Array<number>(FINE_BANDS).fill(0)
+  const cum = new Array<number>(FINE_BANDS).fill(0)
+  let acc = 0
+  let lp = 0
+  for (let i = 0; i < FINE_BANDS; i++) {
+    lp = Math.max(lp, sm[i])
+    leftPeak[i] = lp
+    acc += sm[i]
+    cum[i] = acc
+  }
+  let bestSplit = -1
+  let bestScore = 0
+  for (let i = 8; i < FINE_BANDS - 8; i++) {
+    let rp = 0
+    for (let j = i; j < FINE_BANDS; j++) rp = Math.max(rp, sm[j])
+    if (rp <= 0 || leftPeak[i] <= 0) continue
+    const ratio = sm[i] / Math.min(leftPeak[i], rp)
+    const mass = cum[i]
+    const balance = Math.min(mass, total - mass) / total
+    if (ratio < 0.6 && balance > 0.18) {
+      const score = (1 - ratio) * balance
+      if (score > bestScore) {
+        bestScore = score
+        bestSplit = i
+      }
+    }
+  }
+  if (bestSplit < 0 || bestScore < 0.12) return null
+  const gap = blockEnd - blockStart
+  const splitFrac = blockStart + (bestSplit / FINE_BANDS) * gap
+  const upper = inBlock.filter((x) => x.band / BANDS < splitFrac)
+  const lower = inBlock.filter((x) => x.band / BANDS >= splitFrac)
+  if (upper.length < 120 || lower.length < 120) return null
+  return { split: splitFrac, upper, lower }
 }
 
 /* ------------------------------------------------------------------ */
@@ -392,9 +470,8 @@ export function analyzeUniformSheet(): Promise<Calibration> {
           Math.floor((p / 4 / cellW / cellH) * BANDS),
         )
         ob[band]++
-        const [, s, v] = rgbToHsv(data[p], data[p + 1], data[p + 2])
+        const [h, s, v] = rgbToHsv(data[p], data[p + 1], data[p + 2])
         if (s < 0.28 || v < 0.12) continue
-        const [h] = rgbToHsv(data[p], data[p + 1], data[p + 2])
         hueBins[Math.min(71, Math.floor(h / 5))]++
       }
     }
@@ -491,20 +568,21 @@ export function analyzeUniformSheet(): Promise<Calibration> {
       start: a / BANDS,
       end: (b + 1) / BANDS,
       pixels: garmentBands.reduce(
-        (acc, gb) => acc + gb.slice(a, b + 1).reduce((x, y) => x + y, 0),
+        (acc2, gb) => acc2 + gb.slice(a, b + 1).reduce((x, y) => x + y, 0),
         0,
       ),
     }))
 
-    const mode: UniformMode =
+    let mode: UniformMode =
       runs.length >= 3 ? "separated" : runs.length === 2 ? "partial" : "whole"
 
     const garmentPixels = samples.length
     const sats = samples.map((x) => x.s).sort((a, b) => a - b)
     const satMedian = percentile(sats, 0.5)
 
-    // Estatísticas por peça conforme o modo.
-    const pieceBands: Array<[number, number]> =
+    // Bandas das peças. Em "partial", tenta subdividir o bloco inferior em
+    // perfil fino (vale calção/meiões); sucesso promove para "separated".
+    let pieceBands: Array<[number, number]> =
       mode === "separated"
         ? [
             [runs[0].start, runs[0].end],
@@ -522,6 +600,22 @@ export function analyzeUniformSheet(): Promise<Calibration> {
               [0, 1],
               [0, 1],
             ]
+
+    let blockSplit: number | null = null
+    if (mode === "partial" && runs.length === 2) {
+      const sub = trySubdivideBlock(samples, runs[1].start, 1)
+      if (sub) {
+        blockSplit = sub.split
+        mode = "separated"
+        pieceBands = [
+          [runs[0].start, runs[0].end],
+          [runs[1].start, sub.split],
+          [sub.split, 1],
+        ]
+      }
+    }
+
+    // Estatísticas por peça conforme as bandas finais.
     const pieces: PieceEvidence[] = (["shirt", "shorts", "socks"] as const).map(
       (piece, idx) => {
         const [y0, y1] = pieceBands[idx]
@@ -546,7 +640,7 @@ export function analyzeUniformSheet(): Promise<Calibration> {
       },
     )
 
-    // Specs por peça (janela HSV da PEÇA + banda global).
+    // Specs por peça: janela HSV da PRÓPRIA peça + banda vertical da peça.
     const specs: Record<UniformPiece, PieceMaskSpec> = {
       shirt: makeSpec(
         samples
@@ -573,63 +667,97 @@ export function analyzeUniformSheet(): Promise<Calibration> {
         pieceBands[0][0],
         pieceBands[0][1],
       ),
-      shorts:
-        mode === "whole"
-          ? wholeSpecFallback()
-          : makeSpec(
-              samples
-                .filter((x) => x.band / BANDS >= pieceBands[1][0])
-                .map((x) => x.h),
-              samples
-                .filter((x) => x.band / BANDS >= pieceBands[1][0])
-                .map((x) => x.s),
-              samples
-                .filter((x) => x.band / BANDS >= pieceBands[1][0])
-                .map((x) => x.v),
-              pieceBands[1][0],
-              pieceBands[1][1],
-            ),
-      socks:
-        mode === "separated"
-          ? makeSpec(
-              samples
-                .filter((x) => x.band / BANDS >= pieceBands[2][0])
-                .map((x) => x.h),
-              samples
-                .filter((x) => x.band / BANDS >= pieceBands[2][0])
-                .map((x) => x.s),
-              samples
-                .filter((x) => x.band / BANDS >= pieceBands[2][0])
-                .map((x) => x.v),
-              pieceBands[2][0],
-              pieceBands[2][1],
-            )
-          : { ...specsFallbackShared(mode, pieceBands[1]) },
+      shorts: makeSpec(
+        samples
+          .filter(
+            (x) =>
+              x.band / BANDS >= pieceBands[1][0] &&
+              x.band / BANDS < pieceBands[1][1],
+          )
+          .map((x) => x.h),
+        samples
+          .filter(
+            (x) =>
+              x.band / BANDS >= pieceBands[1][0] &&
+              x.band / BANDS < pieceBands[1][1],
+          )
+          .map((x) => x.s),
+        samples
+          .filter(
+            (x) =>
+              x.band / BANDS >= pieceBands[1][0] &&
+              x.band / BANDS < pieceBands[1][1],
+          )
+          .map((x) => x.v),
+        pieceBands[1][0],
+        pieceBands[1][1],
+      ),
+      socks: makeSpec(
+        samples
+          .filter(
+            (x) =>
+              x.band / BANDS >= pieceBands[2][0] &&
+              x.band / BANDS < pieceBands[2][1],
+          )
+          .map((x) => x.h),
+        samples
+          .filter(
+            (x) =>
+              x.band / BANDS >= pieceBands[2][0] &&
+              x.band / BANDS < pieceBands[2][1],
+          )
+          .map((x) => x.s),
+        samples
+          .filter(
+            (x) =>
+              x.band / BANDS >= pieceBands[2][0] &&
+              x.band / BANDS < pieceBands[2][1],
+          )
+          .map((x) => x.v),
+        pieceBands[2][0],
+        pieceBands[2][1],
+      ),
     }
-    if (mode !== "separated") {
-      // partial/whole: meiões compartilham a janela do bloco inferior.
+    if (mode === "partial") {
+      // Não separável: calção e meiões compartilham janela+banda (recolor
+      // conjunto); a camisa continua com a própria máscara.
       specs.socks = { ...specs.shorts }
     }
-    if (mode === "whole" && garmentPixels < 200) {
-      specs.shirt = wholeSpecFallback()
-      specs.shorts = wholeSpecFallback()
-      specs.socks = wholeSpecFallback()
+    if (mode === "whole") {
+      // Indistinguíveis: janela global do uniforme para todas (o seletor
+      // bloqueia a personalização — nada é recolorido neste modo).
+      const whole: PieceMaskSpec = {
+        hMin: gHMin,
+        hMax: gHMax,
+        sMin: Math.max(0.2, percentile(sats, 0.05) - 0.06),
+        sMax: 1,
+        vMin: 0.1,
+        vMax: 0.95,
+        yTop: 0,
+        yBottom: 1,
+      }
+      specs.shirt = whole
+      specs.shorts = { ...whole }
+      specs.socks = { ...whole }
     }
 
     // Fronteiras por frame (refino seguindo o vale do perfil do frame).
-    const boundariesPerFrame: Array<[number, number]> = []
+    const boundariesPerFrame: FrameBoundaries[] = []
     const g1 =
-      mode === "separated" || mode === "partial"
+      runs.length >= 2
         ? (runs[0].end + runs[1].start) / 2
-        : 0.5
-    const g2 = mode === "separated" ? (runs[1].end + runs[2].start) / 2 : 0.75
+        : mode === "separated"
+          ? 0.5
+          : 0.45
+    const g2 = blockSplit
     for (let f = 0; f < SHEET_FRAMES; f++) {
       const fp = garmentBands[f].map((c, b) =>
         opaqueBands[f][b] > 0 ? c / opaqueBands[f][b] : 0,
       )
-      const b1 = refineBoundary(fp, g1)
-      const b2 = mode === "separated" ? refineBoundary(fp, g2) : 1
-      boundariesPerFrame.push([b1, b2])
+      const b1 = mode === "whole" ? 1 : refineBoundary(fp, g1)
+      const b2 =
+        mode === "separated" && g2 !== null ? refineBoundary(fp, g2) : null
+      boundariesPerFrame.push({ b1, b2 })
     }
 
     const cal: Calibration = {
@@ -661,20 +789,4 @@ export function analyzeUniformSheet(): Promise<Calibration> {
     return cal
   })()
   return calPromise
-}
-
-function specsFallbackShared(
-  _mode: UniformMode,
-  band: [number, number],
-): PieceMaskSpec {
-  return {
-    hMin: 235,
-    hMax: 295,
-    sMin: 0.2,
-    sMax: 1,
-    vMin: 0.1,
-    vMax: 0.95,
-    yTop: band[0],
-    yBottom: band[1],
-  }
 }
