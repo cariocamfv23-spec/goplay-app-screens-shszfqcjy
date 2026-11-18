@@ -1,258 +1,11 @@
 // AVOID UPDATING THIS FILE DIRECTLY. It is automatically generated.
-export type Json = string | number | boolean | null | {
-  [key: string]: Json | undefined
-} | Json[]
-
-/* ------------------------------------------------------------------ */
-/* Aliases de Functions — forma estável contra o formatter             */
-/* ------------------------------------------------------------------ */
-
-// formatter-proof
-type ArgsAdminCancelStoreOrder = {
-  p_note?: string
-  p_order_id: string
-}
-// formatter-proof
-type ArgsAdminCleanupReferralTestArtifactsA = {
-  p_execution_id?: string
-  p_referred_id?: string
-  p_referrer_id?: string
-}
-// formatter-proof
-type ArgsAdminCleanupReferralTestArtifactsB = {
-  p_referred_id: string
-  p_referrer_id: string
-}
-// formatter-proof
-type ReturnsAdminCleanupReferralTestArtifacts = {
-  Args: ArgsAdminCleanupReferralTestArtifactsA
-  Returns: Json
-} | {
-  Args: ArgsAdminCleanupReferralTestArtifactsB
-  Returns: Json
-}
-// formatter-proof
-type ArgsAdminGrantWalletCredit = {
-  p_amount_cents: number
-  p_description?: string
-  p_target_user_id: string
-}
-// formatter-proof
-type ArgsAdminListRewardOrders = {
-  p_limit?: number
-  p_offset?: number
-  p_status_filter?: string
-}
-// formatter-proof
-type ArgsAdminListStoreOrders = {
-  p_limit?: number
-  p_offset?: number
-  p_status_filter?: string
-}
-// formatter-proof
-type ArgsAdminRecordPushTestResult = {
-  p_execution_id: string
-  p_push_reports: Json
-  p_push_status: string
-  p_summary?: string
-}
-// formatter-proof
-type ArgsAdminReferralFlowStatus = {
-  p_referred_id: string
-  p_referrer_id: string
-}
-// formatter-proof
-type ArgsAdminRefundStoreOrder = {
-  p_note?: string
-  p_order_id: string
-}
-// formatter-proof
-type ArgsAdminUpdateRewardOrderStatus = {
-  p_new_status: string
-  p_note?: string
-  p_order_id: string
-  p_refund_points?: boolean
-}
-// formatter-proof
-type ArgsAwardReferralPoints = {
-  p_code: string
-  p_referred_id: string
-}
-// formatter-proof
-type ArgsClaimReferralCode = {
-  p_code: string
-}
-// formatter-proof
-type ArgsDecideEventRegistration = {
-  p_new_status: string
-  p_registration_id: string
-}
-// formatter-proof
-type ArgsGetAthleteProDetails = {
-  p_athlete_id: string
-}
-// formatter-proof
-type ArgsGetAudienceCount = {
-  p_audience: string
-  p_target_event_id?: string
-  p_target_user_id?: string
-}
-// formatter-proof
-type ArgsGetInviterInfo = {
-  p_code: string
-}
-// formatter-proof
-type ArgsGetOrCreateConversation = {
-  other_user_id: string
-}
-// formatter-proof
-type ArgsGetRanking = {
-  p_city?: string
-  p_limit?: number
-  p_min_matches?: number
-  p_offset?: number
-  p_season?: string
-  p_sport: string
-  p_state?: string
-}
-// formatter-proof
-type ArgsGetRankingFilters = {
-  p_sport?: string
-}
-// formatter-proof
-type ArgsImmutableUnaccent = {
-  "": string
-}
-// formatter-proof
-type ArgsIngestNewsItem = {
-  p_author: string
-  p_canonical_url: string
-  p_category: string
-  p_content: string
-  p_dedupe_hash: string
-  p_image_url: string
-  p_is_regional: boolean
-  p_published_at: string
-  p_raw_guid: string
-  p_regional_scope: string
-  p_source_id: string
-  p_source_name: string
-  p_source_url: string
-  p_sport: string
-  p_status: string
-  p_summary: string
-  p_title: string
-}
-// formatter-proof
-type ArgsPopulateCampaignRecipients = {
-  p_campaign_id: string
-}
-// formatter-proof
-type ArgsPurchaseStoreProduct = {
-  p_external_method?: string
-  p_idempotency_key?: string
-  p_product_id: string
-  p_quantity?: number
-  p_use_goplay_card?: boolean
-  p_use_my_points?: number
-}
-// formatter-proof
-type ArgsRecordIngestionRunFinish = {
-  p_errors_summary: Json
-  p_failed_sources: number
-  p_items_collected: number
-  p_items_drafted: number
-  p_items_duplicated: number
-  p_items_published: number
-  p_run_id: string
-  p_status: string
-  p_successful_sources: number
-  p_total_sources: number
-}
-// formatter-proof
-type ArgsRecordIngestionRunStart = {
-  p_triggered_by?: string
-}
-// formatter-proof
-type ArgsRedeemReward = {
-  p_idempotency_key?: string
-  p_reward_id: string
-}
-// formatter-proof
-type ArgsReplyToStory = {
-  p_content: string
-  p_idempotency_key?: string
-  p_story_id: string
-}
-// formatter-proof
-type ArgsRequestProContact = {
-  p_athlete_id: string
-}
-// formatter-proof
-type ArgsRequestProUnlock = {
-  p_athlete_id: string
-}
-// formatter-proof
-type ArgsSetArenaIngestionFrequency = {
-  p_hours: number
-}
-// formatter-proof
-type ArgsUnaccent = {
-  "": string
-}
-// formatter-proof
-type ArgsUnsubscribeUserEmail = {
-  target_user_id: string
-}
-// formatter-proof
-type ReturnsGetArenaIngestionStatus = {
-  active_sources_count: number
-  auto_publish_sources_count: number
-  ingestion_frequency_hours: number
-  last_run_collected: number
-  last_run_completed_at: string
-  last_run_errors: Json
-  last_run_id: string
-  last_run_published: number
-  last_run_started_at: string
-  last_run_status: string
-  total_draft_articles: number
-  total_published_articles: number
-}[]
-// formatter-proof
-type ReturnsGetPublicAthleteStats = {
-  created_at: string
-  draws: number
-  id: string
-  info_status: string
-  losses: number
-  matches: number
-  mvp: number
-  season: string
-  season_normalized: string
-  sport: string
-  updated_at: string
-  user_id: string
-  wins: number
-}[]
-// formatter-proof
-type ReturnsGetRanking = {
-  avatar_url: string
-  city: string
-  draws: number
-  full_name: string
-  info_status: string
-  losses: number
-  matches: number
-  mvp: number
-  rank_position: number
-  seasons_count: number
-  sport: string
-  state: string
-  total_points: number
-  user_id: string
-  wins: number
-}[]
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
@@ -599,19 +352,22 @@ export type Database = {
           sender_id?: string
           story_id?: string | null
         }
-        Relationships: [{
-          foreignKeyName: "direct_messages_conversation_id_fkey"
-          columns: ["conversation_id"]
-          isOneToOne: false
-          referencedRelation: "conversations"
-          referencedColumns: ["id"]
-        }, {
-          foreignKeyName: "direct_messages_story_id_fkey"
-          columns: ["story_id"]
-          isOneToOne: false
-          referencedRelation: "stories"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "direct_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "direct_messages_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       email_campaign_recipients: {
         Row: {
@@ -647,13 +403,15 @@ export type Database = {
           sent_at?: string | null
           status?: string
         }
-        Relationships: [{
-          foreignKeyName: "email_campaign_recipients_campaign_id_fkey"
-          columns: ["campaign_id"]
-          isOneToOne: false
-          referencedRelation: "email_campaigns"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "email_campaign_recipients_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "email_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       email_campaigns: {
         Row: {
@@ -713,13 +471,15 @@ export type Database = {
           total_recipients?: number
           updated_at?: string
         }
-        Relationships: [{
-          foreignKeyName: "email_campaigns_target_event_id_fkey"
-          columns: ["target_event_id"]
-          isOneToOne: false
-          referencedRelation: "events"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "email_campaigns_target_event_id_fkey"
+            columns: ["target_event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       event_evaluations: {
         Row: {
@@ -761,13 +521,15 @@ export type Database = {
           updated_at?: string
           visible_to_athlete?: boolean
         }
-        Relationships: [{
-          foreignKeyName: "event_evaluations_event_id_fkey"
-          columns: ["event_id"]
-          isOneToOne: false
-          referencedRelation: "events"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "event_evaluations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       event_registrations: {
         Row: {
@@ -803,13 +565,15 @@ export type Database = {
           status_updated_at?: string | null
           user_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "event_registrations_event_id_fkey"
-          columns: ["event_id"]
-          isOneToOne: false
-          referencedRelation: "events"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "event_registrations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       events: {
         Row: {
@@ -941,13 +705,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "live_join_requests_live_stream_id_fkey"
-          columns: ["live_stream_id"]
-          isOneToOne: false
-          referencedRelation: "live_streams"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "live_join_requests_live_stream_id_fkey"
+            columns: ["live_stream_id"]
+            isOneToOne: false
+            referencedRelation: "live_streams"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       live_participants: {
         Row: {
@@ -989,13 +755,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "live_participants_live_stream_id_fkey"
-          columns: ["live_stream_id"]
-          isOneToOne: false
-          referencedRelation: "live_streams"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "live_participants_live_stream_id_fkey"
+            columns: ["live_stream_id"]
+            isOneToOne: false
+            referencedRelation: "live_streams"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       live_streams: {
         Row: {
@@ -1046,13 +814,15 @@ export type Database = {
           title?: string
           updated_at?: string
         }
-        Relationships: [{
-          foreignKeyName: "live_streams_event_id_fkey"
-          columns: ["event_id"]
-          isOneToOne: false
-          referencedRelation: "events"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "live_streams_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       news_articles: {
         Row: {
@@ -1133,13 +903,15 @@ export type Database = {
           title?: string
           updated_at?: string
         }
-        Relationships: [{
-          foreignKeyName: "news_articles_source_id_fkey"
-          columns: ["source_id"]
-          isOneToOne: false
-          referencedRelation: "news_sources"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "news_articles_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "news_sources"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       news_ingestion_runs: {
         Row: {
@@ -1448,13 +1220,15 @@ export type Database = {
           post_id?: string
           user_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "post_comments_post_id_fkey"
-          columns: ["post_id"]
-          isOneToOne: false
-          referencedRelation: "posts"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "post_comments_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       post_likes: {
         Row: {
@@ -1475,13 +1249,15 @@ export type Database = {
           post_id?: string
           user_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "post_likes_post_id_fkey"
-          columns: ["post_id"]
-          isOneToOne: false
-          referencedRelation: "posts"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "post_likes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       posts: {
         Row: {
@@ -1547,19 +1323,22 @@ export type Database = {
           phone?: string | null
           updated_at?: string
         }
-        Relationships: [{
-          foreignKeyName: "profile_private_info_id_fkey"
-          columns: ["id"]
-          isOneToOne: true
-          referencedRelation: "profiles"
-          referencedColumns: ["id"]
-        }, {
-          foreignKeyName: "profile_private_info_id_fkey"
-          columns: ["id"]
-          isOneToOne: true
-          referencedRelation: "public_profiles"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "profile_private_info_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_private_info_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "public_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profile_unlocks: {
         Row: {
@@ -1838,13 +1617,15 @@ export type Database = {
           order_id?: string
           previous_status?: string | null
         }
-        Relationships: [{
-          foreignKeyName: "reward_order_history_order_id_fkey"
-          columns: ["order_id"]
-          isOneToOne: false
-          referencedRelation: "reward_orders"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "reward_order_history_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "reward_orders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       reward_orders: {
         Row: {
@@ -1901,25 +1682,29 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "reward_orders_point_transaction_id_fkey"
-          columns: ["point_transaction_id"]
-          isOneToOne: false
-          referencedRelation: "point_transactions"
-          referencedColumns: ["id"]
-        }, {
-          foreignKeyName: "reward_orders_refund_transaction_id_fkey"
-          columns: ["refund_transaction_id"]
-          isOneToOne: false
-          referencedRelation: "point_transactions"
-          referencedColumns: ["id"]
-        }, {
-          foreignKeyName: "reward_orders_reward_id_fkey"
-          columns: ["reward_id"]
-          isOneToOne: false
-          referencedRelation: "rewards"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "reward_orders_point_transaction_id_fkey"
+            columns: ["point_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "point_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reward_orders_refund_transaction_id_fkey"
+            columns: ["refund_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "point_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reward_orders_reward_id_fkey"
+            columns: ["reward_id"]
+            isOneToOne: false
+            referencedRelation: "rewards"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       rewards: {
         Row: {
@@ -1994,13 +1779,15 @@ export type Database = {
           order_id?: string
           previous_status?: string | null
         }
-        Relationships: [{
-          foreignKeyName: "store_order_events_order_id_fkey"
-          columns: ["order_id"]
-          isOneToOne: false
-          referencedRelation: "store_orders"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "store_order_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "store_orders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       store_orders: {
         Row: {
@@ -2072,13 +1859,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "store_orders_product_id_fkey"
-          columns: ["product_id"]
-          isOneToOne: false
-          referencedRelation: "store_products"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "store_orders_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       store_products: {
         Row: {
@@ -2198,13 +1987,15 @@ export type Database = {
           story_id?: string
           user_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "story_likes_story_id_fkey"
-          columns: ["story_id"]
-          isOneToOne: false
-          referencedRelation: "stories"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "story_likes_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       story_views: {
         Row: {
@@ -2225,13 +2016,15 @@ export type Database = {
           viewed_at?: string
           viewer_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "story_views_story_id_fkey"
-          columns: ["story_id"]
-          isOneToOne: false
-          referencedRelation: "stories"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "story_views_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       unlock_payments: {
         Row: {
@@ -2456,286 +2249,274 @@ export type Database = {
       }
     }
     Functions: {
-      // formatter-proof
       admin_cancel_store_order: {
-        Args: ArgsAdminCancelStoreOrder
+        Args: { p_note?: string; p_order_id: string }
         Returns: Json
       }
-      // formatter-proof
-      admin_cleanup_referral_test_artifacts: ReturnsAdminCleanupReferralTestArtifacts
-      // formatter-proof
-      admin_dispatch_referral_test_notification: {
-        Args: never
-        Returns: Json
-      }
-      // formatter-proof
-      admin_get_referral_notification_payload: {
-        Args: never
-        Returns: Json
-      }
-      // formatter-proof
+      admin_cleanup_referral_test_artifacts:
+        | {
+            Args: {
+              p_execution_id?: string
+              p_referred_id?: string
+              p_referrer_id?: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: { p_referred_id: string; p_referrer_id: string }
+            Returns: Json
+          }
+      admin_dispatch_referral_test_notification: { Args: never; Returns: Json }
+      admin_get_referral_notification_payload: { Args: never; Returns: Json }
       admin_grant_wallet_credit: {
-        Args: ArgsAdminGrantWalletCredit
+        Args: {
+          p_amount_cents: number
+          p_description?: string
+          p_target_user_id: string
+        }
         Returns: Json
       }
-      // formatter-proof
       admin_list_reward_orders: {
-        Args: ArgsAdminListRewardOrders
+        Args: { p_limit?: number; p_offset?: number; p_status_filter?: string }
         Returns: Json
       }
-      // formatter-proof
       admin_list_store_orders: {
-        Args: ArgsAdminListStoreOrders
+        Args: { p_limit?: number; p_offset?: number; p_status_filter?: string }
         Returns: Json
       }
-      // formatter-proof
       admin_record_push_test_result: {
-        Args: ArgsAdminRecordPushTestResult
+        Args: {
+          p_execution_id: string
+          p_push_reports: Json
+          p_push_status: string
+          p_summary?: string
+        }
         Returns: Json
       }
-      // formatter-proof
       admin_referral_flow_status: {
-        Args: ArgsAdminReferralFlowStatus
+        Args: { p_referred_id: string; p_referrer_id: string }
         Returns: Json
       }
-      // formatter-proof
-      admin_referral_notification_payload: {
-        Args: never
-        Returns: Json
-      }
-      // formatter-proof
-      admin_referral_test_center_enabled: {
-        Args: never
-        Returns: boolean
-      }
-      // formatter-proof
-      admin_referral_tests_assert_admin: {
-        Args: never
-        Returns: undefined
-      }
-      // formatter-proof
+      admin_referral_notification_payload: { Args: never; Returns: Json }
+      admin_referral_test_center_enabled: { Args: never; Returns: boolean }
+      admin_referral_tests_assert_admin: { Args: never; Returns: undefined }
       admin_refund_store_order: {
-        Args: ArgsAdminRefundStoreOrder
+        Args: { p_note?: string; p_order_id: string }
         Returns: Json
       }
-      // formatter-proof
       admin_update_reward_order_status: {
-        Args: ArgsAdminUpdateRewardOrderStatus
+        Args: {
+          p_new_status: string
+          p_note?: string
+          p_order_id: string
+          p_refund_points?: boolean
+        }
         Returns: Json
       }
-      // formatter-proof
       award_referral_points: {
-        Args: ArgsAwardReferralPoints
+        Args: { p_code: string; p_referred_id: string }
         Returns: Json
       }
-      // formatter-proof
-      can_manage_email_campaigns: {
-        Args: never
-        Returns: boolean
-      }
-      // formatter-proof
-      claim_referral_code: {
-        Args: ArgsClaimReferralCode
-        Returns: Json
-      }
-      // formatter-proof
-      cleanup_security_test_artifacts: {
-        Args: never
-        Returns: undefined
-      }
-      // formatter-proof
+      can_manage_email_campaigns: { Args: never; Returns: boolean }
+      claim_referral_code: { Args: { p_code: string }; Returns: Json }
+      cleanup_security_test_artifacts: { Args: never; Returns: undefined }
       decide_event_registration: {
-        Args: ArgsDecideEventRegistration
+        Args: { p_new_status: string; p_registration_id: string }
         Returns: Json
       }
-      // formatter-proof
-      execute_full_security_audit: {
-        Args: never
-        Returns: Json
-      }
-      // formatter-proof
-      generate_reward_order_number: {
-        Args: never
-        Returns: string
-      }
-      // formatter-proof
-      generate_store_order_number: {
-        Args: never
-        Returns: string
-      }
-      // formatter-proof
-      generate_unique_referral_code: {
-        Args: never
-        Returns: string
-      }
-      // formatter-proof
+      execute_full_security_audit: { Args: never; Returns: Json }
+      generate_reward_order_number: { Args: never; Returns: string }
+      generate_store_order_number: { Args: never; Returns: string }
+      generate_unique_referral_code: { Args: never; Returns: string }
       get_arena_ingestion_status: {
         Args: never
-        Returns: ReturnsGetArenaIngestionStatus
+        Returns: {
+          active_sources_count: number
+          auto_publish_sources_count: number
+          ingestion_frequency_hours: number
+          last_run_collected: number
+          last_run_completed_at: string
+          last_run_errors: Json
+          last_run_id: string
+          last_run_published: number
+          last_run_started_at: string
+          last_run_status: string
+          total_draft_articles: number
+          total_published_articles: number
+        }[]
       }
-      // formatter-proof
-      get_athlete_pro_details: {
-        Args: ArgsGetAthleteProDetails
-        Returns: Json
-      }
-      // formatter-proof
+      get_athlete_pro_details: { Args: { p_athlete_id: string }; Returns: Json }
       get_audience_count: {
-        Args: ArgsGetAudienceCount
+        Args: {
+          p_audience: string
+          p_target_event_id?: string
+          p_target_user_id?: string
+        }
         Returns: number
       }
-      // formatter-proof
-      get_inviter_info: {
-        Args: ArgsGetInviterInfo
-        Returns: Json
-      }
-      // formatter-proof
-      get_my_points_summary: {
-        Args: never
-        Returns: Json
-      }
-      // formatter-proof
-      get_my_private_profile: {
-        Args: never
-        Returns: Json
-      }
-      // formatter-proof
-      get_my_reward_orders: {
-        Args: never
-        Returns: Json
-      }
-      // formatter-proof
-      get_my_store_orders: {
-        Args: never
-        Returns: Json
-      }
-      // formatter-proof
-      get_my_wallet: {
-        Args: never
-        Returns: Json
-      }
-      // formatter-proof
+      get_inviter_info: { Args: { p_code: string }; Returns: Json }
+      get_my_points_summary: { Args: never; Returns: Json }
+      get_my_private_profile: { Args: never; Returns: Json }
+      get_my_reward_orders: { Args: never; Returns: Json }
+      get_my_store_orders: { Args: never; Returns: Json }
+      get_my_wallet: { Args: never; Returns: Json }
       get_or_create_conversation: {
-        Args: ArgsGetOrCreateConversation
+        Args: { other_user_id: string }
         Returns: string
       }
-      // formatter-proof
-      get_points_conversion_rate: {
-        Args: never
-        Returns: number
-      }
-      // formatter-proof
+      get_points_conversion_rate: { Args: never; Returns: number }
       get_public_athlete_stats: {
-        Args: ArgsGetAthleteProDetails
-        Returns: ReturnsGetPublicAthleteStats
+        Args: { p_athlete_id: string }
+        Returns: {
+          created_at: string
+          draws: number
+          id: string
+          info_status: string
+          losses: number
+          matches: number
+          mvp: number
+          season: string
+          season_normalized: string
+          sport: string
+          updated_at: string
+          user_id: string
+          wins: number
+        }[]
       }
-      // formatter-proof
       get_ranking: {
-        Args: ArgsGetRanking
-        Returns: ReturnsGetRanking
+        Args: {
+          p_city?: string
+          p_limit?: number
+          p_min_matches?: number
+          p_offset?: number
+          p_season?: string
+          p_sport: string
+          p_state?: string
+        }
+        Returns: {
+          avatar_url: string
+          city: string
+          draws: number
+          full_name: string
+          info_status: string
+          losses: number
+          matches: number
+          mvp: number
+          rank_position: number
+          seasons_count: number
+          sport: string
+          state: string
+          total_points: number
+          user_id: string
+          wins: number
+        }[]
       }
-      // formatter-proof
-      get_ranking_filters: {
-        Args: ArgsGetRankingFilters
-        Returns: Json
-      }
-      // formatter-proof
-      get_store_catalog: {
-        Args: never
-        Returns: Json
-      }
-      // formatter-proof
-      immutable_unaccent: {
-        Args: ArgsImmutableUnaccent
-        Returns: string
-      }
-      // formatter-proof
+      get_ranking_filters: { Args: { p_sport?: string }; Returns: Json }
+      get_store_catalog: { Args: never; Returns: Json }
+      immutable_unaccent: { Args: { "": string }; Returns: string }
       ingest_news_item: {
-        Args: ArgsIngestNewsItem
+        Args: {
+          p_author: string
+          p_canonical_url: string
+          p_category: string
+          p_content: string
+          p_dedupe_hash: string
+          p_image_url: string
+          p_is_regional: boolean
+          p_published_at: string
+          p_raw_guid: string
+          p_regional_scope: string
+          p_source_id: string
+          p_source_name: string
+          p_source_url: string
+          p_sport: string
+          p_status: string
+          p_summary: string
+          p_title: string
+        }
         Returns: Json
       }
-      // formatter-proof
-      is_current_user_admin: {
-        Args: never
-        Returns: boolean
-      }
-      // formatter-proof
+      is_current_user_admin: { Args: never; Returns: boolean }
       populate_campaign_recipients: {
-        Args: ArgsPopulateCampaignRecipients
+        Args: { p_campaign_id: string }
         Returns: Json
       }
-      // formatter-proof
       purchase_store_product: {
-        Args: ArgsPurchaseStoreProduct
+        Args: {
+          p_external_method?: string
+          p_idempotency_key?: string
+          p_product_id: string
+          p_quantity?: number
+          p_use_goplay_card?: boolean
+          p_use_my_points?: number
+        }
         Returns: Json
       }
-      // formatter-proof
       record_ingestion_run_finish: {
-        Args: ArgsRecordIngestionRunFinish
+        Args: {
+          p_errors_summary: Json
+          p_failed_sources: number
+          p_items_collected: number
+          p_items_drafted: number
+          p_items_duplicated: number
+          p_items_published: number
+          p_run_id: string
+          p_status: string
+          p_successful_sources: number
+          p_total_sources: number
+        }
         Returns: undefined
       }
-      // formatter-proof
       record_ingestion_run_start: {
-        Args: ArgsRecordIngestionRunStart
+        Args: { p_triggered_by?: string }
         Returns: string
       }
-      // formatter-proof
       redeem_reward: {
-        Args: ArgsRedeemReward
+        Args: { p_idempotency_key?: string; p_reward_id: string }
         Returns: Json
       }
-      // formatter-proof
       reply_to_story: {
-        Args: ArgsReplyToStory
+        Args: {
+          p_content: string
+          p_idempotency_key?: string
+          p_story_id: string
+        }
         Returns: Json
       }
-      // formatter-proof
-      request_pro_contact: {
-        Args: ArgsRequestProContact
-        Returns: Json
-      }
-      // formatter-proof
-      request_pro_unlock: {
-        Args: ArgsRequestProUnlock
-        Returns: Json
-      }
-      // formatter-proof
-      run_birthday_art_security_tests_readonly: {
-        Args: never
-        Returns: Json
-      }
-      // formatter-proof
-      run_purchase_security_test_suite: {
-        Args: never
-        Returns: Json
-      }
-      // formatter-proof
+      request_pro_contact: { Args: { p_athlete_id: string }; Returns: Json }
+      request_pro_unlock: { Args: { p_athlete_id: string }; Returns: Json }
+      run_birthday_art_security_tests_readonly: { Args: never; Returns: Json }
+      run_purchase_security_test_suite: { Args: never; Returns: Json }
       set_arena_ingestion_frequency: {
-        Args: ArgsSetArenaIngestionFrequency
+        Args: { p_hours: number }
         Returns: number
       }
-      // formatter-proof
-      test_run_marketplace_concurrency: {
-        Args: never
-        Returns: Json
-      }
-      // formatter-proof
-      unaccent: {
-        Args: ArgsUnaccent
-        Returns: string
-      }
-      // formatter-proof
+      test_run_marketplace_concurrency: { Args: never; Returns: Json }
+      unaccent: { Args: { "": string }; Returns: string }
       unsubscribe_user_email: {
-        Args: ArgsUnsubscribeUserEmail
+        Args: { target_user_id: string }
         Returns: Json
       }
     }
     Enums: {
       account_type_enum: "athlete" | "club" | "coach"
-      live_join_request_status: "pending" | "approved" | "rejected" | "cancelled"
-      live_participant_status: "invited" | "accepted" | "active" | "left" | "removed" | "declined"
+      live_join_request_status:
+        | "pending"
+        | "approved"
+        | "rejected"
+        | "cancelled"
+      live_participant_status:
+        | "invited"
+        | "accepted"
+        | "active"
+        | "left"
+        | "removed"
+        | "declined"
       live_stream_status: "scheduled" | "created" | "live" | "ended" | "failed"
     }
-    CompositeTypes: { [_ in never]: never }
+    CompositeTypes: {
+      [_ in never]: never
+    }
   }
 }
 
@@ -2743,92 +2524,95 @@ type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
 
 type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
-// formatter-proof
-type SchemaTablesAndViews<S extends {
-  Tables: object
-  Views: object
-},> = S["Tables"] & S["Views"]
-
-// formatter-proof
-type DefaultSchemaTablesAndViews = SchemaTablesAndViews<DefaultSchema>
-
-export type Tables<DefaultSchemaTableNameOrOptions extends keyof DefaultSchemaTablesAndViews | {
-  schema: keyof DatabaseWithoutInternals
-},
-TableName extends DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? keyof SchemaTablesAndViews<DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]>
-  : never = never,> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? SchemaTablesAndViews<DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]>[TableName] extends {
-    Row: infer R
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
   }
-  ? R
-  : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchemaTablesAndViews
-    ? DefaultSchemaTablesAndViews[DefaultSchemaTableNameOrOptions] extends {
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
       Row: infer R
     }
     ? R
     : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
     : never
 
-export type TablesInsert<DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | {
-  schema: keyof DatabaseWithoutInternals
-},
-TableName extends DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-  : never = never,> = DefaultSchemaTableNameOrOptions extends {
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-    Insert: infer I
-  }
-  ? I
-  : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
       Insert: infer I
     }
     ? I
     : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
     : never
 
-export type TablesUpdate<DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | {
-  schema: keyof DatabaseWithoutInternals
-},
-TableName extends DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-  : never = never,> = DefaultSchemaTableNameOrOptions extends {
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-    Update: infer U
-  }
-  ? U
-  : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
       Update: infer U
     }
     ? U
     : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
     : never
 
-export type Enums<DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"] | {
-  schema: keyof DatabaseWithoutInternals
-},
-EnumName extends DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-  : never = never,> = DefaultSchemaEnumNameOrOptions extends {
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
@@ -2836,14 +2620,16 @@ EnumName extends DefaultSchemaEnumNameOrOptions extends {
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
     : never
 
-export type CompositeTypes<PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"] | {
-  schema: keyof DatabaseWithoutInternals
-},
-CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-  : never = never,> = PublicCompositeTypeNameOrOptions extends {
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
@@ -2873,3 +2659,4 @@ export const Constants = {
     },
   },
 } as const
+
