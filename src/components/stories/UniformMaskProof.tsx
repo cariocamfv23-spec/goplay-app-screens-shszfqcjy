@@ -10,7 +10,11 @@
  * 4. resultado recolorido com PROOF_TARGET (vermelho vivo);
  * 5. sementes (critério de cor antes do flood fill) — evidencia o que a
  *    janela de cor atinge e o que a ancoragem excluiu;
- * 6. comparação das 16 frames recoloridas (galeria de prova).
+ * 6. comparação das 16 frames recoloridas (galeria de prova);
+ * 7. HOTFIX meiões: galeria DEDICADA da máscara de meiões (amarelo) nas 16
+ *    frames + AUDITORIA DE PIXELS REAL do asset (uniform-socks-audit.ts):
+ *    bounding boxes normalizados por frame/perna, última linha de ouro denso
+ *    e pixels de máscara abaixo do piso 0.83 (chuteira fora).
  *
  * Vazou cor para pele, bola, chuteiras ou sombras? NÃO recolorir — reportar.
  */
@@ -26,6 +30,7 @@ import {
   recolorWithMask,
   type UniformPieceKey,
 } from "./uniform-recolor"
+import { auditSocksAllFrames } from "./uniform-socks-audit"
 
 const PIECES: UniformPieceKey[] = ["shirt", "shorts", "socks"]
 
@@ -128,6 +133,7 @@ export default function UniformMaskProof() {
   const [socksFrames, setSocksFrames] = useState<HTMLCanvasElement[] | null>(
     null,
   )
+  const [socksAudit, setSocksAudit] = useState<string>("")
   const [evidence, setEvidence] = useState<string>("")
   const [error, setError] = useState<string | null>(null)
 
@@ -208,8 +214,8 @@ export default function UniformMaskProof() {
         setAllFrames(gallery)
 
         // HOTFIX meiões: galeria DEDICADA da máscara de meiões — o meião em
-        // amarelo sobre o personagem; joelho/canela (pele) devem ficar visíveis
-        // FORA da máscara nas 16 frames.
+        // amarelo sobre o personagem; joelho/canela (pele) e chuteira devem
+        // ficar visíveis FORA da máscara nas 16 frames.
         const socksGallery: HTMLCanvasElement[] = []
         for (let f = 0; f < SHEET_FRAMES; f++) {
           const base = await getOriginalFrameImageData(f)
@@ -219,6 +225,13 @@ export default function UniformMaskProof() {
         }
         if (cancelled) return
         setSocksFrames(socksGallery)
+
+        // HOTFIX meiões (fechamento): auditoria de pixels REAL do asset —
+        // bounding boxes da máscara por frame/perna, última linha de ouro
+        // denso e pixels de máscara abaixo do piso 0.83 (chuteira fora).
+        const audit = await auditSocksAllFrames()
+        if (cancelled) return
+        setSocksAudit(audit.summary)
 
         const pct = (n: number) => `${(n * 100).toFixed(1)}%`
         setEvidence(
@@ -314,7 +327,8 @@ export default function UniformMaskProof() {
 
           <h2 className="mt-6 text-sm font-bold">
             HOTFIX meiões — máscara de meiões (amarelo) nas 16 frames: o joelho
-            e a canela (pele) devem ficar FORA da máscara em todas.
+            e a canela (pele) devem ficar FORA da máscara, a CHUTEIRA fora, e o
+            MEIÃO INTEIRO dentro (sem recorte curto).
           </h2>
           <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-8">
             {(socksFrames ?? []).map((c, i) => (
@@ -323,6 +337,11 @@ export default function UniformMaskProof() {
           </div>
           {(socksFrames ?? []).length === 0 && (
             <p className="mt-1 text-xs text-zinc-500">carregando…</p>
+          )}
+          {socksAudit && (
+            <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-zinc-900 p-3 text-xs text-zinc-300">
+              {socksAudit}
+            </pre>
           )}
 
           <h2 className="mt-6 text-sm font-bold">

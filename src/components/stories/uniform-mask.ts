@@ -23,13 +23,22 @@
  *
  * SINTOMA 3 (0.0.1346/1347) — "a cor do meião vai para a CHUTEIRA": a
  * chuteira do personagem é DOURADA (mesma família de cor do meião), e o
- * Y-range de meiões ia até 0,87 — dentro da chuteira. Auditoria de pixels
- * do asset real (node scripts/audit-socks-mask.mjs): o tecido do meião
- * termina em y≈0,825 (última linha com densidade de ouro, média de 16
- * frames) e a chuteira começa em y≈0,835. O critério de cor sozinho NÃO
- * separa meião de chuteira (mesma família de matiz); a separação é
- * POSICIONAL + MORFOLÓGICA (ver PIECE_Y_RANGE.socks e SOCKS_MAX_ROWS_PER_LEG
- * em computePieceMask). Camisa e calção: intocados.
+ * Y-range de meiões ia até 0,87 — dentro da chuteira. O critério de cor
+ * sozinho NÃO separa meião de chuteira (mesma família de matiz); a
+ * separação é POSICIONAL + MORFOLÓGICA (ver PIECE_Y_RANGE.socks e
+ * SOCKS_TUBE_MAX_FRACTION em applySocksLegRowLimit). Camisa e calção:
+ * intocados.
+ *
+ * HONESTIDADE DAS MEDIDAS: os números de Y abaixo (0.70/0.83, tubo ≈9%,
+ * tecido até ≈0.825, chuteira a partir de ≈0.835) são HIPÓTESES de
+ * calibração — o script scripts/audit-socks-mask.mjs foi escrito mas NUNCA
+ * chegou a rodar neste ambiente (sem shell). A auditoria de pixels reais
+ * acontece AO VIVO na rota /debug/avatar-mask
+ * (uniform-socks-audit.ts + UniformMaskProof.tsx), que mede do asset real
+ * decodificado: bounding box da máscara de meiões por perna e por frame,
+ * última linha com ouro denso e perfil de densidade de ouro por linha —
+ * tudo em coordenadas normalizadas 0–1. Se a prova visual mostrar recorte
+ * curto ou vazamento na chuteira, AJUSTAR AQUI com o número medido.
  *
  * A 3ª geração resolve com SEIS mecanismos, todos por frame:
  * A. MULTI-ÂNCORAS por peça (3 a 4 sementes espalhadas na superfície
@@ -96,7 +105,8 @@ const PIECE_ANCHORS: Record<UniformPieceKey, PieceAnchor[]> = {
   // antigas em y 0.68/0.74 caíam no JOELHO/canela alta (pele) em vários
   // frames e o flood fill subia pela pele. Todas as âncoras de meiões agora
   // ficam NO TECIDO do meião (canela média), sempre abaixo do joelho e
-  // acima do fim do tecido (0.825) — a chuteira nunca é semente.
+  // acima do fim do tecido (≈0.825 — hipótese, ver cabeçalho) — a chuteira
+  // nunca é semente.
   socks: [
     { x: 0.44, y: 0.78 },
     { x: 0.56, y: 0.78 },
@@ -115,6 +125,8 @@ const PIECE_ANCHORS: Record<UniformPieceKey, PieceAnchor[]> = {
  *   de saturação ACIMA da pele (pele do personagem: S≤0,42 medido); realces
  *   quase-brancos do tecido entram pelas faixas extra (20°–100° baixo-S não:
  *   realce branco tem S<0,42 — coberto pela reabsorção D e bolsões E).
+ *   OBS: "S≤0,42 medido" refere-se à calibração da 0.0.1346 (pele); os
+ *   números de Y dos meiões NÃO foram medidos por script (ver cabeçalho).
  */
 interface PieceWindow {
   hue: [number, number]
@@ -140,7 +152,7 @@ const GOLD_WINDOW: PieceWindow = {
   // muito acima desse piso; a costura meião↔pele fica fora dos dois lados.
   // A chuteira dourada TAMBÉM passa nesta janela (mesma família de cor) —
   // a separação meião↔chuteira é POSICIONAL (Y-range + limite de linhas),
-  // nunca por cor: ver PIECE_Y_RANGE.socks e SOCKS_MAX_ROWS_PER_LEG.
+  // nunca por cor: ver PIECE_Y_RANGE.socks e SOCKS_TUBE_MAX_FRACTION.
   satMin: 0.5,
   // HOTFIX meiões: valMin 0.12 → 0.2 — sombra profunda do joelho em V<0.2
   // podia passar na janela dourada (sombra de pele satura); o meião nunca
@@ -167,14 +179,16 @@ const PIECE_Y_RANGE: Record<UniformPieceKey, [number, number]> = {
   shirt: [0.1, 0.52],
   shorts: [0.42, 0.66],
   // HOTFIX meiões (0.0.1347 — "a cor do meião vai para a chuteira"): banda
-  // restrita ao TECIDO do meião. Auditoria de pixels do asset real (script
-  // scripts/audit-socks-mask.mjs): o tecido do meião termina em y≈0.825 e a
-  // chuteira começa em y≈0.835 (média das 16 frames). O topo 0.70 mantém o
-  // joelho FORA da região candidata; o piso 0.83 (antes 0.87) põe a chuteira
-  // INTEIRA fora da banda candidata ANTES de qualquer reconhecimento de cor
-  // — a separação meião↔chuteira é posicional, nunca por cor (mesma família
-  // dourada). Poses de perna dobrada: o tecido do meião nunca desce abaixo
-  // de 0.83 em nenhuma das 16 frames (auditado frame a frame).
+  // restrita ao TECIDO do meião. NÚMEROS DE CALIBRAÇÃO — HIPÓTESE, não
+  // medida: o script scripts/audit-socks-mask.mjs nunca rodou neste ambiente
+  // (sem shell); a auditoria REAL (bounding boxes normalizados por frame e
+  // por perna) fica na rota /debug/avatar-mask (uniform-socks-audit.ts).
+  // Hipótese: tecido do meião termina em y≈0.825, chuteira começa em
+  // y≈0.835. O topo 0.70 mantém o joelho FORA da região candidata; o piso
+  // 0.83 (antes 0.87) põe a chuteira fora da banda ANTES de qualquer
+  // reconhecimento de cor — a separação meião↔chuteira é posicional, nunca
+  // por cor (mesma família dourada). Se a prova visual mostrar recorte
+  // curto do meião ou invasão da chuteira, AJUSTAR ESTES NÚMEROS.
   socks: [0.7, 0.83],
 }
 
@@ -269,15 +283,25 @@ function passesColorTest(
 
 /**
  * Limite MORFOLÓGICO da máscara de meiões (HOTFIX 0.0.1347): a máscara de
- * meiões por perna não pode descer mais que SOCKS_MAX_ROWS_PER_LEG linhas a
- * partir da PRIMEIRA linha de máscara daquela perna (metade esquerda ou
- * direita da célula). O meião é um tubo curto; a chuteira está abaixo dele
- * e a janela de cor NÃO distingue os dois (mesma família dourada) — se o
- * fill descer além do tubo (raro, só com ponte longa), o limite de linhas
- * corta na transição tecido→chuteira. Medido no asset real: o tubo do
- * meião tem ≈9% da altura da célula (0.74–0.825).
+ * meiões por perna não pode descer mais que a fração SOCKS_TUBE_MAX_FRACTION
+ * da ALTURA DA CÉLULA a partir da PRIMEIRA linha de máscara daquela perna
+ * (metade esquerda ou direita da célula). O meião é um tubo curto; a
+ * chuteira está abaixo dele e a janela de cor NÃO distingue os dois (mesma
+ * família dourada) — se o fill descer além do tubo (raro, só com ponte
+ * longa), o limite de linhas corta na transição tecido→chuteira.
+ *
+ * BUG CORRIGIDO aqui (run 0.0.1347 parcial): a constante antiga
+ * `SOCKS_MAX_ROWS_PER_LEG = Math.ceil(0.09 * 100) = 9` estava em LINHAS
+ * ABSOLUTAS de pixel — com célula de centenas de px, cortaria a máscara do
+ * meião a ~9 linhas e o meião quase não recoloriria. Agora a conversão
+ * fração→linhas acontece dentro de applySocksLegRowLimit, com `h` conhecido:
+ * `Math.ceil(SOCKS_TUBE_MAX_FRACTION * h)`.
+ *
+ * Valor: ≈9% da altura da célula (hipótese de calibração — o tubo do meião
+ * de 0.74 a ≈0.825; a auditoria REAL fica na rota /debug/avatar-mask, ver o
+ * cabeçalho deste arquivo).
  */
-const SOCKS_MAX_ROWS_PER_LEG = Math.ceil(0.09 * 100) // fração de 100 linhas de referência
+const SOCKS_TUBE_MAX_FRACTION = 0.09
 
 /**
  * Calcula a máscara da peça em UM frame (3ª geração):
@@ -290,7 +314,7 @@ const SOCKS_MAX_ROWS_PER_LEG = Math.ceil(0.09 * 100) // fração de 100 linhas d
  *    na máscara (itera até estabilizar — reflexos isolados do tecido);
  * 4. PREENCHIMENTO DE BOLSÕES: buracos fechados dentro do blob (número,
  *    sombra da gola) viram máscara.
- * 5. SÓ MEIÕES: limite morfológico por perna (SOCKS_MAX_ROWS_PER_LEG) —
+ * 5. SÓ MEIÕES: limite morfológico por perna (SOCKS_TUBE_MAX_FRACTION) —
  *    corta a máscara na transição tecido→chuteira.
  *
  * Retorna também a imagem de sementes (pixels que passaram no critério de
@@ -374,14 +398,14 @@ export function computePieceMask(
 }
 
 /**
- * HOTFIX 0.0.1347 (meião→chuteira): limite de DESCIDA por perna. Para cada
- * metade da célula (perna esquerda | perna direita), acha a PRIMEIRA linha
- * com máscara e apaga toda máscara abaixo de `SOCKS_MAX_ROWS_PER_LEG`
- * linhas a partir dela. O tubo do meião tem ≈9% da altura da célula; a
- * chuteira está abaixo. Cada perna é processada de forma independente (as
- * poses alternam pernas entre frames). A parte de CIMA do tubo nunca é
- * cortada (o tecido sobe até o joelho, e o topo 0.70 do Y-range já impede
- * invasão de pele).
+ * HOTFIX 0.0.1347/1348 (meião→chuteira): limite de DESCIDA por perna. Para
+ * cada metade da célula (perna esquerda | perna direita), acha a PRIMEIRA
+ * linha com máscara e apaga toda máscara abaixo de SOCKS_TUBE_MAX_FRACTION ×
+ * h linhas a partir dela — fração da ALTURA DA CÉLULA (h), nunca linhas
+ * absolutas. O tubo do meião tem ≈9% da altura da célula; a chuteira está
+ * abaixo. Cada perna é processada de forma independente (as poses alternam
+ * pernas entre frames). A parte de CIMA do tubo nunca é cortada (o tecido
+ * sobe até o joelho, e o topo 0.70 do Y-range já impede invasão de pele).
  */
 function applySocksLegRowLimit(mask: Uint8Array, w: number, h: number): void {
   // O personagem ocupa o centro da célula; as pernas vivem ~x 0.25–0.75.
@@ -390,6 +414,9 @@ function applySocksLegRowLimit(mask: Uint8Array, w: number, h: number): void {
     [Math.floor(0.2 * w), Math.floor(0.5 * w)],
     [Math.floor(0.5 * w), Math.ceil(0.8 * w)],
   ]
+  // Fração → linhas REAIS da célula (o bug da 0.0.1347 era usar 9 linhas
+  // absolutas de referência, que cortava o meião em células grandes).
+  const maxRows = Math.ceil(SOCKS_TUBE_MAX_FRACTION * h)
   for (const [x0, x1] of halves) {
     let firstMaskedRow = -1
     for (let y = 0; y < h; y++) {
@@ -406,7 +433,7 @@ function applySocksLegRowLimit(mask: Uint8Array, w: number, h: number): void {
       }
     }
     if (firstMaskedRow < 0) continue
-    const lastAllowed = firstMaskedRow + SOCKS_MAX_ROWS_PER_LEG
+    const lastAllowed = firstMaskedRow + maxRows
     for (let y = lastAllowed + 1; y < h; y++) {
       for (let x = x0; x < x1; x++) mask[y * w + x] = 0
     }
