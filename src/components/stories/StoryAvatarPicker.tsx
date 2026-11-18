@@ -74,6 +74,14 @@ const PIECE_LABELS: Record<PieceKey, string> = {
   socks: "Cor dos meiões",
 }
 
+/**
+ * Ordem dos controles no menu: camisa, MEIÕES (controle do meio), calção.
+ * Bug 0.0.1343: a ordem vinha de Object.keys (camisa, calção, meiões) e o
+ * usuário lia o controle do meio como sendo o dos meiões — cada controle
+ * SEMPRE escreveu no seu próprio campo; só a posição na lista estava trocada.
+ */
+const PIECE_ORDER: PieceKey[] = ["shirt", "socks", "shorts"]
+
 interface StoryAvatarPickerProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -251,7 +259,7 @@ export function StoryAvatarPicker({
                   )}
 
                   <div className="space-y-4">
-                    {(Object.keys(PIECE_LABELS) as PieceKey[]).map((piece) => (
+                    {PIECE_ORDER.map((piece) => (
                       <UniformPieceControl
                         key={piece}
                         piece={piece}
