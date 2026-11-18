@@ -31,6 +31,7 @@ import {
   type UniformPieceKey,
 } from "./uniform-recolor"
 import { auditSocksAllFrames } from "./uniform-socks-audit"
+import { authoredSocksMaskForFrame } from "./uniform-socks-masks"
 
 const PIECES: UniformPieceKey[] = ["shirt", "shorts", "socks"]
 
@@ -213,13 +214,19 @@ export default function UniformMaskProof() {
         if (cancelled) return
         setAllFrames(gallery)
 
-        // HOTFIX meiões: galeria DEDICADA da máscara de meiões — o meião em
-        // amarelo sobre o personagem; joelho/canela (pele) e chuteira devem
-        // ficar visíveis FORA da máscara nas 16 frames.
+        // HOTFIX 0.0.1350: galeria DEDICADA da máscara AUTORADA de meiões —
+        // o meião em amarelo sobre o personagem nas 16 frames; joelho,
+        // canela (pele) e CHUTEIRA devem ficar visíveis FORA da máscara.
+        // Mesma fonte da recoloração real (authoredSocksMaskForFrame).
         const socksGallery: HTMLCanvasElement[] = []
         for (let f = 0; f < SHEET_FRAMES; f++) {
           const base = await getOriginalFrameImageData(f)
-          const { mask: sockMask } = await getPieceMask(f, "socks")
+          const sockMask = authoredSocksMaskForFrame(
+            f,
+            base.width,
+            base.height,
+            base.data,
+          )
           recolorWithMask(base.data, sockMask, SOCKS_PROOF_HEX)
           socksGallery.push(imageDataToCanvas(base))
         }
@@ -326,9 +333,10 @@ export default function UniformMaskProof() {
           </div>
 
           <h2 className="mt-6 text-sm font-bold">
-            HOTFIX meiões — máscara de meiões (amarelo) nas 16 frames: o joelho
-            e a canela (pele) devem ficar FORA da máscara, a CHUTEIRA fora, e o
-            MEIÃO INTEIRO dentro (sem recorte curto).
+            HOTFIX 0.0.1350 — máscara AUTORADA dos meiões (amarelo) nas 16
+            frames: o joelho e a canela (pele) devem ficar FORA da máscara, a
+            CHUTEIRA fora, e o tecido do MEIÃO coberto. É a MESMA máscara que a
+            recoloração usa (sem critério de cor).
           </h2>
           <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-8">
             {(socksFrames ?? []).map((c, i) => (

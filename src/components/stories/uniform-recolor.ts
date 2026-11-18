@@ -24,6 +24,7 @@ import {
   type UniformPieceKey,
 } from "./uniform-calibrate"
 import { rgbToHsv } from "./uniform-mask"
+import { authoredSocksMaskForFrame } from "./uniform-socks-masks"
 
 export { SHEET_COLS, SHEET_ROWS, SHEET_FRAMES } from "./uniform-calibrate"
 export type { UniformPieceKey } from "./uniform-calibrate"
@@ -188,8 +189,20 @@ export async function getRecoloredFrames(
         recolorWithMask(img.data, sheet.masks.shirt[f], shirt)
       if (shorts !== ORIGINAL_SLOT)
         recolorWithMask(img.data, sheet.masks.shorts[f], shorts)
-      if (socks !== ORIGINAL_SLOT)
-        recolorWithMask(img.data, sheet.masks.socks[f], socks)
+      if (socks !== ORIGINAL_SLOT) {
+        // HOTFIX 0.0.1350 (estratégia autorizada: máscaras por frame): o
+        // meião NÃO usa mais a máscara de cor+flood fill (vazava para a
+        // chuteira — mesma família dourada). Usa a região AUTORADA por frame
+        // (uniform-socks-masks.ts), interseccionada com o alfa do próprio
+        // frame (nada fora do sprite é tocado; camisa/calção intocados).
+        const authoredSocks = authoredSocksMaskForFrame(
+          f,
+          sheet.cellW,
+          sheet.cellH,
+          img.data,
+        )
+        recolorWithMask(img.data, authoredSocks, socks)
+      }
     }
     cctx.putImageData(img, 0, 0)
     return c
