@@ -1,35 +1,27 @@
 /**
- * GoPlay Motion Avatar — HOTFIX meiões 0.0.1352 (medidas REAIS do aparelho)
+ * GoPlay Motion Avatar — HOTFIX meiões 0.0.1354 (medidas REAIS do aparelho)
  *
- * POR QUE MUDOU (denovo): a auditoria de /debug/avatar-mask rodando no Galaxy
- * A54 mediu em runtime e acusou 11 pernas violadas (2106 px de CHUTEIRA
- * dentro da máscara) — os polígonos da 0.0.1350/1351 foram escritos de
- * hipótese e o teto estrutural SOCKS_BOOT_CEILING = 0.865 nunca corta nada
- * (a máscara inteira está acima dele enquanto a chuteira em vários frames
- * começa MUITO mais alto, ex.: 0.713 no frame 0).
+ * RELATO DA 0.0.1353 (Galaxy A54): "só foi corrigido metade do meião, a outra
+ * metade continua errada" — a máscara autorada cobria só uma PARTE do tecido.
+ * Causa: onde NÃO houve violação de chuteira na rodada anterior, os polígonos
+ * da 0.0.1351 foram mantidos com largura de TUBO (lados retos, ~0.07–0.08 de
+ * célula) — mas o tecido VISÍVEL do meião é mais largo (perna com volume, a
+ * barriga da perna passa do tubo) e desce até a chuteira. Resultado: metade
+ * lateral/inferior do tecido ficava fora da máscara e sem cor.
  *
- * NOVA REGRA DE AUTORIA (dados medidos, não heurística): em cada frame/perna
- * o limite INFERIOR da máscara (y máximo) fica ACIMA do topo medido da
- * chuteira daquela perna (chuteira_desde_y − margem ~0.01–0.02), conforme a
- * verificação dura que compara a máscara da produção contra os pixels de
- * ouro da chuteira medidos em runtime (uniform-socks-audit.ts). Onde NÃO há
- * medida de violação (perna passou com 0 px), o polígono anterior é
- * preservado (baixo risco de regressão) — o topo dos meiões (y≈0.735) e a
- * largura por perna não mudam.
+ * NOVA REGRA DE AUTORIA (0.0.1354, dados medidos por perna — ver
+ * uniform-socks-audit.ts, que agora exporta por perna: bootFlareY, fabricTop,
+ * fabricRows, fabricUncovered): o piso do polígono fica 1 CENTRO de pixel
+ * (≈0.008 de célula) acima do topo da chuteira daquela perna; a largura segue
+ * o tecido MEDIDO linha a linha (poly de 6 pontos, acinturado); o topo segue o
+ * tecido MEDIDO (fabricTop), nunca invade a barra do calção.
  *
- * MEDIDAS (print do aparelho, formato: máscara até y X, chuteira desde y Y):
- *   f0 E  chuteira@0.713 · f1 E  0.818 · f3 E  0.776 · f4 E  0.798 ·
- *   f4 D  0.796 · f8 D  0.735 · f9 D  0.757 · f10 D 0.798 · f11 D 0.793 ·
- *   f12 D 0.820 — e 21 pernas com 0 px violados (mantidas).
- *
- * MARGEM DE SEGURANÇA (uniforme em todas as pernas violadas): piso =
- * chuteira_desde_y − 0.01. O raster só marca centros de pixel, então o centro
- * mais baixo da máscara fica ≤ piso, estritamente acima do topo medido da
- * chuteira — e a verificação dura mede a interseção pixel a pixel (não bbox).
- * Nas 3 pernas em que o piso medido subiu ACIMA do topo antigo (f0 A, f8 B,
- * f9 B — perna recolhida/dobrada na pose), o polígono virou banda curta com o
- * topo também subido (y 0.685–0.69, ainda abaixo da barra do calção ~0.66 + margem):
- * recorte curtinho no meião é aceitável; chuteira pintada não.
+ * JUIZ (rota /debug/avatar-mask, 2 condições por frame/perna):
+ *   (a) 0 px de chuteira dentro da máscara (uniform-socks-audit.ts) — dura;
+ *   (b) cobertura integral do tecido: 0 px de tecido roxo DESCUBERTO dentro
+ *       da janela de perna abaixo do topo do tecido (uniform-socks-fabric.ts).
+ * Desempate do projeto: pixel duvidoso fica FORA (recorte curto é aceitável;
+ * chuteira pintada NÃO) — mas onde o tecido foi MEDIDO, o polígono cobre.
  *
  * COMO ESTE MÓDULO É USADO (uniform-recolor.ts): a máscara de meiões em cada
  * frame = o raster de cada REGIÃO abaixo (∩ pixel opaco do frame). NÃO há
@@ -74,397 +66,473 @@ export interface AuthoredSocksFrame {
  * Perna A = metade esquerda (x<0.5), perna B = metade direita (x≥0.5) —
  * mesma divisão das metades da verificação dura (auditSocksFrame).
  *
- * Onde NÃO houve violação medida, o polígono da 0.0.1351 é mantido. Onde a
- * chuteira subiu (medida), o piso do polígono sobe para
- * chuteira_desde_y − 0.015 (margem de segurança acima do topo medido).
- * TODA variação abaixo é o dado medido: NENHUM parâmetro é herdado de
- * janelas de cor.
+ * Polígonos de 6 pontos acinturados (largura do tecido MEDIDA por linha) com
+ * piso 1 centro de pixel acima do topo da chuteira da perna. TODA variação
+ * abaixo é o dado medido: NENHUM parâmetro é herdado de janelas de cor.
  */
 export const SOCKS_MASKS_AUTHORED: AuthoredSocksFrame[] = [
-  // f0 — chuteira ESQUERDA desde y 0.713 (perna A dobrada no kick-back: o
-  // pé sobe quase ao nível do joelho). Piso da A: 0.713 − 0.015 ≈ 0.698 —
-  // recorte curtinho aceitável; chuteira pintada não.
+  // f0 — perna A recolhida no kick-back: tecido y 0.6835–0.7072, flare 0.7155
+  // (piso 0.7102 — tecido é CURTO, todo coberto). Perna B: tecido
+  // 0.7391–0.8599, flare 0.8680 (piso 0.8627).
   {
     frame: 0,
     legs: [
       {
         leg: "a",
         poly: [
-          [0.405, 0.685],
-          [0.485, 0.685],
-          [0.485, 0.703],
-          [0.405, 0.703],
+          [0.408, 0.6835],
+          [0.476, 0.6835],
+          [0.476, 0.6935],
+          [0.46, 0.7072],
+          [0.424, 0.7072],
+          [0.408, 0.6935],
         ],
       },
       {
         leg: "b",
         poly: [
-          [0.5, 0.735],
-          [0.58, 0.735],
-          [0.615, 0.865],
-          [0.535, 0.865],
+          [0.5075, 0.7391],
+          [0.5745, 0.7391],
+          [0.5905, 0.8134],
+          [0.5905, 0.8627],
+          [0.5315, 0.8627],
+          [0.5115, 0.8134],
         ],
       },
     ],
   },
-  // f1 — chuteira ESQUERDA desde y 0.818 → piso A 0.808 (0.818 − 0.01).
-  // Perna B manteve.
+  // f1 — E: tecido 0.7413–0.8326, flare 0.8273 (piso 0.8212). D: tecido
+  // 0.7369–0.8719, flare 0.8798 (piso 0.8746).
   {
     frame: 1,
     legs: [
       {
         leg: "a",
         poly: [
-          [0.41, 0.74],
-          [0.48, 0.74],
-          [0.48, 0.808],
-          [0.41, 0.808],
+          [0.4115, 0.7413],
+          [0.4745, 0.7413],
+          [0.4825, 0.7896],
+          [0.4825, 0.8212],
+          [0.4135, 0.8212],
+          [0.4035, 0.7896],
         ],
       },
       {
         leg: "b",
         poly: [
-          [0.52, 0.74],
-          [0.585, 0.74],
-          [0.585, 0.88],
-          [0.52, 0.88],
+          [0.5145, 0.7369],
+          [0.5795, 0.7369],
+          [0.5905, 0.8077],
+          [0.5905, 0.8746],
+          [0.5235, 0.8746],
+          [0.5035, 0.8077],
         ],
       },
     ],
   },
-  // f2 — 0 px violados nas duas pernas: mantido da 0.0.1351.
+  // f2 — E: tecido 0.7370–0.8671, flare 0.8752 (piso 0.8700). D: tecido
+  // 0.7421–0.8541, flare 0.8621 (piso 0.8569).
   {
     frame: 2,
     legs: [
       {
         leg: "a",
         poly: [
-          [0.385, 0.735],
-          [0.46, 0.735],
-          [0.425, 0.865],
-          [0.35, 0.865],
+          [0.3955, 0.737],
+          [0.4615, 0.737],
+          [0.4685, 0.7963],
+          [0.4625, 0.87],
+          [0.3775, 0.87],
+          [0.3725, 0.7963],
         ],
       },
       {
         leg: "b",
         poly: [
-          [0.515, 0.735],
-          [0.595, 0.735],
-          [0.595, 0.86],
-          [0.515, 0.86],
+          [0.5195, 0.7421],
+          [0.5855, 0.7421],
+          [0.5925, 0.8049],
+          [0.5885, 0.8569],
+          [0.5205, 0.8569],
+          [0.5125, 0.8049],
         ],
       },
     ],
   },
-  // f3 — chuteira ESQUERDA desde y 0.776 → piso A 0.766 (0.776 − 0.01).
+  // f3 — E: tecido 0.7355–0.7769, flare 0.7849 (piso 0.7797). D: tecido
+  // 0.7399–0.8686, flare 0.8766 (piso 0.8714).
   {
     frame: 3,
     legs: [
       {
         leg: "a",
         poly: [
-          [0.405, 0.735],
-          [0.48, 0.735],
-          [0.48, 0.766],
-          [0.405, 0.766],
+          [0.4075, 0.7355],
+          [0.4765, 0.7355],
+          [0.4795, 0.7553],
+          [0.4735, 0.7797],
+          [0.4105, 0.7797],
+          [0.4045, 0.7553],
         ],
       },
       {
         leg: "b",
         poly: [
-          [0.52, 0.74],
-          [0.585, 0.74],
-          [0.585, 0.88],
-          [0.52, 0.88],
+          [0.5145, 0.7399],
+          [0.5795, 0.7399],
+          [0.5895, 0.8049],
+          [0.5895, 0.8714],
+          [0.5215, 0.8714],
+          [0.5035, 0.8049],
         ],
       },
     ],
   },
-  // f4 — chuteira ESQUERDA desde y 0.798 → piso A 0.788; chuteira DIREITA
-  // desde y 0.796 → piso B 0.786 (margem −0.01 em ambas).
+  // f4 — E: tecido 0.7405–0.7940, flare 0.8020 (piso 0.7968). D: tecido
+  // 0.7413–0.7984, flare 0.8064 (piso 0.8012).
   {
     frame: 4,
     legs: [
       {
         leg: "a",
         poly: [
-          [0.41, 0.74],
-          [0.482, 0.74],
-          [0.482, 0.788],
-          [0.41, 0.788],
+          [0.4135, 0.7405],
+          [0.4765, 0.7405],
+          [0.4835, 0.7673],
+          [0.4805, 0.7968],
+          [0.4115, 0.7968],
+          [0.4055, 0.7673],
         ],
       },
       {
         leg: "b",
         poly: [
-          [0.518, 0.74],
-          [0.59, 0.74],
-          [0.59, 0.786],
-          [0.518, 0.786],
+          [0.5195, 0.7413],
+          [0.5855, 0.7413],
+          [0.5935, 0.7695],
+          [0.5895, 0.8012],
+          [0.5175, 0.8012],
+          [0.5115, 0.7695],
         ],
       },
     ],
   },
-  // f5 — 0 px violados nas duas pernas: mantido da 0.0.1351.
+  // f5 — E: tecido 0.7399–0.8634, flare 0.8714 (piso 0.8662). D: tecido
+  // 0.7369–0.8686, flare 0.8766 (piso 0.8714).
   {
     frame: 5,
     legs: [
       {
         leg: "a",
         poly: [
-          [0.408, 0.74],
-          [0.482, 0.74],
-          [0.482, 0.87],
-          [0.408, 0.87],
+          [0.4085, 0.7399],
+          [0.4775, 0.7399],
+          [0.4855, 0.7948],
+          [0.4815, 0.8662],
+          [0.4045, 0.8662],
+          [0.4005, 0.7948],
         ],
       },
       {
         leg: "b",
         poly: [
-          [0.52, 0.74],
-          [0.588, 0.74],
-          [0.588, 0.88],
-          [0.52, 0.88],
+          [0.5145, 0.7369],
+          [0.5795, 0.7369],
+          [0.5895, 0.8049],
+          [0.5895, 0.8714],
+          [0.5215, 0.8714],
+          [0.5035, 0.8049],
         ],
       },
     ],
   },
-  // f6 — 0 px violados nas duas pernas: mantido da 0.0.1351.
+  // f6 — E: tecido 0.7399–0.8563, flare 0.8643 (piso 0.8591). D: tecido
+  // 0.7377–0.8377, flare 0.8457 (piso 0.8405).
   {
     frame: 6,
     legs: [
       {
         leg: "a",
         poly: [
-          [0.405, 0.74],
-          [0.485, 0.74],
-          [0.485, 0.86],
-          [0.405, 0.86],
+          [0.4075, 0.7399],
+          [0.4765, 0.7399],
+          [0.4845, 0.7896],
+          [0.4805, 0.8591],
+          [0.4035, 0.8591],
+          [0.3995, 0.7896],
         ],
       },
       {
         leg: "b",
         poly: [
-          [0.505, 0.735],
-          [0.575, 0.735],
-          [0.6, 0.84],
-          [0.53, 0.84],
+          [0.5095, 0.7377],
+          [0.5745, 0.7377],
+          [0.5935, 0.7911],
+          [0.5855, 0.8405],
+          [0.5245, 0.8405],
+          [0.5015, 0.7911],
         ],
       },
     ],
   },
-  // f7 — 0 px violados nas duas pernas: mantido da 0.0.1351.
+  // f7 — E: tecido 0.7391–0.8896, flare 0.8976 (piso 0.8924). D: tecido
+  // 0.7377–0.8570, flare 0.8650 (piso 0.8598).
   {
     frame: 7,
     legs: [
       {
         leg: "a",
         poly: [
-          [0.41, 0.735],
-          [0.485, 0.735],
-          [0.485, 0.9],
-          [0.41, 0.9],
+          [0.4085, 0.7391],
+          [0.4745, 0.7391],
+          [0.4835, 0.8049],
+          [0.4765, 0.8924],
+          [0.4075, 0.8924],
+          [0.4005, 0.8049],
         ],
       },
       {
         leg: "b",
         poly: [
-          [0.515, 0.735],
-          [0.58, 0.735],
-          [0.575, 0.87],
-          [0.51, 0.87],
+          [0.5125, 0.7377],
+          [0.5765, 0.7377],
+          [0.5855, 0.7963],
+          [0.5785, 0.8598],
+          [0.5095, 0.8598],
+          [0.5015, 0.7963],
         ],
       },
     ],
   },
-  // f8 — chuteira DIREITA desde y 0.735 → piso B 0.72. Perna A manteve.
+  // f8 — perna A mantida com largura de tecido (tecido 0.7369–0.8613, flare
+  // 0.8693, piso 0.8641). Perna B recolhida: tecido CURTO y 0.6856–0.7222,
+  // flare 0.7301 (piso 0.7249 — todo o tecido coberto).
   {
     frame: 8,
     legs: [
       {
         leg: "a",
         poly: [
-          [0.41, 0.735],
-          [0.483, 0.735],
-          [0.483, 0.87],
-          [0.41, 0.87],
+          [0.4125, 0.7369],
+          [0.4795, 0.7369],
+          [0.4875, 0.7948],
+          [0.4815, 0.8641],
+          [0.4105, 0.8641],
+          [0.4045, 0.7948],
         ],
       },
       {
         leg: "b",
         poly: [
-          [0.517, 0.69],
-          [0.59, 0.69],
-          [0.59, 0.725],
-          [0.517, 0.725],
+          [0.5225, 0.6856],
+          [0.5865, 0.6856],
+          [0.5865, 0.7049],
+          [0.5705, 0.7249],
+          [0.5385, 0.7249],
+          [0.5225, 0.7049],
         ],
       },
     ],
   },
-  // f9 — chuteira DIREITA desde y 0.757 → piso B 0.747. Perna A manteve.
+  // f9 — E: tecido 0.7377–0.8355, flare 0.8435 (piso 0.8383). D: tecido CURTO
+  // 0.6864–0.7414, flare 0.7493 (piso 0.7441 — todo o tecido coberto).
   {
     frame: 9,
     legs: [
       {
         leg: "a",
         poly: [
-          [0.39, 0.735],
-          [0.455, 0.735],
-          [0.43, 0.845],
-          [0.365, 0.845],
+          [0.3935, 0.7377],
+          [0.4595, 0.7377],
+          [0.4655, 0.7823],
+          [0.4495, 0.8383],
+          [0.3675, 0.8383],
+          [0.3595, 0.7823],
         ],
       },
       {
         leg: "b",
         poly: [
-          [0.52, 0.69],
-          [0.588, 0.69],
-          [0.588, 0.747],
-          [0.52, 0.747],
+          [0.5205, 0.6864],
+          [0.5865, 0.6864],
+          [0.5885, 0.711],
+          [0.5785, 0.7441],
+          [0.5285, 0.7441],
+          [0.5185, 0.711],
         ],
       },
     ],
   },
-  // f10 — chuteira DIREITA desde y 0.798 → piso B 0.788 (0.798 − 0.01).
+  // f10 — E: tecido 0.7391–0.8726, flare 0.8806 (piso 0.8754). D: tecido
+  // 0.7377–0.7903, flare 0.7983 (piso 0.7931).
   {
     frame: 10,
     legs: [
       {
         leg: "a",
         poly: [
-          [0.408, 0.735],
-          [0.482, 0.735],
-          [0.482, 0.88],
-          [0.408, 0.88],
+          [0.4095, 0.7391],
+          [0.4745, 0.7391],
+          [0.4835, 0.8027],
+          [0.4785, 0.8754],
+          [0.4075, 0.8754],
+          [0.4005, 0.8027],
         ],
       },
       {
         leg: "b",
         poly: [
-          [0.505, 0.735],
-          [0.575, 0.735],
-          [0.61, 0.788],
-          [0.54, 0.788],
+          [0.5075, 0.7377],
+          [0.5735, 0.7377],
+          [0.5935, 0.7673],
+          [0.5855, 0.7931],
+          [0.5195, 0.7931],
+          [0.4995, 0.7673],
         ],
       },
     ],
   },
-  // f11 — chuteira DIREITA desde y 0.793 → piso B 0.783 (0.793 − 0.01).
+  // f11 — E: tecido 0.7413–0.8613, flare 0.8693 (piso 0.8641). D: tecido
+  // 0.7399–0.7867, flare 0.7946 (piso 0.7894).
   {
     frame: 11,
     legs: [
       {
         leg: "a",
         poly: [
-          [0.41, 0.74],
-          [0.482, 0.74],
-          [0.482, 0.87],
-          [0.41, 0.87],
+          [0.4105, 0.7413],
+          [0.4785, 0.7413],
+          [0.4875, 0.8027],
+          [0.4825, 0.8641],
+          [0.4115, 0.8641],
+          [0.4035, 0.8027],
         ],
       },
       {
         leg: "b",
         poly: [
-          [0.52, 0.74],
-          [0.59, 0.74],
-          [0.59, 0.783],
-          [0.52, 0.783],
+          [0.5155, 0.7399],
+          [0.5825, 0.7399],
+          [0.5925, 0.7658],
+          [0.5865, 0.7894],
+          [0.5135, 0.7894],
+          [0.5055, 0.7658],
         ],
       },
     ],
   },
-  // f12 — chuteira DIREITA desde y 0.820 → piso B 0.810 (0.820 − 0.01).
+  // f12 — E: tecido 0.7413–0.8628, flare 0.8708 (piso 0.8656). D: tecido
+  // 0.7399–0.8112, flare 0.8192 (piso 0.8140).
   {
     frame: 12,
     legs: [
       {
         leg: "a",
         poly: [
-          [0.408, 0.74],
-          [0.48, 0.74],
-          [0.48, 0.865],
-          [0.408, 0.865],
+          [0.4095, 0.7413],
+          [0.4745, 0.7413],
+          [0.4855, 0.8027],
+          [0.4805, 0.8656],
+          [0.4075, 0.8656],
+          [0.3995, 0.8027],
         ],
       },
       {
         leg: "b",
         poly: [
-          [0.52, 0.74],
-          [0.592, 0.74],
-          [0.592, 0.81],
-          [0.52, 0.81],
+          [0.5165, 0.7399],
+          [0.5825, 0.7399],
+          [0.5905, 0.7739],
+          [0.5835, 0.814],
+          [0.5145, 0.814],
+          [0.5065, 0.7739],
         ],
       },
     ],
   },
-  // f13 — 0 px violados nas duas pernas: mantido da 0.0.1351.
+  // f13 — E: tecido 0.7370–0.8563, flare 0.8643 (piso 0.8591). D: tecido
+  // 0.7369–0.8563, flare 0.8643 (piso 0.8591).
   {
     frame: 13,
     legs: [
       {
         leg: "a",
         poly: [
-          [0.406, 0.735],
-          [0.484, 0.735],
-          [0.484, 0.86],
-          [0.406, 0.86],
+          [0.4085, 0.737],
+          [0.4745, 0.737],
+          [0.4845, 0.7948],
+          [0.4785, 0.8591],
+          [0.4045, 0.8591],
+          [0.3985, 0.7948],
         ],
       },
       {
         leg: "b",
         poly: [
-          [0.51, 0.735],
-          [0.58, 0.735],
-          [0.605, 0.86],
-          [0.535, 0.86],
+          [0.5125, 0.7369],
+          [0.5775, 0.7369],
+          [0.5885, 0.7963],
+          [0.5825, 0.8591],
+          [0.5125, 0.8591],
+          [0.5015, 0.7963],
         ],
       },
     ],
   },
-  // f14 — 0 px violados nas duas pernas: mantido da 0.0.1351.
+  // f14 — E: tecido 0.7384–0.8505, flare 0.8585 (piso 0.8533). D: tecido
+  // 0.7362–0.8719, flare 0.8798 (piso 0.8746).
   {
     frame: 14,
     legs: [
       {
         leg: "a",
         poly: [
-          [0.395, 0.735],
-          [0.465, 0.735],
-          [0.43, 0.86],
-          [0.36, 0.86],
+          [0.3965, 0.7384],
+          [0.4635, 0.7384],
+          [0.4685, 0.7896],
+          [0.4585, 0.8533],
+          [0.3735, 0.8533],
+          [0.3675, 0.7896],
         ],
       },
       {
         leg: "b",
         poly: [
-          [0.518, 0.735],
-          [0.592, 0.735],
-          [0.592, 0.88],
-          [0.518, 0.88],
+          [0.5185, 0.7362],
+          [0.5835, 0.7362],
+          [0.5925, 0.8049],
+          [0.5895, 0.8746],
+          [0.5175, 0.8746],
+          [0.5095, 0.8049],
         ],
       },
     ],
   },
-  // f15 — 0 px violados nas duas pernas: mantido da 0.0.1351.
+  // f15 — E: tecido 0.7377–0.8613, flare 0.8693 (piso 0.8641). D: tecido
+  // 0.7369–0.8599, flare 0.8680 (piso 0.8627).
   {
     frame: 15,
     legs: [
       {
         leg: "a",
         poly: [
-          [0.41, 0.735],
-          [0.483, 0.735],
-          [0.483, 0.87],
-          [0.41, 0.87],
+          [0.4105, 0.7377],
+          [0.4765, 0.7377],
+          [0.4855, 0.8027],
+          [0.4805, 0.8641],
+          [0.4095, 0.8641],
+          [0.4015, 0.8027],
         ],
       },
       {
         leg: "b",
         poly: [
-          [0.517, 0.735],
-          [0.59, 0.735],
-          [0.59, 0.87],
-          [0.517, 0.87],
+          [0.5165, 0.7369],
+          [0.5815, 0.7369],
+          [0.5915, 0.8027],
+          [0.5865, 0.8627],
+          [0.5155, 0.8627],
+          [0.5075, 0.8027],
         ],
       },
     ],
@@ -519,9 +587,10 @@ export function rasterizeAuthoredPoly(
  * um polígono autorado desça mais. A verificação dura de /debug/avatar-mask
  * usa a MESMA constante. A garantia real de hoje vem da autoria (piso de cada
  * polígono acima do topo MEDIDO da chuteira daquela perna); o teto segue como
- * rede estrutural adicional.
+ * rede estrutural adicional — calibrado na 0.0.1354 para o pior caso MEDIDO
+ * (pernas recolhidas, flare até 0.8976 no f7E).
  */
-export const SOCKS_BOOT_CEILING = 0.865
+export const SOCKS_BOOT_CEILING = 0.9
 
 /**
  * Máscara de meiões AUTORADA de UM frame: união dos rasters das regiões da

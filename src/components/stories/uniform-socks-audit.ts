@@ -1,5 +1,5 @@
 /**
- * GoPlay Motion Avatar — HOTFIX meiões 0.0.1351
+ * GoPlay Motion Avatar — HOTFIX meiões 0.0.1351/0.0.1354
  * VERIFICAÇÃO DURA DOS MEIÕES (no navegador, rota /debug/avatar-mask)
  *
  * Mede a máscara AUTORADA (uniform-socks-masks.ts) — a MESMA função que a
@@ -7,7 +7,7 @@
  * authoredSocksMaskForFrame) — sobre o ASSET REAL decodificado na mesma via
  * do app (uniform-recolor.loadSheetWithMasks).
  *
- * VERIFICAÇÃO DURA (item 4 do briefing): para cada frame e perna,
+ * CONDIÇÃO (a) — CHUTEIRA FORA: para cada frame e perna,
  * bootViolationPixels calcula a interseção entre a máscara autorada aplicada
  * e os pixels de OURO DA CHUTEIRA — gold acima do teto SOCKS_BOOT_CEILING
  * cuja largura de linha excede 1,3× o tubo do meião (o mesmo detector de
@@ -17,9 +17,18 @@
  * aparece na prova com contagem de pixels — e o resumo traz "VERIFICAÇÃO
  * FALHOU". Proibido passar silenciosamente.
  *
- * FALLBACK ELIMINADO (item 1): o resumo também lista frames/pernas SEM
- * regiões autoradas ("SEM-MÁSCARA") — que a produção NÃO recolore (regra
- * nova: sem máscara autorada = não recolore, sem retorno à máscara de cor).
+ * MEDIDA DO TECIDO POR PERNA (0.0.1354): cada perna também mede as linhas
+ * do TECIDO DO MEIÃO (roxo, uniform-socks-fabric.ts) dentro da JANELA da
+ * perna (metade da célula). As constantes EXPORTADAS por perna (fabricTop,
+ * fabricRows, fabricUncovered) dão a evidência em runtime para a AUTORIA dos
+ * polígonos: o piso do polígono fica 1 centro de pixel acima do topo da
+ * chuteira (bootFlareY) e a largura/topo seguem o tecido medido. A condição
+ * (b) — cobertura integral do tecido — é calculada em uniform-socks-fabric.ts
+ * com o mesmo detector de tecido.
+ *
+ * FALLBACK ELIMINADO: o resumo também lista frames/pernas SEM regiões
+ * autoradas ("SEM-MÁSCARA") — que a produção NÃO recolore (regra: sem
+ * máscara autorada = não recolore, sem retorno à máscara de cor).
  */
 
 import { getOriginalFrameImageData } from "./uniform-recolor"
@@ -39,6 +48,11 @@ const SKIN_HUE: [number, number] = [5, 55]
 const SKIN_SAT_MIN = 0.15
 const SKIN_SAT_MAX = 0.55
 const SKIN_VAL_MIN = 0.2
+
+/* Bandas do TECIDO DO MEIÃO (roxo — a chuteira é dourada, a pele não é). */
+const FABRIC_HUE: [number, number] = [240, 300]
+const FABRIC_SAT_MIN = 0.2
+const FABRIC_VAL_MIN = 0.15
 
 /** Detector de alargamento (a chuteira é mais LARGA que o tubo). */
 const FLARE_RATIO = 1.3
@@ -75,6 +89,14 @@ export interface SocksHardCheckLeg {
   bootViolationPixels: number
   /** Pixels de máscara abaixo do teto SOCKS_BOOT_CEILING — deve ser 0. */
   maskBelowBootCeiling: number
+  /** Topo do TECIDO do meião medido na janela da perna (normalizado; null). */
+  fabricTop: number | null
+  /** Base do TECIDO do meião medido na janela da perna (normalizado; null). */
+  fabricBottom: number | null
+  /** Contagem de px do TECIDO (roxo) na janela da perna. */
+  fabricRows: number
+  /** px do TECIDO DESCUBERTOS no miolo — condição (b); >0 FALHA. */
+  fabricUncovered: number
 }
 
 export interface SocksHardCheckFrame {
@@ -133,6 +155,15 @@ function isSkin(h: number, s: number, v: number): boolean {
   )
 }
 
+function isFabric(h: number, s: number, v: number): boolean {
+  return (
+    v >= FABRIC_VAL_MIN &&
+    h >= FABRIC_HUE[0] &&
+    h <= FABRIC_HUE[1] &&
+    s >= FABRIC_SAT_MIN
+  )
+}
+
 function bboxOf(
   mask: Uint8Array,
   w: number,
@@ -165,11 +196,64 @@ function bboxOf(
   return { box, rows }
 }
 
+/**
+ * MEDIDA DO TECIDO (roxo) de UMA perna dentro da janela [x0,x1): por linha,
+ * contagem de px de tecido e interseção com a máscara aplicada. Retorna as
+ * linhas da banda, px totais e px DESCOBERTOS no miolo (sem as linhas de
+ * borda anti-aliased — desempate do projeto: borda fica fora).
+ */
+function measureFabricRows(
+  data: Uint8ClampedArray,
+  mask: Uint8Array,
+  w: number,
+  h: number,
+  x0: number,
+  x1: number,
+): { top: number | null bottom: number | null rows: number uncovered: number } {
+  const yStart = Math.floor(0.68 * h)
+  const counts: number[] = []
+  for (let y = yStart; y < h; y++) {
+    let cnt = 0
+    for (let x = x0; x < x1; x++) {
+      const p = (y * w + x) * 4
+      if (data[p + 3] <= 24) continue
+      const [hu, sa, va] = rgbToHsvLocal(data[p], data[p + 1], data[p + 2])
+      if (isFabric(hu, sa, va)) cnt++
+    }
+    counts.push(cnt)
+  }
+  const first = counts.findIndex((c) => c > 0)
+  const last = counts.reduce((a, c, i) => (c > 0 ? i : a), -1)
+  if (first < 0 || last < first)
+    return { top: null, bottom: null, rows: 0, uncovered: 0 }
+  let rows = 0
+  let uncovered = 0
+  for (let ri = 0; ri < counts.length; ri++) {
+    if (counts[ri] === 0) continue
+    const interior = ri > first && ri < last
+    const y = yStart + ri
+    for (let x = x0; x < x1; x++) {
+      const p = (y * w + x) * 4
+      if (data[p + 3] <= 24) continue
+      const [hu, sa, va] = rgbToHsvLocal(data[p], data[p + 1], data[p + 2])
+      if (!isFabric(hu, sa, va)) continue
+      rows++
+      if (!mask[y * w + x] && interior) uncovered++
+    }
+  }
+  return {
+    top: (yStart + first) / h,
+    bottom: (yStart + last + 1) / h,
+    rows,
+    uncovered,
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Verificação dura de UM frame                                        */
 /* ------------------------------------------------------------------ */
 
-/** Audita UM frame: máscara AUTORADA × pixels de chuteira (ouro). */
+/** Audita UM frame: máscara AUTORADA × pixels de chuteira (ouro) e × tecido. */
 export async function auditSocksFrame(
   frame: number,
 ): Promise<SocksHardCheckFrame> {
@@ -194,6 +278,14 @@ export async function auditSocksFrame(
   const authored = getAuthoredSocksFrame(frame)
   const legs: SocksHardCheckLeg[] = halves.map(([x0, x1], li) => {
     const side: "esquerda" | "direita" = li === 0 ? "esquerda" : "direita"
+    const fabric = measureFabricRows(
+      data,
+      /* mask */ new Uint8Array(0),
+      w,
+      h,
+      x0,
+      x1,
+    )
     if (!authored) {
       // Sem região autorada: produção NÃO recolore este frame — sem máscara.
       return {
@@ -204,6 +296,10 @@ export async function auditSocksFrame(
         bootFlareY: measureBootFlare(goldWidths[li], h),
         bootViolationPixels: 0,
         maskBelowBootCeiling: 0,
+        fabricTop: fabric.top,
+        fabricBottom: fabric.bottom,
+        fabricRows: fabric.rows,
+        fabricUncovered: fabric.uncovered,
       }
     }
     const legPoly: AuthoredSocksLeg | undefined = authored.legs[li]
@@ -226,6 +322,7 @@ export async function auditSocksFrame(
       for (let x = x0; x < x1; x++)
         if (legMask[y * w + x]) maskBelowBootCeiling++
     const perLeg = bboxOf(legMask, w, h, x0, x1)
+    const fabricMasked = measureFabricRows(data, legMask, w, h, x0, x1)
     return {
       side,
       authoredWidth: (x1 - x0) / w,
@@ -234,6 +331,10 @@ export async function auditSocksFrame(
       bootFlareY: measureBootFlare(goldWidths[li], h),
       bootViolationPixels,
       maskBelowBootCeiling,
+      fabricTop: fabricMasked.top,
+      fabricBottom: fabricMasked.bottom,
+      fabricRows: fabricMasked.rows,
+      fabricUncovered: fabricMasked.uncovered,
     }
   })
 
@@ -438,7 +539,11 @@ export async function auditSocksAllFrames(): Promise<{
                 } ${lg.maskRows}px`
           } chuteira@${
             lg.bootFlareY === null ? "—" : lg.bootFlareY.toFixed(3)
-          } viola=${lg.bootViolationPixels}`,
+          } viola=${lg.bootViolationPixels} tecido ${
+            lg.fabricTop === null
+              ? "—"
+              : `${lg.fabricTop.toFixed(3)}–${lg.fabricBottom!.toFixed(3)}`
+          }(${lg.fabricRows}px) furo=${lg.fabricUncovered}`,
       )
       .join(" | ")
     lines.push(
