@@ -25,20 +25,26 @@
  * chuteira do personagem é DOURADA (mesma família de cor do meião), e o
  * Y-range de meiões ia até 0,87 — dentro da chuteira. O critério de cor
  * sozinho NÃO separa meião de chuteira (mesma família de matiz); a
- * separação é POSICIONAL + MORFOLÓGICA (ver PIECE_Y_RANGE.socks e
- * SOCKS_TUBE_MAX_FRACTION em applySocksLegRowLimit). Camisa e calção:
- * intocados.
+ * separação é POSICIONAL + MORFOLÓGICA e, desde 0.0.1349, MEDIDA em
+ * runtime: ver PIECE_Y_RANGE.socks, SOCKS_TUBE_MAX_FRACTION em
+ * applySocksLegRowLimit e o corte por alargamento em applySocksBootCut.
+ * Camisa e calção: intocados.
  *
- * HONESTIDADE DAS MEDIDAS: os números de Y abaixo (0.70/0.83, tubo ≈9%,
- * tecido até ≈0.825, chuteira a partir de ≈0.835) são HIPÓTESES de
- * calibração — o script scripts/audit-socks-mask.mjs foi escrito mas NUNCA
- * chegou a rodar neste ambiente (sem shell). A auditoria de pixels reais
- * acontece AO VIVO na rota /debug/avatar-mask
- * (uniform-socks-audit.ts + UniformMaskProof.tsx), que mede do asset real
- * decodificado: bounding box da máscara de meiões por perna e por frame,
- * última linha com ouro denso e perfil de densidade de ouro por linha —
- * tudo em coordenadas normalizadas 0–1. Se a prova visual mostrar recorte
- * curto ou vazamento na chuteira, AJUSTAR AQUI com o número medido.
+ * HONESTIDADE DAS MEDIDAS (0.0.1349): os números fixos de Y abaixo (banda
+ * 0.70–0.83, tubo ≤9% da célula) são HIPÓTESES de calibração — NENHUM
+ * número de Y foi medido por script neste ambiente (sem shell/browser).
+ * Os números REAIS são medidos EM RUNTIME, de duas formas independentes:
+ * 1. prova visual /debug/avatar-mask (uniform-socks-audit.ts +
+ *    UniformMaskProof.tsx): bounding box da máscara por frame/perna,
+ *    última linha de ouro denso e linha de ALARGAMENTO (flare) da chuteira,
+ *    tudo medido do asset real decodificado, em coordenadas 0–1;
+ * 2. a própria máscara de meiões: applySocksBootCut mede, POR FRAME e POR
+ *    PERNA, a largura do tubo do meião e corta na primeira linha em que o
+ *    blob alarga (a chuteira é mais larga que o tubo) — a fronteira
+ *    tecido→chuteira sai de constante fixa para MEDIDA por frame.
+ * A auditoria em runtime é a referência final: se ela mostrar recorte
+ * curto ou vazamento, ajustar os parâmetros AQUI — e nunca declarar
+ * "medido" o que é hipótese.
  *
  * A 3ª geração resolve com SEIS mecanismos, todos por frame:
  * A. MULTI-ÂNCORAS por peça (3 a 4 sementes espalhadas na superfície
@@ -105,8 +111,8 @@ const PIECE_ANCHORS: Record<UniformPieceKey, PieceAnchor[]> = {
   // antigas em y 0.68/0.74 caíam no JOELHO/canela alta (pele) em vários
   // frames e o flood fill subia pela pele. Todas as âncoras de meiões agora
   // ficam NO TECIDO do meião (canela média), sempre abaixo do joelho e
-  // acima do fim do tecido (≈0.825 — hipótese, ver cabeçalho) — a chuteira
-  // nunca é semente.
+  // acima do fim do tecido — a chuteira nunca é semente. O fim do tecido é
+  // MEDIDO por frame pelo applySocksBootCut (ver cabeçalho).
   socks: [
     { x: 0.44, y: 0.78 },
     { x: 0.56, y: 0.78 },
@@ -180,15 +186,17 @@ const PIECE_Y_RANGE: Record<UniformPieceKey, [number, number]> = {
   shorts: [0.42, 0.66],
   // HOTFIX meiões (0.0.1347 — "a cor do meião vai para a chuteira"): banda
   // restrita ao TECIDO do meião. NÚMEROS DE CALIBRAÇÃO — HIPÓTESE, não
-  // medida: o script scripts/audit-socks-mask.mjs nunca rodou neste ambiente
-  // (sem shell); a auditoria REAL (bounding boxes normalizados por frame e
-  // por perna) fica na rota /debug/avatar-mask (uniform-socks-audit.ts).
-  // Hipótese: tecido do meião termina em y≈0.825, chuteira começa em
-  // y≈0.835. O topo 0.70 mantém o joelho FORA da região candidata; o piso
-  // 0.83 (antes 0.87) põe a chuteira fora da banda ANTES de qualquer
-  // reconhecimento de cor — a separação meião↔chuteira é posicional, nunca
-  // por cor (mesma família dourada). Se a prova visual mostrar recorte
-  // curto do meião ou invasão da chuteira, AJUSTAR ESTES NÚMEROS.
+  // medida: a auditoria REAL (bounding boxes normalizados por frame e por
+  // perna, e a linha de alargamento da chuteira) fica na rota
+  // /debug/avatar-mask (uniform-socks-audit.ts). O topo 0.70 mantém o
+  // joelho FORA da região candidata; o piso 0.83 (antes 0.87) limita a
+  // banda ANTES de qualquer reconhecimento de cor — a separação
+  // meião↔chuteira é posicional + morfológica, nunca por cor (mesma
+  // família dourada). ATENÇÃO (relato do A54 na 0.0.1348): o topo da
+  // chuteira pode subir ACIMA de 0.83 em alguns frames — por isso o corte
+  // definitivo é o applySocksBootCut, que mede o alargamento por frame,
+  // e não este piso fixo. Se a prova visual mostrar recorte curto do
+  // meião ou invasão da chuteira, AJUSTAR ESTES NÚMEROS.
   socks: [0.7, 0.83],
 }
 
@@ -297,11 +305,22 @@ function passesColorTest(
  * fração→linhas acontece dentro de applySocksLegRowLimit, com `h` conhecido:
  * `Math.ceil(SOCKS_TUBE_MAX_FRACTION * h)`.
  *
- * Valor: ≈9% da altura da célula (hipótese de calibração — o tubo do meião
- * de 0.74 a ≈0.825; a auditoria REAL fica na rota /debug/avatar-mask, ver o
- * cabeçalho deste arquivo).
+ * Valor: ≈9% da altura da célula (hipótese de calibração). Desde 0.0.1349
+ * este limite é o FREIO DE SEGURANÇA; o corte primário da chuteira é o
+ * applySocksBootCut, que mede o alargamento por frame (ver abaixo e o
+ * cabeçalho deste arquivo; auditoria REAL na rota /debug/avatar-mask).
  */
 const SOCKS_TUBE_MAX_FRACTION = 0.09
+
+/**
+ * HOTFIX 0.0.1349 (meião→chuteira, medida em runtime) — parâmetros do
+ * corte por alargamento. A chuteira é mais LARGA que o tubo do meião;
+ * o corte dispara quando a largura do blob excede SOCKS_FLARE_RATIO × a
+ * largura de referência do tubo por SOCKS_FLARE_MIN_ROWS linhas
+ * consecutivas (resistente a ruído de 1 linha/dobra).
+ */
+const SOCKS_FLARE_RATIO = 1.3
+const SOCKS_FLARE_MIN_ROWS = 2
 
 /**
  * Calcula a máscara da peça em UM frame (3ª geração):
@@ -315,7 +334,9 @@ const SOCKS_TUBE_MAX_FRACTION = 0.09
  * 4. PREENCHIMENTO DE BOLSÕES: buracos fechados dentro do blob (número,
  *    sombra da gola) viram máscara.
  * 5. SÓ MEIÕES: limite morfológico por perna (SOCKS_TUBE_MAX_FRACTION) —
- *    corta a máscara na transição tecido→chuteira.
+ *    freio de segurança; e corte por ALARGAMENTO medido
+ *    (applySocksBootCut) — corta a máscara na transição tecido→chuteira
+ *    detectada no próprio frame.
  *
  * Retorna também a imagem de sementes (pixels que passaram no critério de
  * cor) para a prova visual mostrar o que o flood fill excluiu.
@@ -364,6 +385,10 @@ export function computePieceMask(
           const nx = ax + dx
           const ny = ay + dy
           if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue
+          // SÓ MEIÕES: a busca de semente nunca desce além de y=0.80 — a
+          // chuteira (dourada, passa na janela de cor) não pode virar
+          // semente nem por aproximação da âncora (0.0.1349).
+          if (piece === "socks" && ny / h > 0.8) continue
           if (seed[ny * w + nx]) {
             startIdx = ny * w + nx
             break outer
@@ -390,9 +415,13 @@ export function computePieceMask(
   // Passo 4: preenchimento de bolsões fechados dentro do blob.
   fillEnclosedHoles(mask, w, h)
 
-  // Passo 5 (SÓ meiões): limite morfológico por perna — corta a máscara na
-  // transição tecido→chuteira (a janela de cor não separa as duas peças).
-  if (piece === "socks") applySocksLegRowLimit(mask, w, h)
+  // Passo 5 (SÓ meiões): limite morfológico por perna (freio de segurança)
+  // + corte por alargamento medido — a fronteira tecido→chuteira sai do
+  // próprio frame (a janela de cor não separa as duas peças).
+  if (piece === "socks") {
+    applySocksLegRowLimit(mask, w, h)
+    applySocksBootCut(mask, w, h)
+  }
 
   return { mask, seed }
 }
@@ -435,6 +464,61 @@ function applySocksLegRowLimit(mask: Uint8Array, w: number, h: number): void {
     if (firstMaskedRow < 0) continue
     const lastAllowed = firstMaskedRow + maxRows
     for (let y = lastAllowed + 1; y < h; y++) {
+      for (let x = x0; x < x1; x++) mask[y * w + x] = 0
+    }
+  }
+}
+
+/**
+ * HOTFIX 0.0.1349 (meião→chuteira) — corte por ALARGAMENTO medido em
+ * runtime. O relato do usuário no A54 ("a cor vai para a chuteira") mostra
+ * que o topo da chuteira sobe ACIMA do piso fixo 0.83 em alguns frames —
+ * nenhum número fixo cobre as 16 poses. A chuteira, porém, é sempre mais
+ * LARGA que o tubo do meião. Para cada perna (metade da célula):
+ * 1. mede a largura de máscara por linha a partir da primeira linha
+ *    mascarada;
+ * 2. largura de referência do tubo = mediana das 3 primeiras linhas
+ *    mascaradas (topo do meião);
+ * 3. a primeira sequência de SOCKS_FLARE_MIN_ROWS linhas com largura >
+ *    SOCKS_FLARE_RATIO × tubo é o início da chuteira MEDIDO neste frame;
+ * 4. apaga toda máscara dali para baixo.
+ * A fronteira tecido→chuteira vem do asset real, por frame — não de
+ * constante. A auditoria de /debug/avatar-mask mede o mesmo flare pelos
+ * pixels de ouro (independente da máscara) e serve de contraprova.
+ */
+function applySocksBootCut(mask: Uint8Array, w: number, h: number): void {
+  // Mesmas metades de applySocksLegRowLimit (perna esquerda | direita).
+  const halves: Array<[number, number]> = [
+    [Math.floor(0.2 * w), Math.floor(0.5 * w)],
+    [Math.floor(0.5 * w), Math.ceil(0.8 * w)],
+  ]
+  const yStart = Math.floor(0.7 * h)
+  for (const [x0, x1] of halves) {
+    let first = -1
+    const widths: number[] = []
+    for (let y = yStart; y < h; y++) {
+      let cnt = 0
+      for (let x = x0; x < x1; x++) if (mask[y * w + x]) cnt++
+      widths.push(cnt)
+      if (cnt > 0 && first < 0) first = widths.length - 1
+    }
+    if (first < 0) continue
+    const head = widths.slice(first, first + 3).filter((c) => c > 0)
+    if (head.length === 0) continue
+    head.sort((a, b) => a - b)
+    const tube = head[Math.floor(head.length / 2)]
+    if (tube <= 0) continue
+    let cut = -1
+    let streak = 0
+    for (let i = first; i < widths.length; i++) {
+      streak = widths[i] > SOCKS_FLARE_RATIO * tube ? streak + 1 : 0
+      if (streak >= SOCKS_FLARE_MIN_ROWS) {
+        cut = i - SOCKS_FLARE_MIN_ROWS + 1
+        break
+      }
+    }
+    if (cut < 0) continue
+    for (let y = yStart + cut; y < h; y++) {
       for (let x = x0; x < x1; x++) mask[y * w + x] = 0
     }
   }

@@ -54,6 +54,13 @@ export interface SocksAuditLeg {
   bbox: NormBbox | null
   /** Linhas de máscara desta perna (contagem). */
   maskRows: number
+  /**
+   * Linha de ALARGAMENTO (flare) da chuteira MEDIDA pelos pixels de ouro
+   * (S≥0.5), independente da máscara: a primeira linha (a partir de y=0.7)
+   * cuja largura de ouro excede 1.3× a mediana das 3 primeiras linhas de
+   * ouro da perna, mantida por 2 linhas — contraprova do applySocksBootCut.
+   */
+  bootFlareY: number | null
 }
 
 export interface SocksAuditFrame {
@@ -180,6 +187,38 @@ export async function auditSocksFrame(frame: number): Promise<SocksAuditFrame> {
   const leftLeg = bboxOf(mask, w, h, Math.floor(0.2 * w), Math.floor(0.5 * w))
   const rightLeg = bboxOf(mask, w, h, Math.floor(0.5 * w), Math.ceil(0.8 * w))
 
+  // Contraprova do applySocksBootCut: largura de OURO por linha (independente
+  // da máscara) — a primeira linha cuja largura de ouro excede 1.3× a mediana
+  // das 3 primeiras linhas de ouro da perna, mantida por 2 linhas, é o topo
+  // MEDIDO da chuteira neste frame.
+  const measureBootFlare = (x0: number, x1: number): number | null => {
+    const goldWidths: number[] = []
+    for (let y = Math.floor(0.7 * h); y < h; y++) {
+      let cnt = 0
+      for (let x = x0; x < x1; x++) {
+        const p = (y * w + x) * 4
+        if (data[p + 3] <= 24) continue
+        const [hu, sa, va] = rgbToHsvLocal(data[p], data[p + 1], data[p + 2])
+        if (isGold(hu, sa, va)) cnt++
+      }
+      goldWidths.push(cnt)
+    }
+    if (goldWidths.every((c) => c === 0)) return null
+    const firstGold = goldWidths.findIndex((c) => c > 0)
+    const head = goldWidths.slice(firstGold, firstGold + 3).filter((c) => c > 0)
+    head.sort((a, b) => a - b)
+    const tube = head[Math.floor(head.length / 2)]
+    if (tube <= 0) return null
+    let streak = 0
+    for (let i = firstGold; i < goldWidths.length; i++) {
+      streak = goldWidths[i] > 1.3 * tube ? streak + 1 : 0
+      if (streak >= 2) return (Math.floor(0.7 * h) + i - 1) / h
+    }
+    return null
+  }
+  const leftFlare = measureBootFlare(Math.floor(0.2 * w), Math.floor(0.5 * w))
+  const rightFlare = measureBootFlare(Math.floor(0.5 * w), Math.ceil(0.8 * w))
+
   // Pixels de máscara abaixo do piso do Y-range de meiões (0.83).
   let below = 0
   for (let y = Math.ceil(0.83 * h); y < h; y++) {
@@ -192,12 +231,14 @@ export async function auditSocksFrame(frame: number): Promise<SocksAuditFrame> {
       side: "esquerda",
       bbox: leftLeg.box,
       maskRows: leftLeg.rows,
+      bootFlareY: leftFlare,
     })
   if (rightLeg)
     legs.push({
       side: "direita",
       bbox: rightLeg.box,
       maskRows: rightLeg.rows,
+      bootFlareY: rightFlare,
     })
 
   return {
@@ -259,7 +300,19 @@ export async function auditSocksAllFrames(): Promise<{
           fr.firstSkinRowBelow60 === null
             ? "—"
             : fr.firstSkinRowBelow60.toFixed(3)
-        } | abaixoFloor ${fr.maskPixelsBelowSocksFloor}`,
+        } | abaixoFloor ${fr.maskPixelsBelowSocksFloor}` +
+        fr.legs
+          .map(
+            (lg) =>
+              ` | ${lg.side === "esquerda" ? "E" : "D"}: másc y ${
+                lg.bbox
+                  ? `${lg.bbox.y0.toFixed(3)}–${lg.bbox.y1.toFixed(3)}`
+                  : "—"
+              } chuteira@${
+                lg.bootFlareY === null ? "—" : lg.bootFlareY.toFixed(3)
+              }`,
+          )
+          .join(""),
     ),
   ]
   return { frames, summary: lines.join("\n") }
