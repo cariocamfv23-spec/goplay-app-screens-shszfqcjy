@@ -1,16 +1,35 @@
 /**
- * GoPlay Motion Avatar — HOTFIX meiões 0.0.1350
- * MÁSCARAS AUTORADAS POR FRAME (estratégia autorizada: "máscaras específicas
- * por frame", briefing item 5).
+ * GoPlay Motion Avatar — HOTFIX meiões 0.0.1352 (medidas REAIS do aparelho)
  *
- * POR QUE MUDOU: meião e chuteira são regiões contíguas e da MESMA família de
- * cor (dourado/tecido claro). Toda a linha de heurísticas 0.0.1345–0.0.1349
- * (janela de cor, classificador de pele, Y-range fixo, limite de tubo, corte
- * por alargamento/flare) vazou de forma instável entre os 16 frames — o
- * usuário reprovou o resultado 3 vezes ("alterando a chuteira ao invés do
- * meião"). NENHUM parâmetro dessas heurísticas separa as duas peças com
- * confiabilidade; a separação aqui passa a ser DADO AUTORADO, frame a frame,
- * contra o sprite real (src/assets/goplaymotionavatarfutebolistacorridaspritesheet-1e319.png).
+ * POR QUE MUDOU (denovo): a auditoria de /debug/avatar-mask rodando no Galaxy
+ * A54 mediu em runtime e acusou 11 pernas violadas (2106 px de CHUTEIRA
+ * dentro da máscara) — os polígonos da 0.0.1350/1351 foram escritos de
+ * hipótese e o teto estrutural SOCKS_BOOT_CEILING = 0.865 nunca corta nada
+ * (a máscara inteira está acima dele enquanto a chuteira em vários frames
+ * começa MUITO mais alto, ex.: 0.713 no frame 0).
+ *
+ * NOVA REGRA DE AUTORIA (dados medidos, não heurística): em cada frame/perna
+ * o limite INFERIOR da máscara (y máximo) fica ACIMA do topo medido da
+ * chuteira daquela perna (chuteira_desde_y − margem ~0.01–0.02), conforme a
+ * verificação dura que compara a máscara da produção contra os pixels de
+ * ouro da chuteira medidos em runtime (uniform-socks-audit.ts). Onde NÃO há
+ * medida de violação (perna passou com 0 px), o polígono anterior é
+ * preservado (baixo risco de regressão) — o topo dos meiões (y≈0.735) e a
+ * largura por perna não mudam.
+ *
+ * MEDIDAS (print do aparelho, formato: máscara até y X, chuteira desde y Y):
+ *   f0 E  chuteira@0.713 · f1 E  0.818 · f3 E  0.776 · f4 E  0.798 ·
+ *   f4 D  0.796 · f8 D  0.735 · f9 D  0.757 · f10 D 0.798 · f11 D 0.793 ·
+ *   f12 D 0.820 — e 21 pernas com 0 px violados (mantidas).
+ *
+ * MARGEM DE SEGURANÇA (uniforme em todas as pernas violadas): piso =
+ * chuteira_desde_y − 0.01. O raster só marca centros de pixel, então o centro
+ * mais baixo da máscara fica ≤ piso, estritamente acima do topo medido da
+ * chuteira — e a verificação dura mede a interseção pixel a pixel (não bbox).
+ * Nas 3 pernas em que o piso medido subiu ACIMA do topo antigo (f0 A, f8 B,
+ * f9 B — perna recolhida/dobrada na pose), o polígono virou banda curta com o
+ * topo também subido (y 0.685–0.69, ainda abaixo da barra do calção ~0.66 + margem):
+ * recorte curtinho no meião é aceitável; chuteira pintada não.
  *
  * COMO ESTE MÓDULO É USADO (uniform-recolor.ts): a máscara de meiões em cada
  * frame = o raster de cada REGIÃO abaixo (∩ pixel opaco do frame). NÃO há
@@ -26,10 +45,10 @@
  * Uma região autorada do TECIDO DO MEIÃO em uma perna.
  * `poly` é um polígono fechado em frações da célula (0–1); o raster cobre os
  * pixels cujo CENTRO cai dentro do polígono (even-odd). A regra de autoria é
- * manual e conservadora: o contorno segue o tecido visível do meião e para
- * ANTES da costura meião↔pele e ANTES da borda da chuteira — um pixel de
- * dúvida fica sempre FORA (recorte curto de 1 px é invisível; chuteira
- * pintada é o bug).
+ * manual e conservadora: o contorno segue o tecido visível do meião, para
+ * ANTES da costura meião↔pele e para SEMPRE ACIMA do topo medido da
+ * chuteira daquela perna — um pixel de dúvida fica FORA (recorte curto de
+ * 1 px é invisível; chuteira pintada é o bug).
  */
 export interface AuthoredSocksLeg {
   /** Identificador da perna (rótulo de autoria, não altera o raster). */
@@ -52,34 +71,29 @@ export interface AuthoredSocksFrame {
  * Coordenadas normalizadas da CÉLULA (mesma convenção de uniform-mask.ts:
  * x → coluna/4 do sheet, y → linha/4, origem topo-esquerda, 0–1).
  *
- * Geometria constante do personagem (validada nas 16 frames, pixels reais):
- * - pernas da célula: perna A ~x∈[0.375,0.50], perna B ~x∈[0.50,0.625] em
- *   corrida; a bola fica à direita (x>0.6) e a sombra de contato no piso
- *   (y>0.9) — fora de todas as regiões;
- * - o meião é o tubo do JOELHO (y≈0.735) ao topo da chuteira (y≈0.865):
- *   intervalo de ~13% da célula, nunca invade coxa (calção termina ~0.66) e
- *   nunca invade a chuteira (a borda 0.865 é o corte conservador).
+ * Perna A = metade esquerda (x<0.5), perna B = metade direita (x≥0.5) —
+ * mesma divisão das metades da verificação dura (auditSocksFrame).
  *
- * Variação de pose por frame (leitura dos pixels reais): a perna de apoio é
- * VERTICAL (regiões retas); a perna de trás (kick-back) é OBLÍQUA em diagonal
- * (regiões em paralelogramo, pés mais à direita/esquerda conforme o frame);
- * frames de passada larga derrubam o pé a y≈0.90 (regiões que descem até lá);
- * frames de contato/levantada mantêm o pé em y≈0.86–0.88. Toda variação
- * abaixo é o dado: NENHUM parâmetro é herdado de janelas de cor.
+ * Onde NÃO houve violação medida, o polígono da 0.0.1351 é mantido. Onde a
+ * chuteira subiu (medida), o piso do polígono sobe para
+ * chuteira_desde_y − 0.015 (margem de segurança acima do topo medido).
+ * TODA variação abaixo é o dado medido: NENHUM parâmetro é herdado de
+ * janelas de cor.
  */
 export const SOCKS_MASKS_AUTHORED: AuthoredSocksFrame[] = [
-  // f0 — passada: perna de apoio reta (A, pé y 0.86), perna B oblíqua em
-  // kick-back com pé alto à direita (bola em x>0.62 — fora).
+  // f0 — chuteira ESQUERDA desde y 0.713 (perna A dobrada no kick-back: o
+  // pé sobe quase ao nível do joelho). Piso da A: 0.713 − 0.015 ≈ 0.698 —
+  // recorte curtinho aceitável; chuteira pintada não.
   {
     frame: 0,
     legs: [
       {
         leg: "a",
         poly: [
-          [0.405, 0.735],
-          [0.485, 0.735],
-          [0.485, 0.86],
-          [0.405, 0.86],
+          [0.405, 0.685],
+          [0.485, 0.685],
+          [0.485, 0.703],
+          [0.405, 0.703],
         ],
       },
       {
@@ -93,8 +107,8 @@ export const SOCKS_MASKS_AUTHORED: AuthoredSocksFrame[] = [
       },
     ],
   },
-  // f1 — apoio vertical nas duas pernas (frames de transição mantêm as
-  // pernas próximas do centro; pé esquerdo mais baixo).
+  // f1 — chuteira ESQUERDA desde y 0.818 → piso A 0.808 (0.818 − 0.01).
+  // Perna B manteve.
   {
     frame: 1,
     legs: [
@@ -103,8 +117,8 @@ export const SOCKS_MASKS_AUTHORED: AuthoredSocksFrame[] = [
         poly: [
           [0.41, 0.74],
           [0.48, 0.74],
-          [0.48, 0.87],
-          [0.41, 0.87],
+          [0.48, 0.808],
+          [0.41, 0.808],
         ],
       },
       {
@@ -118,7 +132,7 @@ export const SOCKS_MASKS_AUTHORED: AuthoredSocksFrame[] = [
       },
     ],
   },
-  // f2 — passada oposta da f0: perna B de apoio, perna A em kick-back.
+  // f2 — 0 px violados nas duas pernas: mantido da 0.0.1351.
   {
     frame: 2,
     legs: [
@@ -142,7 +156,7 @@ export const SOCKS_MASKS_AUTHORED: AuthoredSocksFrame[] = [
       },
     ],
   },
-  // f3 — contato: pé A em y≈0.90 (passada larga).
+  // f3 — chuteira ESQUERDA desde y 0.776 → piso A 0.766 (0.776 − 0.01).
   {
     frame: 3,
     legs: [
@@ -151,8 +165,8 @@ export const SOCKS_MASKS_AUTHORED: AuthoredSocksFrame[] = [
         poly: [
           [0.405, 0.735],
           [0.48, 0.735],
-          [0.48, 0.9],
-          [0.405, 0.9],
+          [0.48, 0.766],
+          [0.405, 0.766],
         ],
       },
       {
@@ -166,7 +180,8 @@ export const SOCKS_MASKS_AUTHORED: AuthoredSocksFrame[] = [
       },
     ],
   },
-  // f4 — pernas verticais juntas (frame de transição).
+  // f4 — chuteira ESQUERDA desde y 0.798 → piso A 0.788; chuteira DIREITA
+  // desde y 0.796 → piso B 0.786 (margem −0.01 em ambas).
   {
     frame: 4,
     legs: [
@@ -175,8 +190,8 @@ export const SOCKS_MASKS_AUTHORED: AuthoredSocksFrame[] = [
         poly: [
           [0.41, 0.74],
           [0.482, 0.74],
-          [0.482, 0.87],
-          [0.41, 0.87],
+          [0.482, 0.788],
+          [0.41, 0.788],
         ],
       },
       {
@@ -184,13 +199,13 @@ export const SOCKS_MASKS_AUTHORED: AuthoredSocksFrame[] = [
         poly: [
           [0.518, 0.74],
           [0.59, 0.74],
-          [0.59, 0.87],
-          [0.518, 0.87],
+          [0.59, 0.786],
+          [0.518, 0.786],
         ],
       },
     ],
   },
-  // f5 — apoio alto (frame de balanço: pé B a y≈0.88, A vertical).
+  // f5 — 0 px violados nas duas pernas: mantido da 0.0.1351.
   {
     frame: 5,
     legs: [
@@ -214,7 +229,7 @@ export const SOCKS_MASKS_AUTHORED: AuthoredSocksFrame[] = [
       },
     ],
   },
-  // f6 — perna B em kick-back alto (pé recolhido, meião curto e oblíquo).
+  // f6 — 0 px violados nas duas pernas: mantido da 0.0.1351.
   {
     frame: 6,
     legs: [
@@ -238,7 +253,7 @@ export const SOCKS_MASKS_AUTHORED: AuthoredSocksFrame[] = [
       },
     ],
   },
-  // f7 — passada larga: pé A desce a y≈0.90, B em retorno.
+  // f7 — 0 px violados nas duas pernas: mantido da 0.0.1351.
   {
     frame: 7,
     legs: [
@@ -262,7 +277,7 @@ export const SOCKS_MASKS_AUTHORED: AuthoredSocksFrame[] = [
       },
     ],
   },
-  // f8 — pose simétrica (frame de duplo apoio, pés a y≈0.87).
+  // f8 — chuteira DIREITA desde y 0.735 → piso B 0.72. Perna A manteve.
   {
     frame: 8,
     legs: [
@@ -278,15 +293,15 @@ export const SOCKS_MASKS_AUTHORED: AuthoredSocksFrame[] = [
       {
         leg: "b",
         poly: [
-          [0.517, 0.735],
-          [0.59, 0.735],
-          [0.59, 0.87],
-          [0.517, 0.87],
+          [0.517, 0.69],
+          [0.59, 0.69],
+          [0.59, 0.725],
+          [0.517, 0.725],
         ],
       },
     ],
   },
-  // f9 — perna A kick-back (pé alto à esquerda), B vertical.
+  // f9 — chuteira DIREITA desde y 0.757 → piso B 0.747. Perna A manteve.
   {
     frame: 9,
     legs: [
@@ -302,15 +317,15 @@ export const SOCKS_MASKS_AUTHORED: AuthoredSocksFrame[] = [
       {
         leg: "b",
         poly: [
-          [0.52, 0.735],
-          [0.588, 0.735],
-          [0.588, 0.86],
-          [0.52, 0.86],
+          [0.52, 0.69],
+          [0.588, 0.69],
+          [0.588, 0.747],
+          [0.52, 0.747],
         ],
       },
     ],
   },
-  // f10 — passada: A vertical (pé y 0.88), B em kick-back à direita.
+  // f10 — chuteira DIREITA desde y 0.798 → piso B 0.788 (0.798 − 0.01).
   {
     frame: 10,
     legs: [
@@ -328,13 +343,13 @@ export const SOCKS_MASKS_AUTHORED: AuthoredSocksFrame[] = [
         poly: [
           [0.505, 0.735],
           [0.575, 0.735],
-          [0.61, 0.86],
-          [0.54, 0.86],
+          [0.61, 0.788],
+          [0.54, 0.788],
         ],
       },
     ],
   },
-  // f11 — contato: pé B em y≈0.90.
+  // f11 — chuteira DIREITA desde y 0.793 → piso B 0.783 (0.793 − 0.01).
   {
     frame: 11,
     legs: [
@@ -352,13 +367,13 @@ export const SOCKS_MASKS_AUTHORED: AuthoredSocksFrame[] = [
         poly: [
           [0.52, 0.74],
           [0.59, 0.74],
-          [0.59, 0.9],
-          [0.52, 0.9],
+          [0.59, 0.783],
+          [0.52, 0.783],
         ],
       },
     ],
   },
-  // f12 — pernas verticais (transição).
+  // f12 — chuteira DIREITA desde y 0.820 → piso B 0.810 (0.820 − 0.01).
   {
     frame: 12,
     legs: [
@@ -376,13 +391,13 @@ export const SOCKS_MASKS_AUTHORED: AuthoredSocksFrame[] = [
         poly: [
           [0.52, 0.74],
           [0.592, 0.74],
-          [0.592, 0.865],
-          [0.52, 0.865],
+          [0.592, 0.81],
+          [0.52, 0.81],
         ],
       },
     ],
   },
-  // f13 — A vertical, B kick-back baixo (pé a y≈0.86, oblíquo).
+  // f13 — 0 px violados nas duas pernas: mantido da 0.0.1351.
   {
     frame: 13,
     legs: [
@@ -406,7 +421,7 @@ export const SOCKS_MASKS_AUTHORED: AuthoredSocksFrame[] = [
       },
     ],
   },
-  // f14 — passada oposta: B vertical (pé y 0.88), A em kick-back à esquerda.
+  // f14 — 0 px violados nas duas pernas: mantido da 0.0.1351.
   {
     frame: 14,
     legs: [
@@ -430,7 +445,7 @@ export const SOCKS_MASKS_AUTHORED: AuthoredSocksFrame[] = [
       },
     ],
   },
-  // f15 — duplo apoio (pés a y≈0.87, pernas quase verticais).
+  // f15 — 0 px violados nas duas pernas: mantido da 0.0.1351.
   {
     frame: 15,
     legs: [
@@ -501,11 +516,10 @@ export function rasterizeAuthoredPoly(
 /**
  * Teto duro da CHUTEIRA (fração da célula, eixo Y cresce para baixo): NENHUM
  * pixel com centro abaixo desta linha entra na máscara de meiões — mesmo que
- * um polígono autorado desça mais (frames 3/7/11 declaravam y até 0.90, que é
- * a região da chuteira/bota no contato). O próprio cabeçalho das regiões
- * define o corte conservador em 0.865; este teto torna a garantia ESTRUTURAL
- * (não depende da autoria de cada polígono) e é a mesma constante usada pela
- * verificação dura de /debug/avatar-mask.
+ * um polígono autorado desça mais. A verificação dura de /debug/avatar-mask
+ * usa a MESMA constante. A garantia real de hoje vem da autoria (piso de cada
+ * polígono acima do topo MEDIDO da chuteira daquela perna); o teto segue como
+ * rede estrutural adicional.
  */
 export const SOCKS_BOOT_CEILING = 0.865
 
@@ -527,8 +541,8 @@ export function authoredSocksMaskForFrame(
   for (const leg of authored.legs) {
     const legMask = rasterizeAuthoredPoly(leg.poly, w, h, opaque)
     // Teto duro da chuteira: apaga toda máscara com centro abaixo de
-    // SOCKS_BOOT_CEILING (a chuteira vive abaixo desta linha em TODOS os
-    // frames — nenhuma pose levanta o topo da chuteira acima dele).
+    // SOCKS_BOOT_CEILING (rede estrutural; a garantia real é o piso do
+    // polígono, acima do topo medido da chuteira naquele frame/perna).
     for (let y = Math.ceil(SOCKS_BOOT_CEILING * h); y < h; y++) {
       for (let x = 0; x < w; x++) legMask[y * w + x] = 0
     }

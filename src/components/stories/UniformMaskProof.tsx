@@ -39,6 +39,7 @@ import {
   SOCKS_BOOT_CEILING,
 } from "./uniform-socks-masks"
 import { getLastRecolorInvocation } from "./uniform-recolor"
+import { measureSocksCoverageAllFrames } from "./uniform-socks-fabric"
 
 const PIECES: UniformPieceKey[] = ["shirt", "shorts", "socks"]
 
@@ -142,6 +143,7 @@ export default function UniformMaskProof() {
     null,
   )
   const [socksAudit, setSocksAudit] = useState<string>("")
+  const [socksCoverage, setSocksCoverage] = useState<string>("")
   const [socksAuditFrames, setSocksAuditFrames] =
     useState<SocksHardCheckFrame[] | null>(null)
   const [socksAuditPassed, setSocksAuditPassed] = useState<boolean | null>(null)
@@ -252,6 +254,9 @@ export default function UniformMaskProof() {
         setSocksAudit(audit.summary)
         setSocksAuditFrames(audit.frames)
         setSocksAuditPassed(audit.hardCheckPassed)
+        const coverage = await measureSocksCoverageAllFrames()
+        if (cancelled) return
+        setSocksCoverage(coverage)
         const inv = getLastRecolorInvocation()
         setRecolorInfo(
           inv
@@ -419,6 +424,16 @@ export default function UniformMaskProof() {
               {socksAudit}
             </pre>
           )}
+
+          <h2 className="mt-6 text-sm font-bold">
+            HOTFIX 0.0.1352 — COBERTURA do tecido do meião (px roxos dentro da
+            máscara autorada): deve cobrir a barra do calção → topo da chuteira
+            (era 371 px no frame 0 quando a máscara cobria chuteira e não o
+            tecido).
+          </h2>
+          <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-zinc-900 p-3 text-xs text-zinc-300">
+            {socksCoverage || "carregando…"}
+          </pre>
 
           <h2 className="mt-6 text-sm font-bold">
             CAMINHO REAL — o que a recoloração de PRODUÇÃO usou na última
