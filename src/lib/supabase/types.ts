@@ -2638,7 +2638,6 @@ type ViewsOf<S extends keyof DatabaseWithoutInternals,> = DatabaseWithoutInterna
 
 type DefaultTableAndViewNames = keyof DefaultSchema["Tables"] | keyof DefaultSchema["Views"]
 
-
 export type Tables<DefaultSchemaTableNameOrOptions extends DefaultTableAndViewNames | {
   schema: keyof DatabaseWithoutInternals
 },
