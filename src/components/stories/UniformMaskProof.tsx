@@ -30,8 +30,15 @@ import {
   recolorWithMask,
   type UniformPieceKey,
 } from "./uniform-recolor"
-import { auditSocksAllFrames } from "./uniform-socks-audit"
-import { authoredSocksMaskForFrame } from "./uniform-socks-masks"
+import {
+  auditSocksAllFrames,
+  type SocksHardCheckFrame,
+} from "./uniform-socks-audit"
+import {
+  authoredSocksMaskForFrame,
+  SOCKS_BOOT_CEILING,
+} from "./uniform-socks-masks"
+import { getLastRecolorInvocation } from "./uniform-recolor"
 
 const PIECES: UniformPieceKey[] = ["shirt", "shorts", "socks"]
 
@@ -135,8 +142,12 @@ export default function UniformMaskProof() {
     null,
   )
   const [socksAudit, setSocksAudit] = useState<string>("")
+  const [socksAuditFrames, setSocksAuditFrames] =
+    useState<SocksHardCheckFrame[] | null>(null)
+  const [socksAuditPassed, setSocksAuditPassed] = useState<boolean | null>(null)
   const [evidence, setEvidence] = useState<string>("")
   const [error, setError] = useState<string | null>(null)
+  const [recolorInfo, setRecolorInfo] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -239,6 +250,25 @@ export default function UniformMaskProof() {
         const audit = await auditSocksAllFrames()
         if (cancelled) return
         setSocksAudit(audit.summary)
+        setSocksAuditFrames(audit.frames)
+        setSocksAuditPassed(audit.hardCheckPassed)
+        const inv = getLastRecolorInvocation()
+        setRecolorInfo(
+          inv
+            ? [
+                `última recoloração de PRODUÇÃO: ${inv.at}`,
+                `cores: camisa ${inv.shirt} · calção ${inv.shorts} · meiões ${inv.socks}`,
+                `máscara camisa: ${inv.source.shirt}`,
+                `máscara calção: ${inv.source.shorts}`,
+                `máscara meiões: ${inv.source.socks}`,
+                `pixels de meiões marcados na produção: ${
+                  inv.maskPixels.socks >= 0
+                    ? inv.maskPixels.socks.toLocaleString("pt-BR")
+                    : "—"
+                }`,
+              ].join("\n")
+            : "nenhuma recoloração de produção nesta sessão ainda — toque no controle MEIÕES no editor para registrá-la aqui.",
+        )
 
         const pct = (n: number) => `${(n * 100).toFixed(1)}%`
         setEvidence(
@@ -346,11 +376,62 @@ export default function UniformMaskProof() {
           {(socksFrames ?? []).length === 0 && (
             <p className="mt-1 text-xs text-zinc-500">carregando…</p>
           )}
+          {socksAuditPassed === false && (
+            <div className="mt-2 rounded-lg border-2 border-red-500 bg-red-950/40 p-3">
+              <p className="text-sm font-bold text-red-300">
+                ⚠ VERIFICAÇÃO FALHOU — máscara de meiões tocou pixels de
+                CHUTEIRA (
+                {socksAuditFrames?.reduce(
+                  (a, fr) =>
+                    a +
+                    fr.legs.reduce((b, lg) => b + lg.bootViolationPixels, 0),
+                  0,
+                )}{" "}
+                px). Corrigir os polígonos em uniform-socks-masks.ts até zerar
+                os 32 (16 frames × 2 pernas).
+              </p>
+              {socksAuditFrames?.map((fr) =>
+                fr.legs
+                  .filter((lg) => lg.bootViolationPixels > 0)
+                  .map((lg, li) => (
+                    <p
+                      key={`${fr.frame}-${li}`}
+                      className="mt-1 text-xs text-red-200"
+                    >
+                      frame {fr.frame} · perna {lg.side}:{" "}
+                      {lg.bootViolationPixels} px violados (máscara até y{" "}
+                      {lg.bbox ? lg.bbox.y1.toFixed(3) : "—"}, chuteira desde y{" "}
+                      {lg.bootFlareY === null ? "—" : lg.bootFlareY.toFixed(3)})
+                    </p>
+                  )),
+              )}
+            </div>
+          )}
+          {socksAuditPassed === true && (
+            <p className="mt-2 rounded-lg border border-emerald-600 bg-emerald-950/40 p-3 text-sm font-bold text-emerald-300">
+              ✓ VERIFICAÇÃO DURA PASSOU: 0 px de chuteira dentro da máscara em
+              32/32 (16 frames × 2 pernas). Nenhum fallback silencioso: pernas
+              sem região autorada NÃO são recoloridas.
+            </p>
+          )}
           {socksAudit && (
             <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-zinc-900 p-3 text-xs text-zinc-300">
               {socksAudit}
             </pre>
           )}
+
+          <h2 className="mt-6 text-sm font-bold">
+            CAMINHO REAL — o que a recoloração de PRODUÇÃO usou na última
+            recoloração
+          </h2>
+          <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-zinc-900 p-3 text-xs text-amber-200">
+            {recolorInfo || "carregando…"}
+          </pre>
+          <p className="mt-1 text-xs text-zinc-500">
+            Painel 5 do briefing (0.0.1351): o texto acima é preenchido pela
+            PRÓPRIA função de produção (getRecoloredFrames →
+            authoredSocksMaskForFrame) — o que ele diz é o que o app executou.
+          </p>
 
           <h2 className="mt-6 text-sm font-bold">
             Comparação das 16 frames — 3 peças em cores de diagnóstico

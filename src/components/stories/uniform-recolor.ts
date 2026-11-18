@@ -115,6 +115,42 @@ interface SheetData {
 let sheetCache: Promise<SheetData> | null = null
 
 /**
+ * Instrumentação da prova visual (painel CAMINHO REAL): registra a ÚLTIMA
+ * recoloração de produção — qual função de máscara cada peça invocou e
+ * quantos pixels cada máscara marcou. Encerra qualquer dúvida prova↔produção:
+ * o painel de /debug/avatar-mask lê isto e mostra o que o app REAL usou.
+ */
+export interface LastRecolorInvocation {
+  at: string
+  shirt: string
+  shorts: string
+  socks: string
+  // Fonte declarada da máscara de cada peça (alias nomeado — o formatador do
+  // QA colapsa objetos de tipo inline e quebra o TS1005).
+  source: LastRecolorSources
+  // Pixels marcados por peça na última recoloração (0 = não recoloriu).
+  maskPixels: LastRecolorMaskPixels
+}
+
+type LastRecolorSources = {
+  shirt: string
+  shorts: string
+  socks: string
+}
+
+type LastRecolorMaskPixels = {
+  shirt: number
+  shorts: number
+  socks: number
+}
+
+let lastRecolor: LastRecolorInvocation | null = null
+
+export function getLastRecolorInvocation(): LastRecolorInvocation | null {
+  return lastRecolor
+}
+
+/**
  * Carga do sheet + cálculo das máscaras das 16 células — UMA única vez por
  * sessão. Falhas propagam para o chamador exibir fallback.
  */
@@ -173,6 +209,7 @@ export async function getRecoloredFrames(
   const customizable = sheet.mode === "separated"
   const anyCustom =
     customizable && [shirt, shorts, socks].some((c) => c !== ORIGINAL_SLOT)
+  let socksMaskPixels = 0
   const frames: HTMLCanvasElement[] = sheet.frames.map((src, f) => {
     const c = document.createElement("canvas")
     c.width = sheet.cellW
@@ -190,17 +227,24 @@ export async function getRecoloredFrames(
       if (shorts !== ORIGINAL_SLOT)
         recolorWithMask(img.data, sheet.masks.shorts[f], shorts)
       if (socks !== ORIGINAL_SLOT) {
-        // HOTFIX 0.0.1350 (estratégia autorizada: máscaras por frame): o
-        // meião NÃO usa mais a máscara de cor+flood fill (vazava para a
-        // chuteira — mesma família dourada). Usa a região AUTORADA por frame
+        // HOTFIX 0.0.1351 (fechamento do relato "pinta a chuteira"): o meião
+        // usa EXCLUSIVAMENTE a máscara AUTORADA por frame
         // (uniform-socks-masks.ts), interseccionada com o alfa do próprio
-        // frame (nada fora do sprite é tocado; camisa/calção intocados).
+        // frame e com o teto duro da chuteira (SOCKS_BOOT_CEILING, já
+        // aplicado DENTRO de authoredSocksMaskForFrame). NÃO EXISTE FALLBACK:
+        // frame/perna sem região autorada recebe máscara VAZIA e o
+        // recolorWithMask não marca nenhum pixel — esse frame simplesmente
+        // NÃO é recolorido (nunca volta para a máscara de cor de
+        // uniform-mask.ts, que pintava a chuteira — mesma família dourada
+        // do meião).
         const authoredSocks = authoredSocksMaskForFrame(
           f,
           sheet.cellW,
           sheet.cellH,
           img.data,
         )
+        for (let i = 0; i < authoredSocks.length; i++)
+          if (authoredSocks[i]) socksMaskPixels++
         recolorWithMask(img.data, authoredSocks, socks)
       }
     }
@@ -212,6 +256,25 @@ export async function getRecoloredFrames(
     if (first !== undefined) recolorCache.delete(first)
   }
   recolorCache.set(key, frames)
+  // Instrumentação (painel CAMINHO REAL da prova visual): a última recoloração
+  // de PRODUÇÃO, com a fonte de máscara de cada peça e quantos pixels cada
+  // máscara marcou. A prova nunca substitui esta variável — só lê.
+  lastRecolor = {
+    at: new Date().toISOString(),
+    shirt,
+    shorts,
+    socks,
+    source: {
+      shirt: "uniform-mask.ts (computePieceMask — aprovada)",
+      shorts: "uniform-mask.ts (computePieceMask — aprovada)",
+      socks: "uniform-socks-masks.ts (authoredSocksMaskForFrame)",
+    },
+    maskPixels: {
+      shirt: -1,
+      shorts: -1,
+      socks: socksMaskPixels,
+    },
+  }
   return frames
 }
 

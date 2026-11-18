@@ -499,8 +499,21 @@ export function rasterizeAuthoredPoly(
 }
 
 /**
+ * Teto duro da CHUTEIRA (fração da célula, eixo Y cresce para baixo): NENHUM
+ * pixel com centro abaixo desta linha entra na máscara de meiões — mesmo que
+ * um polígono autorado desça mais (frames 3/7/11 declaravam y até 0.90, que é
+ * a região da chuteira/bota no contato). O próprio cabeçalho das regiões
+ * define o corte conservador em 0.865; este teto torna a garantia ESTRUTURAL
+ * (não depende da autoria de cada polígono) e é a mesma constante usada pela
+ * verificação dura de /debug/avatar-mask.
+ */
+export const SOCKS_BOOT_CEILING = 0.865
+
+/**
  * Máscara de meiões AUTORADA de UM frame: união dos rasters das regiões da
- * perna A e da perna B. Sem critério de cor — o contorno é o dado.
+ * perna A e da perna B, interseccionada com o teto duro da chuteira. Sem
+ * critério de cor — o contorno é o dado. Frame sem regiões autoradas =
+ * máscara VAZIA (o chamador não recolore nada — sem fallback silencioso).
  */
 export function authoredSocksMaskForFrame(
   frame: number,
@@ -513,6 +526,12 @@ export function authoredSocksMaskForFrame(
   if (!authored) return mask
   for (const leg of authored.legs) {
     const legMask = rasterizeAuthoredPoly(leg.poly, w, h, opaque)
+    // Teto duro da chuteira: apaga toda máscara com centro abaixo de
+    // SOCKS_BOOT_CEILING (a chuteira vive abaixo desta linha em TODOS os
+    // frames — nenhuma pose levanta o topo da chuteira acima dele).
+    for (let y = Math.ceil(SOCKS_BOOT_CEILING * h); y < h; y++) {
+      for (let x = 0; x < w; x++) legMask[y * w + x] = 0
+    }
     for (let i = 0; i < mask.length; i++) if (legMask[i]) mask[i] = 1
   }
   return mask
