@@ -162,10 +162,15 @@ export function fabricWidthPerRow(
 /**
  * Intervalo de linhas [firstRow, lastRow] (índices ABSOLUTOS de pixel) com
  * tecido medido na janela da perna; null quando não há tecido.
+ * Alias nomeado à prova de formatter (não usar objeto de tipo inline).
  */
-export function fabricRowRange(
-  fabricWidths: number[],
-): { firstRow: number lastRow: number } | null {
+export type FabricRowRange = {
+  // formatter-proof
+  firstRow: number
+  lastRow: number
+}
+
+export function fabricRowRange(fabricWidths: number[]): FabricRowRange | null {
   const firstRow = fabricWidths.findIndex((c) => c > 0)
   const lastRow = fabricWidths.reduce((a, c, i) => (c > 0 ? i : a), -1)
   if (firstRow < 0 || lastRow < firstRow) return null
