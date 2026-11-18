@@ -34,6 +34,7 @@ import {
   auditSocksAllFrames,
   type SocksHardCheckFrame,
 } from "./uniform-socks-audit"
+import type { SocksCoverageAllFrames } from "./uniform-socks-fabric"
 import {
   authoredSocksMaskForFrame,
   SOCKS_BOOT_CEILING,
@@ -143,7 +144,8 @@ export default function UniformMaskProof() {
     null,
   )
   const [socksAudit, setSocksAudit] = useState<string>("")
-  const [socksCoverage, setSocksCoverage] = useState<string>("")
+  const [socksCoverage, setSocksCoverage] =
+    useState<SocksCoverageAllFrames | null>(null)
   const [socksAuditFrames, setSocksAuditFrames] =
     useState<SocksHardCheckFrame[] | null>(null)
   const [socksAuditPassed, setSocksAuditPassed] = useState<boolean | null>(null)
@@ -431,9 +433,125 @@ export default function UniformMaskProof() {
             (era 371 px no frame 0 quando a máscara cobria chuteira e não o
             tecido).
           </h2>
-          <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-zinc-900 p-3 text-xs text-zinc-300">
-            {socksCoverage || "carregando…"}
-          </pre>
+          {socksCoverage === null ? (
+            <p className="mt-1 text-xs text-zinc-500">carregando…</p>
+          ) : socksCoverage.coveragePassed ? (
+            <p className="mt-2 rounded-lg border border-emerald-600 bg-emerald-950/40 p-3 text-sm font-bold text-emerald-300">
+              ✓ COBERTURA INTEGRAL (condição b): 0 px de tecido do meião sem cor
+              no miolo em 32/32 (16 frames × 2 pernas) — nenhuma metade
+              faltando.
+            </p>
+          ) : (
+            <div className="mt-2 rounded-lg border-2 border-red-500 bg-red-950/40 p-3">
+              <p className="text-sm font-bold text-red-300">
+                ⚠ COBERTURA FALHOU (condição b) — {socksCoverage.totalUncovered}{" "}
+                px de tecido do meião SEM cor no miolo: metade do meião fica sem
+                recolorir. Alargar os polígonos em uniform-socks-masks.ts.
+              </p>
+              {socksCoverage.frames.map((fr) =>
+                fr.legs
+                  .filter((lg) => lg.uncovered > 0)
+                  .map((lg, li) => (
+                    <p
+                      key={`${fr.frame}-${li}`}
+                      className="mt-1 text-xs text-red-200"
+                    >
+                      frame {fr.frame} · perna {lg.side}: {lg.uncovered} px
+                      descobertos (tecido{" "}
+                      {lg.fabricTop === null ? "—" : lg.fabricTop.toFixed(3)}–
+                      {lg.fabricBottom === null
+                        ? "—"
+                        : lg.fabricBottom.toFixed(3)}
+                      , máscara cobre {lg.covered}/{lg.fabricRows})
+                    </p>
+                  )),
+              )}
+            </div>
+          )}
+          {socksCoverage && (
+            <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-zinc-900 p-3 text-xs text-zinc-300">
+              {socksCoverage.summary}
+            </pre>
+          )}
+
+          <h2 className="mt-6 text-sm font-bold">
+            VERIFICAÇÃO POR FRAME/PERNA — as DUAS condições lado a lado
+          </h2>
+          {socksAuditFrames && socksCoverage && (
+            <div className="mt-2 overflow-x-auto">
+              <table className="w-full min-w-160 border-collapse text-xs">
+                <thead>
+                  <tr className="text-zinc-400">
+                    <th className="border border-zinc-800 px-2 py-1">frame</th>
+                    <th className="border border-zinc-800 px-2 py-1">perna</th>
+                    <th className="border border-zinc-800 px-2 py-1">
+                      (a) 0 px de chuteira
+                    </th>
+                    <th className="border border-zinc-800 px-2 py-1">
+                      (b) cobertura integral
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {socksAuditFrames.flatMap((fr, fi) =>
+                    fr.legs.map((lg, li) => {
+                      const covLeg = socksCoverage.frames[fi]?.legs[li]
+                      const a = lg.bootViolationPixels === 0
+                      const b = covLeg ? covLeg.passed : false
+                      return (
+                        <tr key={`${fr.frame}-${li}`}>
+                          <td className="border border-zinc-800 px-2 py-1">
+                            {fr.frame}
+                          </td>
+                          <td className="border border-zinc-800 px-2 py-1">
+                            {lg.side === "esquerda" ? "E" : "D"}
+                          </td>
+                          <td
+                            className={`border border-zinc-800 px-2 py-1 font-bold ${
+                              a ? "text-emerald-400" : "text-red-400"
+                            }`}
+                          >
+                            {a
+                              ? "✓ chuteira: 0 px fora"
+                              : `✗ chuteira: ${lg.bootViolationPixels} px fora`}
+                          </td>
+                          <td
+                            className={`border border-zinc-800 px-2 py-1 font-bold ${
+                              b ? "text-emerald-400" : "text-red-400"
+                            }`}
+                          >
+                            {covLeg
+                              ? covLeg.fabricRows === 0
+                                ? "✓ sem tecido medido"
+                                : `✓ cobertura: ${(covLeg.coveredPct! * 100).toFixed(0)}%`
+                              : "—"}
+                            {!b &&
+                              covLeg !== undefined &&
+                              ` · ✗ ${covLeg?.uncovered ?? 0} px sem cor`}
+                          </td>
+                        </tr>
+                      )
+                    }),
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {socksAuditFrames &&
+            socksCoverage &&
+            socksAuditFrames.length === SHEET_FRAMES && (
+              <p
+                className={`mt-2 rounded-lg border p-3 text-sm font-bold ${
+                  socksAuditPassed && socksCoverage.coveragePassed
+                    ? "border-emerald-600 bg-emerald-950/40 text-emerald-300"
+                    : "border-red-500 bg-red-950/40 text-red-300"
+                }`}
+              >
+                {socksAuditPassed && socksCoverage.coveragePassed
+                  ? "✓ PRONTO — 32/32 entradas (16 frames × 2 pernas) com chuteira 0 px E cobertura integral do tecido do meião."
+                  : "✗ NÃO PRONTO — alguma das 32 entradas (16 frames × 2 pernas) falhou: corrigir os polígonos até as duas condições ficarem verdes em todas."}
+              </p>
+            )}
 
           <h2 className="mt-6 text-sm font-bold">
             CAMINHO REAL — o que a recoloração de PRODUÇÃO usou na última

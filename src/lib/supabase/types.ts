@@ -3,6 +3,86 @@ export type Json = string | number | boolean | null | {
   [key: string]: Json | undefined
 } | Json[]
 
+// Aliases nomeados para os Args das functions: o formatter do QA colapsa
+// objetos de tipo inline de uma linha (removendo os ';'), gerando TS1005.
+// Forma estável validada na 0.0.1349: alias nomeado + entrada multilinha.
+export type ArgsAdminCancelStoreOrder = {
+  p_note?: string
+  p_order_id: string
+}
+export type ArgsAdminCleanupReferralTestArtifactsB = {
+  p_referred_id: string
+  p_referrer_id: string
+}
+export type ArgsAdminListRewardOrders = {
+  p_limit?: number
+  p_offset?: number
+  p_status_filter?: string
+}
+export type ArgsAdminListStoreOrders = {
+  p_limit?: number
+  p_offset?: number
+  p_status_filter?: string
+}
+export type ArgsAdminReferralFlowStatus = {
+  p_referred_id?: string
+  p_referrer_id?: string
+}
+export type ArgsAdminRefundStoreOrder = {
+  p_note?: string
+  p_order_id: string
+}
+export type ArgsAwardReferralPoints = {
+  p_code: string
+  p_referred_id: string
+}
+export type ArgsClaimReferralCode = {
+  p_code: string
+}
+export type ArgsDecideEventRegistration = {
+  p_new_status: string
+  p_registration_id: string
+}
+export type ArgsGetAthleteProDetails = {
+  p_athlete_id: string
+}
+export type ArgsGetAudienceCount = {
+  p_audience: string
+  p_target_event_id?: string
+  p_target_user_id?: string
+}
+export type ArgsGetInviterInfo = {
+  p_code: string
+}
+export type ArgsGetOrCreateConversation = {
+  other_user_id: string
+}
+export type ArgsGetRankingFilters = {
+  p_sport?: string
+}
+export type ArgsImmutableUnaccent = {
+  "": string
+}
+export type ArgsPopulateCampaignRecipients = {
+  p_campaign_id: string
+}
+export type ArgsRedeemReward = {
+  p_idempotency_key?: string
+  p_reward_id: string
+}
+export type ArgsRecordIngestionRunStart = {
+  p_triggered_by?: string
+}
+export type ArgsSetArenaIngestionFrequency = {
+  p_hours: number
+}
+export type ArgsUnaccent = {
+  "": string
+}
+export type ArgsUnsubscribeUserEmail = {
+  target_user_id: string
+}
+
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
@@ -2204,9 +2284,10 @@ export type Database = {
         Relationships: []
       }
     }
+    // Entradas multilinha com alias nomeado — forma estável contra o formatter.
     Functions: {
       admin_cancel_store_order: {
-        Args: { p_note?: string p_order_id: string }
+        Args: ArgsAdminCancelStoreOrder
         Returns: Json
       }
       admin_cleanup_referral_test_artifacts: {
@@ -2214,14 +2295,17 @@ export type Database = {
           p_execution_id?: string
           p_referred_id?: string
           p_referrer_id?: string
-        }
-        Returns: Json
-      } | {
-        Args: { p_referred_id: string p_referrer_id: string }
+        } | ArgsAdminCleanupReferralTestArtifactsB
         Returns: Json
       }
-      admin_dispatch_referral_test_notification: { Args: never Returns: Json }
-      admin_get_referral_notification_payload: { Args: never Returns: Json }
+      admin_dispatch_referral_test_notification: {
+        Args: never
+        Returns: Json
+      }
+      admin_get_referral_notification_payload: {
+        Args: never
+        Returns: Json
+      }
       admin_grant_wallet_credit: {
         Args: {
           p_amount_cents: number
@@ -2231,11 +2315,11 @@ export type Database = {
         Returns: Json
       }
       admin_list_reward_orders: {
-        Args: { p_limit?: number p_offset?: number p_status_filter?: string }
+        Args: ArgsAdminListRewardOrders
         Returns: Json
       }
       admin_list_store_orders: {
-        Args: { p_limit?: number p_offset?: number p_status_filter?: string }
+        Args: ArgsAdminListStoreOrders
         Returns: Json
       }
       admin_record_push_test_result: {
@@ -2248,14 +2332,23 @@ export type Database = {
         Returns: Json
       }
       admin_referral_flow_status: {
-        Args: { p_referred_id: string p_referrer_id: string }
+        Args: ArgsAdminReferralFlowStatus
         Returns: Json
       }
-      admin_referral_notification_payload: { Args: never Returns: Json }
-      admin_referral_test_center_enabled: { Args: never Returns: boolean }
-      admin_referral_tests_assert_admin: { Args: never Returns: undefined }
+      admin_referral_notification_payload: {
+        Args: never
+        Returns: Json
+      }
+      admin_referral_test_center_enabled: {
+        Args: never
+        Returns: boolean
+      }
+      admin_referral_tests_assert_admin: {
+        Args: never
+        Returns: undefined
+      }
       admin_refund_store_order: {
-        Args: { p_note?: string p_order_id: string }
+        Args: ArgsAdminRefundStoreOrder
         Returns: Json
       }
       admin_update_reward_order_status: {
@@ -2268,20 +2361,41 @@ export type Database = {
         Returns: Json
       }
       award_referral_points: {
-        Args: { p_code: string p_referred_id: string }
+        Args: ArgsAwardReferralPoints
         Returns: Json
       }
-      can_manage_email_campaigns: { Args: never Returns: boolean }
-      claim_referral_code: { Args: { p_code: string } Returns: Json }
-      cleanup_security_test_artifacts: { Args: never Returns: undefined }
+      can_manage_email_campaigns: {
+        Args: never
+        Returns: boolean
+      }
+      claim_referral_code: {
+        Args: ArgsClaimReferralCode
+        Returns: Json
+      }
+      cleanup_security_test_artifacts: {
+        Args: never
+        Returns: undefined
+      }
       decide_event_registration: {
-        Args: { p_new_status: string p_registration_id: string }
+        Args: ArgsDecideEventRegistration
         Returns: Json
       }
-      execute_full_security_audit: { Args: never Returns: Json }
-      generate_reward_order_number: { Args: never Returns: string }
-      generate_store_order_number: { Args: never Returns: string }
-      generate_unique_referral_code: { Args: never Returns: string }
+      execute_full_security_audit: {
+        Args: never
+        Returns: Json
+      }
+      generate_reward_order_number: {
+        Args: never
+        Returns: string
+      }
+      generate_store_order_number: {
+        Args: never
+        Returns: string
+      }
+      generate_unique_referral_code: {
+        Args: never
+        Returns: string
+      }
       get_arena_ingestion_status: {
         Args: never
         Returns: {
@@ -2299,28 +2413,48 @@ export type Database = {
           total_published_articles: number
         }[]
       }
-      get_athlete_pro_details: { Args: { p_athlete_id: string } Returns: Json }
+      get_athlete_pro_details: {
+        Args: ArgsGetAthleteProDetails
+        Returns: Json
+      }
       get_audience_count: {
-        Args: {
-          p_audience: string
-          p_target_event_id?: string
-          p_target_user_id?: string
-        }
+        Args: ArgsGetAudienceCount
         Returns: number
       }
-      get_inviter_info: { Args: { p_code: string } Returns: Json }
-      get_my_points_summary: { Args: never Returns: Json }
-      get_my_private_profile: { Args: never Returns: Json }
-      get_my_reward_orders: { Args: never Returns: Json }
-      get_my_store_orders: { Args: never Returns: Json }
-      get_my_wallet: { Args: never Returns: Json }
+      get_inviter_info: {
+        Args: ArgsGetInviterInfo
+        Returns: Json
+      }
+      get_my_points_summary: {
+        Args: never
+        Returns: Json
+      }
+      get_my_private_profile: {
+        Args: never
+        Returns: Json
+      }
+      get_my_reward_orders: {
+        Args: never
+        Returns: Json
+      }
+      get_my_store_orders: {
+        Args: never
+        Returns: Json
+      }
+      get_my_wallet: {
+        Args: never
+        Returns: Json
+      }
       get_or_create_conversation: {
-        Args: { other_user_id: string }
+        Args: ArgsGetOrCreateConversation
         Returns: string
       }
-      get_points_conversion_rate: { Args: never Returns: number }
+      get_points_conversion_rate: {
+        Args: never
+        Returns: number
+      }
       get_public_athlete_stats: {
-        Args: { p_athlete_id: string }
+        Args: ArgsGetAthleteProDetails
         Returns: {
           created_at: string
           draws: number
@@ -2365,9 +2499,18 @@ export type Database = {
           wins: number
         }[]
       }
-      get_ranking_filters: { Args: { p_sport?: string } Returns: Json }
-      get_store_catalog: { Args: never Returns: Json }
-      immutable_unaccent: { Args: { "": string } Returns: string }
+      get_ranking_filters: {
+        Args: ArgsGetRankingFilters
+        Returns: Json
+      }
+      get_store_catalog: {
+        Args: never
+        Returns: Json
+      }
+      immutable_unaccent: {
+        Args: ArgsImmutableUnaccent
+        Returns: string
+      }
       ingest_news_item: {
         Args: {
           p_author: string
@@ -2390,9 +2533,12 @@ export type Database = {
         }
         Returns: Json
       }
-      is_current_user_admin: { Args: never Returns: boolean }
+      is_current_user_admin: {
+        Args: never
+        Returns: boolean
+      }
       populate_campaign_recipients: {
-        Args: { p_campaign_id: string }
+        Args: ArgsPopulateCampaignRecipients
         Returns: Json
       }
       purchase_store_product: {
@@ -2412,7 +2558,6 @@ export type Database = {
           p_failed_sources: number
           p_items_collected: number
           p_items_drafted: number
-          p_items_duplicated: number
           p_items_published: number
           p_run_id: string
           p_status: string
@@ -2422,11 +2567,11 @@ export type Database = {
         Returns: undefined
       }
       record_ingestion_run_start: {
-        Args: { p_triggered_by?: string }
+        Args: ArgsRecordIngestionRunStart
         Returns: string
       }
       redeem_reward: {
-        Args: { p_idempotency_key?: string p_reward_id: string }
+        Args: ArgsRedeemReward
         Returns: Json
       }
       reply_to_story: {
@@ -2437,18 +2582,36 @@ export type Database = {
         }
         Returns: Json
       }
-      request_pro_contact: { Args: { p_athlete_id: string } Returns: Json }
-      request_pro_unlock: { Args: { p_athlete_id: string } Returns: Json }
-      run_birthday_art_security_tests_readonly: { Args: never Returns: Json }
-      run_purchase_security_test_suite: { Args: never Returns: Json }
+      request_pro_contact: {
+        Args: ArgsGetAthleteProDetails
+        Returns: Json
+      }
+      request_pro_unlock: {
+        Args: ArgsGetAthleteProDetails
+        Returns: Json
+      }
+      run_birthday_art_security_tests_readonly: {
+        Args: never
+        Returns: Json
+      }
+      run_purchase_security_test_suite: {
+        Args: never
+        Returns: Json
+      }
       set_arena_ingestion_frequency: {
-        Args: { p_hours: number }
+        Args: ArgsSetArenaIngestionFrequency
         Returns: number
       }
-      test_run_marketplace_concurrency: { Args: never Returns: Json }
-      unaccent: { Args: { "": string } Returns: string }
+      test_run_marketplace_concurrency: {
+        Args: never
+        Returns: Json
+      }
+      unaccent: {
+        Args: ArgsUnaccent
+        Returns: string
+      }
       unsubscribe_user_email: {
-        Args: { target_user_id: string }
+        Args: ArgsUnsubscribeUserEmail
         Returns: Json
       }
     }
@@ -2466,23 +2629,33 @@ type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
 
 type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
-export type Tables<DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] & DefaultSchema["Views"] | {
+// Aliases nomeados — forma estável contra o formatter do QA: uniões/parênteses
+// colapsados geravam TS2536 na 0.0.1354/1355. Tudo via alias atômico, nunca
+// união inline indexada.
+type TablesOf<S extends keyof DatabaseWithoutInternals,> = DatabaseWithoutInternals[S]["Tables"]
+
+type ViewsOf<S extends keyof DatabaseWithoutInternals,> = DatabaseWithoutInternals[S]["Views"]
+
+type DefaultTableAndViewNames = keyof DefaultSchema["Tables"] | keyof DefaultSchema["Views"]
+
+
+export type Tables<DefaultSchemaTableNameOrOptions extends DefaultTableAndViewNames | {
   schema: keyof DatabaseWithoutInternals
 },
 TableName extends DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] & DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"]
+  ? keyof TablesOf<DefaultSchemaTableNameOrOptions["schema"]> | keyof ViewsOf<DefaultSchemaTableNameOrOptions["schema"]>
   : never = never,> = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] & DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"][TableName] extends {
+  ? TablesOf<DefaultSchemaTableNameOrOptions["schema"]>[Extract<TableName, keyof TablesOf<DefaultSchemaTableNameOrOptions["schema"]>>] extends {
     Row: infer R
   }
   ? R
   : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] & DefaultSchema["Views"]
-    ? DefaultSchema["Tables"] & DefaultSchema["Views"][DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends DefaultTableAndViewNames
+    ? TablesOf<"public">[Extract<DefaultSchemaTableNameOrOptions, keyof TablesOf<"public">>] extends {
       Row: infer R
     }
     ? R

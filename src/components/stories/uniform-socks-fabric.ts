@@ -84,6 +84,15 @@ export interface SocksCoverageFrame {
   passed: boolean
 }
 
+/** Resumo da cobertura nas 16 frames (intermediário nomeado: o formatter do
+ * QA colapsa tipos de objeto inline, removendo os ';'). */
+export interface SocksCoverageAllFrames {
+  frames: SocksCoverageFrame[]
+  summary: string
+  coveragePassed: boolean
+  totalUncovered: number
+}
+
 /** Mede a cobertura do tecido roxo pela máscara autorada em UM frame. */
 export async function measureSocksCoverageFrame(
   frame: number,
@@ -168,12 +177,7 @@ export async function measureSocksCoverageFrame(
  * Resumo da cobertura nas 16 frames + veredito das DUAS pernas por frame.
  * A condição (b) é DURA: qualquer px de tecido descoberto no miolo falha.
  */
-export async function measureSocksCoverageAllFrames(): Promise<{
-  frames: SocksCoverageFrame[]
-  summary: string
-  coveragePassed: boolean
-  totalUncovered: number
-}> {
+export async function measureSocksCoverageAllFrames(): Promise<SocksCoverageAllFrames> {
   const frames: SocksCoverageFrame[] = []
   for (let f = 0; f < SHEET_FRAMES; f++)
     frames.push(await measureSocksCoverageFrame(f))

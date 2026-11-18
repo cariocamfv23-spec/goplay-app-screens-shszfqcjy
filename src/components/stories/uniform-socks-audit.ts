@@ -65,6 +65,15 @@ interface NormBboxWithRows {
   rows: number
 }
 
+/** Medida do tecido de UMA perna (intermediário nomeado: o formatter do QA
+ * colapsa tipos de objeto inline, removendo os ';' — TS1005 na 0.0.1354). */
+interface FabricRowMeasure {
+  top: number | null
+  bottom: number | null
+  rows: number
+  uncovered: number
+}
+
 /** Bounding box normalizado 0–1 (intermediário nomeado: o formatter do QA
  * colapsa tipos de objeto inline, removendo os separadores). */
 export interface NormBbox {
@@ -209,7 +218,7 @@ function measureFabricRows(
   h: number,
   x0: number,
   x1: number,
-): { top: number | null bottom: number | null rows: number uncovered: number } {
+): FabricRowMeasure {
   const yStart = Math.floor(0.68 * h)
   const counts: number[] = []
   for (let y = yStart; y < h; y++) {
@@ -280,7 +289,7 @@ export async function auditSocksFrame(
     const side: "esquerda" | "direita" = li === 0 ? "esquerda" : "direita"
     const fabric = measureFabricRows(
       data,
-      /* mask */ new Uint8Array(0),
+      /* mask */ new Uint8Array(w * h),
       w,
       h,
       x0,
