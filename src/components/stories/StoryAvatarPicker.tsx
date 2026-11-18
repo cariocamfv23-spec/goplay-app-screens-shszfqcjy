@@ -1,10 +1,17 @@
 /**
  * GoPlay Motion Avatar — Etapa 2A
  * Seletor do Motion Avatar com área "PERSONALIZAR UNIFORME": três controles
- * independentes (camisa, calção, meiões), paleta + hex custom, combinações
+ * independentes (camisa, meiões, calção), paleta + hex custom, combinações
  * Roxo Serenity / Dourado Soft e restaurar original. A prévia animada usa o
  * StoryAvatarUniformSprite (recolor por máscara em render time, com cache) e
  * atualiza IMEDIATAMENTE a cada troca de cor.
+ *
+ * CORRELAÇÃO INEQUÍVACA controle→campo (correção 0.0.1345): cada controle lê
+ * `uniform[piece]` e escreve EXCLUSIVAMENTE no seu próprio campo via
+ * setPiece(piece, cor) — a sincronização shorts↔socks do modo "partial"
+ * (0.0.1343/1344) foi ELIMINADA: em "partial"/"whole" a personalização é
+ * BLOQUEADA com aviso, pois as máscaras não separam as peças com segurança.
+ * `piece` é a ÚNICA chave de leitura e de escrita de cada controle.
  */
 
 import { useEffect, useMemo, useState } from "react"
@@ -127,17 +134,13 @@ export function StoryAvatarPicker({
   const mode: "separated" | "partial" | "whole" = calFailed
     ? "whole"
     : (cal?.mode ?? "separated")
-  const personalizationLocked = mode === "whole"
-  // Em "partial" o par calção/meiões é inseparável: as duas cores andam juntas.
+  // Somente "separated" personaliza: fora dele as máscaras não separam as
+  // peças com segurança (regra do projeto: nunca recolorir aproximado).
+  const personalizationLocked = mode !== "separated"
+  // Cada controle escreve EXCLUSIVAMENTE no seu próprio campo — sem
+  // sincronização entre peças em nenhum modo.
   const setPiece = (piece: PieceKey, color: string) => {
-    setUniform((prev) => {
-      const next = { ...prev, [piece]: color }
-      if (mode === "partial") {
-        if (piece === "shorts") next.socks = color
-        if (piece === "socks") next.shorts = color
-      }
-      return next
-    })
+    setUniform((prev) => ({ ...prev, [piece]: color }))
     setHexDraft((prev) => ({ ...prev, [piece]: "" }))
   }
 
@@ -251,19 +254,12 @@ export function StoryAvatarPicker({
                 </p>
               ) : (
                 <>
-                  {mode === "partial" && (
-                    <p className="mb-3 text-xs text-amber-500">
-                      Neste personagem calção e meiões são inseparáveis — as
-                      duas cores mudam juntas.
-                    </p>
-                  )}
-
                   <div className="space-y-4">
-                    {PIECE_ORDER.map((piece) => (
+                    {PIECE_ORDER.map((piece, idx) => (
                       <UniformPieceControl
                         key={piece}
                         piece={piece}
-                        label={PIECE_LABELS[piece]}
+                        label={`${idx + 1}. ${PIECE_LABELS[piece]}`}
                         value={uniform[piece]}
                         hexDraft={hexDraft[piece] ?? ""}
                         onHexDraftChange={(v) =>

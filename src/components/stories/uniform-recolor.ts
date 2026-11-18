@@ -23,6 +23,7 @@ import {
   type CalibrationEvidence,
   type UniformPieceKey,
 } from "./uniform-calibrate"
+import { rgbToHsv } from "./uniform-mask"
 
 export { SHEET_COLS, SHEET_ROWS, SHEET_FRAMES } from "./uniform-calibrate"
 export type { UniformPieceKey } from "./uniform-calibrate"
@@ -48,24 +49,6 @@ function hexToRgb(hex: string): [number, number, number] {
     parseInt(v.slice(2, 4), 16),
     parseInt(v.slice(4, 6), 16),
   ]
-}
-
-function rgbToHsv(r: number, g: number, b: number): [number, number, number] {
-  const rr = r / 255
-  const gg = g / 255
-  const bb = b / 255
-  const max = Math.max(rr, gg, bb)
-  const min = Math.min(rr, gg, bb)
-  const d = max - min
-  let h = 0
-  if (d !== 0) {
-    if (max === rr) h = ((gg - bb) / d) % 6
-    else if (max === gg) h = (bb - rr) / d + 2
-    else h = (rr - gg) / d + 4
-    h *= 60
-    if (h < 0) h += 360
-  }
-  return [h, max === 0 ? 0 : d / max, max]
 }
 
 function hsvToRgb(h: number, s: number, v: number): [number, number, number] {
@@ -169,8 +152,8 @@ function cacheKey(shirt: string, shorts: string, socks: string): string {
  * Retorna os 16 frames recoloridos (canvas por célula) para a combinação de
  * cores — construídos UMA VEZ por combinação e servidos do cache depois.
  * O frame 0 chega junto do lote (prévia imediata no primeiro paint do
- * seletor). Em modo "partial" os meiões seguem a cor do calção (recolor
- * conjunto); em "whole" nenhuma peça é recolorida (seletor bloqueia).
+ * seletor). Somente o modo "separated" recolore (o seletor bloqueia os
+ * modos "partial" e "whole").
  */
 export async function getRecoloredFrames(
   shirt: string,
@@ -180,12 +163,15 @@ export async function getRecoloredFrames(
   const key = cacheKey(shirt, shorts, socks)
   const hit = recolorCache.get(key)
   if (hit) return hit
+  // Causa raiz do sintoma 1 (0.0.1343/1344): em modo "partial" a cor do
+  // calção era aplicada TAMBÉM aos meiões (effSocks = shorts) — mexer no
+  // controle do meio pintava o quadril. Regra nova: SOMENTE o modo
+  // "separated" recolore (o seletor bloqueia os outros modos); cada campo
+  // recolore exclusivamente a sua própria máscara.
   const sheet = await loadSheetWithMasks()
-  // Regra do modo: partial = calção e meiões juntos; whole = nada recolore.
-  const effSocks = sheet.mode === "separated" ? socks : shorts
+  const customizable = sheet.mode === "separated"
   const anyCustom =
-    sheet.mode !== "whole" &&
-    [shirt, shorts, effSocks].some((c) => c !== ORIGINAL_SLOT)
+    customizable && [shirt, shorts, socks].some((c) => c !== ORIGINAL_SLOT)
   const frames: HTMLCanvasElement[] = sheet.frames.map((src, f) => {
     const c = document.createElement("canvas")
     c.width = sheet.cellW
@@ -202,8 +188,8 @@ export async function getRecoloredFrames(
         recolorWithMask(img.data, sheet.masks.shirt[f], shirt)
       if (shorts !== ORIGINAL_SLOT)
         recolorWithMask(img.data, sheet.masks.shorts[f], shorts)
-      if (effSocks !== ORIGINAL_SLOT)
-        recolorWithMask(img.data, sheet.masks.socks[f], effSocks)
+      if (socks !== ORIGINAL_SLOT)
+        recolorWithMask(img.data, sheet.masks.socks[f], socks)
     }
     cctx.putImageData(img, 0, 0)
     return c
