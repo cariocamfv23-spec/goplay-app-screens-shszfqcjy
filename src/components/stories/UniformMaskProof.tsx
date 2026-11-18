@@ -29,6 +29,9 @@ import {
 
 const PIECES: UniformPieceKey[] = ["shirt", "shorts", "socks"]
 
+/** Hex do amarelo de diagnóstico — mesma cor da máscara de meiões. */
+const SOCKS_PROOF_HEX = "#facc15"
+
 const PIECE_LABEL: Record<UniformPieceKey, string> = {
   shirt: "Camisa",
   shorts: "Calção",
@@ -122,6 +125,9 @@ export default function UniformMaskProof() {
       socks: null,
     })
   const [allFrames, setAllFrames] = useState<HTMLCanvasElement[] | null>(null)
+  const [socksFrames, setSocksFrames] = useState<HTMLCanvasElement[] | null>(
+    null,
+  )
   const [evidence, setEvidence] = useState<string>("")
   const [error, setError] = useState<string | null>(null)
 
@@ -200,6 +206,19 @@ export default function UniformMaskProof() {
         }
         if (cancelled) return
         setAllFrames(gallery)
+
+        // HOTFIX meiões: galeria DEDICADA da máscara de meiões — o meião em
+        // amarelo sobre o personagem; joelho/canela (pele) devem ficar visíveis
+        // FORA da máscara nas 16 frames.
+        const socksGallery: HTMLCanvasElement[] = []
+        for (let f = 0; f < SHEET_FRAMES; f++) {
+          const base = await getOriginalFrameImageData(f)
+          const { mask: sockMask } = await getPieceMask(f, "socks")
+          recolorWithMask(base.data, sockMask, SOCKS_PROOF_HEX)
+          socksGallery.push(imageDataToCanvas(base))
+        }
+        if (cancelled) return
+        setSocksFrames(socksGallery)
 
         const pct = (n: number) => `${(n * 100).toFixed(1)}%`
         setEvidence(
@@ -292,6 +311,19 @@ export default function UniformMaskProof() {
               label={`Calção recolorido (${PROOF_TARGET})`}
             />
           </div>
+
+          <h2 className="mt-6 text-sm font-bold">
+            HOTFIX meiões — máscara de meiões (amarelo) nas 16 frames: o joelho
+            e a canela (pele) devem ficar FORA da máscara em todas.
+          </h2>
+          <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-8">
+            {(socksFrames ?? []).map((c, i) => (
+              <Cell key={i} canvas={c} label={`#${i}`} />
+            ))}
+          </div>
+          {(socksFrames ?? []).length === 0 && (
+            <p className="mt-1 text-xs text-zinc-500">carregando…</p>
+          )}
 
           <h2 className="mt-6 text-sm font-bold">
             Comparação das 16 frames — 3 peças em cores de diagnóstico

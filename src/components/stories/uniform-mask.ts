@@ -82,10 +82,14 @@ const PIECE_ANCHORS: Record<UniformPieceKey, PieceAnchor[]> = {
     { x: 0.42, y: 0.57 },
     { x: 0.58, y: 0.57 },
   ],
+  // HOTFIX meiões (relato: "a cor do meião vai para o joelho"): as âncoras
+  // antigas em y 0.68/0.74 caíam no JOELHO/canela alta (pele) em vários
+  // frames e o flood fill subia pela pele. Todas as âncoras de meiões agora
+  // ficam NO TECIDO do meião (canela média/baixa), sempre abaixo do joelho.
   socks: [
-    { x: 0.44, y: 0.74 },
-    { x: 0.56, y: 0.74 },
-    { x: 0.5, y: 0.68 },
+    { x: 0.44, y: 0.78 },
+    { x: 0.56, y: 0.78 },
+    { x: 0.5, y: 0.82 },
   ],
 }
 
@@ -119,8 +123,16 @@ const PURPLE_WINDOW: PieceWindow = {
 }
 const GOLD_WINDOW: PieceWindow = {
   hue: [20, 85],
-  satMin: 0.42,
-  valMin: 0.12,
+  // HOTFIX meiões: piso elevado de 0.42 para 0.50 — pele medida deste
+  // personagem chega a S≈0.42 em realce; com piso 0.42 os realces do joelho/
+  // canela entravam como semente. O meião (tecido dourado saturado) fica
+  // muito acima desse piso; a costura meião↔pele fica fora dos dois lados.
+  satMin: 0.5,
+  // HOTFIX meiões: valMin 0.12 → 0.2 — sombra profunda do joelho em V<0.2
+  // podia passar na janela dourada (sombra de pele satura); o meião nunca
+  // tem tecido reconhecível tão escuro a ponto de a perda ser visível
+  // (a recoloração preserva V — o que fica é sombra de qualquer forma).
+  valMin: 0.2,
   extraHues: [
     [0, 20],
     [85, 100],
@@ -140,7 +152,12 @@ const PIECE_WINDOW: Record<UniformPieceKey, PieceWindow> = {
 const PIECE_Y_RANGE: Record<UniformPieceKey, [number, number]> = {
   shirt: [0.1, 0.52],
   shorts: [0.42, 0.66],
-  socks: [0.58, 0.9],
+  // HOTFIX meiões: banda restrita à estrutura vertical da perna — calção
+  // termina em ~0.66, joelho/canela de PELE em ~0.66–0.74, meião em
+  // ~0.74–0.86, chuteira excluída a partir de 0.86. O topo 0.70 deixa o
+  // joelho FORA da região candidata ANTES de qualquer reconhecimento de cor
+  // (a pele nunca é candidata mesmo em pose de perna levantada).
+  socks: [0.7, 0.87],
 }
 
 /**
@@ -152,6 +169,19 @@ const HARD_EXCLUSIONS = [{ x: [0, 1] as const, y: [0.86, 1] as const }]
 
 function inRange(v: number, [a, b]: readonly [number, number]) {
   return v >= a && v <= b
+}
+
+/**
+ * HOTFIX meiões — classificador de PELE (usado SÓ na máscara de meiões):
+ * pele tem matiz quente estreito e saturação abaixo do tecido dourado do
+ * meião. Qualquer pixel com esse perfil NUNCA vira semente — joelho e
+ * canela ficam rigidamente fora da máscara mesmo com iluminação quente.
+ * A sombra muito escura (V<0.2) não é pele reconhecível e segue para a
+ * janela normal (o meião em sombra tem S alta e não é confundido).
+ */
+function isSkinLike(hue: number, sat: number, val: number): boolean {
+  if (val < 0.2) return false
+  return hue >= 5 && hue <= 55 && sat < 0.55
 }
 
 function inAnyHardExclusion(xf: number, yf: number): boolean {
@@ -257,6 +287,7 @@ export function computePieceMask(
       const a = data[p + 3]
       if (a <= 24) continue // fundo / sombra com alfa baixo
       const [hue, sat, val] = rgbToHsv(data[p], data[p + 1], data[p + 2])
+      if (piece === "socks" && isSkinLike(hue, sat, val)) continue
       if (passesColorTest(hue, sat, val, win)) seed[y * w + x] = 1
     }
   }
@@ -285,7 +316,16 @@ export function computePieceMask(
       }
     }
     if (startIdx < 0) continue
-    floodFillWithBridge(seed, mask, startIdx, w, h, BRIDGE_STEPS)
+    // HOTFIX meiões: ponte reduzida para 1 px — o meião é tecido sólido; uma
+    // ponte longa poderia saltar a costura meião↔pele e alcançar a canela.
+    floodFillWithBridge(
+      seed,
+      mask,
+      startIdx,
+      w,
+      h,
+      piece === "socks" ? 1 : BRIDGE_STEPS,
+    )
   }
 
   // Passo 3: reabsorção de seeds desconectados vizinhos do blob.
