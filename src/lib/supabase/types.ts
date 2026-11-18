@@ -3,6 +3,257 @@ export type Json = string | number | boolean | null | {
   [key: string]: Json | undefined
 } | Json[]
 
+/* ------------------------------------------------------------------ */
+/* Aliases de Functions — forma estável contra o formatter             */
+/* ------------------------------------------------------------------ */
+
+// formatter-proof
+type ArgsAdminCancelStoreOrder = {
+  p_note?: string
+  p_order_id: string
+}
+// formatter-proof
+type ArgsAdminCleanupReferralTestArtifactsA = {
+  p_execution_id?: string
+  p_referred_id?: string
+  p_referrer_id?: string
+}
+// formatter-proof
+type ArgsAdminCleanupReferralTestArtifactsB = {
+  p_referred_id: string
+  p_referrer_id: string
+}
+// formatter-proof
+type ReturnsAdminCleanupReferralTestArtifacts = {
+  Args: ArgsAdminCleanupReferralTestArtifactsA
+  Returns: Json
+} | {
+  Args: ArgsAdminCleanupReferralTestArtifactsB
+  Returns: Json
+}
+// formatter-proof
+type ArgsAdminGrantWalletCredit = {
+  p_amount_cents: number
+  p_description?: string
+  p_target_user_id: string
+}
+// formatter-proof
+type ArgsAdminListRewardOrders = {
+  p_limit?: number
+  p_offset?: number
+  p_status_filter?: string
+}
+// formatter-proof
+type ArgsAdminListStoreOrders = {
+  p_limit?: number
+  p_offset?: number
+  p_status_filter?: string
+}
+// formatter-proof
+type ArgsAdminRecordPushTestResult = {
+  p_execution_id: string
+  p_push_reports: Json
+  p_push_status: string
+  p_summary?: string
+}
+// formatter-proof
+type ArgsAdminReferralFlowStatus = {
+  p_referred_id: string
+  p_referrer_id: string
+}
+// formatter-proof
+type ArgsAdminRefundStoreOrder = {
+  p_note?: string
+  p_order_id: string
+}
+// formatter-proof
+type ArgsAdminUpdateRewardOrderStatus = {
+  p_new_status: string
+  p_note?: string
+  p_order_id: string
+  p_refund_points?: boolean
+}
+// formatter-proof
+type ArgsAwardReferralPoints = {
+  p_code: string
+  p_referred_id: string
+}
+// formatter-proof
+type ArgsClaimReferralCode = {
+  p_code: string
+}
+// formatter-proof
+type ArgsDecideEventRegistration = {
+  p_new_status: string
+  p_registration_id: string
+}
+// formatter-proof
+type ArgsGetAthleteProDetails = {
+  p_athlete_id: string
+}
+// formatter-proof
+type ArgsGetAudienceCount = {
+  p_audience: string
+  p_target_event_id?: string
+  p_target_user_id?: string
+}
+// formatter-proof
+type ArgsGetInviterInfo = {
+  p_code: string
+}
+// formatter-proof
+type ArgsGetOrCreateConversation = {
+  other_user_id: string
+}
+// formatter-proof
+type ArgsGetRanking = {
+  p_city?: string
+  p_limit?: number
+  p_min_matches?: number
+  p_offset?: number
+  p_season?: string
+  p_sport: string
+  p_state?: string
+}
+// formatter-proof
+type ArgsGetRankingFilters = {
+  p_sport?: string
+}
+// formatter-proof
+type ArgsImmutableUnaccent = {
+  "": string
+}
+// formatter-proof
+type ArgsIngestNewsItem = {
+  p_author: string
+  p_canonical_url: string
+  p_category: string
+  p_content: string
+  p_dedupe_hash: string
+  p_image_url: string
+  p_is_regional: boolean
+  p_published_at: string
+  p_raw_guid: string
+  p_regional_scope: string
+  p_source_id: string
+  p_source_name: string
+  p_source_url: string
+  p_sport: string
+  p_status: string
+  p_summary: string
+  p_title: string
+}
+// formatter-proof
+type ArgsPopulateCampaignRecipients = {
+  p_campaign_id: string
+}
+// formatter-proof
+type ArgsPurchaseStoreProduct = {
+  p_external_method?: string
+  p_idempotency_key?: string
+  p_product_id: string
+  p_quantity?: number
+  p_use_goplay_card?: boolean
+  p_use_my_points?: number
+}
+// formatter-proof
+type ArgsRecordIngestionRunFinish = {
+  p_errors_summary: Json
+  p_failed_sources: number
+  p_items_collected: number
+  p_items_drafted: number
+  p_items_duplicated: number
+  p_items_published: number
+  p_run_id: string
+  p_status: string
+  p_successful_sources: number
+  p_total_sources: number
+}
+// formatter-proof
+type ArgsRecordIngestionRunStart = {
+  p_triggered_by?: string
+}
+// formatter-proof
+type ArgsRedeemReward = {
+  p_idempotency_key?: string
+  p_reward_id: string
+}
+// formatter-proof
+type ArgsReplyToStory = {
+  p_content: string
+  p_idempotency_key?: string
+  p_story_id: string
+}
+// formatter-proof
+type ArgsRequestProContact = {
+  p_athlete_id: string
+}
+// formatter-proof
+type ArgsRequestProUnlock = {
+  p_athlete_id: string
+}
+// formatter-proof
+type ArgsSetArenaIngestionFrequency = {
+  p_hours: number
+}
+// formatter-proof
+type ArgsUnaccent = {
+  "": string
+}
+// formatter-proof
+type ArgsUnsubscribeUserEmail = {
+  target_user_id: string
+}
+// formatter-proof
+type ReturnsGetArenaIngestionStatus = {
+  active_sources_count: number
+  auto_publish_sources_count: number
+  ingestion_frequency_hours: number
+  last_run_collected: number
+  last_run_completed_at: string
+  last_run_errors: Json
+  last_run_id: string
+  last_run_published: number
+  last_run_started_at: string
+  last_run_status: string
+  total_draft_articles: number
+  total_published_articles: number
+}[]
+// formatter-proof
+type ReturnsGetPublicAthleteStats = {
+  created_at: string
+  draws: number
+  id: string
+  info_status: string
+  losses: number
+  matches: number
+  mvp: number
+  season: string
+  season_normalized: string
+  sport: string
+  updated_at: string
+  user_id: string
+  wins: number
+}[]
+// formatter-proof
+type ReturnsGetRanking = {
+  avatar_url: string
+  city: string
+  draws: number
+  full_name: string
+  info_status: string
+  losses: number
+  matches: number
+  mvp: number
+  rank_position: number
+  seasons_count: number
+  sport: string
+  state: string
+  total_points: number
+  user_id: string
+  wins: number
+}[]
+
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
@@ -2205,250 +2456,276 @@ export type Database = {
       }
     }
     Functions: {
+      // formatter-proof
       admin_cancel_store_order: {
-        Args: { p_note?: string p_order_id: string }
+        Args: ArgsAdminCancelStoreOrder
         Returns: Json
       }
-      admin_cleanup_referral_test_artifacts: {
-        Args: {
-          p_execution_id?: string
-          p_referred_id?: string
-          p_referrer_id?: string
-        }
-        Returns: Json
-      } | {
-        Args: { p_referred_id: string p_referrer_id: string }
-        Returns: Json
-      }
-      admin_dispatch_referral_test_notification: { Args: never Returns: Json }
-      admin_get_referral_notification_payload: { Args: never Returns: Json }
-      admin_grant_wallet_credit: {
-        Args: {
-          p_amount_cents: number
-          p_description?: string
-          p_target_user_id: string
-        }
-        Returns: Json
-      }
-      admin_list_reward_orders: {
-        Args: { p_limit?: number p_offset?: number p_status_filter?: string }
-        Returns: Json
-      }
-      admin_list_store_orders: {
-        Args: { p_limit?: number p_offset?: number p_status_filter?: string }
-        Returns: Json
-      }
-      admin_record_push_test_result: {
-        Args: {
-          p_execution_id: string
-          p_push_reports: Json
-          p_push_status: string
-          p_summary?: string
-        }
-        Returns: Json
-      }
-      admin_referral_flow_status: {
-        Args: { p_referred_id: string p_referrer_id: string }
-        Returns: Json
-      }
-      admin_referral_notification_payload: { Args: never Returns: Json }
-      admin_referral_test_center_enabled: { Args: never Returns: boolean }
-      admin_referral_tests_assert_admin: { Args: never Returns: undefined }
-      admin_refund_store_order: {
-        Args: { p_note?: string p_order_id: string }
-        Returns: Json
-      }
-      admin_update_reward_order_status: {
-        Args: {
-          p_new_status: string
-          p_note?: string
-          p_order_id: string
-          p_refund_points?: boolean
-        }
-        Returns: Json
-      }
-      award_referral_points: {
-        Args: { p_code: string p_referred_id: string }
-        Returns: Json
-      }
-      can_manage_email_campaigns: { Args: never Returns: boolean }
-      claim_referral_code: { Args: { p_code: string } Returns: Json }
-      cleanup_security_test_artifacts: { Args: never Returns: undefined }
-      decide_event_registration: {
-        Args: { p_new_status: string p_registration_id: string }
-        Returns: Json
-      }
-      execute_full_security_audit: { Args: never Returns: Json }
-      generate_reward_order_number: { Args: never Returns: string }
-      generate_store_order_number: { Args: never Returns: string }
-      generate_unique_referral_code: { Args: never Returns: string }
-      get_arena_ingestion_status: {
+      // formatter-proof
+      admin_cleanup_referral_test_artifacts: ReturnsAdminCleanupReferralTestArtifacts
+      // formatter-proof
+      admin_dispatch_referral_test_notification: {
         Args: never
-        Returns: {
-          active_sources_count: number
-          auto_publish_sources_count: number
-          ingestion_frequency_hours: number
-          last_run_collected: number
-          last_run_completed_at: string
-          last_run_errors: Json
-          last_run_id: string
-          last_run_published: number
-          last_run_started_at: string
-          last_run_status: string
-          total_draft_articles: number
-          total_published_articles: number
-        }[]
-      }
-      get_athlete_pro_details: { Args: { p_athlete_id: string } Returns: Json }
-      get_audience_count: {
-        Args: {
-          p_audience: string
-          p_target_event_id?: string
-          p_target_user_id?: string
-        }
-        Returns: number
-      }
-      get_inviter_info: { Args: { p_code: string } Returns: Json }
-      get_my_points_summary: { Args: never Returns: Json }
-      get_my_private_profile: { Args: never Returns: Json }
-      get_my_reward_orders: { Args: never Returns: Json }
-      get_my_store_orders: { Args: never Returns: Json }
-      get_my_wallet: { Args: never Returns: Json }
-      get_or_create_conversation: {
-        Args: { other_user_id: string }
-        Returns: string
-      }
-      get_points_conversion_rate: { Args: never Returns: number }
-      get_public_athlete_stats: {
-        Args: { p_athlete_id: string }
-        Returns: {
-          created_at: string
-          draws: number
-          id: string
-          info_status: string
-          losses: number
-          matches: number
-          mvp: number
-          season: string
-          season_normalized: string
-          sport: string
-          updated_at: string
-          user_id: string
-          wins: number
-        }[]
-      }
-      get_ranking: {
-        Args: {
-          p_city?: string
-          p_limit?: number
-          p_min_matches?: number
-          p_offset?: number
-          p_season?: string
-          p_sport: string
-          p_state?: string
-        }
-        Returns: {
-          avatar_url: string
-          city: string
-          draws: number
-          full_name: string
-          info_status: string
-          losses: number
-          matches: number
-          mvp: number
-          rank_position: number
-          seasons_count: number
-          sport: string
-          state: string
-          total_points: number
-          user_id: string
-          wins: number
-        }[]
-      }
-      get_ranking_filters: { Args: { p_sport?: string } Returns: Json }
-      get_store_catalog: { Args: never Returns: Json }
-      immutable_unaccent: { Args: { "": string } Returns: string }
-      ingest_news_item: {
-        Args: {
-          p_author: string
-          p_canonical_url: string
-          p_category: string
-          p_content: string
-          p_dedupe_hash: string
-          p_image_url: string
-          p_is_regional: boolean
-          p_published_at: string
-          p_raw_guid: string
-          p_regional_scope: string
-          p_source_id: string
-          p_source_name: string
-          p_source_url: string
-          p_sport: string
-          p_status: string
-          p_summary: string
-          p_title: string
-        }
         Returns: Json
       }
-      is_current_user_admin: { Args: never Returns: boolean }
-      populate_campaign_recipients: {
-        Args: { p_campaign_id: string }
+      // formatter-proof
+      admin_get_referral_notification_payload: {
+        Args: never
         Returns: Json
       }
-      purchase_store_product: {
-        Args: {
-          p_external_method?: string
-          p_idempotency_key?: string
-          p_product_id: string
-          p_quantity?: number
-          p_use_goplay_card?: boolean
-          p_use_my_points?: number
-        }
+      // formatter-proof
+      admin_grant_wallet_credit: {
+        Args: ArgsAdminGrantWalletCredit
         Returns: Json
       }
-      record_ingestion_run_finish: {
-        Args: {
-          p_errors_summary: Json
-          p_failed_sources: number
-          p_items_collected: number
-          p_items_drafted: number
-          p_items_duplicated: number
-          p_items_published: number
-          p_run_id: string
-          p_status: string
-          p_successful_sources: number
-          p_total_sources: number
-        }
+      // formatter-proof
+      admin_list_reward_orders: {
+        Args: ArgsAdminListRewardOrders
+        Returns: Json
+      }
+      // formatter-proof
+      admin_list_store_orders: {
+        Args: ArgsAdminListStoreOrders
+        Returns: Json
+      }
+      // formatter-proof
+      admin_record_push_test_result: {
+        Args: ArgsAdminRecordPushTestResult
+        Returns: Json
+      }
+      // formatter-proof
+      admin_referral_flow_status: {
+        Args: ArgsAdminReferralFlowStatus
+        Returns: Json
+      }
+      // formatter-proof
+      admin_referral_notification_payload: {
+        Args: never
+        Returns: Json
+      }
+      // formatter-proof
+      admin_referral_test_center_enabled: {
+        Args: never
+        Returns: boolean
+      }
+      // formatter-proof
+      admin_referral_tests_assert_admin: {
+        Args: never
         Returns: undefined
       }
-      record_ingestion_run_start: {
-        Args: { p_triggered_by?: string }
+      // formatter-proof
+      admin_refund_store_order: {
+        Args: ArgsAdminRefundStoreOrder
+        Returns: Json
+      }
+      // formatter-proof
+      admin_update_reward_order_status: {
+        Args: ArgsAdminUpdateRewardOrderStatus
+        Returns: Json
+      }
+      // formatter-proof
+      award_referral_points: {
+        Args: ArgsAwardReferralPoints
+        Returns: Json
+      }
+      // formatter-proof
+      can_manage_email_campaigns: {
+        Args: never
+        Returns: boolean
+      }
+      // formatter-proof
+      claim_referral_code: {
+        Args: ArgsClaimReferralCode
+        Returns: Json
+      }
+      // formatter-proof
+      cleanup_security_test_artifacts: {
+        Args: never
+        Returns: undefined
+      }
+      // formatter-proof
+      decide_event_registration: {
+        Args: ArgsDecideEventRegistration
+        Returns: Json
+      }
+      // formatter-proof
+      execute_full_security_audit: {
+        Args: never
+        Returns: Json
+      }
+      // formatter-proof
+      generate_reward_order_number: {
+        Args: never
         Returns: string
       }
-      redeem_reward: {
-        Args: { p_idempotency_key?: string p_reward_id: string }
+      // formatter-proof
+      generate_store_order_number: {
+        Args: never
+        Returns: string
+      }
+      // formatter-proof
+      generate_unique_referral_code: {
+        Args: never
+        Returns: string
+      }
+      // formatter-proof
+      get_arena_ingestion_status: {
+        Args: never
+        Returns: ReturnsGetArenaIngestionStatus
+      }
+      // formatter-proof
+      get_athlete_pro_details: {
+        Args: ArgsGetAthleteProDetails
         Returns: Json
       }
-      reply_to_story: {
-        Args: {
-          p_content: string
-          p_idempotency_key?: string
-          p_story_id: string
-        }
-        Returns: Json
-      }
-      request_pro_contact: { Args: { p_athlete_id: string } Returns: Json }
-      request_pro_unlock: { Args: { p_athlete_id: string } Returns: Json }
-      run_birthday_art_security_tests_readonly: { Args: never Returns: Json }
-      run_purchase_security_test_suite: { Args: never Returns: Json }
-      set_arena_ingestion_frequency: {
-        Args: { p_hours: number }
+      // formatter-proof
+      get_audience_count: {
+        Args: ArgsGetAudienceCount
         Returns: number
       }
-      test_run_marketplace_concurrency: { Args: never Returns: Json }
-      unaccent: { Args: { "": string } Returns: string }
+      // formatter-proof
+      get_inviter_info: {
+        Args: ArgsGetInviterInfo
+        Returns: Json
+      }
+      // formatter-proof
+      get_my_points_summary: {
+        Args: never
+        Returns: Json
+      }
+      // formatter-proof
+      get_my_private_profile: {
+        Args: never
+        Returns: Json
+      }
+      // formatter-proof
+      get_my_reward_orders: {
+        Args: never
+        Returns: Json
+      }
+      // formatter-proof
+      get_my_store_orders: {
+        Args: never
+        Returns: Json
+      }
+      // formatter-proof
+      get_my_wallet: {
+        Args: never
+        Returns: Json
+      }
+      // formatter-proof
+      get_or_create_conversation: {
+        Args: ArgsGetOrCreateConversation
+        Returns: string
+      }
+      // formatter-proof
+      get_points_conversion_rate: {
+        Args: never
+        Returns: number
+      }
+      // formatter-proof
+      get_public_athlete_stats: {
+        Args: ArgsGetAthleteProDetails
+        Returns: ReturnsGetPublicAthleteStats
+      }
+      // formatter-proof
+      get_ranking: {
+        Args: ArgsGetRanking
+        Returns: ReturnsGetRanking
+      }
+      // formatter-proof
+      get_ranking_filters: {
+        Args: ArgsGetRankingFilters
+        Returns: Json
+      }
+      // formatter-proof
+      get_store_catalog: {
+        Args: never
+        Returns: Json
+      }
+      // formatter-proof
+      immutable_unaccent: {
+        Args: ArgsImmutableUnaccent
+        Returns: string
+      }
+      // formatter-proof
+      ingest_news_item: {
+        Args: ArgsIngestNewsItem
+        Returns: Json
+      }
+      // formatter-proof
+      is_current_user_admin: {
+        Args: never
+        Returns: boolean
+      }
+      // formatter-proof
+      populate_campaign_recipients: {
+        Args: ArgsPopulateCampaignRecipients
+        Returns: Json
+      }
+      // formatter-proof
+      purchase_store_product: {
+        Args: ArgsPurchaseStoreProduct
+        Returns: Json
+      }
+      // formatter-proof
+      record_ingestion_run_finish: {
+        Args: ArgsRecordIngestionRunFinish
+        Returns: undefined
+      }
+      // formatter-proof
+      record_ingestion_run_start: {
+        Args: ArgsRecordIngestionRunStart
+        Returns: string
+      }
+      // formatter-proof
+      redeem_reward: {
+        Args: ArgsRedeemReward
+        Returns: Json
+      }
+      // formatter-proof
+      reply_to_story: {
+        Args: ArgsReplyToStory
+        Returns: Json
+      }
+      // formatter-proof
+      request_pro_contact: {
+        Args: ArgsRequestProContact
+        Returns: Json
+      }
+      // formatter-proof
+      request_pro_unlock: {
+        Args: ArgsRequestProUnlock
+        Returns: Json
+      }
+      // formatter-proof
+      run_birthday_art_security_tests_readonly: {
+        Args: never
+        Returns: Json
+      }
+      // formatter-proof
+      run_purchase_security_test_suite: {
+        Args: never
+        Returns: Json
+      }
+      // formatter-proof
+      set_arena_ingestion_frequency: {
+        Args: ArgsSetArenaIngestionFrequency
+        Returns: number
+      }
+      // formatter-proof
+      test_run_marketplace_concurrency: {
+        Args: never
+        Returns: Json
+      }
+      // formatter-proof
+      unaccent: {
+        Args: ArgsUnaccent
+        Returns: string
+      }
+      // formatter-proof
       unsubscribe_user_email: {
-        Args: { target_user_id: string }
+        Args: ArgsUnsubscribeUserEmail
         Returns: Json
       }
     }
@@ -2466,23 +2743,32 @@ type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
 
 type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
-export type Tables<DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] & DefaultSchema["Views"] | {
+// formatter-proof
+type SchemaTablesAndViews<S extends {
+  Tables: object
+  Views: object
+},> = S["Tables"] & S["Views"]
+
+// formatter-proof
+type DefaultSchemaTablesAndViews = SchemaTablesAndViews<DefaultSchema>
+
+export type Tables<DefaultSchemaTableNameOrOptions extends keyof DefaultSchemaTablesAndViews | {
   schema: keyof DatabaseWithoutInternals
 },
 TableName extends DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] & DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"]
+  ? keyof SchemaTablesAndViews<DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]>
   : never = never,> = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] & DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"][TableName] extends {
+  ? SchemaTablesAndViews<DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]>[TableName] extends {
     Row: infer R
   }
   ? R
   : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] & DefaultSchema["Views"]
-    ? DefaultSchema["Tables"] & DefaultSchema["Views"][DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchemaTablesAndViews
+    ? DefaultSchemaTablesAndViews[DefaultSchemaTableNameOrOptions] extends {
       Row: infer R
     }
     ? R
