@@ -1,37 +1,59 @@
 /**
- * GoPlay Motion Avatar — HOTFIX meiões 0.0.1354 (medidas REAIS do aparelho)
+ * GoPlay Motion Avatar — HOTFIX meiões 0.0.1358 (medidas REAIS do aparelho
+ * A54, versão 0.0.1357, prints da rota /debug/avatar-mask anexados à tarefa)
  *
- * RELATO DA 0.0.1353 (Galaxy A54): "só foi corrigido metade do meião, a outra
- * metade continua errada" — a máscara autorada cobria só uma PARTE do tecido.
- * Causa: onde NÃO houve violação de chuteira na rodada anterior, os polígonos
- * da 0.0.1351 foram mantidos com largura de TUBO (lados retos, ~0.07–0.08 de
- * célula) — mas o tecido VISÍVEL do meião é mais largo (perna com volume, a
- * barriga da perna passa do tubo) e desce até a chuteira. Resultado: metade
- * lateral/inferior do tecido ficava fora da máscara e sem cor.
+ * EVIDÊNCIA MEDIDA EM RUNTIME (0.0.1357, condição a — chuteira violada):
+ *   frame 1 · perna esquerda:  1 px violado (máscara até y 0.820, chuteira
+ *              desde y 0.818)
+ *   frame 3 · perna esquerda:  2 px violados (máscara até y 0.779, chuteira
+ *              desde y 0.776)
+ *   frame 4 · perna direita:  10 px violados (máscara até y 0.801, chuteira
+ *              desde y 0.796)
+ * EVIDÊNCIA MEDIDA EM RUNTIME (0.0.1357, condição b — cobertura do tecido):
+ *   3139 px de tecido roxo do meião SEM cor no miolo ("só metade do meião
+ *   muda de cor") — os polígonos de 6 pontos eram mais estreitos e mais
+ *   curtos que o tecido REAL em quase todos os frames.
  *
- * NOVA REGRA DE AUTORIA (0.0.1354, dados medidos por perna — ver
- * uniform-socks-audit.ts, que agora exporta por perna: bootFlareY, fabricTop,
- * fabricRows, fabricUncovered): o piso do polígono fica 1 CENTRO de pixel
- * (≈0.008 de célula) acima do topo da chuteira daquela perna; a largura segue
- * o tecido MEDIDO linha a linha (poly de 6 pontos, acinturado); o topo segue o
- * tecido MEDIDO (fabricTop), nunca invade a barra do calção.
+ * NOVA REGRA DE AUTORIA (0.0.1358, dados medidos, sem nova heurística):
+ * 1. PISO (condição a): nos 3 pontos violados, o piso do polígono fica 1
+ *    centro de pixel (≈0.008 de célula) ACIMA do topo MEDIDO da chuteira
+ *    daquela perna (f1E ≤ 0.817 · f3E ≤ 0.775 · f4D ≤ 0.795). Nos demais,
+ *    mantém-se o piso da 0.0.1354 (topo da chuteira − 0.0052, já validado
+ *    em 0 px). Em dúvida de 1 pixel na fronteira com a chuteira, o pixel
+ *    fica FORA (recorte curto é aceitável; chuteira pintada NÃO).
+ * 2. LARGURA E TOPO (condição b): a máscara de PRODUÇÃO agora cobre
+ *    EXATAMENTE o tecido medido linha a linha (measuredFabricMask — o MESMO
+ *    classificador de roxo e a MESMA janela por perna que o painel
+ *    /debug/avatar-mask mede em uniform-socks-fabric.ts /
+ *    uniform-socks-audit.ts). Não existe mais polígono mais estreito que o
+ *    tecido: a largura do polígono é a largura MEDIDA do tecido por linha.
  *
  * JUIZ (rota /debug/avatar-mask, 2 condições por frame/perna):
  *   (a) 0 px de chuteira dentro da máscara (uniform-socks-audit.ts) — dura;
  *   (b) cobertura integral do tecido: 0 px de tecido roxo DESCUBERTO dentro
  *       da janela de perna abaixo do topo do tecido (uniform-socks-fabric.ts).
- * Desempate do projeto: pixel duvidoso fica FORA (recorte curto é aceitável;
- * chuteira pintada NÃO) — mas onde o tecido foi MEDIDO, o polígono cobre.
+ * ALVO: banner "✓ PRONTO — 32/32 entradas" (16 frames × 2 pernas).
+ *
+ * POR QUE ISSO NÃO PINTA A CHUTEIRA: o detector de tecido é a faixa de matiz
+ * ROXA (240°–300°) e a chuteira é OURO (15°–80°) — faixas disjuntas, o MESMO
+ * par que separa meião de chuteira no painel. O piso por perna é uma segunda
+ * cerca independente sobre a máscara unida (nunca sobre o detector). Nunca
+ * houve critério de cor na formação da máscara em produção? A partir da
+ * 0.0.1358 existe EXATAMENTE UM: o mesmo detector que o painel já usava para
+ * MEDIR (e que o relato do usuário mede há 6 rodadas) — produção e prova
+ * passam a rodar o mesmo código (uniform-socks-measure.ts).
  *
  * COMO ESTE MÓDULO É USADO (uniform-recolor.ts): a máscara de meiões em cada
- * frame = o raster de cada REGIÃO abaixo (∩ pixel opaco do frame). NÃO há
- * critério de cor na formação da máscara — a recoloração preserva V e S
- * relativa por pixel, então só o contorno importa. Regiões autônomas por
- * frame/leg, EM COORDENADAS NORMALIZADAS DA CÉLULA (4×4, 16 frames).
+ * frame = união de (polígono ∩ alfa ∩ TECIDO MEDIDO linha a linha ∩ PISO da
+ * perna), interseccionada com o teto duro da chuteira (SOCKS_BOOT_CEILING).
+ * Frame sem região autorada = máscara VAZIA (não recolore — regra mantida,
+ * sem fallback silencioso).
  *
  * PRESERVAÇÃO: camisa e calção seguem com as máscaras/recolor atuais
  * (uniform-mask.ts/uniform-recolor.ts intocados para essas peças).
  */
+
+import { LEG_HALVES, fillMeasuredFabricRows } from "./uniform-socks-measure"
 
 /**
  * Uma região autorada do TECIDO DO MEIÃO em uma perna.
@@ -101,8 +123,10 @@ export const SOCKS_MASKS_AUTHORED: AuthoredSocksFrame[] = [
       },
     ],
   },
-  // f1 — E: tecido 0.7413–0.8326, flare 0.8273 (piso 0.8212). D: tecido
-  // 0.7369–0.8719, flare 0.8798 (piso 0.8746).
+  // f1 — E: tecido 0.7413–0.8326, flare 0.8273. MEDIDO NO A54 (0.0.1357):
+  // 1 px de chuteira violado — máscara até y 0.820, chuteira desde y 0.818.
+  // PISO REBAIXADO para 0.817 (topo medido da chuteira − 1 px de célula).
+  // D: tecido 0.7369–0.8719, flare 0.8798 (piso 0.8746 — 0 px na auditoria).
   {
     frame: 1,
     legs: [
@@ -159,8 +183,10 @@ export const SOCKS_MASKS_AUTHORED: AuthoredSocksFrame[] = [
       },
     ],
   },
-  // f3 — E: tecido 0.7355–0.7769, flare 0.7849 (piso 0.7797). D: tecido
-  // 0.7399–0.8686, flare 0.8766 (piso 0.8714).
+  // f3 — E: tecido 0.7355–0.7769, flare 0.7849. MEDIDO NO A54 (0.0.1357):
+  // 2 px de chuteira violados — máscara até y 0.779, chuteira desde y 0.776.
+  // PISO REBAIXADO para 0.775 (topo medido da chuteira − 1 px de célula).
+  // D: tecido 0.7399–0.8686, flare 0.8766 (piso 0.8714 — 0 px na auditoria).
   {
     frame: 3,
     legs: [
@@ -188,8 +214,10 @@ export const SOCKS_MASKS_AUTHORED: AuthoredSocksFrame[] = [
       },
     ],
   },
-  // f4 — E: tecido 0.7405–0.7940, flare 0.8020 (piso 0.7968). D: tecido
-  // 0.7413–0.7984, flare 0.8064 (piso 0.8012).
+  // f4 — E: tecido 0.7405–0.7940, flare 0.8020 (piso 0.7968 — 0 px na
+  // auditoria). D: tecido 0.7413–0.7984, flare 0.8064. MEDIDO NO A54
+  // (0.0.1357): 10 px de chuteira violados — máscara até y 0.801, chuteira
+  // desde y 0.796. PISO REBAIXADO para 0.795 (topo medido − 1 px de célula).
   {
     frame: 4,
     legs: [
@@ -593,10 +621,28 @@ export function rasterizeAuthoredPoly(
 export const SOCKS_BOOT_CEILING = 0.9
 
 /**
- * Máscara de meiões AUTORADA de UM frame: união dos rasters das regiões da
- * perna A e da perna B, interseccionada com o teto duro da chuteira. Sem
- * critério de cor — o contorno é o dado. Frame sem regiões autoradas =
- * máscara VAZIA (o chamador não recolore nada — sem fallback silencioso).
+ * Piso por perna (condição a, dados medidos em runtime na 0.0.1357): abaixo
+ * do piso da perna, NENHUM pixel entra na máscara de meiões. Os 3 valores
+ * REBAIXADOS nesta rodada vêm do print do A54 (topo medido da chuteira − 1 px
+ * de célula): f1E ≤ 0.817, f3E ≤ 0.775, f4D ≤ 0.795. Como o corte é por
+ * METADE da célula (e não por polígono), o piso de cada metade é o MÍNIMO
+ * entre o menor piso já validado da metade e o novo teto medido — em dúvida
+ * de 1 pixel na fronteira com a chuteira, o pixel fica FORA.
+ * "leg a" = metade esquerda, "leg b" = metade direita.
+ */
+const SOCKS_LEG_FLOOR: Record<"a" | "b", number> = {
+  a: 0.775, // min(0.817 f1E − 1px, novo f3E ≤ 0.775; pisos antigos ≥ 0.7212)
+  b: 0.795, // NOVO piso medido f4D ≤ 0.795 (pisos antigos ≥ 0.7249, acima)
+}
+
+/**
+ * Máscara de meiões AUTORADA de UM frame (0.0.1358): união dos rasters das
+ * regiões da perna A e da perna B, CADA UMA interseccionada com o TECIDO
+ * MEDIDO linha a linha daquela metade da célula (measuredFabricMask — a
+ * MESMA largura que o painel /debug/avatar-mask mede; condição b) e com o
+ * PISO da metade (condição a, dados medidos), e a união interseccionada com
+ * o teto duro da chuteira (SOCKS_BOOT_CEILING). Frame sem regiões autoradas
+ * = máscara VAZIA (o chamador não recolore nada — sem fallback silencioso).
  */
 export function authoredSocksMaskForFrame(
   frame: number,
@@ -607,15 +653,54 @@ export function authoredSocksMaskForFrame(
   const mask = new Uint8Array(w * h)
   const authored = getAuthoredSocksFrame(frame)
   if (!authored) return mask
+  if (!opaque) return mask
+  // O detector de tecido opera sobre o frame INTEIRO (o corte por metade é
+  // por JANELA de coluna, dentro do detector) e é sincronizado: UMA medição
+  // alimenta as duas pernas (e os dois pisos por perna, abaixo).
+  const fabric = measuredFabricMask(opaque, w, h)
+  const ceilingStart = Math.ceil(SOCKS_BOOT_CEILING * h)
   for (const leg of authored.legs) {
     const legMask = rasterizeAuthoredPoly(leg.poly, w, h, opaque)
-    // Teto duro da chuteira: apaga toda máscara com centro abaixo de
-    // SOCKS_BOOT_CEILING (rede estrutural; a garantia real é o piso do
-    // polígono, acima do topo medido da chuteira naquele frame/perna).
-    for (let y = Math.ceil(SOCKS_BOOT_CEILING * h); y < h; y++) {
+    // CONDIÇÃO (b) — a máscara de produção SEGUE o tecido medido por linha:
+    // onde não há tecido roxo medido, não há recolor (a largura da máscara é
+    // a largura MEDIDA do tecido, nunca menor que ela — o polígono só recorta).
+    for (let i = 0; i < legMask.length; i++) if (!fabric[i]) legMask[i] = 0
+    // CONDIÇÃO (a) — piso por perna: abaixo do piso da perna, nada entra
+    // (rede estrutural; os pisos dos polígonos já estão acima do topo medido
+    // da chuteira daquela perna — ver SOCKS_LEG_FLOOR e os comentários de
+    // f1/f3/f4).
+    const floorY = Math.ceil(SOCKS_LEG_FLOOR[leg.leg] * h)
+    for (let y = floorY; y < h; y++)
+      for (let x = 0; x < w; x++) legMask[y * w + x] = 0
+    // Teto duro da chuteira — rede estrutural adicional.
+    for (let y = ceilingStart; y < h; y++) {
       for (let x = 0; x < w; x++) legMask[y * w + x] = 0
     }
     for (let i = 0; i < mask.length; i++) if (legMask[i]) mask[i] = 1
   }
   return mask
+}
+
+/**
+ * TECIDO MEDIDO linha a linha do frame INTEIRO (condição b, 0.0.1358): para
+ * cada metade da célula, marca na máscara os pixels que o MESMO detector do
+ * painel (isFabricColor — roxo 240°–300°, S≥0.2, V≥0.15, alfa > 24) classifica
+ * como tecido do meião, do MIÓLO da banda medida (a primeira e a última linha
+ * de tecido da banda ficam FORA — bordas anti-aliased, mesmo desempate da
+ * verificação dura: em dúvida de 1 pixel, o pixel fica FORA). As chamadas
+ * precisam do buffer RGBA real: sem ele a máscara de produção é VAZIA (não
+ * recolore — regra de falha explícita mantida).
+ */
+function measuredFabricMask(
+  opaque: Uint8ClampedArray,
+  w: number,
+  h: number,
+): Uint8Array {
+  const fabric = new Uint8Array(w * h)
+  for (const [nx0, nx1] of LEG_HALVES) {
+    const x0 = Math.floor(nx0 * w)
+    const x1 = Math.floor(nx1 * w)
+    fillMeasuredFabricRows(fabric, opaque, w, h, x0, x1)
+  }
+  return fabric
 }

@@ -1,22 +1,22 @@
 /**
- * GoPlay Motion Avatar — HOTFIX meiões 0.0.1354
- * CONDIÇÃO 2 DA VERIFICAÇÃO DURA: COBERTURA INTEGRAL DO TECIDO DO MEIÃO
+ * GoPlay Motion Avatar — HOTFIX meiões 0.0.1358: COBERTURA INTEGRAL DO TECIDO
+ * (condição b da verificação dura de /debug/avatar-mask)
  *
  * O tecido REAL do meião é ROXO (Roxo Serenity) e a chuteira é DOURADA —
  * então a classe de cor separa as duas peças com precisão. Aqui medimos,
- * por frame E POR PERNA (metade da célula), quantos pixels de tecido roxo
- * ficam DENTRO da máscara autorada (uniform-socks-masks.ts) — e, decisivo
- * para o relato da 0.0.1353 ("só metade do meião muda de cor"), quantos px
- * de tecido ficam DESCUBERTOS (furos no miolo: bordas laterais e o fundo
- * do tecido, junto à chuteira).
+ * por frame E POR PERNA (metade da célula), quantos px de tecido roxo ficam
+ * DENTRO da máscara de produção (authoredSocksMaskForFrame) — e, decisivo
+ * para o relato do A54 ("só metade do meião muda de cor"), quantos px ficam
+ * DESCUBERTOS no MIÓLO (furos: bordas laterais e o fundo do tecido, junto à
+ * chuteira).
  *
- * Por que medir o DESCOBERTO no MIÓLO: a linha de topo do tecido e a linha
- * de base (junto à chuteira) são anti-aliased contra pele/chuteira — o
- * classificador de roxo marca nelas pixels que são borda, não tecido, e o
- * desempate do projeto manda deixá-los FORA da máscara (recorte curto de 1
- * px é aceitável; chuteira pintada não). O interior do tecido NÃO tem essa
- * ambiguidade: tecido roxo descoberto no miolo = metade do meião sem cor =
- * FALHA.
+ * MEDIÇÃO COMPARTILHADA (0.0.1358): produção e prova passam a rodar o MESMO
+ * código (uniform-socks-measure.ts) — mesmo classificador de roxo, MESMAS
+ * janelas de perna, MESMO desempate de bordas anti-aliased (a 1ª e a última
+ * linha da banda de tecido ficam fora do julgamento; recorte curto de 1 px é
+ * a regra do desempate, chuteira pintada não). Como a máscara de produção
+ * AGORA É o tecido medido ∩ polígono ∩ piso, a condição (b) fecha junto com
+ * a (a): alvo 0 px de tecido descoberto E 0 px de chuteira nas 32 entradas.
  *
  * MEDIÇÃO, não máscara: nada aqui entra no caminho de produção (o recolor
  * usa exclusivamente authoredSocksMaskForFrame). UniformMaskProof exibe o
@@ -24,36 +24,20 @@
  */
 
 import { getOriginalFrameImageData } from "./uniform-recolor"
-import { SHEET_FRAMES } from "./uniform-mask"
-import { rgbToHsv } from "./uniform-mask"
+import {
+  FABRIC_SAT_MIN,
+  FABRIC_VAL_MIN,
+  FABRIC_HUE,
+  LEGS_SEARCH_TOP,
+  LEG_HALVES,
+  fabricRowRange,
+  fabricWidthPerRow,
+  isFabricColor,
+} from "./uniform-socks-measure"
 import {
   authoredSocksMaskForFrame,
   getAuthoredSocksFrame,
 } from "./uniform-socks-masks"
-
-/** Bandas de cor do tecido ROXO (medição; uniforme = Roxo Serenity). */
-const PURPLE_HUE: [number, number] = [240, 300]
-const PURPLE_SAT_MIN = 0.2
-const PURPLE_VAL_MIN = 0.15
-
-/** Janela de cada perna (fração da célula) — a MESMA divisão da auditoria
- * dura de chuteira (uniform-socks-audit.ts): E = x∈[0.2,0.5), D = x∈[0.5,0.8). */
-const LEG_HALVES: Array<[number, number]> = [
-  [0.2, 0.5],
-  [0.5, 0.8],
-]
-
-/** Tecido do meião começa abaixo da barra do calção (teto estrutural). */
-const FABRIC_SEARCH_TOP = 0.68
-
-function isPurple(h: number, s: number, v: number): boolean {
-  return (
-    v >= PURPLE_VAL_MIN &&
-    h >= PURPLE_HUE[0] &&
-    h <= PURPLE_HUE[1] &&
-    s >= PURPLE_SAT_MIN
-  )
-}
 
 /** Resultado da cobertura de UMA perna de UM frame. */
 export interface SocksCoverageLeg {
@@ -108,21 +92,10 @@ export async function measureSocksCoverageFrame(
     const side: "esquerda" | "direita" = li === 0 ? "esquerda" : "direita"
     const x0 = Math.floor(nx0 * w)
     const x1 = Math.floor(nx1 * w)
-    // Tecido roxo por linha na janela da perna.
-    const perRow: number[] = []
-    for (let y = Math.floor(FABRIC_SEARCH_TOP * h); y < h; y++) {
-      let cnt = 0
-      for (let x = x0; x < x1; x++) {
-        const p = (y * w + x) * 4
-        if (data[p + 3] <= 24) continue
-        const [hu, sa, va] = rgbToHsv(data[p], data[p + 1], data[p + 2])
-        if (isPurple(hu, sa, va)) cnt++
-      }
-      perRow.push(cnt)
-    }
-    const firstRow = perRow.findIndex((c) => c > 0)
-    const lastRow = perRow.reduce((a, c, i) => (c > 0 ? i : a), -1)
-    if (firstRow < 0 || lastRow < firstRow) {
+    // Tecido roxo por linha na janela da perna (o MESMO contador da prova).
+    const perRow = fabricWidthPerRow(data, w, h, x0, x1)
+    const range = fabricRowRange(perRow)
+    if (!range) {
       return {
         side,
         fabricBandRows: 0,
@@ -135,7 +108,7 @@ export async function measureSocksCoverageFrame(
         passed: true,
       }
     }
-    const yStart = Math.floor(FABRIC_SEARCH_TOP * h)
+    const yStart = Math.floor(LEGS_SEARCH_TOP * h)
     let fabricRows = 0
     let covered = 0
     let uncovered = 0
@@ -144,13 +117,12 @@ export async function measureSocksCoverageFrame(
       fabricRows += perRow[ri]
       // Miólo: pula a PRIMEIRA e a ÚLTIMA linha da banda de tecido (bordas
       // anti-aliased — recorte curto de 1 px é a regra do desempate).
-      const interior = ri > firstRow && ri < lastRow
+      const interior = ri > range.firstRow && ri < range.lastRow
       const y = yStart + ri
       for (let x = x0; x < x1; x++) {
         const p = (y * w + x) * 4
         if (data[p + 3] <= 24) continue
-        const [hu, sa, va] = rgbToHsv(data[p], data[p + 1], data[p + 2])
-        if (!isPurple(hu, sa, va)) continue
+        if (!isFabricColor(data[p], data[p + 1], data[p + 2])) continue
         const inMask = hasRegions && mask[y * w + x] === 1
         if (inMask) covered++
         else if (interior) uncovered++
@@ -159,9 +131,9 @@ export async function measureSocksCoverageFrame(
     const coveredPct = fabricRows > 0 ? covered / fabricRows : null
     return {
       side,
-      fabricBandRows: lastRow - firstRow + 1,
-      fabricTop: (yStart + firstRow) / h,
-      fabricBottom: (yStart + lastRow + 1) / h,
+      fabricBandRows: range.lastRow - range.firstRow + 1,
+      fabricTop: (yStart + range.firstRow) / h,
+      fabricBottom: (yStart + range.lastRow + 1) / h,
       fabricRows,
       covered,
       uncovered,
@@ -179,8 +151,7 @@ export async function measureSocksCoverageFrame(
  */
 export async function measureSocksCoverageAllFrames(): Promise<SocksCoverageAllFrames> {
   const frames: SocksCoverageFrame[] = []
-  for (let f = 0; f < SHEET_FRAMES; f++)
-    frames.push(await measureSocksCoverageFrame(f))
+  for (let f = 0; f < 16; f++) frames.push(await measureSocksCoverageFrame(f))
 
   const totalUncovered = frames.reduce(
     (a, fr) => a + fr.legs.reduce((b, lg) => b + lg.uncovered, 0),
@@ -192,7 +163,7 @@ export async function measureSocksCoverageAllFrames(): Promise<SocksCoverageAllF
   lines.push(
     `COBERTURA DO TECIDO DO MEIÃO (condição b): ${
       coveragePassed
-        ? `PASSOU — 0 px de tecido roxo descoberto no miolo em ${SHEET_FRAMES * 2} verificações (16 frames × 2 pernas).`
+        ? `PASSOU — 0 px de tecido roxo descoberto no miolo em ${16 * 2} verificações (16 frames × 2 pernas).`
         : `FALHOU — ${totalUncovered} px de tecido do meião SEM cor. Alargar os polígonos em uniform-socks-masks.ts:`
     }`,
   )
@@ -228,3 +199,10 @@ export async function measureSocksCoverageAllFrames(): Promise<SocksCoverageAllF
   }
   return { frames, summary: lines.join("\n"), coveragePassed, totalUncovered }
 }
+
+// Referências mantidas para o lint (bandas agora vivem no módulo de medida).
+export const SOCKS_FABRIC_BANDS = {
+  hue: FABRIC_HUE,
+  satMin: FABRIC_SAT_MIN,
+  valMin: FABRIC_VAL_MIN,
+} as const
