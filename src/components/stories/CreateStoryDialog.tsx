@@ -409,12 +409,14 @@ export function CreateStoryDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-md bg-background border-border">
+      <DialogContent className="max-w-md bg-background border-border p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>Seu Story</DialogTitle>
-          <DialogDescription>
-            Publique uma foto ou vídeo que desaparece em 24 horas.
-          </DialogDescription>
+          {!previewUrl && (
+            <DialogDescription>
+              Publique uma foto ou vídeo que desaparece em 24 horas.
+            </DialogDescription>
+          )}
         </DialogHeader>
 
         <input
@@ -468,7 +470,7 @@ export function CreateStoryDialog({
             </button>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {/* Um ÚNICO campo de mídia: o quadro do editor 9:16 (mesmo do
                 visualizador). Fotos NÃO têm prévia duplicada — aparecem só
                 aqui, inteiras (modo fit). Vídeo mantém player com controles. */}
@@ -503,10 +505,14 @@ export function CreateStoryDialog({
             {/* ====== EDITOR CRIATIVO (Fase 2.4) ======
                 Frame 9:16 — MESMO aspecto do visualizador (StoryViewerModal):
                 o que o autor ajusta aqui é exatamente o que é publicado.
-                É o ÚNICO campo da foto (sem prévia duplicada). */}
+                É o ÚNICO campo da foto (sem prévia duplicada).
+                Campo COMPLETO (0.0.1366): a largura ocupa TODO o diálogo e a
+                altura vem do aspecto 9:16 — no celular o frame cobre ~60%+ da
+                tela (antes era h-96 fixo, metade da tela). O teto de 78dvh
+                vale só para telas largas (desktop/tablet). */}
             {!publishing && (
               <div
-                className="relative mx-auto aspect-[9/16] h-96 w-auto overflow-hidden rounded-xl border border-border bg-black/40"
+                className="relative mx-auto aspect-[9/16] w-full max-w-[min(100%,calc(78dvh*9/16))] overflow-hidden rounded-xl border border-border bg-black/40"
                 onMouseDown={(e) => {
                   if (e.target === e.currentTarget) setSelectedId(null)
                 }}

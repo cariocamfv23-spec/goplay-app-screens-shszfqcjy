@@ -373,7 +373,10 @@ export function sanitizeStoryElements(
     const content =
       typeof r.content === "string" ? r.content.slice(0, maxLen) : ""
     if (type === "text" && !content.trim()) continue
-    if (type !== "text" && !content) continue
+    // type="avatar" não usa content (o personagem vive em avatarId/assetSrc) —
+    // exigir content aqui DESCARTAVA o Motion Avatar no publish e na leitura
+    // do JSONB: o avatar inserido nunca saía na postagem (bug 0.0.1365).
+    if (type !== "text" && type !== "avatar" && !content) continue
 
     const rawId = typeof r.id === "string" ? r.id.slice(0, 64) : ""
     // Tipo NOMEADO (não inline) — o formatador deste projeto colapsa

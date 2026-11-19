@@ -1,4 +1,4 @@
-// v0.0.1365 — Story: um ÚNICO campo de foto (prévia duplicada removida) e
-// enquadramento "fit" (object-contain + fundo blur da própria foto) no editor
-// e no visualizador — foto horizontal aparece COMPLETA, sem cortar laterais.
-export const APP_VERSION: string = "v0.0.1365"
+// v0.0.1366 — Story: campo de foto ocupa quase toda a altura da tela (frame
+// 9:16 largo, máx. 78dvh) e Motion Avatar persiste no publish (o sanitizador
+// descartava o elemento avatar por content vazio — não saía na postagem).
+export const APP_VERSION: string = "v0.0.1366"
