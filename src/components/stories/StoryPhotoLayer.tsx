@@ -422,10 +422,10 @@ export function StoryPhotoLayer({
           aria-hidden="true"
           className="pointer-events-none absolute select-none"
           style={{
-            top: -64,
-            left: -64,
-            right: -64,
-            bottom: -64,
+            top: -120,
+            left: -120,
+            right: -120,
+            bottom: -120,
             backgroundColor: "#101013",
             backgroundImage: `url("${src}")`,
             backgroundSize: "cover",

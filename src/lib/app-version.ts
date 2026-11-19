@@ -1,6 +1,6 @@
-// v0.0.1368 — Story: postagem PADRONIZADA 9:16 (1080×1920) para imagens —
-// a saída é um canvas composto (fundo blur cobrindo 100% + foto completa
-// contain com a transformação do editor), nunca a proporção da foto original;
-// thumb também 9:16; elemento photo persiste flag "composed" e o visualizador
-// não reaplica a transformação em mídia composta.
-export const APP_VERSION: string = "v0.0.1368"
+// v0.0.1369 — Story editor em padrão de produção: quadro 9:16 nunca estoura
+// a viewport (largura dupla-cotada: diálogo calc(100vw-24px) + teto 78dvh ×
+// 9/16), botão "Remover mídia" refeito discreto (36px redondo, escuro
+// semitransparente, dentro do quadro) e bleed do fundo blur aumentado p/
+// 120px (sem faixa escura no topo em nenhum aparelho).
+export const APP_VERSION: string = "v0.0.1369"

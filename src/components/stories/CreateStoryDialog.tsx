@@ -448,7 +448,7 @@ export function CreateStoryDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md bg-background border-border p-4 sm:p-6">
+      <DialogContent className="max-w-[calc(100vw-1.5rem)] bg-background border-border p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>Seu Story</DialogTitle>
           {!previewUrl && (
@@ -548,20 +548,29 @@ export function CreateStoryDialog({
                 Campo COMPLETO (0.0.1366): a largura ocupa TODO o diálogo e a
                 altura vem do aspecto 9:16 — no celular o frame cobre ~60%+ da
                 tela (antes era h-96 fixo, metade da tela). O teto de 78dvh
-                vale só para telas largas (desktop/tablet). */}
+                vale só para telas largas (desktop/tablet).
+                PADRÃO PRODUÇÃO (0.0.1369): a largura é limitada DUAS vezes —
+                pela viewport (diálogo com max-w calc(100vw-24px) e paddings
+                fixos) e pelo teto de altura (78dvh × 9/16). Nenhuma dessas
+                cotas usa 100%, então o max-width sempre vence com folga e o
+                quadro NUNCA estoura a tela (A54 360–412px incluído). A moldura
+                é a própria borda 1px do quadro (sem padding fantasma). */}
             {!publishing && (
               <div
-                className="relative mx-auto aspect-[9/16] w-full max-w-[min(100%,calc(78dvh*9/16))] overflow-hidden rounded-xl border border-border bg-black/40"
+                className="relative mx-auto aspect-[9/16] w-full max-w-[min(calc(100vw-3.5rem),calc(78dvh*0.5625))] overflow-hidden rounded-xl border border-border bg-black/40"
                 onMouseDown={(e) => {
                   if (e.target === e.currentTarget) setSelectedId(null)
                 }}
               >
+                {/* Remover mídia (0.0.1369): pequeno e discreto, DENTRO do
+                    quadro no canto superior direito — fundo escuro
+                    semitransparente com blur, sem borda vermelha gigante. */}
                 {!isVideo && (
                   <Button
                     type="button"
                     size="icon"
-                    variant="destructive"
-                    className="absolute right-2 top-2 z-40 h-8 w-8"
+                    variant="ghost"
+                    className="absolute right-2 top-2 z-40 h-9 w-9 rounded-full border border-white/15 bg-black/50 text-white/90 backdrop-blur-sm hover:bg-black/70 hover:text-white"
                     onClick={() => {
                       if (previewUrl) URL.revokeObjectURL(previewUrl)
                       setFile(null)
