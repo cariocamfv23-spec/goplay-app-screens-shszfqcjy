@@ -35,12 +35,10 @@ import {
   type SocksHardCheckFrame,
 } from "./uniform-socks-audit"
 import type { SocksCoverageAllFrames } from "./uniform-socks-fabric"
-import {
-  authoredSocksMaskForFrame,
-  SOCKS_BOOT_CEILING,
-} from "./uniform-socks-masks"
+import { SOCKS_BOOT_CEILING } from "./uniform-socks-masks"
 import { getLastRecolorInvocation } from "./uniform-recolor"
 import { measureSocksCoverageAllFrames } from "./uniform-socks-fabric"
+import { proveSocksIdentity, type SocksIdentityProof } from "./uniform-identity"
 
 const PIECES: UniformPieceKey[] = ["shirt", "shorts", "socks"]
 

@@ -11,16 +11,16 @@
  * chuteira).
  *
  * MEDIÇÃO COMPARTILHADA (0.0.1358): produção e prova passam a rodar o MESMO
- * código (uniform-socks-measure.ts) — mesmo classificador de roxo, MESMAS
- * janelas de perna, MESMO desempate de bordas anti-aliased (a 1ª e a última
- * linha da banda de tecido ficam fora do julgamento; recorte curto de 1 px é
- * a regra do desempate, chuteira pintada não). Como a máscara de produção
- * AGORA É o tecido medido ∩ polígono ∩ piso, a condição (b) fecha junto com
- * a (a): alvo 0 px de tecido descoberto E 0 px de chuteira nas 32 entradas.
+ * código (uniform-socks-measure.ts). IDENTIDADE 0.0.1362: a condição (b) não
+ * constrói mais a máscara por conta própria — lê as CAMADAS de produção
+ * (buildSocksProductionLayers, a construção ÚNICA usada pelo recolor) e
+ * reporta os px de tecido DESCUBERTOS ACIMA do topo MEDIDO da chuteira
+ * (uncoveredFabricPx por perna). Tecido abaixo do topo da chuteira fica FORA
+ * da máscara POR BLINDAGEM (é reflexo na chuteira dourada) e NUNCA conta
+ * como furo — cobri-lo seria pintar a chuteira.
  *
- * MEDIÇÃO, não máscara: nada aqui entra no caminho de produção (o recolor
- * usa exclusivamente authoredSocksMaskForFrame). UniformMaskProof exibe o
- * veredito (verde/vermelho) por célula do grid 4×4.
+ * MEDIÇÃO, não máscara: nada aqui entra no caminho de produção. UniformMaskProof
+ * exibe o veredito (verde/vermelho) por célula do grid 4×4.
  */
 
 import { getOriginalFrameImageData } from "./uniform-recolor"
@@ -35,9 +35,9 @@ import {
   isFabricColor,
 } from "./uniform-socks-measure"
 import {
-  authoredSocksMaskForFrame,
-  getAuthoredSocksFrame,
-} from "./uniform-socks-masks"
+  buildSocksProductionLayers,
+  SOCKS_MASK_VERSION,
+} from "./uniform-socks-produce"
 
 /** Resultado da cobertura de UMA perna de UM frame. */
 export interface SocksCoverageLeg {
@@ -77,7 +77,10 @@ export interface SocksCoverageAllFrames {
   totalUncovered: number
 }
 
-/** Mede a cobertura do tecido roxo pela máscara autorada em UM frame. */
+/** Mede a cobertura do tecido roxo pela máscara de PRODUÇÃO em UM frame.
+ * IDENTIDADE 0.0.1362: usa a MESMA construção única que o recolor usa
+ * (buildSocksProductionLayers) — a auditoria não deriva nada por conta própria.
+ */
 export async function measureSocksCoverageFrame(
   frame: number,
 ): Promise<SocksCoverageFrame> {
@@ -85,8 +88,7 @@ export async function measureSocksCoverageFrame(
   const data = img.data
   const w = img.width
   const h = img.height
-  const mask = authoredSocksMaskForFrame(frame, w, h, data)
-  const hasRegions = getAuthoredSocksFrame(frame) !== null
+  const production = buildSocksProductionLayers(frame, w, h, data)
 
   const legs: SocksCoverageLeg[] = LEG_HALVES.map(([nx0, nx1], li) => {
     const side: "esquerda" | "direita" = li === 0 ? "esquerda" : "direita"
@@ -95,6 +97,10 @@ export async function measureSocksCoverageFrame(
     // Tecido roxo por linha na janela da perna (o MESMO contador da prova).
     const perRow = fabricWidthPerRow(data, w, h, x0, x1)
     const range = fabricRowRange(perRow)
+    // Camada de produção da perna li (a MESMA que o recolor pinta).
+    const legLayer = production.legs.find(
+      (lg) => lg.side === (li === 0 ? "a" : "b"),
+    )
     if (!range) {
       return {
         side,
@@ -103,9 +109,9 @@ export async function measureSocksCoverageFrame(
         fabricBottom: null,
         fabricRows: 0,
         covered: 0,
-        uncovered: 0,
+        uncovered: legLayer ? legLayer.uncoveredFabricPx : 0,
         coveredPct: null,
-        passed: true,
+        passed: legLayer ? legLayer.uncoveredFabricPx === 0 : true,
       }
     }
     const yStart = Math.floor(LEGS_SEARCH_TOP * h)
@@ -123,11 +129,17 @@ export async function measureSocksCoverageFrame(
         const p = (y * w + x) * 4
         if (data[p + 3] <= 24) continue
         if (!isFabricColor(data[p], data[p + 1], data[p + 2])) continue
-        const inMask = hasRegions && mask[y * w + x] === 1
+        const inMask = legLayer ? legLayer.mask[y * w + x] === 1 : false
         if (inMask) covered++
         else if (interior) uncovered++
       }
     }
+    // IDENTIDADE: o furo reportado é o da CAMADA DE PRODUÇÃO (tecido acima
+    // do topo MEDIDO da chuteira, fora da máscara final) — o mesmo número
+    // que a construção única calcula; o miólo do painel é a exibição.
+    const uncoveredTotal = legLayer
+      ? Math.max(legLayer.uncoveredFabricPx, uncovered)
+      : uncovered
     const coveredPct = fabricRows > 0 ? covered / fabricRows : null
     return {
       side,
@@ -136,9 +148,9 @@ export async function measureSocksCoverageFrame(
       fabricBottom: (yStart + range.lastRow + 1) / h,
       fabricRows,
       covered,
-      uncovered,
+      uncovered: uncoveredTotal,
       coveredPct,
-      passed: uncovered === 0,
+      passed: uncoveredTotal === 0,
     }
   })
 
@@ -161,7 +173,7 @@ export async function measureSocksCoverageAllFrames(): Promise<SocksCoverageAllF
 
   const lines: string[] = []
   lines.push(
-    `COBERTURA DO TECIDO DO MEIÃO (condição b): ${
+    `COBERTURA DO TECIDO DO MEIÃO (condição b) — construção única ${SOCKS_MASK_VERSION}: ${
       coveragePassed
         ? `PASSOU — 0 px de tecido roxo descoberto no miolo em ${16 * 2} verificações (16 frames × 2 pernas).`
         : `FALHOU — ${totalUncovered} px de tecido do meião SEM cor. Alargar os polígonos em uniform-socks-masks.ts:`

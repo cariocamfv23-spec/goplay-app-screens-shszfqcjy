@@ -17,8 +17,10 @@
  */
 import futebolistaCorridaSheet from "@/assets/goplaymotionavatarfutebolistacorridaspritesheet-1e319.png"
 
-/** Sufixo anti-cache PWA (padrão do projeto: novo valor a cada asset novo). */
-const MOTION_AVATAR_CACHE_BUSTER = "mv-poc-1"
+/** Sufixo anti-cache PWA (padrão do projeto: novo valor a cada asset novo).
+ * 0.0.1362: buster novo para a PWA do A54 invalidar o sheet em cache — a
+ * máscara de meiões da construção única 0.0.1362 exige o asset fresco. */
+const MOTION_AVATAR_CACHE_BUSTER = "mv-1362"
 
 /** Mesmo buster, exportado para o pipeline de recoloração do uniforme. */
 export const MOTION_AVATAR_SHEET_BUSTER = MOTION_AVATAR_CACHE_BUSTER

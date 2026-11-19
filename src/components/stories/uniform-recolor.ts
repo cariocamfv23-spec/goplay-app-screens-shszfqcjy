@@ -24,7 +24,10 @@ import {
   type UniformPieceKey,
 } from "./uniform-calibrate"
 import { rgbToHsv } from "./uniform-mask"
-import { authoredSocksMaskForFrame } from "./uniform-socks-masks"
+import {
+  buildSocksProductionLayers,
+  SOCKS_MASK_VERSION,
+} from "./uniform-socks-produce"
 
 export { SHEET_COLS, SHEET_ROWS, SHEET_FRAMES } from "./uniform-calibrate"
 export type { UniformPieceKey } from "./uniform-calibrate"
@@ -177,12 +180,19 @@ export function loadSheetWithMasks(): Promise<SheetData> {
   return sheetCache
 }
 
-/** Cache de frames recoloridos: "shirt|shorts|socks" → canvas por frame. */
+/** Versão do cache de frames recoloridos — MUDA A CADA MUDANÇA DE MÁSCARA.
+ * PWA instalada no A54: sem este buster, um bundle antigo sobreviveria servindo
+ * frames recoloridos com máscaras antigas. */
+const RECOLOR_CACHE_VERSION = "rc-1-identidade"
+
+/** Cache de frames recoloridos: "versão-máscara|versão-cache|cores" → canvas.
+ * IDENTIDADE 0.0.1362: a chave inclui SOCKS_MASK_VERSION — nenhum frame
+ * computado com máscara antiga sobrevive quando a construção muda. */
 const recolorCache = new Map<string, HTMLCanvasElement[]>()
 const CACHE_MAX = 12
 
 function cacheKey(shirt: string, shorts: string, socks: string): string {
-  return `${shirt}|${shorts}|${socks}`
+  return `v3|${SOCKS_MASK_VERSION}|${RECOLOR_CACHE_VERSION}|${shirt}|${shorts}|${socks}`
 }
 
 /**
@@ -227,25 +237,45 @@ export async function getRecoloredFrames(
       if (shorts !== ORIGINAL_SLOT)
         recolorWithMask(img.data, sheet.masks.shorts[f], shorts)
       if (socks !== ORIGINAL_SLOT) {
-        // HOTFIX 0.0.1351 (fechamento do relato "pinta a chuteira"): o meião
-        // usa EXCLUSIVAMENTE a máscara AUTORADA por frame
-        // (uniform-socks-masks.ts), interseccionada com o alfa do próprio
-        // frame e com o teto duro da chuteira (SOCKS_BOOT_CEILING, já
-        // aplicado DENTRO de authoredSocksMaskForFrame). NÃO EXISTE FALLBACK:
-        // frame/perna sem região autorada recebe máscara VAZIA e o
-        // recolorWithMask não marca nenhum pixel — esse frame simplesmente
-        // NÃO é recolorido (nunca volta para a máscara de cor de
-        // uniform-mask.ts, que pintava a chuteira — mesma família dourada
-        // do meião).
-        const authoredSocks = authoredSocksMaskForFrame(
+        // CAMINHO B (0.0.1362, autorizado pelo usuário): o meião é recolorido
+        // como CAMADA (sprite-overlay) — extrai os px do meião do frame
+        // ORIGINAL para um canvas overlay próprio, recolore SÓ a camada e
+        // compõe por cima do sprite base. O sprite base NUNCA é pintado pelo
+        // recolor de meiões: por construção, chuteira/joelho/pele do sprite
+        // base permanecem intocados, mesmo se a máscara errar. A construção
+        // ÚNICA (uniform-socks-produce.ts) opera sobre o buffer ORIGINAL —
+        // JAMAIS sobre o buffer já recolorido de camisa/calção (bug (ii) da
+        // auditoria: mudava os classificadores de cor e deslocava a máscara).
+        // NÃO EXISTE FALLBACK: frame/perna sem região autorada → máscara
+        // VAZIA → overlay transparente → nada é recolorido (regra 0.0.1352).
+        const socksLayers = buildSocksProductionLayers(
           f,
           sheet.cellW,
           sheet.cellH,
-          img.data,
+          src.data,
         )
-        for (let i = 0; i < authoredSocks.length; i++)
-          if (authoredSocks[i]) socksMaskPixels++
-        recolorWithMask(img.data, authoredSocks, socks)
+        for (let i = 0; i < socksLayers.mask.length; i++)
+          if (socksLayers.mask[i]) socksMaskPixels++
+        const layer = new ImageData(
+          new Uint8ClampedArray(src.data),
+          sheet.cellW,
+          sheet.cellH,
+        )
+        // A camada mantém SOMENTE os px da máscara de meiões; o resto vira
+        // transparente (a chuteira e a pele NÃO estão na camada — blindadas).
+        for (let i = 0; i < socksLayers.mask.length; i++) {
+          if (socksLayers.mask[i]) continue
+          layer.data[i * 4] = 0
+          layer.data[i * 4 + 1] = 0
+          layer.data[i * 4 + 2] = 0
+          layer.data[i * 4 + 3] = 0
+        }
+        recolorWithMask(layer.data, socksLayers.mask, socks)
+        // Compõe a camada recolorida POR CIMA do sprite base — os px fora da
+        // máscara permanecem byte a byte os do sprite original (Caminho B).
+        cctx.putImageData(img, 0, 0)
+        cctx.putImageData(layer, 0, 0)
+        return c
       }
     }
     cctx.putImageData(img, 0, 0)
@@ -267,7 +297,7 @@ export async function getRecoloredFrames(
     source: {
       shirt: "uniform-mask.ts (computePieceMask — aprovada)",
       shorts: "uniform-mask.ts (computePieceMask — aprovada)",
-      socks: "uniform-socks-masks.ts (authoredSocksMaskForFrame)",
+      socks: `uniform-socks-produce.ts (CAMINHO B — buildSocksProductionLayers ${SOCKS_MASK_VERSION}, camada overlay sobre buffer original)`,
     },
     maskPixels: {
       shirt: -1,
