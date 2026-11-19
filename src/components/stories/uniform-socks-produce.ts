@@ -51,7 +51,7 @@ import {
 } from "./uniform-socks-measure"
 
 /** Versão da construção da máscara — parte da chave do cache de frames. */
-export const SOCKS_MASK_VERSION = "mv-socks-2a-identidade-2"
+export const SOCKS_MASK_VERSION = "mv-socks-2a-tecido-integral"
 
 /** Camadas de UMA perna de UM frame (alias nomeado à prova de formatter). */
 export type SocksProductionLegLayers = {

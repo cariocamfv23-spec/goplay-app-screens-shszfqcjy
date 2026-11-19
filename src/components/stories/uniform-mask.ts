@@ -323,6 +323,28 @@ const SOCKS_FLARE_RATIO = 1.3
 const SOCKS_FLARE_MIN_ROWS = 2
 
 /**
+ * HOTFIX 0.0.1364 (calção→meião) — costura calção/meião, fração da célula:
+ * topo MEDIDO do tecido do meião (y≈0.680 em todos os frames — dados de
+ * runtime do /debug/avatar-mask). O recolor do calção NUNCA desce além dela.
+ */
+export const SHORTS_SEAM_FRACTION = 0.68
+
+/**
+ * HOTFIX 0.0.1364 — corte DURO da máscara do calção na costura: apaga toda
+ * máscara com centro de pixel em y ≥ SHORTS_SEAM_FRACTION da célula. O flood
+ * fill (com ponte) atravessava a costura calção→meião→chuteira — regiões
+ * contíguas de roxo — e a máscara do calção descia sobre meião e chuteira.
+ * O corte é posicional e incondicional: o meião pertence à construção única
+ * de meiões (uniform-socks-produce.ts), nunca à máscara do calção.
+ */
+function applyShortsSeamCut(mask: Uint8Array, w: number, h: number): void {
+  for (let y = 0; y < h; y++) {
+    if ((y + 0.5) / h < SHORTS_SEAM_FRACTION) continue
+    for (let x = 0; x < w; x++) mask[y * w + x] = 0
+  }
+}
+
+/**
  * Calcula a máscara da peça em UM frame (3ª geração):
  * 1. sementes = pixels que passam na janela de cor relaxada + Y-range +
  *    não-exclusão dura + alfa (o que recusa pele/fundo/sombras);
@@ -415,7 +437,18 @@ export function computePieceMask(
   // Passo 4: preenchimento de bolsões fechados dentro do blob.
   fillEnclosedHoles(mask, w, h)
 
-  // Passo 5 (SÓ meiões): limite morfológico por perna (freio de segurança)
+  // Passo 5 (SÓ calção — HOTFIX 0.0.1364): TETO DURO na costura
+  // calção→meião. Calção e meião são ambos ROXOS (mesma
+  // PURPLE_WINDOW), contíguos no sprite — o flood fill do calção
+  // (semeado até y=0.66) VAZAVA pela costura e descia sobre o meião e
+  // a chuteira (evidência: painel "Calção recolorido" do
+  // /debug/avatar-mask pintando meião+chuteira). Limite duro: nenhum
+  // pixel do calção fica em y ≥ 0.680 da célula (o topo MEDIDO do
+  // tecido do meião em TODOS os 16 frames). Pixel de dúvida na
+  // fronteira fica FORA.
+  if (piece === "shorts") applyShortsSeamCut(mask, w, h)
+
+  // Passo 6 (SÓ meiões): limite morfológico por perna (freio de segurança)
   // + corte por alargamento medido — a fronteira tecido→chuteira sai do
   // próprio frame (a janela de cor não separa as duas peças).
   if (piece === "socks") {
