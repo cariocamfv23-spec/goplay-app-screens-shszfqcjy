@@ -210,12 +210,26 @@ export function CreateStoryDialog({
     setPhotoTouched(true)
   }
 
-  /** Publica a transformação da foto como elemento type="photo". */
-  const buildElementsForPublish = (): StoryCreativeElement[] => {
+  /**
+   * Publica a transformação da foto como elemento type="photo".
+   * composed=true (imagens): a mídia publicada JÁ É o canvas 9:16 composto
+   * com a transformação aplicada — o visualizador não a reaplica.
+   */
+  const buildElementsForPublish = (
+    composed: boolean,
+  ): StoryCreativeElement[] => {
     const others = elements.filter((e) => e.type !== "photo")
-    if (!photoTouched) return others
+    if (!photoTouched) {
+      // Mesmo sem gesto, a imagem sai composta (canvas 9:16 padrão).
+      return composed
+        ? [{ ...createPhotoElement(-1), composed: true, layerOrder: 0 }]
+        : others
+    }
     const photoEl = createPhotoElement(-1)
-    return [{ ...photoEl, ...photoTransform, layerOrder: -1 }, ...others]
+    return [
+      { ...photoEl, ...photoTransform, composed, layerOrder: -1 },
+      ...others,
+    ]
   }
 
   const addTextElement = () => {
@@ -357,17 +371,40 @@ export function CreateStoryDialog({
 
       if (!isVideo) {
         setProgressStep("compressing")
-        const { compressImage } = await import("@/lib/chat-media-upload")
-        payload = await compressImage(file, {
-          maxWidth: 1080,
-          maxHeight: 1080,
-          quality: 0.8,
-        })
-        thumbBlob = await compressImage(file, {
-          maxWidth: 200,
-          maxHeight: 200,
-          quality: 0.7,
-        })
+        // Postagem PADRÃO 9:16 (1080×1920): a imagem publicada é um canvas
+        // composto — fundo desfocado cobrindo TODO o quadro + foto completa
+        // (contain) com a transformação ajustada no editor. Igual a redes
+        // sociais: proporção fixa, sem faixa preta e sem sair na proporção
+        // da foto original. Fallback: compressImage comum (proporção da foto).
+        try {
+          const { renderStoryImageBlob, renderStoryThumbBlob } = await import(
+            "./story-canvas-render"
+          )
+          payload = await renderStoryImageBlob({
+            src: previewUrl,
+            transform: photoTouched ? photoTransform : null,
+          })
+          thumbBlob = await renderStoryThumbBlob({
+            src: previewUrl,
+            transform: photoTouched ? photoTransform : null,
+          })
+        } catch (composeErr) {
+          console.warn(
+            "[CreateStoryDialog] Composição 9:16 indisponível, usando foto original:",
+            composeErr,
+          )
+          const { compressImage } = await import("@/lib/chat-media-upload")
+          payload = await compressImage(file, {
+            maxWidth: 1080,
+            maxHeight: 1080,
+            quality: 0.8,
+          })
+          thumbBlob = await compressImage(file, {
+            maxWidth: 200,
+            maxHeight: 200,
+            quality: 0.7,
+          })
+        }
       }
 
       const { error: publishError } = await storiesService.publishStory({
@@ -378,7 +415,9 @@ export function CreateStoryDialog({
         sport,
         visibility,
         thumbBlob,
-        elements: buildElementsForPublish(),
+        elements: buildElementsForPublish(
+          !isVideo, // imagens saem compostas em canvas 9:16 (1080×1920)
+        ),
         onProgress: (step) =>
           setProgressStep(step === "uploading" ? "uploading" : step),
       })

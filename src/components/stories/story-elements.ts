@@ -39,6 +39,12 @@ export interface StoryCreativeElement {
   layerOrder: number
   content: string
   styles?: StoryTextStyles
+  /**
+   * Somente type="photo": true quando a imagem publicada JÁ É o canvas 9:16
+   * composto (fundo blur total + foto contain com a transformação aplicada).
+   * O visualizador NÃO reaplica a transformação (seria dobrar o deslocamento).
+   */
+  composed?: boolean
 }
 
 /** Campos exclusivos do Motion Avatar (Etapa 1, PoC). */
@@ -354,6 +360,8 @@ export function sanitizeStoryElements(
     if (type === "photo") {
       // Foto manipulada por gestos (padrão Instagram): apenas a transformação
       // é persistida — o conteúdo é a própria mídia do story, não um texto.
+      // composed: a mídia publicada JÁ É o canvas 9:16 composto (0.0.1368) —
+      // o visualizador não reaplica a transformação (evita deslocamento duplo).
       const photoRawId = typeof r.id === "string" ? r.id.slice(0, 64) : ""
       out.push({
         id: /^[A-Za-z0-9_-]+$/.test(photoRawId) ? photoRawId : makeId(),
@@ -366,6 +374,7 @@ export function sanitizeStoryElements(
         scale: clampNum(r.scale, 0.5, 4, 1),
         layerOrder: clampNum(r.layerOrder, 0, 100000, 0),
         content: "",
+        composed: r.composed === true,
       })
       continue
     }

@@ -574,18 +574,27 @@ export function StoryViewerModal({
               const photoEl = currentStory.elements?.find(
                 (e) => e.type === "photo",
               )
-              const mediaStyle: React.CSSProperties | undefined = photoEl
-                ? {
-                    transform: `translate(calc(-50% + ${(photoEl.x - 0.5) * 100}%), calc(-50% + ${(photoEl.y - 0.5) * 100}%)) rotate(${photoEl.rotationDeg}deg) scale(${photoEl.scale})`,
-                  }
-                : undefined
+              // composed (0.0.1368): a imagem publicada JÁ É o canvas 9:16
+              // composto (fundo blur total + foto contain já transformada) —
+              // reaplicar a transformação dobraria o deslocamento. A mídia é
+              // exibida pura, cobrindo o quadro.
+              const composed = photoEl?.composed === true
+              const mediaStyle: React.CSSProperties | undefined =
+                photoEl && !composed
+                  ? {
+                      transform: `translate(calc(-50% + ${(photoEl.x - 0.5) * 100}%), calc(-50% + ${(photoEl.y - 0.5) * 100}%)) rotate(${photoEl.rotationDeg}deg) scale(${photoEl.scale})`,
+                    }
+                  : undefined
               // Enquadramento "fit" (igual ao editor, padrão WhatsApp): a foto
               // aparece COMPLETA (object-contain), sem cortar laterais; o fundo
               // vazio recebe a própria foto desfocada — o que se vê no editor
-              // é exatamente o que é publicado.
-              const mediaClass = photoEl
-                ? "absolute left-1/2 top-1/2 h-full w-full object-contain will-change-transform"
-                : "w-full h-full object-contain"
+              // é exatamente o que é publicado. Mídia composta (composed) usa
+              // o mesmo contain: a imagem JÁ é 9:16 e o div blur atrás cobre
+              // qualquer diferença de proporção da tela (sem faixa preta).
+              const mediaClass =
+                photoEl && !composed
+                  ? "absolute left-1/2 top-1/2 h-full w-full object-contain will-change-transform"
+                  : "w-full h-full object-contain"
               return (
                 <>
                   {!isVideo && (
