@@ -8,6 +8,10 @@
  * - Duplo toque só dispara no 1º dedo — o POUSAR do 2º dedo nunca reseta;
  * - Mouse: roda do mouse = escala.
  *
+ * Enquadramento "fit" (estilo WhatsApp/Instagram): a foto aparece COMPLETA
+ * dentro do quadro 9:16 (object-contain) — nada é cortado. As laterais vazias
+ * mostram a própria foto desfocada (fundo blur), igual no visualizador.
+ *
  * O DOWN do 1º dedo vem do handler React; os MOVES/UPS (e o DOWN do 2º dedo,
  * mesmo pousando sobre uma figurinha) são processados em listeners de WINDOW —
  * é isso que garante a pinça de dois dedos em qualquer posição.
@@ -26,7 +30,7 @@ export interface PhotoTransform {
   /** Posição do centro da foto, normalizada 0..1 relativa ao frame. */
   x: number
   y: number
-  /** Multiplicador de tamanho em relação ao ajuste inicial (cover). */
+  /** Multiplicador de tamanho em relação ao ajuste inicial (fit: foto completa). */
   scale: number
   /** Rotação em graus (-180..180). */
   rotationDeg: number
@@ -404,6 +408,17 @@ export function StoryPhotoLayer({
       onPointerCancel={handlePointerUp}
       onDoubleClick={handleDoubleClick}
     >
+      {/* Fundo do modo "fit": a própria foto desfocada preenche o quadro
+          inteiro atrás da foto nítida (estilo WhatsApp/redes sociais). */}
+      {!isVideo && (
+        <img
+          src={src}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          className="pointer-events-none absolute inset-0 h-full w-full select-none scale-125 object-cover brightness-[0.55] blur-2xl"
+        />
+      )}
       <div
         className="absolute left-1/2 top-1/2 h-full w-full will-change-transform"
         style={{
@@ -415,14 +430,14 @@ export function StoryPhotoLayer({
             src={src}
             muted
             playsInline
-            className="pointer-events-none h-full w-full select-none object-cover"
+            className="pointer-events-none h-full w-full select-none object-contain"
           />
         ) : (
           <img
             src={src}
             alt=""
             draggable={false}
-            className="pointer-events-none h-full w-full select-none object-cover"
+            className="pointer-events-none h-full w-full select-none object-contain"
           />
         )}
       </div>

@@ -579,30 +579,46 @@ export function StoryViewerModal({
                     transform: `translate(calc(-50% + ${(photoEl.x - 0.5) * 100}%), calc(-50% + ${(photoEl.y - 0.5) * 100}%)) rotate(${photoEl.rotationDeg}deg) scale(${photoEl.scale})`,
                   }
                 : undefined
+              // Enquadramento "fit" (igual ao editor, padrão WhatsApp): a foto
+              // aparece COMPLETA (object-contain), sem cortar laterais; o fundo
+              // vazio recebe a própria foto desfocada — o que se vê no editor
+              // é exatamente o que é publicado.
               const mediaClass = photoEl
-                ? "absolute left-1/2 top-1/2 h-full w-full object-cover will-change-transform"
-                : "w-full h-full object-contain sm:object-cover"
-              return isVideo ? (
-                <video
-                  ref={videoRef}
-                  src={currentStory.image}
-                  autoPlay={!portalActive}
-                  playsInline
-                  muted
-                  onLoadedMetadata={handleVideoLoadedMetadata}
-                  onCanPlay={() => setMediaReady(true)}
-                  onEnded={handleVideoEnded}
-                  className={mediaClass}
-                  style={mediaStyle}
-                />
-              ) : (
-                <img
-                  src={currentStory.image}
-                  alt={`Story de ${currentStory.user.name}`}
-                  onLoad={handleImageLoaded}
-                  className={mediaClass}
-                  style={mediaStyle}
-                />
+                ? "absolute left-1/2 top-1/2 h-full w-full object-contain will-change-transform"
+                : "w-full h-full object-contain"
+              return (
+                <>
+                  {!isVideo && (
+                    <img
+                      src={currentStory.image}
+                      alt=""
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover brightness-[0.55] blur-2xl"
+                    />
+                  )}
+                  {isVideo ? (
+                    <video
+                      ref={videoRef}
+                      src={currentStory.image}
+                      autoPlay={!portalActive}
+                      playsInline
+                      muted
+                      onLoadedMetadata={handleVideoLoadedMetadata}
+                      onCanPlay={() => setMediaReady(true)}
+                      onEnded={handleVideoEnded}
+                      className={mediaClass}
+                      style={mediaStyle}
+                    />
+                  ) : (
+                    <img
+                      src={currentStory.image}
+                      alt={`Story de ${currentStory.user.name}`}
+                      onLoad={handleImageLoaded}
+                      className={mediaClass}
+                      style={mediaStyle}
+                    />
+                  )}
+                </>
               )
             })()}
             {/* Gradientes periféricos suaves: topo para legibilidade dos controles, base para legenda. O CENTRO permanece 100% livre */}

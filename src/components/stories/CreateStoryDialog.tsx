@@ -469,43 +469,41 @@ export function CreateStoryDialog({
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="relative overflow-hidden rounded-xl border border-border bg-black/40">
-              {isVideo ? (
+            {/* Um ÚNICO campo de mídia: o quadro do editor 9:16 (mesmo do
+                visualizador). Fotos NÃO têm prévia duplicada — aparecem só
+                aqui, inteiras (modo fit). Vídeo mantém player com controles. */}
+            {isVideo && (
+              <div className="relative overflow-hidden rounded-xl border border-border bg-black/40">
                 <video
                   src={previewUrl}
                   controls
                   playsInline
                   className="max-h-72 w-full object-contain"
                 />
-              ) : (
-                <img
-                  src={previewUrl}
-                  alt="Pré-visualização do story"
-                  className="max-h-72 w-full object-contain"
-                />
-              )}
-              <Button
-                type="button"
-                size="icon"
-                variant="destructive"
-                className="absolute right-2 top-2 h-8 w-8"
-                onClick={() => {
-                  if (previewUrl) URL.revokeObjectURL(previewUrl)
-                  setFile(null)
-                  setPreviewUrl(null)
-                  setIsVideo(false)
-                  setElements([])
-                  setSelectedId(null)
-                }}
-                aria-label="Remover mídia"
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="destructive"
+                  className="absolute right-2 top-2 h-8 w-8"
+                  onClick={() => {
+                    if (previewUrl) URL.revokeObjectURL(previewUrl)
+                    setFile(null)
+                    setPreviewUrl(null)
+                    setIsVideo(false)
+                    setElements([])
+                    setSelectedId(null)
+                  }}
+                  aria-label="Remover mídia"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
 
             {/* ====== EDITOR CRIATIVO (Fase 2.4) ======
                 Frame 9:16 — MESMO aspecto do visualizador (StoryViewerModal):
-                o que o autor ajusta aqui é exatamente o que é publicado. */}
+                o que o autor ajusta aqui é exatamente o que é publicado.
+                É o ÚNICO campo da foto (sem prévia duplicada). */}
             {!publishing && (
               <div
                 className="relative mx-auto aspect-[9/16] h-96 w-auto overflow-hidden rounded-xl border border-border bg-black/40"
@@ -513,6 +511,25 @@ export function CreateStoryDialog({
                   if (e.target === e.currentTarget) setSelectedId(null)
                 }}
               >
+                {!isVideo && (
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="destructive"
+                    className="absolute right-2 top-2 z-40 h-8 w-8"
+                    onClick={() => {
+                      if (previewUrl) URL.revokeObjectURL(previewUrl)
+                      setFile(null)
+                      setPreviewUrl(null)
+                      setIsVideo(false)
+                      setElements([])
+                      setSelectedId(null)
+                    }}
+                    aria-label="Remover mídia"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                )}
                 {/* Foto manipulável por gestos diretos (padrão Instagram):
                     arrastar / pinça / girar / duplo toque — sem menus. */}
                 <StoryPhotoLayer
