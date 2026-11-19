@@ -1,4 +1,5 @@
-// v0.0.1361 — fechamento 2A: types.ts reescrito na forma estável à prova de
-// formatter (Functions multilinha com "// formatter-proof"); nenhum outro
-// arquivo tocado. Máscaras de meiões intocadas desde 0.0.1360.
-export const APP_VERSION: string = "v0.0.1361"
+// v0.0.1363 — 2A identidade: render de meiões usa EXATAMENTE a operação que a
+// validação do /debug/avatar-mask aplica (recolorWithMask da construção única
+// in place sobre o buffer original; putImageData de overlay abolido). Sintaxe
+// de uniform-socks-audit.ts restaurada (interface nomeada FabricMeasure).
+export const APP_VERSION: string = "v0.0.1363"

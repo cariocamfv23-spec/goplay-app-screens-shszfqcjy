@@ -201,6 +201,15 @@ function bboxOf(
  * linhas da banda, px totais e px DESCOBERTOS no miolo (sem as linhas de
  * borda anti-aliased — desempate do projeto: borda fica fora).
  */
+/** Medida do tecido de uma janela (intermediário nomeado: o formatter do QA
+ * colapsa tipos de objeto inline, removendo os separadores). */
+interface FabricMeasure {
+  top: number | null
+  bottom: number | null
+  rows: number
+  uncovered: number
+}
+
 function measureFabricRows(
   data: Uint8ClampedArray,
   mask: Uint8Array,
@@ -208,7 +217,7 @@ function measureFabricRows(
   h: number,
   x0: number,
   x1: number,
-): { top: number | null bottom: number | null rows: number uncovered: number } {
+): FabricMeasure {
   const yStart = Math.floor(0.68 * h)
   const counts: number[] = []
   for (let y = yStart; y < h; y++) {
@@ -559,5 +568,5 @@ export async function auditSocksAllFrames(): Promise<{
   lines.push(
     `IDENTIDADE 0.0.1362: a máscara auditada É buildSocksProductionLayers (uniform-socks-produce.ts) — a MESMA chamada pela recoloração de produção em uniform-recolor.ts, sobre o buffer ORIGINAL do frame.`,
   )
-  return { frames, summary, hardCheckPassed, totalViolations }
+  return { frames, summary: lines.join("\n"), hardCheckPassed, totalViolations }
 }

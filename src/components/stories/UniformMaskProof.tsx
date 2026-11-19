@@ -39,6 +39,7 @@ import { SOCKS_BOOT_CEILING } from "./uniform-socks-masks"
 import { getLastRecolorInvocation } from "./uniform-recolor"
 import { measureSocksCoverageAllFrames } from "./uniform-socks-fabric"
 import { proveSocksIdentity, type SocksIdentityProof } from "./uniform-identity"
+import { authoredSocksMaskForFrame } from "./uniform-socks-produce"
 
 const PIECES: UniformPieceKey[] = ["shirt", "shorts", "socks"]
 
@@ -147,6 +148,7 @@ export default function UniformMaskProof() {
   const [socksAuditFrames, setSocksAuditFrames] =
     useState<SocksHardCheckFrame[] | null>(null)
   const [socksAuditPassed, setSocksAuditPassed] = useState<boolean | null>(null)
+  const [identity, setIdentity] = useState<SocksIdentityProof | null>(null)
   const [evidence, setEvidence] = useState<string>("")
   const [error, setError] = useState<string | null>(null)
   const [recolorInfo, setRecolorInfo] = useState<string | null>(null)
@@ -257,6 +259,16 @@ export default function UniformMaskProof() {
         const coverage = await measureSocksCoverageAllFrames()
         if (cancelled) return
         setSocksCoverage(coverage)
+
+        // 0.0.1362 — PROVA DE IDENTIDADE: o que o RENDER DE PRODUÇÃO usa
+        // (getRecoloredFrames — a MESMA função do editor/seletor/animação,
+        // com o Caminho B e o cache LRU) vs o que esta validação aplica
+        // (máscara da construção única sobre o buffer original). Divergência
+        // em 1 px que seja = IDENTIDADE FALHOU, visível frame a frame.
+        const identityProof = await proveSocksIdentity()
+        if (cancelled) return
+        setIdentity(identityProof)
+
         const inv = getLastRecolorInvocation()
         setRecolorInfo(
           inv
@@ -550,6 +562,66 @@ export default function UniformMaskProof() {
                   : "✗ NÃO PRONTO — alguma das 32 entradas (16 frames × 2 pernas) falhou: corrigir os polígonos até as duas condições ficarem verdes em todas."}
               </p>
             )}
+
+          {/* 0.0.1362 — PROVA DE IDENTIDADE: banner único + comparação
+              visual por frame (verificação vs PRODUÇÃO real). */}
+          {identity === null ? (
+            <p className="mt-6 text-xs text-zinc-500">
+              provando identidade (render de produção vs verificação)…
+            </p>
+          ) : (
+            <>
+              <h2 className="mt-6 text-sm font-bold">
+                PROVA DE IDENTIDADE — render de PRODUÇÃO (getRecoloredFrames, o
+                MESMO que o editor/animação usam) vs VERIFICAÇÃO (máscara da
+                construção única sobre o buffer original)
+              </h2>
+              <p
+                className={`mt-2 rounded-lg border p-3 text-sm font-bold ${
+                  identity.ok
+                    ? "border-emerald-600 bg-emerald-950/40 text-emerald-300"
+                    : "border-red-500 bg-red-950/40 text-red-300"
+                }`}
+              >
+                {identity.ok
+                  ? "✓ IDENTIDADE OK — os 16 frames do render de produção são bit a bit o que esta validação aplica: o que o editor pinta É o que o painel valida (meião, nunca chuteira)."
+                  : `✗ IDENTIDADE FALHOU — ${identity.totalDiffFrames} frame(s) divergem (${identity.totalDiffPixels} px). O debug valida UMA coisa e o render pinta OUTRA: corrigir o render até zerar.`}
+              </p>
+              <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-8">
+                {identity.frames.map((fr) => (
+                  <div key={fr.frame}>
+                    <div
+                      className={`rounded-lg border-2 p-0.5 ${
+                        fr.diffPixels === 0
+                          ? "border-emerald-600"
+                          : "border-red-500"
+                      }`}
+                    >
+                      <Cell
+                        canvas={fr.verification}
+                        label={`#${fr.frame} verificação`}
+                      />
+                      <Cell
+                        canvas={fr.production}
+                        label={`#${fr.frame} produção`}
+                      />
+                    </div>
+                    <p
+                      className={`mt-0.5 text-center text-[10px] font-bold ${
+                        fr.diffPixels === 0
+                          ? "text-emerald-400"
+                          : "text-red-400"
+                      }`}
+                    >
+                      {fr.diffPixels === 0
+                        ? "idênticos"
+                        : `${fr.diffPixels} px divergentes`}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
 
           <h2 className="mt-6 text-sm font-bold">
             CAMINHO REAL — o que a recoloração de PRODUÇÃO usou na última

@@ -237,17 +237,17 @@ export async function getRecoloredFrames(
       if (shorts !== ORIGINAL_SLOT)
         recolorWithMask(img.data, sheet.masks.shorts[f], shorts)
       if (socks !== ORIGINAL_SLOT) {
-        // CAMINHO B (0.0.1362, autorizado pelo usuário): o meião é recolorido
-        // como CAMADA (sprite-overlay) — extrai os px do meião do frame
-        // ORIGINAL para um canvas overlay próprio, recolore SÓ a camada e
-        // compõe por cima do sprite base. O sprite base NUNCA é pintado pelo
-        // recolor de meiões: por construção, chuteira/joelho/pele do sprite
-        // base permanecem intocados, mesmo se a máscara errar. A construção
-        // ÚNICA (uniform-socks-produce.ts) opera sobre o buffer ORIGINAL —
-        // JAMAIS sobre o buffer já recolorido de camisa/calção (bug (ii) da
-        // auditoria: mudava os classificadores de cor e deslocava a máscara).
-        // NÃO EXISTE FALLBACK: frame/perna sem região autorada → máscara
-        // VAZIA → overlay transparente → nada é recolorido (regra 0.0.1352).
+        // IDENTIDADE 0.0.1363: o render usa EXATAMENTE a mesma operação que a
+        // validação do /debug/avatar-mask aplica — recolorWithMask da
+        // construção ÚNICA (buildSocksProductionLayers, uniform-socks-produce)
+        // IN PLACE sobre a CÓPIA do buffer ORIGINAL do frame. A antiga
+        // composição por camada (putImageData do overlay) SUBSTITUÍA os px do
+        // sprite base por alpha 0 fora da máscara — apagava o corpo e gerava
+        // divergência prova↔produção. Aqui: px fora da máscara permanecem
+        // byte a byte os do sprite original (a chuteira NÃO está na máscara —
+        // blindada por cor + geografia na construção única). NÃO EXISTE
+        // FALLBACK: frame/perna sem região autorada → máscara VAZIA → nada é
+        // recolorido (regra 0.0.1352).
         const socksLayers = buildSocksProductionLayers(
           f,
           sheet.cellW,
@@ -256,25 +256,8 @@ export async function getRecoloredFrames(
         )
         for (let i = 0; i < socksLayers.mask.length; i++)
           if (socksLayers.mask[i]) socksMaskPixels++
-        const layer = new ImageData(
-          new Uint8ClampedArray(src.data),
-          sheet.cellW,
-          sheet.cellH,
-        )
-        // A camada mantém SOMENTE os px da máscara de meiões; o resto vira
-        // transparente (a chuteira e a pele NÃO estão na camada — blindadas).
-        for (let i = 0; i < socksLayers.mask.length; i++) {
-          if (socksLayers.mask[i]) continue
-          layer.data[i * 4] = 0
-          layer.data[i * 4 + 1] = 0
-          layer.data[i * 4 + 2] = 0
-          layer.data[i * 4 + 3] = 0
-        }
-        recolorWithMask(layer.data, socksLayers.mask, socks)
-        // Compõe a camada recolorida POR CIMA do sprite base — os px fora da
-        // máscara permanecem byte a byte os do sprite original (Caminho B).
+        recolorWithMask(img.data, socksLayers.mask, socks)
         cctx.putImageData(img, 0, 0)
-        cctx.putImageData(layer, 0, 0)
         return c
       }
     }
