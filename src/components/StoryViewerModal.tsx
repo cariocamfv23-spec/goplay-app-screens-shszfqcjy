@@ -589,11 +589,21 @@ export function StoryViewerModal({
               return (
                 <>
                   {!isVideo && (
-                    <img
-                      src={currentStory.image}
-                      alt=""
+                    <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover brightness-[0.55] blur-2xl"
+                      className="pointer-events-none absolute select-none"
+                      style={{
+                        top: -64,
+                        left: -64,
+                        right: -64,
+                        bottom: -64,
+                        backgroundColor: "#101013",
+                        backgroundImage: `url("${currentStory.image}")`,
+                        backgroundSize: "cover",
+                        backgroundPosition: "center",
+                        filter: "blur(28px) brightness(0.65) saturate(1.15)",
+                        transform: "translateZ(0)",
+                      }}
                     />
                   )}
                   {isVideo ? (

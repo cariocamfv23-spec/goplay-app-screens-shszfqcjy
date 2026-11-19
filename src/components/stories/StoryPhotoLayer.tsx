@@ -409,14 +409,30 @@ export function StoryPhotoLayer({
       onDoubleClick={handleDoubleClick}
     >
       {/* Fundo do modo "fit": a própria foto desfocada preenche o quadro
-          inteiro atrás da foto nítida (estilo WhatsApp/redes sociais). */}
+          INTEIRO atrás da foto nítida (estilo WhatsApp/redes sociais) — sem
+          NENHUMA faixa preta.
+          Implementação: DIV com background-image "cover" EXPANDIDO para fora
+          do quadro (inset negativo de 64px). Assim o degradê natural do filtro
+          de blur nas bordas acontece FORA do quadro visível — antes, um <img>
+          com inset-0 + filter + scale-125 deixava a borda do raster sem
+          pintura em alguns Androids (faixa preta no topo). Sem transform de
+          escala: o layer é rasterizado uma única vez e cobre sempre. */}
       {!isVideo && (
-        <img
-          src={src}
-          alt=""
+        <div
           aria-hidden="true"
-          draggable={false}
-          className="pointer-events-none absolute inset-0 h-full w-full select-none scale-125 object-cover brightness-[0.55] blur-2xl"
+          className="pointer-events-none absolute select-none"
+          style={{
+            top: -64,
+            left: -64,
+            right: -64,
+            bottom: -64,
+            backgroundColor: "#101013",
+            backgroundImage: `url("${src}")`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            filter: "blur(28px) brightness(0.65) saturate(1.15)",
+            transform: "translateZ(0)",
+          }}
         />
       )}
       <div
