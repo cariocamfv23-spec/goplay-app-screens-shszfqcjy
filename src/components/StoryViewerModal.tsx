@@ -18,6 +18,7 @@ import {
 } from "@/services/stories"
 import type { StoryCreativeElement } from "@/components/stories/story-elements"
 import { StoryCreativeRenderer } from "@/components/stories/StoryCreativeRenderer"
+import { BlurredPhotoBg } from "@/components/stories/BlurredPhotoBg"
 import { chatService } from "@/services/chat"
 import { moderationService } from "@/services/moderation"
 
@@ -597,24 +598,7 @@ export function StoryViewerModal({
                   : "w-full h-full object-contain"
               return (
                 <>
-                  {!isVideo && (
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute select-none"
-                      style={{
-                        top: -64,
-                        left: -64,
-                        right: -64,
-                        bottom: -64,
-                        backgroundColor: "#101013",
-                        backgroundImage: `url("${currentStory.image}")`,
-                        backgroundSize: "cover",
-                        backgroundPosition: "center",
-                        filter: "blur(28px) brightness(0.65) saturate(1.15)",
-                        transform: "translateZ(0)",
-                      }}
-                    />
-                  )}
+                  {!isVideo && <BlurredPhotoBg src={currentStory.image} />}
                   {isVideo ? (
                     <video
                       ref={videoRef}

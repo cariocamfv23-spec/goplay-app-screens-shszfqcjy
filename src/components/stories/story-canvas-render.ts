@@ -5,9 +5,10 @@
  * (proporção exata 9:16), independente da proporção da foto original —
  * o padrão de rede social (Instagram/WhatsApp). Composição idêntica ao
  * editor (WYSIWYG):
- * 1. fundo desfocado da própria foto cobrindo 100% do canvas (técnica do
- *    editor: desenho "cover" EXPANDIDO para fora do quadro, para o degradê
- *    do blur não deixar borda sem pintura — nunca faixa preta);
+ * 1. fundo PRÉ-DESFOCADO EM CANVAS da própria foto cobrindo 100% do canvas
+ *    (a MESMA data-URL do editor/visualizador — sem ctx.filter/blur, sem
+ *    bleed/expansão: pinta o quadro inteiro por construção, nunca faixa
+ *    preta e nada vaza para fora);
  * 2. foto nítida completa (contain) sobre o fundo, com a transformação
  *    persistida do elemento (x/y do centro, escala, rotação);
  * 3. compressão final do canvas em JPEG de qualidade alta.
@@ -18,15 +19,12 @@
 
 import type { PhotoTransform } from "./StoryPhotoLayer"
 import { DEFAULT_PHOTO_TRANSFORM } from "./StoryPhotoLayer"
+import { getBlurredPhotoBg } from "./blurred-photo-bg"
+import { drawBlurredPhotoBackground } from "./BlurredPhotoBg"
 
 /** Canvas de saída padrão de story (9:16), igual Instagram/WhatsApp. */
 export const STORY_CANVAS_WIDTH = 1080
 export const STORY_CANVAS_HEIGHT = 1920
-
-/** Expansão do fundo blur fora do quadro, em px do canvas (≈64px do editor). */
-const BLUR_BLEED_FRACTION = 0.06
-/** Blur do fundo em px do canvas (equivalente visual ao blur(28px) do editor). */
-const BLUR_PX = 64
 
 const clamp = (v: number, min: number, max: number) =>
   Math.min(max, Math.max(min, v))
@@ -75,45 +73,6 @@ function canvasToBlob(
     )
   })
 }
-
-/**
- * Desenha o FUNDO desfocado cobrindo o canvas INTEIRO, pela mesma técnica do
- * editor (StoryPhotoLayer): desenho "cover" EXPANDIDO para fora do quadro
- * (bleed), de modo que o degradê do filtro de blur aconteça FORA da área
- * visível — o canvas nunca fica com borda/faixa sem pintura.
- */
-function drawBlurredCoverBackground(
-  ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement,
-  width: number,
-  height: number,
-): void {
-  // Base sólida primeiro: se o blur falhar em algum raster, não há transparente.
-  ctx.save()
-  ctx.fillStyle = "#101013"
-  ctx.fillRect(0, 0, width, height)
-
-  const bleed = Math.round(Math.min(width, height) * BLUR_BLEED_FRACTION)
-  const boxW = width + bleed * 2
-  const boxH = height + bleed * 2
-
-  // Escala "cover" da caixa expandida (cobre 100%, corta o excedente).
-  const scale = Math.max(boxW / img.width, boxH / img.height)
-  const dw = img.width * scale
-  const dh = img.height * scale
-  const dx = (width - dw) / 2
-  const dy = (height - dh) / 2
-
-  ctx.filter = `blur(${BLUR_PX}px) brightness(0.65) saturate(1.15)`
-  try {
-    ctx.drawImage(img, dx - bleed, dy - bleed, dw + bleed * 2, dh + bleed * 2)
-  } catch {
-    /* canvas já está pintado com a base sólida */
-  }
-  ctx.filter = "none"
-  ctx.restore()
-}
-
 /**
  * Desenha a FOTO NÍTIDA completa (contain) sobre o fundo, aplicando a
  * transformação persistida do editor — a MESMA matemática do StoryPhotoLayer
@@ -165,6 +124,10 @@ export async function renderStoryImageBlob(
   } = input
 
   const img = await loadImage(src)
+  // Fundo pré-desfocado: a MESMA imagem (data-URL em cache) do editor e do
+  // visualizador — WYSIWYG total e determinístico em qualquer aparelho.
+  const bgUrl = await getBlurredPhotoBg(src)
+  const bgImage = await loadImage(bgUrl)
 
   const canvas = document.createElement("canvas")
   canvas.width = width
@@ -172,7 +135,7 @@ export async function renderStoryImageBlob(
   const ctx = canvas.getContext("2d")
   if (!ctx) throw new Error("Canvas 2D indisponível neste dispositivo.")
 
-  drawBlurredCoverBackground(ctx, img, width, height)
+  drawBlurredPhotoBackground(ctx, bgImage, width, height)
   drawStoryPhotoFrame(ctx, img, width, height, transform)
 
   return canvasToBlob(canvas, mime, quality)

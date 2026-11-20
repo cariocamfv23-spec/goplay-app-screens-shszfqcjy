@@ -24,6 +24,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 import { type StoryGestureLockRef } from "./StoryCreativeLayer"
+import { BlurredPhotoBg } from "./BlurredPhotoBg"
 
 /** Transformação da foto: posição do centro, escala e rotação. */
 export interface PhotoTransform {
@@ -408,33 +409,15 @@ export function StoryPhotoLayer({
       onPointerCancel={handlePointerUp}
       onDoubleClick={handleDoubleClick}
     >
-      {/* Fundo do modo "fit": a própria foto desfocada preenche o quadro
-          INTEIRO atrás da foto nítida (estilo WhatsApp/redes sociais) — sem
-          NENHUMA faixa preta.
-          Implementação: DIV com background-image "cover" EXPANDIDO para fora
-          do quadro (inset negativo de 64px). Assim o degradê natural do filtro
-          de blur nas bordas acontece FORA do quadro visível — antes, um <img>
-          com inset-0 + filter + scale-125 deixava a borda do raster sem
-          pintura em alguns Androids (faixa preta no topo). Sem transform de
-          escala: o layer é rasterizado uma única vez e cobre sempre. */}
-      {!isVideo && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute select-none"
-          style={{
-            top: -120,
-            left: -120,
-            right: -120,
-            bottom: -120,
-            backgroundColor: "#101013",
-            backgroundImage: `url("${src}")`,
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-            filter: "blur(28px) brightness(0.65) saturate(1.15)",
-            transform: "translateZ(0)",
-          }}
-        />
-      )}
+      {/* Fundo do modo "fit": a própria foto PRÉ-DESFOCADA EM CANVAS preenche
+          o quadro INTEIRO atrás da foto nítida (estilo WhatsApp/redes
+          sociais) — sem NENHUMA faixa preta e sem nada vazando para fora.
+          Sem `filter: blur` (o rasterizador do A54 amostrava o filtro de forma
+          inconsistente e o degradê morria antes de cobrir o quadro), sem
+          bleed/expansão (o bleed de 120px era o "tela ao fundo da postagem").
+          Pintura por construção: <img> inset-0 object-cover, idêntica em
+          qualquer aparelho e igual à exportação (WYSIWYG). */}
+      {!isVideo && <BlurredPhotoBg src={src} />}
       <div
         className="absolute left-1/2 top-1/2 h-full w-full will-change-transform"
         style={{
