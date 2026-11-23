@@ -1,7 +1,7 @@
-// v0.0.1370 — Fim da faixa preta: fundo do story (editor, visualizador e
-// exportação) agora é a foto PRÉ-DESFOCADA EM CANVAS (downsampling bilinear,
-// cache 1× por foto) — sem CSS `filter: blur` (amostragem inconsistente no
-// rasterizador do A54) e sem bleed/expansão (nada vaza para fora do quadro,
-// "tela ao fundo da postagem"). Foto nítida fica CENTRADA (contain, x/y 0.5)
-// e a exportação sai 1080×1920 idêntica ao editor (WYSIWYG).
-export const APP_VERSION: string = "v0.0.1370"
+// v0.0.1371 — Lote 1 multiesportivo: Basquete, Vôlei e Tênis entram no
+// catálogo MOTION_AVATARS (futebolista preservado intacto, buster mv-1362).
+// Picker corrigido: insere o avatar SELECIONADO (não mais MOTION_AVATARS[0]),
+// usa a animationId do avatar e anima APENAS o card selecionado (demais em
+// frame 0 estático — menos rAF/GPU no A54). Novos avatares entram SEM recolor
+// de uniforme (2A continua exclusiva do futebolista).
+export const APP_VERSION: string = "v0.0.1371"

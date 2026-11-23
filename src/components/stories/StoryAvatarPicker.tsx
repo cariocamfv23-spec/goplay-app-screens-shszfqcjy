@@ -144,7 +144,15 @@ export function StoryAvatarPicker({
     setHexDraft((prev) => ({ ...prev, [piece]: "" }))
   }
 
-  const first = MOTION_AVATARS[0]
+  // Seleção explícita (Lote 1): o botão "Inserir no Story" insere EXATAMENTE
+  // o avatar selecionado (não mais MOTION_AVATARS[0]) e a prévia animada roda
+  // APENAS no card selecionado — os demais exibem o frame 0 estático.
+  const first = MOTION_AVATARS[0] ?? null
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const selected = useMemo(
+    () => MOTION_AVATARS.find((a) => a.id === selectedId) ?? null,
+    [selectedId],
+  )
   const previewUniform = useMemo(() => uniform, [uniform])
 
   const isValidHex = (v: string) => /^#[0-9a-fA-F]{6}$/.test(v)
@@ -178,66 +186,77 @@ export function StoryAvatarPicker({
               Nenhum Motion Avatar disponível
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              O catálogo está aguardando o sprite sheet oficial do futebolista
-              (PNG/WebP com transparência real, 12–16 frames em grade regular).
+              O catálogo está aguardando os sprite sheets oficiais (PNG/WebP com
+              transparência real, 12–16 frames em grade regular).
             </p>
           </div>
         ) : (
           <>
-            {/* ---------- Prévia animada ---------- */}
+            {/* ---------- Prévia animada (APENAS do selecionado) ---------- */}
             <div className="flex flex-col items-center gap-2">
               <div className="flex h-36 w-36 items-center justify-center rounded-xl bg-muted/40">
-                <StoryAvatarUniformSprite
-                  src={first.src}
-                  cols={first.cols}
-                  rows={first.rows}
-                  frameCount={first.frameCount}
-                  fps={first.fps}
-                  cellAspect={first.cellAspect}
-                  widthPx={128}
-                  uniform={previewUniform}
-                />
+                {selected && (
+                  <StoryAvatarUniformSprite
+                    src={selected.src}
+                    cols={selected.cols}
+                    rows={selected.rows}
+                    frameCount={selected.frameCount}
+                    fps={selected.fps}
+                    cellAspect={selected.cellAspect}
+                    widthPx={128}
+                    uniform={
+                      selected.id === "futebolista" ? previewUniform : undefined
+                    }
+                  />
+                )}
               </div>
               <span className="text-xs font-medium text-muted-foreground">
-                Prévia ao vivo — {first.label}
+                {selected
+                  ? `Prévia ao vivo — ${selected.label}`
+                  : "Toque em um personagem para ver a prévia"}
               </span>
             </div>
 
             {/* ---------- Personagens ---------- */}
             <div className="grid grid-cols-3 gap-3">
-              {MOTION_AVATARS.map((a) => (
-                <button
-                  key={a.id}
-                  type="button"
-                  className="flex flex-col items-center gap-2 rounded-xl border border-border p-3 transition-transform hover:bg-muted active:scale-95"
-                  onClick={() => {
-                    onPick(
-                      a.id,
-                      "run-with-ball",
-                      a.src,
-                      a.fps,
-                      isOriginal ? undefined : uniform,
-                    )
-                    onOpenChange(false)
-                  }}
-                >
-                  <div className="flex h-24 w-24 items-center justify-center rounded-lg bg-muted/40">
-                    <StoryAvatarUniformSprite
-                      src={a.src}
-                      cols={a.cols}
-                      rows={a.rows}
-                      frameCount={a.frameCount}
-                      fps={a.fps}
-                      cellAspect={a.cellAspect}
-                      widthPx={88}
-                      uniform={previewUniform}
-                    />
-                  </div>
-                  <span className="text-center text-[11px] font-medium leading-tight text-foreground">
-                    {a.label}
-                  </span>
-                </button>
-              ))}
+              {MOTION_AVATARS.map((a) => {
+                const isSelected = a.id === selectedId
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    className={cn(
+                      "flex flex-col items-center gap-2 rounded-xl border p-3 transition-transform hover:bg-muted active:scale-95",
+                      isSelected
+                        ? "border-primary ring-2 ring-primary/40"
+                        : "border-border",
+                    )}
+                    onClick={() => setSelectedId(a.id)}
+                  >
+                    <div className="flex h-24 w-24 items-center justify-center rounded-lg bg-muted/40">
+                      <StoryAvatarUniformSprite
+                        src={a.src}
+                        cols={a.cols}
+                        rows={a.rows}
+                        frameCount={a.frameCount}
+                        fps={a.fps}
+                        cellAspect={a.cellAspect}
+                        widthPx={88}
+                        // Correção 0.0.1371: anima APENAS o card selecionado;
+                        // os demais ficam no frame 0 estático (menos rAF/GPU
+                        // no Samsung A54 com 4 personagens).
+                        staticFrame={!isSelected}
+                        uniform={
+                          a.id === "futebolista" ? previewUniform : undefined
+                        }
+                      />
+                    </div>
+                    <span className="text-center text-[11px] font-medium leading-tight text-foreground">
+                      {a.label}
+                    </span>
+                  </button>
+                )
+              })}
             </div>
 
             {/* ---------- PERSONALIZAR UNIFORME ---------- */}
@@ -304,14 +323,20 @@ export function StoryAvatarPicker({
             <Button
               type="button"
               className="w-full rounded-xl"
+              disabled={!selected}
               onClick={() => {
-                if (!first) return
+                // Correções 0.0.1371: insere EXATAMENTE o avatar SELECIONADO
+                // (não mais MOTION_AVATARS[0]) e usa a animationId DELE —
+                // nunca mais o "run-with-ball" fixo.
+                if (!selected) return
                 onPick(
-                  first.id,
-                  "run-with-ball",
-                  first.src,
-                  first.fps,
-                  isOriginal ? undefined : uniform,
+                  selected.id,
+                  selected.animationId,
+                  selected.src,
+                  selected.fps,
+                  selected.id === "futebolista" && !isOriginal
+                    ? uniform
+                    : undefined,
                 )
                 onOpenChange(false)
               }}
