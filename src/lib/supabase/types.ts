@@ -2499,6 +2499,25 @@ export type Database = {
         }
         Returns: Json
       }
+      // formatter-proof (nested object, multilined)
+      confirm_store_external_payment: {
+        Args: {
+          p_external_reference: string
+          p_external_payment_id: string
+          p_status: string
+          p_amount_cents: number
+        }
+        Returns: Json
+      }
+      create_reserved_store_order: {
+        Args: {
+          p_external_method: string
+          p_idempotency_key: string
+          p_product_id: string
+          p_quantity: number
+        }
+        Returns: Json
+      }
       is_current_user_admin: {
         Args: never
         Returns: boolean

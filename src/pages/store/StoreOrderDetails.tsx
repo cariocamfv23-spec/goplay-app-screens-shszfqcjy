@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import {
   ArrowLeft,
@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   Clock,
 } from "lucide-react"
+import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -40,25 +41,47 @@ export default function StoreOrderDetails() {
   const [order, setOrder] = useState<StoreOrder | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [paying, setPaying] = useState(false)
+
+  const load = useCallback(async () => {
+    if (!id) return
+    setLoading(true)
+    setError(null)
+    const res = await storeService.getMyStoreOrders()
+    const found = res.data.find((o) => o.id === id) || null
+    setOrder(found)
+    setError(res.error)
+    setLoading(false)
+  }, [id])
 
   useEffect(() => {
-    let cancelled = false
-    async function load() {
-      if (!id) return
-      setLoading(true)
-      setError(null)
-      const res = await storeService.getMyStoreOrders()
-      if (cancelled) return
-      const found = res.data.find((o) => o.id === id) || null
-      setOrder(found)
-      setError(res.error)
-      setLoading(false)
-    }
     load()
-    return () => {
-      cancelled = true
+  }, [load])
+
+  // Retorno do checkout do Mercado Pago (back_urls do MP): /store/orders?pedido=...
+  // na LISTA de pedidos; aqui o deep-link direto ?order=<id> reabre o checkout
+  // se o pedido ainda estiver reservado e sem confirmação legítima.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("order") === id) {
+      window.history.replaceState({}, "", window.location.pathname)
     }
   }, [id])
+
+  const handleResumePayment = async () => {
+    if (!order || paying) return
+    setPaying(true)
+    const result = await storeService.resumeExternalPayment(order.id)
+    setPaying(false)
+    if (result.success && result.checkoutUrl) {
+      window.location.href = result.checkoutUrl
+      return
+    }
+    if (result.unavailable) {
+      toast.warning(result.message || "Pagamento externo indisponível.")
+      return
+    }
+    toast.error(result.error || "Não foi possível retomar o pagamento.")
+  }
 
   if (loading) {
     return (
@@ -210,6 +233,24 @@ export default function StoreOrderDetails() {
                 : order.external_payment_status}
             </span>
           </div>
+          {order.status === "reservado" &&
+            order.external_payment_status === "pending" && (
+              <Button
+                size="sm"
+                className="w-full mt-2"
+                onClick={handleResumePayment}
+                disabled={paying}
+              >
+                {paying ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <>
+                    <CreditCard className="h-4 w-4 mr-2" />
+                    Concluir pagamento no Mercado Pago
+                  </>
+                )}
+              </Button>
+            )}
         </CardContent>
       </Card>
     </div>

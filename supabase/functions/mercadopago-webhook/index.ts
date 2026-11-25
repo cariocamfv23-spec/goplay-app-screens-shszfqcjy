@@ -77,6 +77,257 @@ async function verifyMercadoPagoSignature(
   }
 }
 
+// ============================================================================
+// Roteamento para a Loja Oficial GoPlay (store_orders).
+// Chamado APENAS quando external_reference começa com 'store_order:' — o
+// fluxo de unlock (goplay_unlock_…) permanece exatamente como antes.
+//
+// Requisitos do usuário, atendidos AQUI:
+//  * a confirmação legítima é delegada à RPC confirm_store_external_payment
+//    (idempotente: notificação duplicada não reconfirma nem remexe estoque);
+//  * correspondência pedido↔valor↔moeda↔referência validada na RPC contra o
+//    banco (nada confiado no payload do webhook);
+//  * pendentes → nenhum movimento (pedido continua reservado);
+//  * recusado/cancelado → libera o pedido (sem estoque/carteira: nada foi
+//    debitado na reserva); reembolsado → evento + estorno só por admin;
+//  * NÃO cria créditos promocionais, saldos nem conversão de pontos.
+// ============================================================================
+async function handleStoreOrderPayment(
+  adminDb: any,
+  paymentId: string,
+  externalReference: string,
+  mpPayment: any,
+): Promise<Response> {
+  const mpStatus: string = mpPayment.status
+  const paidCents = Math.round(
+    (Number(mpPayment.transaction_amount) || 0) * 100,
+  )
+  const currency = (mpPayment.currency_id || "BRL").toUpperCase()
+
+  // Referência esperada: store_order:<order_number>
+  const expectedOrderNumber = externalReference.slice("store_order:".length)
+  const { data: orders, error: lookupErr } = await adminDb
+    .from("store_orders")
+    .select(
+      "id, order_number, status, external_payment_status, total_cents, external_payment_ref",
+    )
+    .eq("order_number", expectedOrderNumber)
+    .limit(2)
+
+  if (lookupErr) {
+    console.error(
+      "[mercadopago-webhook][store] Erro ao buscar pedido:",
+      lookupErr,
+    )
+    return new Response(JSON.stringify({ error: "Database lookup error" }), {
+      status: 500,
+      headers: { "Content-Type": "application/json", ...corsHeaders },
+    })
+  }
+
+  if (!orders || orders.length === 0) {
+    console.warn(
+      `[mercadopago-webhook][store] Nenhum pedido para '${externalReference}'.`,
+    )
+    return new Response(JSON.stringify({ received: true, not_found: true }), {
+      status: 200,
+      headers: { "Content-Type": "application/json", ...corsHeaders },
+    })
+  }
+
+  // Correspondência referência↔pedido: external_payment_ref gravado no banco
+  // tem de bater com o que veio do MP (proteção contra referência trocada).
+  const order = orders.find(
+    (o: any) => o.external_payment_ref === externalReference,
+  )
+  if (!order) {
+    console.warn(
+      `[mercadopago-webhook][store] Referência '${externalReference}' não corresponde a nenhum pedido (external_payment_ref divergente).`,
+    )
+    return new Response(
+      JSON.stringify({
+        received: true,
+        ignored: true,
+        reason: "external_reference_mismatch",
+      }),
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      },
+    )
+  }
+
+  // 1. APROVADO → confirmação idempotente via RPC (valida valor, moeda,
+  //    estado do pedido e já garante uma única confirmação/estoque).
+  if (mpStatus === "approved") {
+    const { data: confirmRes, error: confirmErr } = await adminDb.rpc(
+      "confirm_store_external_payment",
+      {
+        p_order_id: order.id,
+        p_payment_id: paymentId,
+        p_expected_total_cents: paidCents,
+        p_expected_currency: currency,
+        p_status: mpStatus,
+        p_paid_at: mpPayment.date_approved || null,
+        p_note: "Webhook MP assinado e consultado na API oficial.",
+      },
+    )
+    if (confirmErr) {
+      console.error(
+        "[mercadopago-webhook][store] Falha na confirmação:",
+        confirmErr,
+      )
+      return new Response(
+        JSON.stringify({ error: "Failed to confirm store order" }),
+        {
+          status: 500,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
+      )
+    }
+    if (!confirmRes?.success) {
+      console.warn(
+        `[mercadopago-webhook][store] Confirmação recusada (${confirmRes?.error}) para pedido ${order.order_number}.`,
+      )
+      return new Response(
+        JSON.stringify({
+          received: true,
+          rejected: true,
+          reason: confirmRes?.error || "confirmation_refused",
+          detail: confirmRes?.message || null,
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
+      )
+    }
+    console.log(
+      `[mercadopago-webhook][store] Pedido ${order.order_number}: ${
+        confirmRes.already_confirmed
+          ? "já confirmado (idempotente)"
+          : "confirmado"
+      }.`,
+    )
+    return new Response(
+      JSON.stringify({
+        received: true,
+        action: confirmRes.already_confirmed
+          ? "store_order_already_confirmed"
+          : "store_order_confirmed",
+        order_id: confirmRes.order_id,
+        order_number: confirmRes.order_number,
+        idempotent: !!confirmRes.already_confirmed,
+      }),
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      },
+    )
+  }
+
+  // 2. RECUSADO / CANCELADO → libera a reserva (sem estoque/carteira).
+  if (mpStatus === "rejected" || mpStatus === "cancelled") {
+    const { data: releaseRes, error: releaseErr } = await adminDb.rpc(
+      "release_reserved_store_order",
+      {
+        p_order_id: order.id,
+        p_terminal_status: "cancelado",
+        p_payment_id: mpStatus === "rejected" ? paymentId : null,
+        p_note:
+          mpStatus === "rejected"
+            ? "Pagamento recusado pelo gateway."
+            : "Pagamento cancelado/expirado no gateway.",
+      },
+    )
+    if (releaseErr) {
+      console.error(
+        "[mercadopago-webhook][store] Falha ao liberar pedido:",
+        releaseErr,
+      )
+      return new Response(
+        JSON.stringify({ error: "Failed to release store order" }),
+        {
+          status: 500,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
+      )
+    }
+    if (!releaseRes?.success) {
+      console.warn(
+        `[mercadopago-webhook][store] Liberação recusada (${releaseRes?.error}) para pedido ${order.order_number}.`,
+      )
+      return new Response(
+        JSON.stringify({
+          received: true,
+          rejected: true,
+          reason: releaseRes?.error || "release_refused",
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
+      )
+    }
+    return new Response(
+      JSON.stringify({
+        received: true,
+        action: releaseRes.already_cancelled
+          ? "store_order_already_cancelled"
+          : "store_order_cancelled",
+        order_id: releaseRes.order_id,
+        idempotent: !!releaseRes.already_cancelled,
+      }),
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      },
+    )
+  }
+
+  // 3. REEMBOLSADO / CHARGEBACK: um pedido já confirmado NÃO é estornado
+  //    automaticamente pelo webhook — estorno é decisão administrativa
+  //    (admin_refund_store_order). Apenas evento de rastreabilidade é gravado.
+  if (mpStatus === "refunded" || mpStatus === "charged_back") {
+    if (
+      order.status === "confirmado" &&
+      order.external_payment_status === "paid"
+    ) {
+      await adminDb.from("store_order_events").insert({
+        order_id: order.id,
+        previous_status: "confirmado",
+        new_status: "confirmado",
+        note: `Gateway reportou ${mpStatus} do pagamento ${paymentId}. Estorno administrativo pendente (não automatizado).`,
+      })
+    }
+    return new Response(
+      JSON.stringify({
+        received: true,
+        action: "store_order_refund_reported",
+        note: "Estorno administrativo manual; pedido preservado.",
+      }),
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      },
+    )
+  }
+
+  // 4. PENDENTES (pending / in_process / authorized): nenhuma movimentação —
+  //    o pedido permanece 'reservado' aguardando confirmação legítima.
+  return new Response(
+    JSON.stringify({
+      received: true,
+      action: "store_order_pending_retained",
+      mp_status: mpStatus,
+    }),
+    {
+      status: 200,
+      headers: { "Content-Type": "application/json", ...corsHeaders },
+    },
+  )
+}
+
 Deno.serve(async (req: Request) => {
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
@@ -256,7 +507,21 @@ Deno.serve(async (req: Request) => {
       auth: { persistSession: false },
     })
 
-    // 5. Look up corresponding record in unlock_payments by gateway_reference
+    // 5. ROUTING by external_reference PREFIX:
+    //    - 'store_order:'  -> Loja Oficial GoPlay (store_orders, confirmação
+    //      idempotente confirm_store_external_payment)
+    //    - anything else   -> fluxo de unlock de perfil (unlock_payments),
+    //      EXATAMENTE como antes (regressão zero).
+    if (externalReference.startsWith("store_order:")) {
+      return await handleStoreOrderPayment(
+        adminDb,
+        paymentId,
+        externalReference,
+        mpPayment,
+      )
+    }
+
+    // 5b. Look up corresponding record in unlock_payments by gateway_reference
     const { data: currentPaymentRecord, error: findPaymentErr } = await adminDb
       .from("unlock_payments")
       .select(

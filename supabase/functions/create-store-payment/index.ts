@@ -1,4 +1,5 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
+import "jsr:@supabase/functions-js/edge-runtime.d.ts"
+import { createClient } from "npm:@supabase/supabase-js@2"
 
 // ============================================================================
 // create-store-payment — Loja Oficial GoPlay (Marketplace Unificado 1.0)
@@ -16,6 +17,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? ""
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
 const MP_TOKEN = Deno.env.get("MERCADO_PAGO_ACCESS_TOKEN") ?? ""
+const APP_URL =
+  Deno.env.get("PUBLIC_APP_URL") ??
+  Deno.env.get("VITE_PUBLIC_APP_URL") ??
+  "https://goplay.app"
 const MP_BASE = "https://api.mercadopago.com"
 
 const CORS = {
@@ -100,9 +105,13 @@ Deno.serve(async (req) => {
 
   // ---- 5. Idempotência: preferência já criada → devolve a mesma ----
   if (o.external_payment_preference_id) {
+    // Devolve o MESMO resultado com a mesma forma (idempotente)
     return json({
+      success: true,
       preference_id: o.external_payment_preference_id,
+      init_point: `https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=${o.external_payment_preference_id}`,
       external_reference: o.external_payment_ref,
+      order_number: o.order_number,
       reused: true,
     })
   }
@@ -126,6 +135,11 @@ Deno.serve(async (req) => {
     ],
     external_reference: externalReference,
     notification_url: notificationUrl,
+    back_urls: {
+      success: `${APP_URL}/store/orders?pedido=${o.order_number}`,
+      pending: `${APP_URL}/store/orders?pedido=${o.order_number}`,
+      failure: `${APP_URL}/store/orders?pedido=${o.order_number}`,
+    },
     payment_methods: {
       // Pix e cartão conforme disponibilidade da conta; instalments liberados.
       installments: 12,
@@ -147,7 +161,10 @@ Deno.serve(async (req) => {
     return json({ error: "mp_preference_create_failed" }, 502)
   }
 
-  const pref = (await mpRes.json()) as { id?: string init_point?: string }
+  const pref = (await mpRes.json()) as {
+    id?: string
+    init_point?: string
+  }
   if (!pref.id) return json({ error: "mp_preference_invalid" }, 502)
 
   // ---- 8. Grava a preferência no pedido (service role) ----
@@ -161,18 +178,26 @@ Deno.serve(async (req) => {
   if (updErr) return json({ error: "order_update_failed" }, 500)
 
   // ---- 9. Evento rastreável (append-only store_order_events) ----
+  // Colunas reais da tabela: order_id, previous_status, new_status, changed_by, note
   await admin.from("store_order_events").insert({
     order_id: o.id,
-    event_type: "external_payment_preference_created",
-    payload: {
-      preference_id: pref.id,
-      external_reference: externalReference,
-      amount_cents: o.total_cents,
-      method: o.external_payment_method,
-    },
+    previous_status: "reservado",
+    new_status: "reservado",
+    changed_by: userId,
+    note:
+      "Preferência MP criada no servidor (pref " +
+      (pref.id ?? "?") +
+      ", ref " +
+      externalReference +
+      ", R$ " +
+      (o.total_cents / 100).toFixed(2) +
+      ", " +
+      (o.external_payment_method ?? "?") +
+      ").",
   })
 
   return json({
+    success: true,
     preference_id: pref.id,
     init_point: pref.init_point,
     external_reference: externalReference,

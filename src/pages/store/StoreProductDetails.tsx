@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react"
+import { ExternalLink, QrCode } from "lucide-react"
 import { useNavigate, useParams } from "react-router-dom"
 import {
   ArrowLeft,
@@ -53,6 +54,10 @@ export default function StoreProductDetails() {
   const [useGoplayCard, setUseGoplayCard] = useState(true)
   const [pointsInput, setPointsInput] = useState("0")
   const [purchasing, setPurchasing] = useState(false)
+  // Método externo escolhido quando o saldo interno não cobre o pedido
+  const [externalMethod, setExternalMethod] = useState<"pix" | "credit_card">(
+    "pix",
+  )
 
   const total = useMemo(
     () => (product ? product.price_cents * quantity : 0),
@@ -96,30 +101,67 @@ export default function StoreProductDetails() {
   const canBuy = useMemo(() => {
     if (!product || !composition || !user) return false
     if (product.stock < quantity) return false
-    // Tudo precisa estar coberto por saldos internos (externo desabilitado)
-    return !composition.shortfall
-  }, [product, composition, user, quantity])
+    // Coberto por saldos internos OU produto aceita pagamento externo
+    // (o restante vai para o checkout do Mercado Pago).
+    return !composition.shortfall || hasExternalMethod
+  }, [product, composition, user, quantity, hasExternalMethod])
+
+  const isExternalCheckout =
+    Boolean(composition?.shortfall) && hasExternalMethod
 
   const handlePurchase = async () => {
-    if (!product || !canBuy || purchasing) return
+    if (!product || !canBuy || purchasing || !user) return
     setPurchasing(true)
-    const result = await storeService.purchase({
-      productId: product.id,
-      quantity,
-      useGoplayCard,
-      useMyPoints: effectivePoints,
-      idempotencyKey: `web-${user!.id}-${product.id}-${Date.now()}`,
-    })
-    setPurchasing(false)
-    if (result.success) {
-      toast.success(
-        result.idempotentReplay
-          ? "Pedido já registrado anteriormente."
-          : `Pedido ${result.orderNumber} confirmado!`,
-      )
-      navigate("/store/orders")
-    } else {
-      toast.error(result.error || "Não foi possível concluir a aquisição.")
+    try {
+      if (isExternalCheckout) {
+        // ----- Fluxo EXTERNO (Pix / cartão via Mercado Pago) -----
+        // 1. pedido 'reservado' (valores validados no servidor); 2. preferência
+        // MP na edge function; 3. redirect para o checkout oficial.
+        const idempotencyKey = `web-ext-${user.id}-${product.id}-${quantity}-${Date.now()}`
+        const result = await storeService.purchaseExternal({
+          productId: product.id,
+          quantity,
+          method: externalMethod,
+          idempotencyKey,
+        })
+        if (result.success && result.checkoutUrl) {
+          toast.success(
+            `Pedido ${result.orderNumber} reservado — conclua o pagamento no Mercado Pago.`,
+          )
+          // Checkout oficial do MP abre em nova aba/janela; o retorno do
+          // usuário acontece em /store/orders (back_urls configuradas).
+          window.location.href = result.checkoutUrl
+          return
+        }
+        if (result.unavailable) {
+          // Fail-closed: sem credencial MP no servidor, mensagem clara e o
+          // pedido permanece 'reservado' — nada é confirmado sem pagamento.
+          toast.warning(result.message || "Pagamento externo indisponível.")
+          return
+        }
+        toast.error(result.error || "Não foi possível iniciar o pagamento.")
+        return
+      }
+      // ----- Fluxo INTERNO (Cartão Goplay / MyPoints) — intacto -----
+      const result = await storeService.purchase({
+        productId: product.id,
+        quantity,
+        useGoplayCard,
+        useMyPoints: effectivePoints,
+        idempotencyKey: `web-${user.id}-${product.id}-${Date.now()}`,
+      })
+      if (result.success) {
+        toast.success(
+          result.idempotentReplay
+            ? "Pedido já registrado anteriormente."
+            : `Pedido ${result.orderNumber} confirmado!`,
+        )
+        navigate("/store/orders")
+      } else {
+        toast.error(result.error || "Não foi possível concluir a aquisição.")
+      }
+    } finally {
+      setPurchasing(false)
     }
   }
 
@@ -446,14 +488,49 @@ export default function StoreProductDetails() {
                 </div>
               </div>
 
-              {/* Aviso pagamento externo */}
-              {hasExternalMethod && (
-                <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-700 dark:text-amber-400">
-                  <Info className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                  <span>
-                    Pagamento externo em breve — cartão de crédito e Pix ainda
-                    não estão habilitados na Loja Goplay.
-                  </span>
+              {/* Escolha do método externo (Pix / cartão) */}
+              {isExternalCheckout && (
+                <div
+                  className="space-y-2"
+                  role="radiogroup"
+                  aria-label="Forma de pagamento externa"
+                >
+                  <p className="text-xs font-medium flex items-center gap-1.5">
+                    <CreditCard className="h-3.5 w-3.5 text-primary" />
+                    Pagar o restante com:
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {EXTERNAL_METHODS.map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        role="radio"
+                        aria-checked={externalMethod === m}
+                        onClick={() =>
+                          setExternalMethod(m as "pix" | "credit_card")
+                        }
+                        className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
+                          externalMethod === m
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border bg-background/60 text-muted-foreground hover:border-primary/40"
+                        }`}
+                      >
+                        {m === "pix" ? (
+                          <QrCode className="h-3.5 w-3.5" />
+                        ) : (
+                          <CreditCard className="h-3.5 w-3.5" />
+                        )}
+                        {PAYMENT_METHOD_LABELS[m]}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex items-start gap-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-[11px] text-emerald-700 dark:text-emerald-400">
+                    <ShieldCheck className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                    <span>
+                      Você será direcionado ao checkout seguro do Mercado Pago.
+                      O pedido fica reservado até a confirmação do pagamento.
+                    </span>
+                  </div>
                 </div>
               )}
 
@@ -479,11 +556,18 @@ export default function StoreProductDetails() {
                     <Loader2 className="h-4 w-4 animate-spin" /> Processando…
                   </>
                 ) : canBuy ? (
-                  <>
-                    <ShieldCheck className="h-4 w-4" /> Confirmar aquisição
-                  </>
+                  isExternalCheckout ? (
+                    <>
+                      <ExternalLink className="h-4 w-4" /> Pagar com{" "}
+                      {PAYMENT_METHOD_LABELS[externalMethod]}
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck className="h-4 w-4" /> Confirmar aquisição
+                    </>
+                  )
                 ) : composition?.shortfall ? (
-                  "Saldo insuficiente — pagamento externo em breve"
+                  "Saldo insuficiente"
                 ) : isOutOfStock ? (
                   "Produto esgotado"
                 ) : (

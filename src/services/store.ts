@@ -413,6 +413,179 @@ export const storeService = {
     }
   },
 
+  /**
+   * Pagamento EXTERNO (Pix / cartão de crédito via Mercado Pago).
+   * Fluxo: 1) cria pedido 'reservado' via RPC (valores SEMPRE do banco);
+   * 2) chama a edge function create-store-payment, que gera a preferência no
+   * servidor e devolve a URL de checkout (init_point); 3) o app redireciona.
+   * Nenhum valor/status vem do frontend — tudo validado no servidor.
+   */
+  async purchaseExternal(input: {
+    productId: string
+    quantity: number
+    method: "pix" | "credit_card"
+    idempotencyKey: string
+  }): Promise<{
+    success: boolean
+    checkoutUrl?: string
+    orderId?: string
+    orderNumber?: string
+    unavailable?: boolean
+    error?: string
+    message?: string
+  }> {
+    // 1. Pedido 'reservado' (antes da confirmação financeira)
+    const { data: reserveData, error: reserveError } = await supabase.rpc(
+      "create_reserved_store_order",
+      {
+        p_product_id: input.productId,
+        p_quantity: input.quantity,
+        p_external_method: input.method,
+        p_idempotency_key: input.idempotencyKey,
+      },
+    )
+    if (reserveError) {
+      return { success: false, error: reserveError.message }
+    }
+    const reserved = reserveData as Record<string, unknown> | null
+    if (!reserved || reserved.success !== true) {
+      return {
+        success: false,
+        error:
+          reserved?.message as string || "Não foi possível reservar o pedido.",
+      }
+    }
+    // Idempotência: pedido já reservado antes — reutilize (não crie outro)
+    const orderId = reserved.order_id as string
+    const orderNumber = reserved.order_number as string
+
+    // 2. Preferência no Mercado Pago (edge function, valores do banco)
+    try {
+      const { data: fnData, error: fnError } = await supabase.functions.invoke(
+        "create-store-payment",
+        {
+          body: {
+            order_id: orderId,
+            idempotency_key: input.idempotencyKey,
+          },
+        },
+      )
+      if (fnError) {
+        const status = (fnError as unknown as { status?: number }).status
+        // 503: credenciais MP ausentes → indisponível claro, pedido fica
+        // 'reservado' (pode ser pago depois ou cancelado pelo admin).
+        if (status === 503) {
+          return {
+            success: false,
+            unavailable: true,
+            orderId,
+            orderNumber,
+            message:
+              "Pagamento externo temporariamente indisponível. Seu pedido ficou reservado — tente novamente mais tarde ou pague com Cartão Goplay/MyPoints.",
+          }
+        }
+        return {
+          success: false,
+          orderId,
+          orderNumber,
+          error:
+            (fnError as unknown as { message?: string }).message ||
+            "Falha ao iniciar o pagamento externo.",
+        }
+      }
+      const fnResult = fnData as Record<string, unknown> | null
+      if (!fnResult || fnResult.success !== true || !fnResult.init_point) {
+        return {
+          success: false,
+          orderId,
+          orderNumber,
+          error:
+            fnResult?.message as string ||
+            "Checkout externo indisponível no momento.",
+        }
+      }
+      return {
+        success: true,
+        checkoutUrl: fnResult.init_point as string,
+        orderId,
+        orderNumber,
+        message: reserved.message as string | undefined,
+      }
+    } catch (e) {
+      return {
+        success: false,
+        orderId,
+        orderNumber,
+        error:
+          e instanceof Error
+            ? e.message
+            : "Falha inesperada no pagamento externo.",
+      }
+    }
+  },
+
+  /**
+   * Retoma o checkout do Mercado Pago de um pedido 'reservado' cuja
+   * preferência já existe (retorno/cancelamento do MP ou falha de rede).
+   * Se a preferência ainda não foi criada, cria agora (a edge function é
+   * idempotente e recalcula o valor do banco). Nada é confirmado aqui:
+   * só o webhook, com a verificação oficial do MP, confirma o pedido.
+   */
+  async resumeExternalPayment(orderId: string): Promise<{
+    success: boolean
+    checkoutUrl?: string
+    unavailable?: boolean
+    error?: string
+    message?: string
+  }> {
+    try {
+      const { data: fnData, error: fnError } = await supabase.functions.invoke(
+        "create-store-payment",
+        {
+          body: { order_id: orderId },
+        },
+      )
+      if (fnError) {
+        const status = (fnError as unknown as { status?: number }).status
+        if (status === 503) {
+          return {
+            success: false,
+            unavailable: true,
+            message:
+              "Pagamento externo temporariamente indisponível. Tente novamente mais tarde.",
+          }
+        }
+        return {
+          success: false,
+          error:
+            (fnError as unknown as { message?: string }).message ||
+            "Falha ao retomar o pagamento externo.",
+        }
+      }
+      const fnResult = fnData as Record<string, unknown> | null
+      if (!fnResult || fnResult.success !== true || !fnResult.init_point) {
+        return {
+          success: false,
+          error:
+            fnResult?.message as string ||
+            "Este pedido não está mais aguardando pagamento.",
+        }
+      }
+      return {
+        success: true,
+        checkoutUrl: fnResult.init_point as string,
+      }
+    } catch (e) {
+      return {
+        success: false,
+        error:
+          e instanceof Error
+            ? e.message
+            : "Falha inesperada ao retomar o pagamento.",
+      }
+    }
+  },
+
   // ---------- ADMIN (reaproveita o painel /admin existente) ----------
 
   async adminListProducts(): Promise<{
