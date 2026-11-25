@@ -81,9 +81,7 @@ export default function AdminStoreManager() {
   )
   const [formName, setFormName] = useState("")
   const [formDesc, setFormDesc] = useState("")
-  const [formCategory, setFormCategory] = useState<string>(
-    "Produtos esportivos",
-  )
+  const [formCategory, setFormCategory] = useState<string>(STORE_CATEGORIES[0])
   const [formPriceBRL, setFormPriceBRL] = useState("0,00")
   const [formStock, setFormStock] = useState<number>(10)
   const [formStatus, setFormStatus] =
@@ -159,7 +157,7 @@ export default function AdminStoreManager() {
     setEditingProduct(null)
     setFormName("")
     setFormDesc("")
-    setFormCategory("Produtos esportivos")
+    setFormCategory(STORE_CATEGORIES[0])
     setFormPriceBRL("0,00")
     setFormStock(10)
     setFormStatus("ativo")

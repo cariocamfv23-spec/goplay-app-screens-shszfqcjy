@@ -10,6 +10,7 @@ import {
   ArrowRight,
   PackageOpen,
   PlusCircle,
+  Star,
 } from "lucide-react"
 import { StoreModeSwitcher } from "@/components/store/StoreModeSwitcher"
 import { Button } from "@/components/ui/button"
@@ -320,242 +321,158 @@ export default function StoreCatalog() {
             </div>
           </div>
         ) : (
-        <>
-        {/* Destaques comerciais (is_featured) — primeiro em sua própria seção */}
-        {featuredProducts.length > 0 && (
-          <section aria-label="Produtos em destaque" className="space-y-3">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-500" />
-              <h2 className="text-sm font-black uppercase tracking-wide text-foreground">
-                Destaques
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {featuredProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  onOpen={openProduct}
-                />
-              ))}
-            </div>
-          </section>
-        )}
+          <>
+            {/* Destaques comerciais (is_featured) — primeiro em sua própria seção */}
+            {featuredProducts.length > 0 && (
+              <section aria-label="Produtos em destaque" className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-amber-500" />
+                  <h2 className="text-sm font-black uppercase tracking-wide text-foreground">
+                    Destaques
+                  </h2>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                  {featuredProducts.map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      onOpen={openProduct}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
 
-        {/* Demais produtos */}
-        <section
-          aria-label="Produtos da loja"
-          className={featuredProducts.length > 0 ? "space-y-3" : ""}
-        >
-          {featuredProducts.length > 0 && (
-            <h2 className="text-sm font-black uppercase tracking-wide text-foreground">
-              Catálogo
-            </h2>
-          )}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {regularProducts.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                onOpen={openProduct}
-              />
-            ))}
-          </div>
-        </section>
-        </>
-      )}
+            {/* Demais produtos */}
+            <section
+              aria-label="Produtos da loja"
+              className={featuredProducts.length > 0 ? "space-y-3" : ""}
+            >
+              {featuredProducts.length > 0 && (
+                <h2 className="text-sm font-black uppercase tracking-wide text-foreground">
+                  Catálogo
+                </h2>
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                {regularProducts.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    onOpen={openProduct}
+                  />
+                ))}
+              </div>
+            </section>
+          </>
+        )}
+      </div>
     </div>
-  </div>
-)
+  )
 }
 
 function ProductCard({
-product,
-onOpen,
+  product,
+  onOpen,
 }: {
-product: StoreProduct
-onOpen: (p: StoreProduct) => void
+  product: StoreProduct
+  onOpen: (p: StoreProduct) => void
 }) {
-const outOfStock = product.stock <= 0 || product.status === "esgotado"
-return (
-  <Card
-    role="link"
-    tabIndex={0}
-    onClick={() => onOpen(product)}
-    onKeyDown={(e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault()
-        onOpen(product)
-      }
-    }}
-    className="group overflow-hidden rounded-2xl border border-border/50 hover:border-primary/50 bg-card hover:shadow-xl hover:shadow-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-all duration-300 cursor-pointer flex flex-col"
-  >
-    <CardContent className="p-0 flex flex-col h-full">
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-secondary/30">
-        {product.images?.[0] ? (
-          <img
-            src={product.images[0]}
-            alt={product.name}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-primary/30">
-            <ShoppingBag className="w-16 h-16" />
-          </div>
-        )}
-        {product.is_featured && (
-          <div className="absolute top-2.5 right-2.5">
-            <Badge className="bg-amber-500 text-white text-[10px] font-bold gap-1 shadow-sm">
-              <Star className="w-2.5 h-2.5 fill-white" />
-              Destaque
-            </Badge>
-          </div>
-        )}
-        {!product.is_featured && (
-          <div className="absolute top-2.5 left-2.5">
-            <Badge
-              variant="secondary"
-              className="bg-card/85 backdrop-blur-md text-[10px] font-semibold text-foreground border border-border/40"
-            >
-              {product.category}
-            </Badge>
-          </div>
-        )}
-        <div className={`absolute bottom-2.5 right-2.5 ${product.is_featured ? "top-10" : "top-2.5"}`}>
-          {outOfStock ? (
-            <Badge variant="destructive" className="text-[10px] shadow-sm">
-              Esgotado
-            </Badge>
+  const outOfStock = product.stock <= 0 || product.status === "esgotado"
+  return (
+    <Card
+      role="link"
+      tabIndex={0}
+      onClick={() => onOpen(product)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault()
+          onOpen(product)
+        }
+      }}
+      className="group overflow-hidden rounded-2xl border border-border/50 hover:border-primary/50 bg-card hover:shadow-xl hover:shadow-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-all duration-300 cursor-pointer flex flex-col"
+    >
+      <CardContent className="p-0 flex flex-col h-full">
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-secondary/30">
+          {product.images?.[0] ? (
+            <img
+              src={product.images[0]}
+              alt={product.name}
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            />
           ) : (
-            <Badge
-              variant="outline"
-              className="bg-card/85 backdrop-blur-md text-[10px] border-amber-500/40 text-amber-500 font-semibold"
-            >
-              {product.stock} rest.
-            </Badge>
+            <div className="w-full h-full flex items-center justify-center text-primary/30">
+              <ShoppingBag className="w-16 h-16" />
+            </div>
           )}
-        </div>
-      </div>
-      <div className="p-4 flex flex-col flex-1 justify-between space-y-3">
-        <div className="space-y-1">
-          <h3 className="font-bold text-sm text-foreground line-clamp-1 group-hover:text-primary transition-colors">
-            {product.name}
-          </h3>
-          <p className="text-xs text-muted-foreground line-clamp-2">
-            {product.description || "Produto oficial Goplay."}
-          </p>
-        </div>
-        <div className="pt-2 border-t border-border/50 flex items-center justify-between">
-          <div>
-            <span className="text-[10px] text-muted-foreground block uppercase font-medium">
-              Preço
-            </span>
-            <span className="text-base font-black text-primary">
-              {formatBRL(product.price_cents)}
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-1 justify-end max-w-[55%]">
-            {(product.accepted_payment_methods || []).map((m) => (
-              <Badge
-                key={m}
-                variant="outline"
-                className={`text-[9px] px-1.5 py-0 ${PAYMENT_METHOD_BADGES[m] || ""}`}
-              >
-                {PAYMENT_METHOD_LABELS[m]}
+          {product.is_featured && (
+            <div className="absolute top-2.5 right-2.5">
+              <Badge className="bg-amber-500 text-white text-[10px] font-bold gap-1 shadow-sm">
+                <Star className="w-2.5 h-2.5 fill-white" />
+                Destaque
               </Badge>
-            ))}
+            </div>
+          )}
+          {!product.is_featured && (
+            <div className="absolute top-2.5 left-2.5">
+              <Badge
+                variant="secondary"
+                className="bg-card/85 backdrop-blur-md text-[10px] font-semibold text-foreground border border-border/40"
+              >
+                {product.category}
+              </Badge>
+            </div>
+          )}
+          <div
+            className={`absolute bottom-2.5 right-2.5 ${
+              product.is_featured ? "top-10" : "top-2.5"
+            }`}
+          >
+            {outOfStock ? (
+              <Badge variant="destructive" className="text-[10px] shadow-sm">
+                Esgotado
+              </Badge>
+            ) : (
+              <Badge
+                variant="outline"
+                className="bg-card/85 backdrop-blur-md text-[10px] border-amber-500/40 text-amber-500 font-semibold"
+              >
+                {product.stock} rest.
+              </Badge>
+            )}
           </div>
         </div>
-      </div>
-    </CardContent>
-  </Card>
-)
-}
-              const outOfStock =
-                product.stock <= 0 || product.status === "esgotado"
-              return (
-                <Card
-                  key={product.id}
-                  className="group overflow-hidden rounded-2xl border border-border/50 hover:border-primary/50 bg-card hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 cursor-pointer flex flex-col"
-                  onClick={() => openProduct(product)}
-                >
-                  <CardContent className="p-0 flex flex-col h-full">
-                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-secondary/30">
-                      {product.images?.[0] ? (
-                        <img
-                          src={product.images[0]}
-                          alt={product.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-primary/30">
-                          <ShoppingBag className="w-16 h-16" />
-                        </div>
-                      )}
-                      <div className="absolute top-2.5 left-2.5">
-                        <Badge
-                          variant="secondary"
-                          className="bg-card/85 backdrop-blur-md text-[10px] font-semibold text-foreground border border-border/40"
-                        >
-                          {product.category}
-                        </Badge>
-                      </div>
-                      <div className="absolute top-2.5 right-2.5">
-                        {outOfStock ? (
-                          <Badge
-                            variant="destructive"
-                            className="text-[10px] shadow-sm"
-                          >
-                            Esgotado
-                          </Badge>
-                        ) : (
-                          <Badge
-                            variant="outline"
-                            className="bg-card/85 backdrop-blur-md text-[10px] border-amber-500/40 text-amber-500 font-semibold"
-                          >
-                            {product.stock} rest.
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-                    <div className="p-4 flex flex-col flex-1 justify-between space-y-3">
-                      <div className="space-y-1">
-                        <h3 className="font-bold text-sm text-foreground line-clamp-1 group-hover:text-primary transition-colors">
-                          {product.name}
-                        </h3>
-                        <p className="text-xs text-muted-foreground line-clamp-2">
-                          {product.description || "Produto oficial Goplay."}
-                        </p>
-                      </div>
-                      <div className="pt-2 border-t border-border/50 flex items-center justify-between">
-                        <div>
-                          <span className="text-[10px] text-muted-foreground block uppercase font-medium">
-                            Preço
-                          </span>
-                          <span className="text-base font-black text-primary">
-                            {formatBRL(product.price_cents)}
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap gap-1 justify-end max-w-[55%]">
-                          {(product.accepted_payment_methods || []).map((m) => (
-                            <Badge
-                              key={m}
-                              variant="outline"
-                              className={`text-[9px] px-1.5 py-0 ${PAYMENT_METHOD_BADGES[m] || ""}`}
-                            >
-                              {PAYMENT_METHOD_LABELS[m]}
-                            </Badge>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              )
-            })}
+        <div className="p-4 flex flex-col flex-1 justify-between space-y-3">
+          <div className="space-y-1">
+            <h3 className="font-bold text-sm text-foreground line-clamp-1 group-hover:text-primary transition-colors">
+              {product.name}
+            </h3>
+            <p className="text-xs text-muted-foreground line-clamp-2">
+              {product.description || "Produto oficial Goplay."}
+            </p>
           </div>
-        )}
-      </div>
-    </div>
+          <div className="pt-2 border-t border-border/50 flex items-center justify-between">
+            <div>
+              <span className="text-[10px] text-muted-foreground block uppercase font-medium">
+                Preço
+              </span>
+              <span className="text-base font-black text-primary">
+                {formatBRL(product.price_cents)}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1 justify-end max-w-[55%]">
+              {(product.accepted_payment_methods || []).map((m) => (
+                <Badge
+                  key={m}
+                  variant="outline"
+                  className={`text-[9px] px-1.5 py-0 ${PAYMENT_METHOD_BADGES[m] || ""}`}
+                >
+                  {PAYMENT_METHOD_LABELS[m]}
+                </Badge>
+              ))}
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   )
 }
