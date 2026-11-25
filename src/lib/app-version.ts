@@ -1,7 +1,8 @@
-// v0.0.1371 — Lote 1 multiesportivo: Basquete, Vôlei e Tênis entram no
-// catálogo MOTION_AVATARS (futebolista preservado intacto, buster mv-1362).
-// Picker corrigido: insere o avatar SELECIONADO (não mais MOTION_AVATARS[0]),
-// usa a animationId do avatar e anima APENAS o card selecionado (demais em
-// frame 0 estático — menos rAF/GPU no A54). Novos avatares entram SEM recolor
-// de uniforme (2A continua exclusiva do futebolista).
-export const APP_VERSION: string = "v0.0.1371"
+// v0.0.1373 — Lote 2 concluído: correção do TS1005 em natacao-despill.ts
+// (separadores do tipo do rgbToHsv) e ligação do Lote 2 ao seletor e ao
+// renderer — o Picker e o ElementVisual agora usam MOTION_AVATARS_WITH_LOTE2
+// (7 personagens) e a natação renderiza via StoryAvatarSpriteDespill (chroma-
+// key em render time, cache por src; única avatar com tratamento). Futebolista
+// (buster mv-1362) e Lote 1 intactos. Personalização 2A segue exclusiva do
+// futebolista.
+export const APP_VERSION: string = "v0.0.1373"

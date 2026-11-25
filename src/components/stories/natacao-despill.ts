@@ -32,12 +32,14 @@
 
 const cache = new Map<string, string>()
 
-/** Matiz em graus 0..360, saturação e valor 0..1 de um pixel RGB. */
-function rgbToHsv(
-  r: number,
-  g: number,
-  b: number,
-): { h: number s: number v: number } {
+/** HSV de um pixel RGB: matiz em graus 0..360, saturação e valor 0..1. */
+interface Hsv {
+  h: number
+  s: number
+  v: number
+}
+
+function rgbToHsv(r: number, g: number, b: number): Hsv {
   const rn = r / 255
   const gn = g / 255
   const bn = b / 255
@@ -91,34 +93,9 @@ function isChromaPixel(r: number, g: number, b: number): boolean {
 }
 
 /**
- * Processa UM sprite sheet de natação: devolve data-URL PNG com franjas e
- * resíduos de chroma removidos, pele/uniforme/touca/óculos/água intactos.
- * Cacheado por src (a mesma instância de renderer reaproveita).
- */
-export function getCleanNatacaoSheet(src: string): string {
-  const cached = cache.get(src)
-  if (cached) return cached
-
-  // fallback seguro: se o canvas falhar, devolve o src original (o avatar
-  // aparece com as franjas — nunca quebra o Story).
-  let out = src
-  try {
-    const img = new Image()
-    // data-URL síncrona não existe — processa async e devolve src atual;
-    // mas o chamador usa o retorno imediato: para o renderer React, uma
-    // state async é melhor. Mantemos a API síncrona com decodificação via
-    // <img> já carregado pelo renderer (src já passou por preload).
-    // >>> A API async real é getCleanNatacaoSheetAsync — use-a no renderer.
-    void img
-  } catch {
-    return src
-  }
-  return out
-}
-
-/**
  * Versão ASYNC (a usada em produção): carrega o sheet, limpa o chroma e
- * devolve a data-URL PNG limpa. Cacheia por src.
+ * devolve a data-URL PNG limpa. Cacheia por src. Em qualquer falha (canvas,
+ * CORS, decode) devolve o src ORIGINAL — o avatar nunca quebra o Story.
  */
 export function getCleanNatacaoSheetAsync(src: string): Promise<string> {
   const cached = cache.get(src)
@@ -171,8 +148,9 @@ export function getCleanNatacaoSheetAsync(src: string): Promise<string> {
               (y > 0 && removed[p - w]) ||
               (y < h - 1 && removed[p + w])
             if (!nearRemoved) continue
-            const { h: hh, s, v } = rgbToHsv(d[i], d[i + 1], d[i + 2])
-            const suspicious = (hh >= 345 || hh <= 45) && s >= 0.3 && v >= 0.3
+            const hh = rgbToHsv(d[i], d[i + 1], d[i + 2])
+            const suspicious =
+              (hh.h >= 345 || hh.h <= 45) && hh.s >= 0.3 && hh.v >= 0.3
             if (suspicious) {
               d[i + 3] = Math.min(d[i + 3], 90)
             }

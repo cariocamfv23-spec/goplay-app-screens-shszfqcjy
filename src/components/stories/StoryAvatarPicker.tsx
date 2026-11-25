@@ -25,11 +25,15 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
-import { MOTION_AVATARS } from "./motion-avatars"
+import {
+  MOTION_AVATARS_WITH_LOTE2,
+  motionAvatarNeedsDespill,
+} from "./motion-avatars"
 import {
   StoryAvatarUniformSprite,
   type UniformColors,
 } from "./StoryAvatarUniformSprite"
+import { StoryAvatarSpriteDespill } from "./StoryAvatarSpriteDespill"
 import {
   getUniformCalibration,
   type CalibrationEvidence,
@@ -147,10 +151,9 @@ export function StoryAvatarPicker({
   // Seleção explícita (Lote 1): o botão "Inserir no Story" insere EXATAMENTE
   // o avatar selecionado (não mais MOTION_AVATARS[0]) e a prévia animada roda
   // APENAS no card selecionado — os demais exibem o frame 0 estático.
-  const first = MOTION_AVATARS[0] ?? null
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selected = useMemo(
-    () => MOTION_AVATARS.find((a) => a.id === selectedId) ?? null,
+    () => MOTION_AVATARS_WITH_LOTE2.find((a) => a.id === selectedId) ?? null,
     [selectedId],
   )
   const previewUniform = useMemo(() => uniform, [uniform])
@@ -180,7 +183,7 @@ export function StoryAvatarPicker({
           </DialogDescription>
         </DialogHeader>
 
-        {MOTION_AVATARS.length === 0 ? (
+        {MOTION_AVATARS_WITH_LOTE2.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border p-6 text-center">
             <p className="text-sm font-medium text-foreground">
               Nenhum Motion Avatar disponível
@@ -195,20 +198,34 @@ export function StoryAvatarPicker({
             {/* ---------- Prévia animada (APENAS do selecionado) ---------- */}
             <div className="flex flex-col items-center gap-2">
               <div className="flex h-36 w-36 items-center justify-center rounded-xl bg-muted/40">
-                {selected && (
-                  <StoryAvatarUniformSprite
-                    src={selected.src}
-                    cols={selected.cols}
-                    rows={selected.rows}
-                    frameCount={selected.frameCount}
-                    fps={selected.fps}
-                    cellAspect={selected.cellAspect}
-                    widthPx={128}
-                    uniform={
-                      selected.id === "futebolista" ? previewUniform : undefined
-                    }
-                  />
-                )}
+                {selected &&
+                  (motionAvatarNeedsDespill(selected.id) ? (
+                    <StoryAvatarSpriteDespill
+                      src={selected.src}
+                      cols={selected.cols}
+                      rows={selected.rows}
+                      frameCount={selected.frameCount}
+                      fps={selected.fps}
+                      cellAspect={selected.cellAspect}
+                      widthPx={128}
+                      despill
+                    />
+                  ) : (
+                    <StoryAvatarUniformSprite
+                      src={selected.src}
+                      cols={selected.cols}
+                      rows={selected.rows}
+                      frameCount={selected.frameCount}
+                      fps={selected.fps}
+                      cellAspect={selected.cellAspect}
+                      widthPx={128}
+                      uniform={
+                        selected.id === "futebolista"
+                          ? previewUniform
+                          : undefined
+                      }
+                    />
+                  ))}
               </div>
               <span className="text-xs font-medium text-muted-foreground">
                 {selected
@@ -219,8 +236,9 @@ export function StoryAvatarPicker({
 
             {/* ---------- Personagens ---------- */}
             <div className="grid grid-cols-3 gap-3">
-              {MOTION_AVATARS.map((a) => {
+              {MOTION_AVATARS_WITH_LOTE2.map((a) => {
                 const isSelected = a.id === selectedId
+                const needsDespill = motionAvatarNeedsDespill(a.id)
                 return (
                   <button
                     key={a.id}
@@ -234,22 +252,36 @@ export function StoryAvatarPicker({
                     onClick={() => setSelectedId(a.id)}
                   >
                     <div className="flex h-24 w-24 items-center justify-center rounded-lg bg-muted/40">
-                      <StoryAvatarUniformSprite
-                        src={a.src}
-                        cols={a.cols}
-                        rows={a.rows}
-                        frameCount={a.frameCount}
-                        fps={a.fps}
-                        cellAspect={a.cellAspect}
-                        widthPx={88}
-                        // Correção 0.0.1371: anima APENAS o card selecionado;
-                        // os demais ficam no frame 0 estático (menos rAF/GPU
-                        // no Samsung A54 com 4 personagens).
-                        staticFrame={!isSelected}
-                        uniform={
-                          a.id === "futebolista" ? previewUniform : undefined
-                        }
-                      />
+                      {needsDespill ? (
+                        <StoryAvatarSpriteDespill
+                          src={a.src}
+                          cols={a.cols}
+                          rows={a.rows}
+                          frameCount={a.frameCount}
+                          fps={a.fps}
+                          cellAspect={a.cellAspect}
+                          widthPx={88}
+                          staticFrame={!isSelected}
+                          despill={isSelected}
+                        />
+                      ) : (
+                        <StoryAvatarUniformSprite
+                          src={a.src}
+                          cols={a.cols}
+                          rows={a.rows}
+                          frameCount={a.frameCount}
+                          fps={a.fps}
+                          cellAspect={a.cellAspect}
+                          widthPx={88}
+                          // Correção 0.0.1371: anima APENAS o card selecionado;
+                          // os demais ficam no frame 0 estático (menos rAF/GPU
+                          // no Samsung A54 com 7 personagens).
+                          staticFrame={!isSelected}
+                          uniform={
+                            a.id === "futebolista" ? previewUniform : undefined
+                          }
+                        />
+                      )}
                     </div>
                     <span className="text-center text-[11px] font-medium leading-tight text-foreground">
                       {a.label}

@@ -25,9 +25,10 @@ import {
   type StoryCreativeElementWithAvatar,
   type StoryTextStyles,
 } from "./story-elements"
-import { getMotionAvatarById } from "./motion-avatars"
+import { getMotionAvatarById, motionAvatarNeedsDespill } from "./motion-avatars"
 import { getStickerById } from "./story-stickers"
 import { StoryAvatarSprite } from "./StoryAvatarSprite"
+import { StoryAvatarSpriteDespill } from "./StoryAvatarSpriteDespill"
 import {
   StoryAvatarUniformSprite,
   isUniformActive,
@@ -156,6 +157,9 @@ export function ElementVisual({ el, frameW, selected }: ElementVisualProps) {
         </div>
       )
     }
+    // Lote 2 (CAMINHO A): natação passa pelo despill/chroma-key em render time
+    // (data-URL limpa cacheada); todos os demais renderizam o PNG original.
+    const needsDespill = motionAvatarNeedsDespill(av.avatarId ?? "")
     return (
       <div
         className={cn(
@@ -163,15 +167,28 @@ export function ElementVisual({ el, frameW, selected }: ElementVisualProps) {
           selected && "outline-2 outline-dashed outline-white/70",
         )}
       >
-        <StoryAvatarSprite
-          src={av.assetSrc}
-          cols={def.cols}
-          rows={def.rows}
-          frameCount={def.frameCount}
-          fps={av.fps ?? def.fps}
-          cellAspect={def.cellAspect}
-          widthPx={size}
-        />
+        {needsDespill ? (
+          <StoryAvatarSpriteDespill
+            src={av.assetSrc}
+            cols={def.cols}
+            rows={def.rows}
+            frameCount={def.frameCount}
+            fps={av.fps ?? def.fps}
+            cellAspect={def.cellAspect}
+            widthPx={size}
+            despill
+          />
+        ) : (
+          <StoryAvatarSprite
+            src={av.assetSrc}
+            cols={def.cols}
+            rows={def.rows}
+            frameCount={def.frameCount}
+            fps={av.fps ?? def.fps}
+            cellAspect={def.cellAspect}
+            widthPx={size}
+          />
+        )}
       </div>
     )
   }
