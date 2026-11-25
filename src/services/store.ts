@@ -10,12 +10,17 @@ import { supabase } from "@/lib/supabase/client"
 export type StorePaymentMethod = "goplay_card" | "my_points" | "credit_card" | "pix"
 
 export const STORE_CATEGORIES = [
-  "Produtos esportivos",
-  "Uniformes",
-  "Tênis e acessórios",
-  "Equipamentos",
-  "Serviços esportivos",
-  "Benefícios",
+  "Futebol",
+  "Basquete",
+  "Vôlei",
+  "Corrida e atletismo",
+  "Musculação e fitness",
+  "Natação",
+  "Tênis",
+  "Artes marciais",
+  "Ciclismo",
+  "Acessórios esportivos",
+  "Vestuário e calçados",
 ] as const
 
 export const PAYMENT_METHOD_LABELS: Record<StorePaymentMethod, string> = {
@@ -43,11 +48,30 @@ export interface StoreProduct {
   status: "ativo" | "inativo" | "esgotado"
   accepted_payment_methods: StorePaymentMethod[]
   min_my_points: number
+  modality: string
+  is_featured: boolean
   points_conversion_factor: string | null
   available_from: string | null
   available_until: string | null
   created_at: string
   updated_at: string
+}
+
+export interface StoreIndicators {
+  products: {
+    total: number
+    active: number
+    inactive: number
+    out_of_stock: number
+    featured: number
+  }
+  orders: {
+    reserved: number
+    confirmed: number
+    cancelled: number
+    refunded: number
+    confirmed_revenue_cents: number
+  }
 }
 
 export interface StoreOrder {
@@ -616,6 +640,8 @@ export const storeService = {
       description: product.description ?? "",
       images: product.images ?? [],
       category: product.category,
+      modality: (product.modality ?? "").trim(),
+      is_featured: Boolean(product.is_featured),
       price_cents: product.price_cents,
       stock: product.stock ?? 0,
       status: product.status ?? "ativo",
@@ -644,6 +670,44 @@ export const storeService = {
       .delete()
       .eq("id", id)
     return { error: errMessage(error) }
+  },
+
+  /**
+   * Indicadores da operação (RPC SECURITY DEFINER, apenas admin).
+   * Pedidos 'reservado' NÃO contam como receita — só 'confirmado'.
+   */
+  async adminGetIndicators(): Promise<{
+    data: StoreIndicators | null
+    error: string | null
+  }> {
+    const res = await callFirstRpc<StoreIndicators>(
+      ["admin_store_indicators"],
+      {},
+    )
+    if (res.error || !res.data) return { data: null, error: res.error }
+    // Normalização defensiva (rpc retorna jsonb)
+    const raw = res.data as unknown as Record<string, unknown>
+    const p = (raw.products ?? {}) as Record<string, number>
+    const o = (raw.orders ?? {}) as Record<string, number>
+    return {
+      data: {
+        products: {
+          total: Number(p.total ?? 0),
+          active: Number(p.active ?? 0),
+          inactive: Number(p.inactive ?? 0),
+          out_of_stock: Number(p.out_of_stock ?? 0),
+          featured: Number(p.featured ?? 0),
+        },
+        orders: {
+          reserved: Number(o.reserved ?? 0),
+          confirmed: Number(o.confirmed ?? 0),
+          cancelled: Number(o.cancelled ?? 0),
+          refunded: Number(o.refunded ?? 0),
+          confirmed_revenue_cents: Number(o.confirmed_revenue_cents ?? 0),
+        },
+      },
+      error: null,
+    }
   },
 
   async adminUploadProductImage(file: File): Promise<{

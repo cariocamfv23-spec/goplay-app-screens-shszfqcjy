@@ -16,7 +16,11 @@ import {
   ArrowUpRight,
   PackageOpen,
   Image as ImageIcon,
+  Star,
+  Power,
 } from "lucide-react"
+import { Checkbox } from "@/components/ui/checkbox"
+import StoreIndicatorsCards from "@/components/admin/StoreIndicatorsCards"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -88,6 +92,9 @@ export default function AdminStoreManager() {
   const [formPaymentMethods, setFormPaymentMethods] =
     useState<StorePaymentMethod[]>(["goplay_card", "pix", "credit_card"])
   const [formMinMyPoints, setFormMinMyPoints] = useState<number>(0)
+  const [formModality, setFormModality] = useState("")
+  const [formFeatured, setFormFeatured] = useState(false)
+  const [indicatorsTick, setIndicatorsTick] = useState(0)
   const [isSavingProduct, setIsSavingProduct] = useState(false)
   const [isUploadingImage, setIsUploadingImage] = useState(false)
 
@@ -159,6 +166,8 @@ export default function AdminStoreManager() {
     setFormImage("")
     setFormPaymentMethods(["goplay_card", "pix", "credit_card"])
     setFormMinMyPoints(0)
+    setFormModality("")
+    setFormFeatured(false)
     setIsProductModalOpen(true)
   }
 
@@ -177,6 +186,8 @@ export default function AdminStoreManager() {
         : ["goplay_card", "pix", "credit_card"],
     )
     setFormMinMyPoints(prod.min_my_points || 0)
+    setFormModality(prod.modality || "")
+    setFormFeatured(Boolean(prod.is_featured))
     setIsProductModalOpen(true)
   }
 
@@ -232,6 +243,8 @@ export default function AdminStoreManager() {
       images: formImage.trim() ? [formImage.trim()] : [],
       accepted_payment_methods: formPaymentMethods,
       min_my_points: Number(formMinMyPoints) || 0,
+      modality: formModality.trim(),
+      is_featured: formFeatured,
     }
 
     const res = await storeService.adminSaveProduct(payload)
@@ -245,8 +258,39 @@ export default function AdminStoreManager() {
       )
       setIsProductModalOpen(false)
       loadProducts()
+      setIndicatorsTick((t) => t + 1)
     }
     setIsSavingProduct(false)
+  }
+
+  /** Ativar/desativar rápido direto no card (status persistido no servidor). */
+  const handleToggleActive = async (prod: StoreProduct) => {
+    const nextStatus = prod.status === "ativo" ? "inativo" : "ativo"
+    const res = await storeService.adminSaveProduct({
+      id: prod.id,
+      name: prod.name,
+      description: prod.description,
+      images: prod.images,
+      category: prod.category,
+      modality: prod.modality,
+      is_featured: Boolean(prod.is_featured),
+      price_cents: prod.price_cents,
+      stock: prod.stock,
+      status: nextStatus,
+      accepted_payment_methods: prod.accepted_payment_methods,
+      min_my_points: prod.min_my_points,
+    })
+    if (res.error) {
+      toast.error(`Erro ao alterar status: ${res.error}`)
+    } else {
+      toast.success(
+        nextStatus === "ativo"
+          ? "Produto ativado — visível na Loja."
+          : "Produto desativado — oculto da Loja.",
+      )
+      loadProducts()
+      setIndicatorsTick((t) => t + 1)
+    }
   }
 
   const handleDeleteProduct = async (prod: StoreProduct) => {
@@ -283,6 +327,7 @@ export default function AdminStoreManager() {
       toast.success("Pedido cancelado com sucesso!")
       setIsOrderModalOpen(false)
       loadOrders()
+      setIndicatorsTick((t) => t + 1)
     }
     setIsProcessingAction(false)
   }
@@ -306,6 +351,7 @@ export default function AdminStoreManager() {
       toast.success("Pedido estornado com sucesso!")
       setIsOrderModalOpen(false)
       loadOrders()
+      setIndicatorsTick((t) => t + 1)
     }
     setIsProcessingAction(false)
   }
@@ -394,6 +440,7 @@ export default function AdminStoreManager() {
               onClick={() => {
                 loadProducts()
                 loadOrders()
+                setIndicatorsTick((t) => t + 1)
               }}
               className="text-xs flex items-center gap-1.5"
             >
@@ -448,6 +495,9 @@ export default function AdminStoreManager() {
         {/* TAB 1: PRODUTOS */}
         {/* ------------------------------------------------ */}
         <TabsContent value="products" className="space-y-4">
+          {/* Indicadores básicos da operação (produtos × pedidos; reservado ≠ receita) */}
+          <StoreIndicatorsCards refreshKey={indicatorsTick} />
+
           <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
             <div className="relative flex-1">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -520,6 +570,12 @@ export default function AdminStoreManager() {
                             <Badge variant="outline" className="text-[10px]">
                               {p.category}
                             </Badge>
+                            {p.is_featured && (
+                              <Badge className="text-[10px] bg-amber-500/15 text-amber-600 border border-amber-500/40 gap-1">
+                                <Star className="w-2.5 h-2.5 fill-amber-500" />
+                                Destaque
+                              </Badge>
+                            )}
                             <Badge
                               variant={
                                 p.status === "ativo"
@@ -594,6 +650,15 @@ export default function AdminStoreManager() {
                       </div>
 
                       <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/40">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleToggleActive(p)}
+                          className="h-8 text-xs flex items-center gap-1"
+                        >
+                          <Power className="w-3.5 h-3.5" />
+                          {p.status === "ativo" ? "Desativar" : "Ativar"}
+                        </Button>
                         <Button
                           variant="ghost"
                           size="sm"
@@ -913,6 +978,21 @@ export default function AdminStoreManager() {
               </div>
             </div>
 
+            {/* Modalidade livre (ex.: "Futsal", "Natação 50m") — texto opcional */}
+            <div className="space-y-1.5">
+              <Label htmlFor="product-modality" className="text-xs">
+                Modalidade (opcional)
+              </Label>
+              <Input
+                id="product-modality"
+                placeholder="ex: Futsal, Kart, Natação 50m livre..."
+                value={formModality}
+                onChange={(e) => setFormModality(e.target.value)}
+                className="text-xs"
+                autoComplete="off"
+              />
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="space-y-1.5">
                 <Label className="text-xs">Preço (R$) *</Label>
@@ -948,6 +1028,22 @@ export default function AdminStoreManager() {
                 />
               </div>
             </div>
+
+            {/* Destaque comercial */}
+            <label
+              htmlFor="product-featured"
+              className="flex items-center gap-2.5 cursor-pointer select-none"
+            >
+              <Checkbox
+                id="product-featured"
+                checked={formFeatured}
+                onCheckedChange={(v) => setFormFeatured(v === true)}
+              />
+              <span className="text-xs text-foreground flex items-center gap-1.5">
+                <Star className="w-3.5 h-3.5 text-amber-500" />
+                Produto em destaque na Loja
+              </span>
+            </label>
 
             <div className="space-y-1.5">
               <Label className="text-xs">Descrição do Produto</Label>
