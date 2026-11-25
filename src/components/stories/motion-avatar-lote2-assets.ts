@@ -16,6 +16,13 @@
  *
  * O primeiro match (ordem alfabética) vence. Para trocar a arte do avatar,
  * basta subir o ?v= buster em motion-avatars.ts.
+ *
+ * FALLBACK (0.0.1374): quando o PNG físico não existe em src/assets/, o
+ * loader resolve pela cópia REAL do asset no bucket público `public-assets`
+ * DESTE projeto — copiada byte a byte da origem pela edge function
+ * import-lote2-assets (sem reprocessamento, sem placeholder). Assim os 7
+ * personagens aparecem no seletor mesmo antes do asset entrar no bundle;
+ * quando o PNG local chegar, ele vence o fallback automaticamente.
  */
 
 const globSheets = import.meta.glob<string>(
@@ -40,9 +47,29 @@ function sheetFor(prefix: string): string | null {
   return (globSheets as Record<string, string>)[best]
 }
 
-export const ATLETISMO_SHEET = sheetFor("goplaymotionavataratletismo")
-export const ARTES_MARCIAIS_SHEET = sheetFor("goplaymotionavatarartesmarciais")
-export const NATACAO_SHEET = sheetFor("goplaymotionavatarnatacao")
+/** Bucket público DESTE projeto onde a edge function import-lote2-assets
+ * depositou os bytes REAIS dos sheets do Lote 2. */
+const PUBLIC_ASSETS_BASE =
+  "https://xjpzglglpkeggpywqtac.supabase.co/storage/v1/object/public/public-assets"
+
+/** Fallbacks: cópia REAL do asset no bucket deste projeto (por nome). */
+const PUBLIC_FALLBACKS: Record<string, string> = {
+  goplaymotionavataratletismo: `${PUBLIC_ASSETS_BASE}/goplaymotionavataratletismo-10654.png`,
+  goplaymotionavatarartesmarciais: `${PUBLIC_ASSETS_BASE}/goplaymotionavatarartesmarciais-4de21.png`,
+  goplaymotionavatarnatacao: `${PUBLIC_ASSETS_BASE}/goplaymotionavatarnatacao-900bd.png`,
+}
+
+function resolveSheet(prefix: string): string {
+  const local = sheetFor(prefix)
+  if (local) return local
+  return PUBLIC_FALLBACKS[prefix]
+}
+
+export const ATLETISMO_SHEET = resolveSheet("goplaymotionavataratletismo")
+export const ARTES_MARCIAIS_SHEET = resolveSheet(
+  "goplaymotionavatarartesmarciais",
+)
+export const NATACAO_SHEET = resolveSheet("goplaymotionavatarnatacao")
 
 /** true quando TODOS os 3 sheets do Lote 2 estão presentes em src/assets/. */
 export const LOTE2_ASSETS_PRESENT =
