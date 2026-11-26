@@ -152,7 +152,7 @@ export async function getCart(): Promise<CartItemView[]> {
   if (error) throw new Error(error.message)
 
   const variantIds = (rows || [])
-    .map((r) => (r as { variant_id: string | null }).variant_id)
+    .map((r) => (r as unknown as { variant_id: string | null }).variant_id)
     .filter((v): v is string => Boolean(v))
   const variantsById = new Map<string, StoreProductVariant>()
   if (variantIds.length > 0) {
@@ -199,7 +199,10 @@ export async function getCart(): Promise<CartItemView[]> {
   return items
 }
 
-export type AddToCartResult = { ok: true quantity: number } | {
+export type AddToCartResult = {
+  ok: true
+  quantity: number
+} | {
   ok: false
   reason: string
 }
@@ -221,7 +224,10 @@ export async function addToCart(
     .eq("id", productId)
     .maybeSingle()
   if (pErr) return { ok: false, reason: pErr.message }
-  const product = productRow as { stock: number status: string } | null
+  const product = productRow as {
+    stock: number
+    status: string
+  } | null
   if (!product || product.status !== "ativo") {
     return { ok: false, reason: "Produto indisponível" }
   }
@@ -235,7 +241,10 @@ export async function addToCart(
       .eq("product_id", productId)
       .maybeSingle()
     if (vErr) return { ok: false, reason: vErr.message }
-    const v = vRow as { stock: number is_active: boolean } | null
+    const v = vRow as {
+      stock: number
+      is_active: boolean
+    } | null
     if (!v || !v.is_active)
       return { ok: false, reason: "Variação indisponível" }
     serverStock = v.stock
@@ -290,7 +299,10 @@ export async function addToCart(
 export async function updateCartQuantity(
   itemId: string,
   quantity: number,
-): Promise<{ ok: boolean reason?: string }> {
+): Promise<{
+  ok: boolean
+  reason?: string
+}> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
@@ -315,7 +327,11 @@ export async function updateCartQuantity(
     product: {
       stock: number
       status: string
-      variants: { id: string stock: number is_active: boolean }[] | null
+      variants: {
+        id: string
+        stock: number
+        is_active: boolean
+      }[] | null
     } | null
   }
   const p = r.product
@@ -341,7 +357,9 @@ export async function updateCartQuantity(
   return { ok: true }
 }
 
-export async function removeCartItem(itemId: string): Promise<{ ok: boolean }> {
+export async function removeCartItem(itemId: string): Promise<{
+  ok: boolean
+}> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
@@ -379,7 +397,7 @@ export async function getFavorites(): Promise<WishlistView[]> {
     .order("created_at", { ascending: false })
   if (error) throw new Error(error.message)
   return (rows || [])
-    .filter((r) => (r as { product: unknown }).product)
+    .filter((r) => (r as unknown as { product: unknown }).product)
     .map((r) => {
       const rr = r as unknown as {
         product_id: string
@@ -424,7 +442,7 @@ export async function toggleFavorite(productId: string): Promise<boolean> {
     const { error } = await supabase
       .from("store_favorites")
       .delete()
-      .eq("id", (existing as { id: string }).id)
+      .eq("id", (existing as unknown as { id: string }).id)
       .eq("user_id", user.id)
     if (error) return false
     emitFavoritesUpdated()
