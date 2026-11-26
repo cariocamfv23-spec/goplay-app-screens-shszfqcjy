@@ -109,10 +109,14 @@ export default function StoreProductDetails() {
     return map
   }, [variants])
 
+  // O tamanho vem do estado `size` (setado ao tocar um tamanho) — NÃO de
+  // selectedVariantId, que é limpo na troca de tamanho (a linha de cores
+  // precisa continuar visível enquanto a cor não foi escolhida).
   const selectedSize = useMemo(() => {
+    if (size !== null) return size
     if (!selectedVariantId) return null
     return variants.find((v) => v.id === selectedVariantId)?.size || null
-  }, [variants, selectedVariantId])
+  }, [size, variants, selectedVariantId])
 
   const colorsForSize = useMemo(() => {
     if (!selectedSize) return []
@@ -123,6 +127,18 @@ export default function StoreProductDetails() {
     () => variants.find((v) => v.id === selectedVariantId) || null,
     [variants, selectedVariantId],
   )
+
+  // Auto-seleciona a primeira variação COM estoque do tamanho escolhido,
+  // para que a disponibilidade reflita tamanho + cor imediatamente.
+  useEffect(() => {
+    if (selectedSize === null) return
+    if (selectedVariant && selectedVariant.size === selectedSize) return
+    const candidates = (variantsBySize.get(selectedSize) || []).filter(
+      (v) => v.stock > 0,
+    )
+    if (candidates.length > 0) setSelectedVariantId(candidates[0].id)
+    else setSelectedVariantId(null)
+  }, [selectedSize, selectedVariant, variantsBySize])
 
   // Estoque efetivo: da variação escolhida ou do produto.
   const effectiveStock = selectedVariant

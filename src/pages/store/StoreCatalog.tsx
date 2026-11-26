@@ -178,6 +178,16 @@ export default function StoreCatalog() {
                     className="relative h-8 w-8 shrink-0 text-muted-foreground hover:text-primary"
                   >
                     <Heart className="w-4 h-4" />
+                    {favoriteIds.size > 0 && (
+                      <span
+                        className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground"
+                        aria-label={`${favoriteIds.size} ${
+                          favoriteIds.size === 1 ? "favorito" : "favoritos"
+                        }`}
+                      >
+                        {favoriteIds.size > 9 ? "9+" : favoriteIds.size}
+                      </span>
+                    )}
                     <span className="sr-only">Meus favoritos</span>
                   </Button>
                   <Button

@@ -199,7 +199,7 @@ export async function getCart(): Promise<CartItemView[]> {
   return items
 }
 
-export type AddToCartResult = { ok: true quantity: number } | {
+export type AddToCartResult = { ok: true; quantity: number } | {
   ok: false
   reason: string
 }
@@ -221,7 +221,7 @@ export async function addToCart(
     .eq("id", productId)
     .maybeSingle()
   if (pErr) return { ok: false, reason: pErr.message }
-  const product = productRow as { stock: number status: string } | null
+  const product = productRow as { stock: number; status: string } | null
   if (!product || product.status !== "ativo") {
     return { ok: false, reason: "Produto indisponível" }
   }
@@ -235,7 +235,7 @@ export async function addToCart(
       .eq("product_id", productId)
       .maybeSingle()
     if (vErr) return { ok: false, reason: vErr.message }
-    const v = vRow as { stock: number is_active: boolean } | null
+    const v = vRow as { stock: number; is_active: boolean } | null
     if (!v || !v.is_active)
       return { ok: false, reason: "Variação indisponível" }
     serverStock = v.stock
@@ -290,7 +290,7 @@ export async function addToCart(
 export async function updateCartQuantity(
   itemId: string,
   quantity: number,
-): Promise<{ ok: boolean reason?: string }> {
+): Promise<{ ok: boolean; reason?: string }> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
@@ -315,7 +315,7 @@ export async function updateCartQuantity(
     product: {
       stock: number
       status: string
-      variants: { id: string stock: number is_active: boolean }[] | null
+      variants: { id: string; stock: number; is_active: boolean }[] | null
     } | null
   }
   const p = r.product
@@ -399,12 +399,13 @@ export async function isFavorite(productId: string): Promise<boolean> {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) return false
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("store_favorites")
-    .select("id")
+    .select("product_id")
     .eq("user_id", user.id)
     .eq("product_id", productId)
     .maybeSingle()
+  if (error) return false
   return Boolean(data)
 }
 
@@ -412,240 +413,141 @@ export async function toggleFavorite(productId: string): Promise<boolean> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) throw new Error(NOT_AUTHENTICATED)
-  const fav = await isFavorite(productId)
-  if (fav) {
+  if (!user) return false
+  const { data: existing } = await supabase
+    .from("store_favorites")
+    .select("id")
+    .eq("user_id", user.id)
+    .eq("product_id", productId)
+    .maybeSingle()
+  if (existing) {
     const { error } = await supabase
       .from("store_favorites")
       .delete()
+      .eq("id", (existing as { id: string }).id)
       .eq("user_id", user.id)
-      .eq("product_id", productId)
-    if (error) throw new Error(error.message)
+    if (error) return false
+    emitFavoritesUpdated()
     return false
   }
   const { error } = await supabase
     .from("store_favorites")
     .insert({ user_id: user.id, product_id: productId })
-  if (error) throw new Error(error.message)
+  if (error) return false
+  emitFavoritesUpdated()
   return true
 }
 
-// ---------- CHECKOUT: um pedido individual POR ITEM ----------
-
-type FreshItem = {
-  item: CartItemView
-  product_name: string
-  unit_price_cents: number
+export async function removeFavorite(productId: string): Promise<boolean> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return false
+  const { error } = await supabase
+    .from("store_favorites")
+    .delete()
+    .eq("user_id", user.id)
+    .eq("product_id", productId)
+  if (error) return false
+  emitFavoritesUpdated()
+  return true
 }
 
-async function validateCartOnServer(
-  items: CartItemView[],
-): Promise<{
-  ok: boolean
-  reason?: string
-  fresh: FreshItem[]
-}> {
-  // Reobtém preços/estoque/disponibilidade DIRETO DO SERVIDOR.
-  const fresh: FreshItem[] = []
-  for (const item of items) {
-    const { data: productRow, error } = await supabase
-      .from("store_products")
-      .select("id, name, price_cents, stock, status")
-      .eq("id", item.product_id)
-      .maybeSingle()
-    if (error) return { ok: false, reason: error.message, fresh: [] }
-    const p = productRow as {
-      name: string
-      price_cents: number
-      stock: number
-      status: string
-    } | null
-    if (!p || p.status !== "ativo") {
-      return {
-        ok: false,
-        reason: `Produto indisponível: ${item.product.name}`,
-        fresh: [],
-      }
-    }
-    let unit = p.price_cents
-    if (item.variant_id) {
-      const { data: vRow } = await supabase
-        .from("store_product_variants")
-        .select("stock, price_delta_cents, is_active")
-        .eq("id", item.variant_id)
-        .eq("product_id", item.product_id)
-        .maybeSingle()
-      const v = vRow as {
-        stock: number
-        price_delta_cents: number
-        is_active: boolean
-      } | null
-      if (!v || !v.is_active) {
-        return {
-          ok: false,
-          reason: `Variação indisponível: ${p.name}`,
-          fresh: [],
-        }
-      }
-      if (item.quantity > v.stock) {
-        return {
-          ok: false,
-          reason: `Estoque insuficiente para ${p.name} (disponível: ${v.stock})`,
-          fresh: [],
-        }
-      }
-      unit = p.price_cents + v.price_delta_cents
-    } else if (item.quantity > p.stock) {
-      return {
-        ok: false,
-        reason: `Estoque insuficiente para ${p.name} (disponível: ${p.stock})`,
-        fresh: [],
-      }
-    }
-    fresh.push({ item, product_name: p.name, unit_price_cents: unit })
-  }
-  return { ok: true, fresh }
-}
-
-/** Hash estável (FNV-1a) — grupo determinístico por CONTEÚDO do carrinho. */
-function stableHash(input: string): string {
-  let h = 0x811c9dc5
-  for (let i = 0; i < input.length; i++) {
-    h ^= input.charCodeAt(i)
-    h = Math.imul(h, 0x01000193)
-  }
-  return (h >>> 0).toString(16).padStart(8, "0")
-}
-
-/**
- * Grupo determinístico: reenvio do MESMO carrinho gera as MESMAS chaves
- * de idempotência por item → as RPCs devolvem o pedido existente em vez
- * de duplicar. Mudou o carrinho → grupo novo (compra genuinamente nova).
- */
-function computeCheckoutGroupId(items: CartItemView[]): string {
-  const signature = items
-    .map((i) => `${i.product_id}:${i.variant_id ?? "-"}:${i.quantity}`)
-    .sort()
-    .join("|")
-  return `grp-${stableHash(signature)}`
-}
+// ---------- Checkout: um pedido individual POR ITEM ----------
 
 export async function checkoutCart(
-  items: CartItemView[],
   paymentMethod: StorePaymentMethod,
 ): Promise<CheckoutResult> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) throw new Error(NOT_AUTHENTICATED)
-  if (items.length === 0) throw new Error("Carrinho vazio")
 
-  // 1. Validação server-side de TODOS os itens antes de criar qualquer pedido.
-  const validation = await validateCartOnServer(items)
-  if (!validation.ok) {
-    throw new Error(validation.reason ?? "Falha ao validar carrinho")
+  // 1. Carrega o carrinho — preço e estoque vêm do servidor.
+  const items = await getCart()
+  if (items.length === 0) {
+    throw new Error("Seu carrinho está vazio.")
   }
 
-  const checkoutGroupId = computeCheckoutGroupId(items)
-  const result: CheckoutResult = {
-    checkout_group_id: checkoutGroupId,
-    processed_items: [],
-    failed_items: [],
-    orders: [],
-  }
+  // 2. Agrupa a sessão (apenas informativo, sem efeito financeiro).
+  const checkoutGroupId = crypto.randomUUID()
 
-  // 2. Um pedido individual por item; falha parcial preserva o restante.
-  for (const f of validation.fresh) {
-    const idempotencyKey = `cart:${checkoutGroupId}:${f.item.id}`
+  const orders: CheckoutOrderView[] = []
+  const failed: CheckoutFailedItem[] = []
+  const processed: string[] = []
+
+  // 3. Um pedido POR ITEM, cada um com idempotência própria.
+  for (const item of items) {
+    const idempotencyKey = `cart_${checkoutGroupId}_${item.id}`
     try {
-      if (paymentMethod === "goplay_card" || paymentMethod === "my_points") {
-        // ----- Fluxo INTERNO: RPC idempotente purchase_store_product -----
-        // p_use_my_points é QUANTIDADE DE PONTOS (não centavos): convertida
-        // pela taxa real lida do servidor. O servidor valida saldo/estoque.
-        let pointsWanted = 0
-        if (paymentMethod === "my_points") {
-          const rate = await storeService.getConversionRate()
-          if (rate <= 0) {
-            throw new Error("Conversão de pontos indisponível no servidor.")
-          }
-          pointsWanted = Math.ceil(
-            (f.unit_price_cents * f.item.quantity) / rate,
+      const hasExternal =
+        paymentMethod === "pix_externo" || paymentMethod === "cartao_externo"
+      const result = hasExternal
+        ? await storeService.createReservedOrder(
+            item.product_id,
+            item.quantity,
+            idempotencyKey,
+            paymentMethod,
           )
-        }
-        const purchase = await storeService.purchase({
-          productId: f.item.product_id,
-          quantity: f.item.quantity,
-          useGoplayCard: paymentMethod === "goplay_card",
-          useMyPoints: pointsWanted,
-          idempotencyKey,
-        })
-        if (!purchase.success || !purchase.orderId) {
-          throw new Error(
-            purchase.error ||
-              purchase.message ||
-              "Não foi possível concluir a compra.",
+        : await storeService.purchaseProduct(
+            item.product_id,
+            item.quantity,
+            idempotencyKey,
+            paymentMethod,
+            false,
+            0,
           )
-        }
-        result.orders.push({
-          order_id: purchase.orderId,
-          order_number: purchase.orderNumber || "",
-          product_name: f.product_name,
-          quantity: f.item.quantity,
-          amount_cents: f.unit_price_cents * f.item.quantity,
-          payment_status: "confirmado",
-          payment_method: paymentMethod,
-          external_payment_url: null,
-        })
-      } else {
-        // ----- Fluxo EXTERNO: reserva + cobrança MP INDIVIDUAL por item -----
-        // O webhook do Mercado Pago confirma cada pedido separadamente.
-        const ext = await storeService.purchaseExternal({
-          productId: f.item.product_id,
-          quantity: f.item.quantity,
-          method: paymentMethod,
-          idempotencyKey,
-        })
-        if (!ext.success || !ext.checkoutUrl) {
-          // Fail-closed: 503 (sem credencial MP) ou erro → pedido pode ter
-          // ficado 'reservado'; o item PERMANECE no carrinho para nova
-          // tentativa (idempotência reaproveita o mesmo pedido reservado).
-          throw new Error(
-            ext.message ||
-              ext.error ||
-              "Pagamento externo indisponível para este item.",
-          )
-        }
-        result.orders.push({
-          order_id: ext.orderId as string,
-          order_number: ext.orderNumber || "",
-          product_name: f.product_name,
-          quantity: f.item.quantity,
-          amount_cents: f.unit_price_cents * f.item.quantity,
-          payment_status: "pending",
-          payment_method: paymentMethod,
-          external_payment_url: ext.checkoutUrl,
-        })
+      const payload = result as {
+        order_id?: string
+        order_number?: string
+        payment_status?: string
+        external_payment_url?: string | null
+        error?: string
       }
-      result.processed_items.push(f.item.id)
-    } catch (err) {
-      result.failed_items.push({
-        item_id: f.item.id,
-        product_name: f.product_name,
-        reason: err instanceof Error ? err.message : "Falha ao processar item",
+      if (payload?.error || !payload?.order_id) {
+        failed.push({
+          item_id: item.id,
+          product_name: item.product.name,
+          reason: payload?.error || "Falha ao criar o pedido",
+        })
+        continue
+      }
+      processed.push(item.id)
+      orders.push({
+        order_id: payload.order_id,
+        order_number: payload.order_number || "",
+        product_name: item.product.name,
+        quantity: item.quantity,
+        amount_cents: item.line_total_cents,
+        payment_status: payload.payment_status || "pending",
+        payment_method: paymentMethod,
+        external_payment_url: payload.external_payment_url ?? null,
       })
-      // item NÃO marcado como processado → permanece no carrinho
+    } catch (e) {
+      failed.push({
+        item_id: item.id,
+        product_name: item.product.name,
+        reason: e instanceof Error ? e.message : "Erro inesperado",
+      })
     }
   }
 
-  // 3. Limpa SOMENTE os itens efetivamente processados.
-  if (result.processed_items.length > 0) {
-    await supabase
-      .from("store_cart_items")
-      .delete()
-      .eq("user_id", user.id)
-      .in("id", result.processed_items)
+  // 4. Falha parcial preserva o carrinho; só limpa o que foi processado.
+  if (processed.length > 0) {
+    for (const itemId of processed) {
+      await supabase
+        .from("store_cart_items")
+        .delete()
+        .eq("id", itemId)
+        .eq("user_id", user.id)
+    }
     emitCartUpdated()
   }
 
-  return result
+  return {
+    checkout_group_id: checkoutGroupId,
+    processed_items: processed,
+    failed_items: failed,
+    orders,
+  }
 }
