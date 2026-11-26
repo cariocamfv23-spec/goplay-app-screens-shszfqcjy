@@ -1,4 +1,4 @@
-// v0.0.1388 — Fechamento do QA da Etapa 3: store-cart.ts corrigido e persistido
-// (tipos multilinha com ';'). Pendências: '; na linha 14 de use-store-cart-ui.ts
-// (hook protegido por preventAI — exceção autorizada pelo usuário nesta rodada).
-export const APP_VERSION: string = "v0.0.1388"
+// v0.0.1392 — Etapa 3 Loja: use-store-cart-ui (cópia @/lib) corrigido (tipos
+// multilinha); types.ts reformatado multilinha após nova regeneração. Único
+// erro restante: linha 14 do hook protegido preventAI (src/hooks/use-store-cart-ui.ts).
+export const APP_VERSION: string = "v0.0.1392"

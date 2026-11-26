@@ -11,7 +11,10 @@ import {
  * Contagem de itens do carrinho, reagindo ao event bus
  * `goplay:cart-updated` (usado no cabeçalho da /store).
  */
-export function useCartCount(): { count: number reload: () => void } {
+export function useCartCount(): {
+  count: number
+  reload: () => void
+} {
   const [count, setCount] = useState(0)
 
   const reload = useCallback(async () => {
