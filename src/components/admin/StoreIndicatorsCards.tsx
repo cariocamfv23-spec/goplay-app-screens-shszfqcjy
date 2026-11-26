@@ -143,13 +143,19 @@ export default function StoreIndicatorsCards({ refreshKey = 0 }: Props) {
           value={String(p.out_of_stock)}
           tone="red"
         />
-        {/* Pedidos reservados NÃO são receita — separados dos confirmados. */}
+        {/* Pedidos reservados (aguardando pagamento, interna ou externa) NÃO
+            são receita — separados dos confirmados. external_* soma reserved:
+            breakdown mutuamente exclusivo, sem duplicidade. */}
         <IndicatorCard
           icon={<Clock className="w-4 h-4" />}
           label="Pedidos pendentes"
           value={String(o.reserved)}
           tone="amber"
-          hint="reservados (aguardando pgto.)"
+          hint={
+            o.external_pending > 0
+              ? `${o.external_pending} c/ pgto. externo pendente`
+              : "aguardando pagamento"
+          }
         />
         <IndicatorCard
           icon={<CheckCircle2 className="w-4 h-4" />}
@@ -168,8 +174,8 @@ export default function StoreIndicatorsCards({ refreshKey = 0 }: Props) {
       </div>
       <p className="text-[10px] text-muted-foreground flex items-center gap-1">
         <XCircle className="w-3 h-3" />
-        Pedidos pendentes (reservados) não entram no total vendido — só contam
-        receita os pedidos confirmados.
+        Pedidos pendentes (reservados, inclusive c/ pagamento externo pendente)
+        não entram no total vendido — só contam receita os pedidos confirmados.
       </p>
     </div>
   )

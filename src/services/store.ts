@@ -67,6 +67,9 @@ export interface StoreIndicators {
   }
   orders: {
     reserved: number
+    external_pending: number
+    external_authorized: number
+    external_other: number
     confirmed: number
     cancelled: number
     refunded: number
@@ -674,6 +677,9 @@ export const storeService = {
 
   /**
    * Indicadores da operação (RPC SECURITY DEFINER, apenas admin).
+   * 'reserved' = total de pedidos aguardando pagamento (status='reservado',
+   * incluindo os com pagamento externo 'pending' no Mercado Pago); o breakdown
+   * external_* detalha o estágio do pagamento, sem duplicidade.
    * Pedidos 'reservado' NÃO contam como receita — só 'confirmado'.
    */
   async adminGetIndicators(): Promise<{
@@ -700,6 +706,9 @@ export const storeService = {
         },
         orders: {
           reserved: Number(o.reserved ?? 0),
+          external_pending: Number(o.external_pending ?? 0),
+          external_authorized: Number(o.external_authorized ?? 0),
+          external_other: Number(o.external_other ?? 0),
           confirmed: Number(o.confirmed ?? 0),
           cancelled: Number(o.cancelled ?? 0),
           refunded: Number(o.refunded ?? 0),
