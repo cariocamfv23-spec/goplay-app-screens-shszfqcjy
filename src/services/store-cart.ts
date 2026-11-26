@@ -3,28 +3,36 @@
  * COM UM PEDIDO INDIVIDUAL POR ITEM.
  *
  * DECISÃO ARQUITETURAL DEFINITIVA: cada item do carrinho vira UM pedido
- * próprio em store_orders. Nada aqui agrupa financeiramente: o grupo
- * (checkout_group_id) é apenas um identificador informativo da sessão.
+ * próprio em store_orders. Nada aqui agrupa financeiramente: o
+ * checkout_group_id é apenas um identificador informativo da sessão.
  *
  * Regras cumpridas neste módulo:
  * - Preços e estoque SEMPRE revalidados no SERVIDOR antes de criar pedido.
- * - Idempotência POR ITEM: reenvio do checkout não duplica pedidos
- *   (store_order_idempotency, chave única user_id + idempotency_key).
+ * - Idempotência POR ITEM: reenvio do checkout não duplica pedidos (a RPC
+ *   purchase_store_product / create_reserved_store_order é idempotente pela
+ *   chave user_id + p_idempotency_key em store_order_idempotency).
  * - Falha parcial preserva carrinho e pedidos já criados.
- * - Pagamento externo processado individualmente (create-store-payment).
- * - RPCs financeiras (purchase_store_product, create_reserved_store_order)
- * chamadas exatamente como o fluxo 1P existente — intocadas.
+ * - RPCs financeiras e edge functions chamadas pelos serviços existentes
+ *   (storeService) — intocadas.
  */
 import { supabase } from "@/lib/supabase/client"
 import {
-  createReservedStoreOrder,
-  createStorePayment,
-  purchaseStoreProduct,
+  storeService,
   type StorePaymentMethod,
+  type StoreProduct,
 } from "@/services/store"
-import type { StoreProduct, StoreProductVariant } from "@/services/store"
 
-export type CartItemView = {
+export interface StoreProductVariant {
+  id: string
+  product_id: string
+  size: string | null
+  color: string | null
+  price_delta_cents: number
+  stock: number
+  is_active: boolean
+}
+
+export interface CartItemView {
   id: string
   product_id: string
   variant_id: string | null
@@ -35,50 +43,85 @@ export type CartItemView = {
   line_total_cents: number
 }
 
-export type WishlistView = {
+export interface WishlistView {
   product_id: string
   product: StoreProduct
   added_at: string
 }
 
-export type CheckoutResult = {
+export interface CheckoutOrderView {
+  order_id: string
+  order_number: string
+  product_name: string
+  quantity: number
+  amount_cents: number
+  payment_status: string
+  payment_method: StorePaymentMethod
+  external_payment_url: string | null
+}
+
+export interface CheckoutResult {
   checkout_group_id: string
   processed_items: string[]
   failed_items: { item_id: string product_name: string reason: string }[]
-  orders: {
-    order_id: string
-    order_code: string
-    product_name: string
-    quantity: number
-    amount_cents: number
-    payment_status: string
-    payment_method: string
-    external_payment_url: string | null
-  }[]
+  orders: CheckoutOrderView[]
 }
 
-const NOT_AUTHENTICATED = "Usuário não autenticado"
+const NOT_AUTHENTICATED = "Faça login para usar o carrinho."
+
+export const CART_CHECKOUT_NOTICE =
+  "Seus produtos serão registrados em pedidos individuais. Cada pedido poderá gerar uma cobrança separada, conforme a forma de pagamento escolhida."
+
+/** Evento global para o badge do carrinho e outras telas se atualizarem. */
+export const CART_UPDATED_EVENT = "goplay:cart-updated"
+
+export function emitCartUpdated() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(CART_UPDATED_EVENT))
+  }
+}
+
+function normalizeProduct(raw: Record<string, unknown>): StoreProduct {
+  return {
+    ...raw as unknown as StoreProduct,
+    images: Array.isArray(raw.images)
+      ? (raw.images as string[]).filter((i) => typeof i === "string")
+      : [],
+    accepted_payment_methods: Array.isArray(raw.accepted_payment_methods)
+      ? raw.accepted_payment_methods as StorePaymentMethod[]
+      : [],
+  }
+}
 
 function unitPriceOf(
-  product: StoreProduct,
-  variant: StoreProductVariant | null,
+  product: Pick<StoreProduct, "price_cents">,
+  variant: Pick<StoreProductVariant, "price_delta_cents"> | null,
 ): number {
-  const base =
-    (product as unknown as { price_cents?: number }).price_cents ??
-    (product as unknown as { price: number }).price
-  return base + (variant?.price_delta_cents ?? 0)
+  return product.price_cents + (variant?.price_delta_cents ?? 0)
 }
 
-function variantStockOf(
-  product: StoreProduct,
-  variantId: string | null,
-): number | null {
-  if (!variantId) return null
-  const variant = (product.variants ?? []).find((v) => v.id === variantId)
-  return variant ? variant.stock : null
+/** Rótulo legível da variação (tamanho/cor) para carrinho e pedidos. */
+export function variantLabel(v: StoreProductVariant | null): string {
+  if (!v) return ""
+  return [v.size, v.color].filter(Boolean).join(" • ")
 }
 
-// ---------- Carrinho persistente (Supabase, RLS: só o próprio usuário) ----------
+// ---------- Variações (leitura pública; escrita só admin, via RLS) ----------
+
+export async function getProductVariants(
+  productId: string,
+): Promise<StoreProductVariant[]> {
+  const { data, error } = await supabase
+    .from("store_product_variants")
+    .select("id, product_id, size, color, price_delta_cents, stock, is_active")
+    .eq("product_id", productId)
+    .eq("is_active", true)
+    .order("size", { ascending: true })
+  if (error) return []
+  return (data || []) as unknown as StoreProductVariant[]
+}
+
+// ---------- Carrinho persistente (RLS: só o próprio usuário) ----------
 
 export async function getCart(): Promise<CartItemView[]> {
   const {
@@ -93,28 +136,49 @@ export async function getCart(): Promise<CartItemView[]> {
     .order("created_at", { ascending: true })
   if (error) throw new Error(error.message)
 
+  const variantIds = (rows || [])
+    .map((r) => (r as { variant_id: string | null }).variant_id)
+    .filter((v): v is string => Boolean(v))
+  const variantsById = new Map<string, StoreProductVariant>()
+  if (variantIds.length > 0) {
+    const { data: vRows } = await supabase
+      .from("store_product_variants")
+      .select(
+        "id, product_id, size, color, price_delta_cents, stock, is_active",
+      )
+      .in("id", variantIds)
+    for (const v of (vRows || []) as unknown as StoreProductVariant[]) {
+      variantsById.set(v.id, v)
+    }
+  }
+
   const items: CartItemView[] = []
-  for (const row of rows ?? []) {
-    const product = (row as unknown as { product: StoreProduct }).product
-    if (!product) continue
-    const variantId =
-      (row as unknown as { variant_id: string | null }).variant_id ?? null
-    const variant =
-      (product.variants ?? []).find((v) => v.id === variantId) ?? null
-    const stock =
-      variantStockOf(product, variantId) ??
-      (product as unknown as { stock: number }).stock
-    if (stock <= 0) continue // item sem estoque não entra no carrinho visível
+  for (const row of rows || []) {
+    const r = row as unknown as {
+      id: string
+      product_id: string
+      variant_id: string | null
+      quantity: number
+      product: Record<string, unknown> | null
+    }
+    if (!r.product) continue
+    const product = normalizeProduct(r.product)
+    const variant = r.variant_id
+      ? (variantsById.get(r.variant_id) ?? null)
+      : null
+    if (r.variant_id && (!variant || !variant.is_active)) continue
+    const stock = variant ? variant.stock : product.stock
+    if (product.status !== "ativo" || stock <= 0) continue
     const unit = unitPriceOf(product, variant)
     items.push({
-      id: row.id,
-      product_id: row.product_id,
-      variant_id: variantId,
-      quantity: row.quantity,
+      id: r.id,
+      product_id: r.product_id,
+      variant_id: r.variant_id,
+      quantity: r.quantity,
       product,
       variant,
       unit_price_cents: unit,
-      line_total_cents: unit * row.quantity,
+      line_total_cents: unit * r.quantity,
     })
   }
   return items
@@ -138,31 +202,29 @@ export async function addToCart(
   // Estoque real do SERVIDOR, nunca confiado ao frontend.
   const { data: productRow, error: pErr } = await supabase
     .from("store_products")
-    .select("id, name, stock, is_active")
+    .select("id, stock, status")
     .eq("id", productId)
-    .single()
-  if (pErr || !productRow || !productRow.is_active) {
+    .maybeSingle()
+  if (pErr) return { ok: false, reason: pErr.message }
+  const product = productRow as { stock: number status: string } | null
+  if (!product || product.status !== "ativo") {
     return { ok: false, reason: "Produto indisponível" }
   }
 
-  let variant: StoreProductVariant | null = null
+  let serverStock = product.stock
   if (variantId) {
     const { data: vRow, error: vErr } = await supabase
       .from("store_product_variants")
-      .select("id, size, color, stock, is_active")
+      .select("stock, is_active")
       .eq("id", variantId)
       .eq("product_id", productId)
       .maybeSingle()
     if (vErr) return { ok: false, reason: vErr.message }
-    if (!vRow || !vRow.is_active)
+    const v = vRow as { stock: number is_active: boolean } | null
+    if (!v || !v.is_active)
       return { ok: false, reason: "Variação indisponível" }
-    variant = (vRow as unknown as StoreProductVariant)
+    serverStock = v.stock
   }
-
-  const serverStock =
-    variant !== null
-      ? variant.stock
-      : (productRow as unknown as { stock: number }).stock
 
   // Já existe este item no carrinho? Somar respeitando o estoque.
   const existingQuery = supabase
@@ -175,13 +237,16 @@ export async function addToCart(
     : existingQuery.is("variant_id", null))
   if (eErr) return { ok: false, reason: eErr.message }
 
-  const existing = existingRows?.[0] ?? null
+  const existing = (existingRows || [])[0] as {
+    id: string
+    quantity: number
+  } | undefined
   const newQuantity = (existing?.quantity ?? 0) + quantity
   if (newQuantity > serverStock) {
     return {
       ok: false,
       reason:
-        serverStock === 0
+        serverStock <= 0
           ? "Sem estoque disponível"
           : `Estoque disponível: ${serverStock}`,
     }
@@ -190,7 +255,7 @@ export async function addToCart(
   if (existing) {
     const { error: uErr } = await supabase
       .from("store_cart_items")
-      .update({ quantity: newQuantity, updated_at: new Date().toISOString() })
+      .update({ quantity: newQuantity })
       .eq("id", existing.id)
       .eq("user_id", user.id)
     if (uErr) return { ok: false, reason: uErr.message }
@@ -203,6 +268,7 @@ export async function addToCart(
     })
     if (iErr) return { ok: false, reason: iErr.message }
   }
+  emitCartUpdated()
   return { ok: true, quantity: newQuantity }
 }
 
@@ -215,15 +281,13 @@ export async function updateCartQuantity(
   } = await supabase.auth.getUser()
   if (!user) return { ok: false, reason: NOT_AUTHENTICATED }
 
-  if (quantity < 1) {
-    return removeCartItem(itemId)
-  }
+  if (quantity < 1) return removeCartItem(itemId)
 
   // Valida estoque no servidor antes de gravar a nova quantidade.
   const { data: row, error } = await supabase
     .from("store_cart_items")
     .select(
-      "product_id, variant_id, product:store_products(stock, variants:store_product_variants(stock, id, is_active))",
+      "variant_id, product:store_products(stock, status, variants:store_product_variants(stock, id, is_active))",
     )
     .eq("id", itemId)
     .eq("user_id", user.id)
@@ -231,13 +295,21 @@ export async function updateCartQuantity(
   if (error) return { ok: false, reason: error.message }
   if (!row) return { ok: false, reason: "Item não encontrado" }
 
-  const product = row.product as unknown as {
-    stock: number
-    variants: { id: string stock: number is_active: boolean }[] | null
+  const r = row as unknown as {
+    variant_id: string | null
+    product: {
+      stock: number
+      status: string
+      variants: { id: string stock: number is_active: boolean }[] | null
+    } | null
   }
-  let stock = product?.stock ?? 0
-  if (row.variant_id) {
-    const v = (product.variants ?? []).find((x) => x.id === row.variant_id)
+  const p = r.product
+  if (!p || p.status !== "ativo") {
+    return { ok: false, reason: "Produto indisponível" }
+  }
+  let stock = p.stock
+  if (r.variant_id) {
+    const v = (p.variants || []).find((x) => x.id === r.variant_id)
     stock = v && v.is_active ? v.stock : 0
   }
   if (quantity > stock) {
@@ -246,10 +318,11 @@ export async function updateCartQuantity(
 
   const { error: uErr } = await supabase
     .from("store_cart_items")
-    .update({ quantity, updated_at: new Date().toISOString() })
+    .update({ quantity })
     .eq("id", itemId)
     .eq("user_id", user.id)
   if (uErr) return { ok: false, reason: uErr.message }
+  emitCartUpdated()
   return { ok: true }
 }
 
@@ -263,8 +336,9 @@ export async function removeCartItem(itemId: string): Promise<{ ok: boolean }> {
     .delete()
     .eq("id", itemId)
     .eq("user_id", user.id)
-  if (error) return { ok: false }
-  return { ok: true }
+  const ok = !error
+  if (ok) emitCartUpdated()
+  return { ok }
 }
 
 export async function clearCart(): Promise<void> {
@@ -273,6 +347,7 @@ export async function clearCart(): Promise<void> {
   } = await supabase.auth.getUser()
   if (!user) return
   await supabase.from("store_cart_items").delete().eq("user_id", user.id)
+  emitCartUpdated()
 }
 
 // ---------- Favoritos / lista de desejos (RLS: só o próprio usuário) ----------
@@ -288,13 +363,20 @@ export async function getFavorites(): Promise<WishlistView[]> {
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
   if (error) throw new Error(error.message)
-  return (rows ?? [])
-    .filter((r) => r.product)
-    .map((r) => ({
-      product_id: r.product_id,
-      product: r.product as unknown as StoreProduct,
-      added_at: r.created_at,
-    }))
+  return (rows || [])
+    .filter((r) => (r as { product: unknown }).product)
+    .map((r) => {
+      const rr = r as unknown as {
+        product_id: string
+        created_at: string
+        product: Record<string, unknown>
+      }
+      return {
+        product_id: rr.product_id,
+        product: normalizeProduct(rr.product),
+        added_at: rr.created_at,
+      }
+    })
 }
 
 export async function isFavorite(productId: string): Promise<boolean> {
@@ -308,7 +390,7 @@ export async function isFavorite(productId: string): Promise<boolean> {
     .eq("user_id", user.id)
     .eq("product_id", productId)
     .maybeSingle()
-  return !!data
+  return Boolean(data)
 }
 
 export async function toggleFavorite(productId: string): Promise<boolean> {
@@ -335,63 +417,102 @@ export async function toggleFavorite(productId: string): Promise<boolean> {
 
 // ---------- CHECKOUT: um pedido individual POR ITEM ----------
 
+type FreshItem = {
+  item: CartItemView
+  product_name: string
+  unit_price_cents: number
+}
+
 async function validateCartOnServer(
   items: CartItemView[],
-): Promise<{ ok: boolean reason?: string fresh: CartItemView[] }> {
-  // Reobtém preços/estoque/disponibilidade DIRETO DO SERVIDOR (fonte da verdade).
-  const fresh: CartItemView[] = []
+): Promise<{
+  ok: boolean
+  reason?: string
+  fresh: FreshItem[]
+}> {
+  // Reobtém preços/estoque/disponibilidade DIRETO DO SERVIDOR.
+  const fresh: FreshItem[] = []
   for (const item of items) {
     const { data: productRow, error } = await supabase
       .from("store_products")
-      .select(
-        "id, name, price, price_cents, stock, is_active, variants:store_product_variants(id, size, color, price_delta_cents, stock, is_active)",
-      )
+      .select("id, name, price_cents, stock, status")
       .eq("id", item.product_id)
       .maybeSingle()
     if (error) return { ok: false, reason: error.message, fresh: [] }
-    const p = productRow as unknown as {
+    const p = productRow as {
       name: string
-      price: number
-      price_cents?: number
+      price_cents: number
       stock: number
-      is_active: boolean
-      variants: StoreProductVariant[] | null
+      status: string
     } | null
-    if (!p || !p.is_active) {
+    if (!p || p.status !== "ativo") {
       return {
         ok: false,
         reason: `Produto indisponível: ${item.product.name}`,
         fresh: [],
       }
     }
-    const variant = item.variant_id
-      ? ((p.variants ?? []).find((v) => v.id === item.variant_id) ?? null)
-      : null
-    if (item.variant_id && !variant) {
+    let unit = p.price_cents
+    if (item.variant_id) {
+      const { data: vRow } = await supabase
+        .from("store_product_variants")
+        .select("stock, price_delta_cents, is_active")
+        .eq("id", item.variant_id)
+        .eq("product_id", item.product_id)
+        .maybeSingle()
+      const v = vRow as {
+        stock: number
+        price_delta_cents: number
+        is_active: boolean
+      } | null
+      if (!v || !v.is_active) {
+        return {
+          ok: false,
+          reason: `Variação indisponível: ${p.name}`,
+          fresh: [],
+        }
+      }
+      if (item.quantity > v.stock) {
+        return {
+          ok: false,
+          reason: `Estoque insuficiente para ${p.name} (disponível: ${v.stock})`,
+          fresh: [],
+        }
+      }
+      unit = p.price_cents + v.price_delta_cents
+    } else if (item.quantity > p.stock) {
       return {
         ok: false,
-        reason: `Variação indisponível: ${item.product.name}`,
+        reason: `Estoque insuficiente para ${p.name} (disponível: ${p.stock})`,
         fresh: [],
       }
     }
-    const stock = variant ? variant.stock : p.stock
-    if (item.quantity > stock) {
-      return {
-        ok: false,
-        reason: `Estoque insuficiente para ${p.name} (disponível: ${stock})`,
-        fresh: [],
-      }
-    }
-    const unit = (p.price_cents ?? p.price) + (variant?.price_delta_cents ?? 0)
-    fresh.push({
-      ...item,
-      product: { ...item.product, name: p.name },
-      variant,
-      unit_price_cents: unit,
-      line_total_cents: unit * item.quantity,
-    })
+    fresh.push({ item, product_name: p.name, unit_price_cents: unit })
   }
   return { ok: true, fresh }
+}
+
+/** Hash estável (FNV-1a) — grupo determinístico por CONTEÚDO do carrinho. */
+function stableHash(input: string): string {
+  let h = 0x811c9dc5
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return (h >>> 0).toString(16).padStart(8, "0")
+}
+
+/**
+ * Grupo determinístico: reenvio do MESMO carrinho gera as MESMAS chaves
+ * de idempotência por item → as RPCs devolvem o pedido existente em vez
+ * de duplicar. Mudou o carrinho → grupo novo (compra genuinamente nova).
+ */
+function computeCheckoutGroupId(items: CartItemView[]): string {
+  const signature = items
+    .map((i) => `${i.product_id}:${i.variant_id ?? "-"}:${i.quantity}`)
+    .sort()
+    .join("|")
+  return `grp-${stableHash(signature)}`
 }
 
 export async function checkoutCart(
@@ -409,9 +530,8 @@ export async function checkoutCart(
   if (!validation.ok) {
     throw new Error(validation.reason ?? "Falha ao validar carrinho")
   }
-  const fresh = validation.fresh
 
-  const checkoutGroupId = crypto.randomUUID()
+  const checkoutGroupId = computeCheckoutGroupId(items)
   const result: CheckoutResult = {
     checkout_group_id: checkoutGroupId,
     processed_items: [],
@@ -420,89 +540,82 @@ export async function checkoutCart(
   }
 
   // 2. Um pedido individual por item; falha parcial preserva o restante.
-  for (const item of fresh) {
-    const idempotencyKey = `${checkoutGroupId}:${item.id}`
+  for (const f of validation.fresh) {
+    const idempotencyKey = `cart:${checkoutGroupId}:${f.item.id}`
     try {
-      // Já existe pedido deste item neste grupo? (reenvio não duplica)
-      const { data: existing } = await supabase
-        .from("store_order_idempotency")
-        .select("order_id")
-        .eq("user_id", user.id)
-        .eq("idempotency_key", idempotencyKey)
-        .maybeSingle()
-      if (existing) {
-        // Pedido já criado em reenvio anterior: reaproveita, sem duplicar.
-        const { data: existingOrder } = await supabase
-          .from("store_orders")
-          .select(
-            "id, order_code, quantity, total_cents, status, external_payment_status",
-          )
-          .eq("id", existing.order_id)
-          .maybeSingle()
-        if (existingOrder) {
-          result.orders.push({
-            order_id: existingOrder.id,
-            order_code: existingOrder.order_code,
-            product_name: item.product.name,
-            quantity: existingOrder.quantity,
-            amount_cents: existingOrder.total_cents,
-            payment_status:
-              existingOrder.external_payment_status ?? existingOrder.status,
-            payment_method: paymentMethod,
-            external_payment_url: null,
-          })
-          result.processed_items.push(item.id)
-          continue
-        }
-      }
-
       if (paymentMethod === "goplay_card" || paymentMethod === "my_points") {
-        const created = await purchaseStoreProduct({
-          product_id: item.product_id,
-          quantity: item.quantity,
-          payment_method: paymentMethod,
-          ...(item.variant_id ? { variant_id: item.variant_id } : {}),
-          idempotency_key: idempotencyKey,
-          checkout_group_id: checkoutGroupId,
+        // ----- Fluxo INTERNO: RPC idempotente purchase_store_product -----
+        // p_use_my_points é QUANTIDADE DE PONTOS (não centavos): convertida
+        // pela taxa real lida do servidor. O servidor valida saldo/estoque.
+        let pointsWanted = 0
+        if (paymentMethod === "my_points") {
+          const rate = await storeService.getConversionRate()
+          if (rate <= 0) {
+            throw new Error("Conversão de pontos indisponível no servidor.")
+          }
+          pointsWanted = Math.ceil(
+            (f.unit_price_cents * f.item.quantity) / rate,
+          )
+        }
+        const purchase = await storeService.purchase({
+          productId: f.item.product_id,
+          quantity: f.item.quantity,
+          useGoplayCard: paymentMethod === "goplay_card",
+          useMyPoints: pointsWanted,
+          idempotencyKey,
         })
+        if (!purchase.success || !purchase.orderId) {
+          throw new Error(
+            purchase.error ||
+              purchase.message ||
+              "Não foi possível concluir a compra.",
+          )
+        }
         result.orders.push({
-          order_id: created.order_id,
-          order_code: created.order_code ?? "",
-          product_name: item.product.name,
-          quantity: item.quantity,
-          amount_cents: created.amount_cents ?? item.line_total_cents,
-          payment_status: "pago",
+          order_id: purchase.orderId,
+          order_number: purchase.orderNumber || "",
+          product_name: f.product_name,
+          quantity: f.item.quantity,
+          amount_cents: f.unit_price_cents * f.item.quantity,
+          payment_status: "confirmado",
           payment_method: paymentMethod,
           external_payment_url: null,
         })
       } else {
-        // Externo (Mercado Pago): reserva + cobrança individual por item.
-        const reserved = await createReservedStoreOrder({
-          product_id: item.product_id,
-          quantity: item.quantity,
-          payment_method: paymentMethod,
-          ...(item.variant_id ? { variant_id: item.variant_id } : {}),
-          idempotency_key: idempotencyKey,
-          checkout_group_id: checkoutGroupId,
+        // ----- Fluxo EXTERNO: reserva + cobrança MP INDIVIDUAL por item -----
+        // O webhook do Mercado Pago confirma cada pedido separadamente.
+        const ext = await storeService.purchaseExternal({
+          productId: f.item.product_id,
+          quantity: f.item.quantity,
+          method: paymentMethod,
+          idempotencyKey,
         })
-        const payment = await createStorePayment(reserved.order_id)
+        if (!ext.success || !ext.checkoutUrl) {
+          // Fail-closed: 503 (sem credencial MP) ou erro → pedido pode ter
+          // ficado 'reservado'; o item PERMANECE no carrinho para nova
+          // tentativa (idempotência reaproveita o mesmo pedido reservado).
+          throw new Error(
+            ext.message ||
+              ext.error ||
+              "Pagamento externo indisponível para este item.",
+          )
+        }
         result.orders.push({
-          order_id: reserved.order_id,
-          order_code: reserved.order_code ?? "",
-          product_name: item.product.name,
-          quantity: item.quantity,
-          amount_cents: reserved.amount_cents ?? item.line_total_cents,
+          order_id: ext.orderId as string,
+          order_number: ext.orderNumber || "",
+          product_name: f.product_name,
+          quantity: f.item.quantity,
+          amount_cents: f.unit_price_cents * f.item.quantity,
           payment_status: "pending",
           payment_method: paymentMethod,
-          external_payment_url:
-            payment?.checkout_url ?? payment?.init_point ?? null,
+          external_payment_url: ext.checkoutUrl,
         })
       }
-      result.processed_items.push(item.id)
+      result.processed_items.push(f.item.id)
     } catch (err) {
       result.failed_items.push({
-        item_id: item.id,
-        product_name: item.product.name,
+        item_id: f.item.id,
+        product_name: f.product_name,
         reason: err instanceof Error ? err.message : "Falha ao processar item",
       })
       // item NÃO marcado como processado → permanece no carrinho
@@ -516,9 +629,8 @@ export async function checkoutCart(
       .delete()
       .eq("user_id", user.id)
       .in("id", result.processed_items)
+    emitCartUpdated()
   }
 
   return result
 }
-
-export type { CartItemView as StoreCartItemView }
