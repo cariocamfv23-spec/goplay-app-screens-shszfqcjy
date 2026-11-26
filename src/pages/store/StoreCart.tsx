@@ -157,12 +157,18 @@ export default function StoreCart() {
       setItems(await getCart())
       if (r.orders.length > 0) {
         toast.success(
-          `${r.orders.length} pedido${r.orders.length === 1 ? "" : "s"} registrado${r.orders.length === 1 ? "" : "s"}.`,
+          `${r.orders.length} pedido${
+            r.orders.length === 1 ? "" : "s"
+          } registrado${r.orders.length === 1 ? "" : "s"}.`,
         )
       }
       if (r.failed_items.length > 0) {
         toast.warning(
-          `${r.failed_items.length} item${r.failed_items.length === 1 ? "" : "s"} não processado${r.failed_items.length === 1 ? "" : "s"} — permaneceu no carrinho.`,
+          `${r.failed_items.length} item${
+            r.failed_items.length === 1 ? "" : "s"
+          } não processado${
+            r.failed_items.length === 1 ? "" : "s"
+          } — permaneceu no carrinho.`,
         )
       }
     } catch (e) {
@@ -193,7 +199,7 @@ export default function StoreCart() {
         <Skeleton className="h-9 w-40" />
         <Skeleton className="h-28 w-full rounded-xl" />
         <Skeleton className="h-28 w-full rounded-xl" />
-ecv      </div>
+      </div>
     )
   }
 
@@ -282,7 +288,9 @@ ecv      </div>
               <CardContent className="space-y-1.5">
                 {result.failed_items.map((f) => (
                   <p key={f.item_id} className="text-xs text-muted-foreground">
-                    <strong className="text-foreground">{f.product_name}</strong>{" "}
+                    <strong className="text-foreground">
+                      {f.product_name}
+                    </strong>{" "}
                     — {f.reason}
                   </p>
                 ))}
@@ -298,7 +306,11 @@ ecv      </div>
             </Card>
           )}
         </div>
-        <Button variant="outline" className="w-full" onClick={() => navigate("/store/orders")}>
+        <Button
+          variant="outline"
+          className="w-full"
+          onClick={() => navigate("/store/orders")}
+        >
           Ver meus pedidos
         </Button>
       </div>
@@ -380,8 +392,8 @@ ecv      </div>
                   )}
                   {insufficient ? (
                     <p className="text-[11px] text-destructive flex items-center gap-1 font-medium">
-                      <AlertTriangle className="h-3 w-3" /> Estoque insuficiente (
-                      {stock} disponível{stock === 1 ? "" : "is"})
+                      <AlertTriangle className="h-3 w-3" /> Estoque insuficiente
+                      ({stock} disponível{stock === 1 ? "" : "is"})
                     </p>
                   ) : (
                     <p className="text-[11px] text-muted-foreground">
@@ -410,7 +422,10 @@ ecv      </div>
                         onChange={(e) =>
                           changeQuantity(
                             item,
-                            Math.max(1, Math.floor(Number(e.target.value) || 1)),
+                            Math.max(
+                              1,
+                              Math.floor(Number(e.target.value) || 1),
+                            ),
                           )
                         }
                         className="h-7 w-14 text-center text-xs"
@@ -464,7 +479,10 @@ ecv      </div>
         <CardFooter>
           <Button
             className="w-full gap-2 h-11 text-sm font-semibold"
-            disabled={items.some((i) => i.quantity > (i.variant ? i.variant.stock : i.product.stock))}
+            disabled={items.some(
+              (i) =>
+                i.quantity > (i.variant ? i.variant.stock : i.product.stock),
+            )}
             onClick={() => setCheckoutOpen(true)}
           >
             <ShieldCheck className="h-4 w-4" /> Finalizar compra
