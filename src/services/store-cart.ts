@@ -60,10 +60,16 @@ export interface CheckoutOrderView {
   external_payment_url: string | null
 }
 
+export interface CheckoutFailedItem {
+  item_id: string
+  product_name: string
+  reason: string
+}
+
 export interface CheckoutResult {
   checkout_group_id: string
   processed_items: string[]
-  failed_items: { item_id: string product_name: string reason: string }[]
+  failed_items: CheckoutFailedItem[]
   orders: CheckoutOrderView[]
 }
 
@@ -74,6 +80,15 @@ export const CART_CHECKOUT_NOTICE =
 
 /** Evento global para o badge do carrinho e outras telas se atualizarem. */
 export const CART_UPDATED_EVENT = "goplay:cart-updated"
+
+/** Evento global para o contador de favoritos do cabeçalho da /store. */
+export const FAVORITES_UPDATED_EVENT = "goplay:favorites-updated"
+
+export function emitFavoritesUpdated() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(FAVORITES_UPDATED_EVENT))
+  }
+}
 
 export function emitCartUpdated() {
   if (typeof window !== "undefined") {

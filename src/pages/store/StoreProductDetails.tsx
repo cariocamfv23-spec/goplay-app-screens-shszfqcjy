@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react"
-import { ExternalLink, QrCode } from "lucide-react"
+import { useEffect, useMemo, useState } from "react"
+import { ExternalLink, QrCode, Heart, ShoppingCart, Shirt } from "lucide-react"
 import { useNavigate, useParams } from "react-router-dom"
 import {
   ArrowLeft,
@@ -33,6 +33,13 @@ import {
   type StorePaymentMethod,
 } from "@/services/store"
 import { storeService } from "@/services/store"
+import {
+  addToCart,
+  getProductVariants,
+  isFavorite as isFavoriteRemote,
+  toggleFavorite as toggleFavoriteRemote,
+  type StoreProductVariant,
+} from "@/services/store-cart"
 import { toast } from "sonner"
 
 const EXTERNAL_METHODS: StorePaymentMethod[] = ["credit_card", "pix"]
@@ -54,14 +61,88 @@ export default function StoreProductDetails() {
   const [useGoplayCard, setUseGoplayCard] = useState(true)
   const [pointsInput, setPointsInput] = useState("0")
   const [purchasing, setPurchasing] = useState(false)
+  const [variants, setVariants] = useState<StoreProductVariant[]>([])
+  const [variantsLoading, setVariantsLoading] = useState(false)
+  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(
+    null,
+  )
+  const [size, setSize] = useState<string | null>(null)
+  const [favorite, setFavorite] = useState(false)
+  const [favoriteBusy, setFavoriteBusy] = useState(false)
+  const [adding, setAdding] = useState(false)
+
+  // Variações (tamanho/cor) do servidor; coração carregado junto.
+  useEffect(() => {
+    if (!id || !user) {
+      setVariants([])
+      setSelectedVariantId(null)
+      setFavorite(false)
+      return
+    }
+    let active = true
+    setVariantsLoading(true)
+    Promise.all([
+      getProductVariants(id),
+      isFavoriteRemote(id).catch(() => false),
+    ])
+      .then(([vs, fav]) => {
+        if (!active) return
+        setVariants(vs)
+        setFavorite(fav)
+      })
+      .finally(() => {
+        if (active) setVariantsLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [id, user])
+
+  const variantsBySize = useMemo(() => {
+    const map = new Map<string, StoreProductVariant[]>()
+    for (const v of variants) {
+      const size = v.size || ""
+      const list = map.get(size) || []
+      list.push(v)
+      map.set(size, list)
+    }
+    return map
+  }, [variants])
+
+  const selectedSize = useMemo(() => {
+    if (!selectedVariantId) return null
+    return variants.find((v) => v.id === selectedVariantId)?.size || null
+  }, [variants, selectedVariantId])
+
+  const colorsForSize = useMemo(() => {
+    if (!selectedSize) return []
+    return variantsBySize.get(selectedSize) || []
+  }, [variantsBySize, selectedSize])
+
+  const selectedVariant = useMemo(
+    () => variants.find((v) => v.id === selectedVariantId) || null,
+    [variants, selectedVariantId],
+  )
+
+  // Estoque efetivo: da variação escolhida ou do produto.
+  const effectiveStock = selectedVariant
+    ? selectedVariant.stock
+    : (product?.stock ?? 0)
+
+  const hasVariants = variants.length > 0
+  const variantSelectionComplete = !hasVariants || Boolean(selectedVariant)
   // Método externo escolhido quando o saldo interno não cobre o pedido
   const [externalMethod, setExternalMethod] = useState<"pix" | "credit_card">(
     "pix",
   )
 
+  const unitPrice = product
+    ? product.price_cents + (selectedVariant?.price_delta_cents ?? 0)
+    : 0
+
   const total = useMemo(
-    () => (product ? product.price_cents * quantity : 0),
-    [product, quantity],
+    () => (product ? unitPrice * quantity : 0),
+    [product, unitPrice, quantity],
   )
 
   const pointsWanted = Math.max(0, Math.floor(Number(pointsInput) || 0))
@@ -100,11 +181,20 @@ export default function StoreProductDetails() {
 
   const canBuy = useMemo(() => {
     if (!product || !composition || !user) return false
-    if (product.stock < quantity) return false
+    if (effectiveStock < quantity) return false
+    if (!variantSelectionComplete) return false
     // Coberto por saldos internos OU produto aceita pagamento externo
     // (o restante vai para o checkout do Mercado Pago).
     return !composition.shortfall || hasExternalMethod
-  }, [product, composition, user, quantity, hasExternalMethod])
+  }, [
+    product,
+    composition,
+    user,
+    quantity,
+    hasExternalMethod,
+    effectiveStock,
+    variantSelectionComplete,
+  ])
 
   const isExternalCheckout =
     Boolean(composition?.shortfall) && hasExternalMethod
@@ -165,6 +255,55 @@ export default function StoreProductDetails() {
     }
   }
 
+  const handleToggleFavorite = async () => {
+    if (!product || !user || favoriteBusy) return
+    setFavoriteBusy(true)
+    try {
+      const nowFavorite = await toggleFavoriteRemote(product.id)
+      setFavorite(nowFavorite)
+      toast.success(
+        nowFavorite
+          ? "Produto adicionado aos favoritos."
+          : "Produto removido dos favoritos.",
+      )
+    } catch (e) {
+      toast.error(
+        e instanceof Error
+          ? e.message
+          : "Não foi possível atualizar os favoritos.",
+      )
+    } finally {
+      setFavoriteBusy(false)
+    }
+  }
+
+  const handleAddToCart = async () => {
+    if (!product || !user || adding) return
+    if (hasVariants && !selectedVariant) {
+      toast.warning("Escolha tamanho e cor antes de adicionar ao carrinho.")
+      return
+    }
+    setAdding(true)
+    try {
+      const res = await addToCart(
+        product.id,
+        quantity,
+        selectedVariant?.id ?? null,
+      )
+      if (res.ok) {
+        toast.success(
+          `${product.name} adicionado ao carrinho (${res.quantity} ${
+            res.quantity === 1 ? "item" : "itens"
+          }).`,
+        )
+      } else {
+        toast.error(res.reason || "Não foi possível adicionar ao carrinho.")
+      }
+    } finally {
+      setAdding(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="container max-w-3xl mx-auto py-6 px-4 space-y-4">
@@ -203,7 +342,14 @@ export default function StoreProductDetails() {
     )
   }
 
-  const isOutOfStock = product.stock <= 0
+  const isOutOfStock =
+    effectiveStock <= 0 && !hasVariants
+      ? true
+      : hasVariants
+        ? selectedVariant
+          ? selectedVariant.stock <= 0
+          : false
+        : product.stock <= 0
   const expired =
     product.available_until && new Date(product.available_until) < new Date()
 
@@ -255,12 +401,12 @@ export default function StoreProductDetails() {
           <Badge variant="secondary" className="text-[10px] font-semibold">
             {product.category}
           </Badge>
-          {product.stock > 0 && product.stock <= 5 && (
+          {!hasVariants && effectiveStock > 0 && effectiveStock <= 5 && (
             <Badge className="bg-amber-500/15 text-amber-600 border-amber-500/30 text-[10px]">
-              Últimas {product.stock} unidades
+              Últimas {effectiveStock} unidades
             </Badge>
           )}
-          {product.stock > 5 && (
+          {effectiveStock > 5 && (
             <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/30 text-[10px]">
               <BadgeCheck className="h-3 w-3 mr-1" /> Disponível
             </Badge>
@@ -277,10 +423,33 @@ export default function StoreProductDetails() {
           )}
         </div>
 
-        <h1 className="text-2xl font-bold leading-tight">{product.name}</h1>
-        <p className="text-3xl font-extrabold text-primary">
-          {brl(product.price_cents)}
-        </p>
+        <div className="flex items-start justify-between gap-2">
+          <h1 className="text-2xl font-bold leading-tight">{product.name}</h1>
+          <button
+            type="button"
+            aria-label={
+              favorite ? "Remover dos favoritos" : "Adicionar aos favoritos"
+            }
+            aria-pressed={favorite}
+            disabled={!user || favoriteBusy}
+            onClick={handleToggleFavorite}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border/50 bg-card text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
+          >
+            <Heart
+              className={`h-5 w-5 ${
+                favorite ? "fill-primary text-primary" : ""
+              }`}
+            />
+          </button>
+        </div>
+        <p className="text-3xl font-extrabold text-primary">{brl(unitPrice)}</p>
+        {selectedVariant && selectedVariant.price_delta_cents !== 0 && (
+          <p className="text-xs text-muted-foreground">
+            {selectedVariant.price_delta_cents > 0 ? "+" : ""}
+            {formatBRL(selectedVariant.price_delta_cents)} referente à variação
+            escolhida
+          </p>
+        )}
 
         {product.description && (
           <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
@@ -288,6 +457,103 @@ export default function StoreProductDetails() {
           </p>
         )}
       </div>
+
+      {/* Seleção de variação (tamanho/cor) com estoque individual */}
+      {hasVariants && (
+        <Card className="border-border/50 bg-card/70">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-bold flex items-center gap-2">
+              <Shirt className="h-4 w-4 text-primary" />
+              Escolha tamanho e cor
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-1.5">
+              <span className="text-xs font-medium text-muted-foreground">
+                Tamanho
+              </span>
+              <div
+                className="flex flex-wrap gap-2"
+                role="radiogroup"
+                aria-label="Tamanho"
+              >
+                {Array.from(variantsBySize.keys()).map((size) => {
+                  const sizeVariants = variantsBySize.get(size) || []
+                  const sizeStock = sizeVariants.reduce(
+                    (s, v) => s + v.stock,
+                    0,
+                  )
+                  const selected = selectedSize === size
+                  return (
+                    <button
+                      key={size || "unico"}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      disabled={sizeStock <= 0}
+                      onClick={() => {
+                        // Troca de tamanho: cor volta a exigir escolha.
+                        setSelectedVariantId(null)
+                        setSize(size)
+                      }}
+                      className={`min-w-11 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-40 disabled:line-through ${
+                        selected
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border bg-background/60 text-muted-foreground hover:border-primary/40"
+                      }`}
+                    >
+                      {size || "Único"}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            {selectedSize !== null && (
+              <div className="space-y-1.5">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Cor
+                </span>
+                <div
+                  className="flex flex-wrap gap-2"
+                  role="radiogroup"
+                  aria-label="Cor"
+                >
+                  {colorsForSize.map((v) => (
+                    <button
+                      key={v.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selectedVariantId === v.id}
+                      disabled={v.stock <= 0}
+                      onClick={() => setSelectedVariantId(v.id)}
+                      className={`min-w-11 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-40 disabled:line-through ${
+                        selectedVariantId === v.id
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border bg-background/60 text-muted-foreground hover:border-primary/40"
+                      }`}
+                    >
+                      {v.color || "Padrão"}
+                      {v.stock <= 0 ? " (esgotado)" : ""}
+                    </button>
+                  ))}
+                </div>
+                {selectedSize !== null && !selectedVariantId && (
+                  <p className="text-[11px] text-amber-600">
+                    Escolha uma cor para adicionar ao carrinho.
+                  </p>
+                )}
+              </div>
+            )}
+
+            <p className="text-[11px] text-muted-foreground">
+              {selectedVariant
+                ? `Estoque desta variação: ${selectedVariant.stock} unidade(s).`
+                : "Selecione tamanho e cor para ver o estoque disponível."}
+            </p>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Formas de pagamento aceitas */}
       <Card className="border-border/50 bg-card/70">
@@ -377,12 +643,12 @@ export default function StoreProductDetails() {
                   <Input
                     type="number"
                     min={1}
-                    max={Math.min(10, Math.max(product.stock, 1))}
+                    max={Math.min(10, Math.max(effectiveStock, 1))}
                     value={quantity}
                     onChange={(e) =>
                       setQuantity(
                         Math.min(
-                          10,
+                          Math.min(10, Math.max(effectiveStock, 1)),
                           Math.max(1, Math.floor(Number(e.target.value) || 1)),
                         ),
                       )
@@ -393,8 +659,12 @@ export default function StoreProductDetails() {
                     size="sm"
                     variant="outline"
                     className="h-8 w-8 p-0"
-                    disabled={quantity >= Math.min(10, product.stock)}
-                    onClick={() => setQuantity((q) => Math.min(10, q + 1))}
+                    disabled={quantity >= Math.min(10, effectiveStock)}
+                    onClick={() =>
+                      setQuantity((q) =>
+                        Math.min(Math.min(10, effectiveStock), q + 1),
+                      )
+                    }
                   >
                     +
                   </Button>
@@ -575,6 +845,29 @@ export default function StoreProductDetails() {
                 )}
               </Button>
             </>
+          )}
+
+          {/* Adicionar ao carrinho */}
+          <Button
+            variant="outline"
+            className="w-full gap-2 h-11 text-sm font-semibold"
+            disabled={!user || adding || isOutOfStock || Boolean(expired)}
+            onClick={handleAddToCart}
+          >
+            {adding ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" /> Adicionando…
+              </>
+            ) : (
+              <>
+                <ShoppingCart className="h-4 w-4" /> Adicionar ao carrinho
+              </>
+            )}
+          </Button>
+          {hasVariants && !variantSelectionComplete && (
+            <p className="text-[11px] text-amber-600 text-center">
+              Escolha tamanho e cor antes de adicionar ao carrinho.
+            </p>
           )}
         </CardContent>
       </Card>

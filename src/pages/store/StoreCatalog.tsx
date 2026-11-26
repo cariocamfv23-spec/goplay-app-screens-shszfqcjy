@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useMemo } from "react"
 import { useNavigate } from "react-router-dom"
 import {
   Search,
@@ -11,6 +11,8 @@ import {
   PackageOpen,
   PlusCircle,
   Star,
+  Heart,
+  ShoppingCart,
 } from "lucide-react"
 import { StoreModeSwitcher } from "@/components/store/StoreModeSwitcher"
 import { Button } from "@/components/ui/button"
@@ -20,6 +22,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { useAuth } from "@/hooks/use-auth"
 import { useStoreCatalog } from "@/hooks/use-store"
 import { useWallet } from "@/hooks/use-goplay-card-wallet"
+import { useCartCount, useFavoriteToggles } from "@/hooks/use-store-cart-ui"
 import {
   STORE_CATEGORIES,
   PAYMENT_METHOD_BADGES,
@@ -39,6 +42,13 @@ export default function StoreCatalog() {
   const [selectedCategory, setSelectedCategory] = useState<string>("all")
   const [selectedModality, setSelectedModality] = useState<string>("all")
   const [refreshing, setRefreshing] = useState(false)
+  const { count: cartCount } = useCartCount()
+  const productIds = useMemo(() => products.map((p) => p.id), [products])
+  const {
+    favoriteIds,
+    isFavorite,
+    toggle: toggleFavorite,
+  } = useFavoriteToggles(productIds)
 
   // Categorias e modalidades presentes no catálogo real (sem inventar opções)
   const availableCategories = Array.from(
@@ -154,9 +164,45 @@ export default function StoreCatalog() {
           {/* Linha 2: Alternador Loja Oficial × Recompensas — isolado em linha própria, sem colisão visual */}
           <div className="flex items-center justify-between gap-2 pt-0.5">
             <StoreModeSwitcher variant="inline" />
-            <p className="text-[11px] text-muted-foreground/80 hidden sm:block truncate">
-              Alterne entre Loja com Cartão Goplay e resgate por Pontos
-            </p>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <p className="text-[11px] text-muted-foreground/80 hidden lg:block truncate">
+                Alterne entre Loja com Cartão Goplay e resgate por Pontos
+              </p>
+              {user && (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => navigate("/store/favorites")}
+                    title="Meus favoritos"
+                    className="relative h-8 w-8 shrink-0 text-muted-foreground hover:text-primary"
+                  >
+                    <Heart className="w-4 h-4" />
+                    <span className="sr-only">Meus favoritos</span>
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => navigate("/store/cart")}
+                    title="Meu carrinho"
+                    className="relative h-8 w-8 shrink-0 text-muted-foreground hover:text-primary"
+                  >
+                    <ShoppingCart className="w-4 h-4" />
+                    {cartCount > 0 && (
+                      <span
+                        className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground"
+                        aria-label={`${cartCount} ${
+                          cartCount === 1 ? "item" : "itens"
+                        } no carrinho`}
+                      >
+                        {cartCount > 9 ? "9+" : cartCount}
+                      </span>
+                    )}
+                    <span className="sr-only">Meu carrinho</span>
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -337,6 +383,8 @@ export default function StoreCatalog() {
                       key={product.id}
                       product={product}
                       onOpen={openProduct}
+                      favorite={isFavorite(product.id)}
+                      onToggleFavorite={toggleFavorite}
                     />
                   ))}
                 </div>
@@ -359,6 +407,8 @@ export default function StoreCatalog() {
                     key={product.id}
                     product={product}
                     onOpen={openProduct}
+                    favorite={isFavorite(product.id)}
+                    onToggleFavorite={toggleFavorite}
                   />
                 ))}
               </div>
@@ -373,9 +423,13 @@ export default function StoreCatalog() {
 function ProductCard({
   product,
   onOpen,
+  favorite,
+  onToggleFavorite,
 }: {
   product: StoreProduct
   onOpen: (p: StoreProduct) => void
+  favorite: boolean
+  onToggleFavorite: (productId: string) => Promise<boolean>
 }) {
   const outOfStock = product.stock <= 0 || product.status === "esgotado"
   return (
@@ -404,6 +458,26 @@ function ProductCard({
               <ShoppingBag className="w-16 h-16" />
             </div>
           )}
+          <button
+            type="button"
+            aria-label={
+              favorite
+                ? `Remover ${product.name} dos favoritos`
+                : `Adicionar ${product.name} aos favoritos`
+            }
+            aria-pressed={favorite}
+            onClick={(e) => {
+              e.stopPropagation()
+              onToggleFavorite(product.id)
+            }}
+            className="absolute top-2.5 left-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-card/85 backdrop-blur-md border border-border/40 text-muted-foreground hover:text-primary hover:border-primary/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <Heart
+              className={`w-4 h-4 ${
+                favorite ? "fill-primary text-primary" : ""
+              }`}
+            />
+          </button>
           {product.is_featured && (
             <div className="absolute top-2.5 right-2.5">
               <Badge className="bg-amber-500 text-white text-[10px] font-bold gap-1 shadow-sm">
@@ -413,7 +487,7 @@ function ProductCard({
             </div>
           )}
           {!product.is_featured && (
-            <div className="absolute top-2.5 left-2.5">
+            <div className="absolute top-2.5 left-12">
               <Badge
                 variant="secondary"
                 className="bg-card/85 backdrop-blur-md text-[10px] font-semibold text-foreground border border-border/40"

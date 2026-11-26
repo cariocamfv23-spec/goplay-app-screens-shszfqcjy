@@ -179,6 +179,8 @@ const StoreProductDetails = lazy(
 )
 const StoreOrderHistory = lazy(() => import("./pages/store/StoreOrderHistory"))
 const StoreOrderDetails = lazy(() => import("./pages/store/StoreOrderDetails"))
+const StoreCart = lazy(() => import("./pages/store/StoreCart"))
+const StoreFavorites = lazy(() => import("./pages/store/StoreFavorites"))
 const GoplayCardWallet = lazy(() => import("./pages/store/GoplayCardWallet"))
 
 // Jobs
@@ -728,6 +730,11 @@ const App = () => {
                             <Route
                               path="/store/orders/:id"
                               element={<StoreOrderDetails />}
+                            />
+                            <Route path="/store/cart" element={<StoreCart />} />
+                            <Route
+                              path="/store/favorites"
+                              element={<StoreFavorites />}
                             />
                             <Route
                               path="/goplay-card"

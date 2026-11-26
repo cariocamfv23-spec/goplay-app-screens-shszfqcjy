@@ -1,39 +1,11 @@
-/**
- * Etapa 3 — carrinho da Loja Oficial (/store/cart).
- * Usa o serviço store-cart.ts (fonte única): um pedido individual por item,
- * validação server-side, idempotência por item e event bus goplay:cart-updated.
- */
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import {
-  AlertTriangle,
-  ArrowLeft,
-  CreditCard,
-  ExternalLink,
-  Loader2,
-  Minus,
-  PackageOpen,
-  Plus,
-  QrCode,
-  ShieldCheck,
-  ShoppingBag,
-  Sparkles,
-  Trash2,
-  Wallet,
-} from "lucide-react"
-import { toast } from "sonner"
-import { Badge } from "@/components/ui/badge"
+import { useAuth } from "@/hooks/use-auth"
+import { useBRL } from "@/hooks/use-store"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import {
   Dialog,
   DialogContent,
@@ -42,513 +14,491 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { useAuth } from "@/hooks/use-auth"
-import { useBRL } from "@/hooks/use-store"
-import { storeService, type StorePaymentMethod } from "@/services/store"
 import {
-  CART_CHECKOUT_NOTICE,
-  CART_UPDATED_EVENT,
-  checkoutCart,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { toast } from "@/hooks/use-toast"
+import { cn } from "@/lib/utils"
+import { Plus, Minus, Trash2, ShoppingBag, ExternalLink } from "lucide-react"
+import {
   getCart,
-  removeCartItem,
   updateCartQuantity,
+  removeCartItem,
+  checkoutCart,
   variantLabel,
+  CART_CHECKOUT_NOTICE,
   type CartItemView,
   type CheckoutResult,
 } from "@/services/store-cart"
-
-const CHECKOUT_METHODS: {
-  id: StorePaymentMethod
-  label: string
-  icon: typeof Wallet
-  hint: string
-}[] = [
-  {
-    id: "goplay_card",
-    label: "Cartão Goplay",
-    icon: Wallet,
-    hint: "Saldo promocional + adquirido",
-  },
-  {
-    id: "my_points",
-    label: "MyPoints",
-    icon: Sparkles,
-    hint: "Converte pontos em crédito",
-  },
-  {
-    id: "pix",
-    label: "Pix (externo)",
-    icon: QrCode,
-    hint: "Checkout do Mercado Pago",
-  },
-  {
-    id: "credit_card",
-    label: "Cartão de crédito",
-    icon: CreditCard,
-    hint: "Checkout do Mercado Pago",
-  },
-]
+import { formatBRL } from "@/services/store"
 
 export default function StoreCart() {
-  const navigate = useNavigate()
   const { user } = useAuth()
+  const navigate = useNavigate()
   const brl = useBRL()
 
   const [items, setItems] = useState<CartItemView[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [busyItem, setBusyItem] = useState<string | null>(null)
-  const [checkoutOpen, setCheckoutOpen] = useState(false)
-  const [method, setMethod] = useState<StorePaymentMethod>("goplay_card")
-  const [checkingOut, setCheckingOut] = useState(false)
+  const [busyItemId, setBusyItemId] = useState<string | null>(null)
+  const [itemToRemove, setItemToRemove] = useState<string | null>(null)
+
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [method, setMethod] = useState<"goplay_card" | "pix" | "credit_card">(
+    "goplay_card",
+  )
+  const [checkoutRunning, setCheckoutRunning] = useState(false)
   const [result, setResult] = useState<CheckoutResult | null>(null)
-  const [resumingOrder, setResumingOrder] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      setItems(await getCart())
+      const view = await getCart()
+      setItems(view)
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Falha ao carregar o carrinho.")
+      setError(e instanceof Error ? e.message : "Erro ao carregar o carrinho.")
     } finally {
       setLoading(false)
     }
   }, [])
 
   useEffect(() => {
-    load()
-  }, [load, user?.id])
+    if (user) load()
+    else setLoading(false)
+  }, [user, load])
 
+  // Reage ao event bus (mudanças em outras telas ou durante o checkout)
   useEffect(() => {
     const handler = () => {
-      load()
+      if (!checkoutRunning) load()
     }
-    window.addEventListener(CART_UPDATED_EVENT, handler)
-    return () => window.removeEventListener(CART_UPDATED_EVENT, handler)
-  }, [load])
+    window.addEventListener("goplay:cart-updated", handler)
+    return () => window.removeEventListener("goplay:cart-updated", handler)
+  }, [load, checkoutRunning])
 
-  const total = items.reduce((acc, i) => acc + i.line_total_cents, 0)
+  const totalCents = useMemo(
+    () => items.reduce((sum, i) => sum + i.line_total_cents, 0),
+    [items],
+  )
 
-  const changeQuantity = async (item: CartItemView, next: number) => {
-    setBusyItem(item.id)
-    const res = await updateCartQuantity(item.id, next)
-    if (!res.ok && res.reason) toast.warning(res.reason)
-    if (res.ok) setItems(await getCart())
-    setBusyItem(null)
+  async function handleQuantity(itemId: string, delta: number) {
+    const item = items.find((i) => i.id === itemId)
+    if (!item) return
+    setBusyItemId(itemId)
+    const res = await updateCartQuantity(itemId, item.quantity + delta)
+    if (!res.ok) toast({ description: res.reason })
+    await load()
+    setBusyItemId(null)
   }
 
-  const removeItem = async (item: CartItemView) => {
-    setBusyItem(item.id)
-    const res = await removeCartItem(item.id)
-    if (res.ok) {
-      setItems((prev) => prev.filter((i) => i.id !== item.id))
-      toast.success("Item removido do carrinho.")
-    }
-    setBusyItem(null)
+  async function handleRemove(itemId: string) {
+    setBusyItemId(itemId)
+    await removeCartItem(itemId)
+    setItemToRemove(null)
+    await load()
+    setBusyItemId(null)
   }
 
-  const handleCheckout = async () => {
-    setCheckingOut(true)
+  async function handleConfirmCheckout() {
+    setConfirmOpen(false)
+    setCheckoutRunning(true)
     try {
-      const r = await checkoutCart(items, method)
-      setResult(r)
-      setCheckoutOpen(false)
-      setItems(await getCart())
-      if (r.orders.length > 0) {
-        toast.success(
-          `${r.orders.length} pedido${
-            r.orders.length === 1 ? "" : "s"
-          } registrado${r.orders.length === 1 ? "" : "s"}.`,
-        )
+      const res = await checkoutCart(items, method)
+      if (res.failed_items.length > 0) {
+        toast({
+          description: `${res.failed_items.length} ${
+            res.failed_items.length === 1
+              ? "item não pôde ser processado"
+              : "itens não puderam ser processados"
+          }. Verifique o detalhe abaixo.`,
+        })
       }
-      if (r.failed_items.length > 0) {
-        toast.warning(
-          `${r.failed_items.length} item${
-            r.failed_items.length === 1 ? "" : "s"
-          } não processado${
-            r.failed_items.length === 1 ? "" : "s"
-          } — permaneceu no carrinho.`,
-        )
-      }
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Falha no checkout.")
+      setResult(res)
     } finally {
-      setCheckingOut(false)
+      setCheckoutRunning(false)
+      // Recarrega: a limpeza no servidor já removeu só os processados.
+      await load()
     }
   }
 
-  const resumePayment = async (orderId: string) => {
-    setResumingOrder(orderId)
-    const res = await storeService.resumeExternalPayment(orderId)
-    setResumingOrder(null)
-    if (res.success && res.checkoutUrl) {
-      window.location.href = res.checkoutUrl
-      return
-    }
-    if (res.unavailable) {
-      toast.warning(res.message || "Pagamento externo indisponível.")
-      return
-    }
-    toast.error(res.error || "Não foi possível retomar o pagamento.")
-  }
+  // ---------- Estados de carregamento / erro / vazio ----------
 
   if (loading) {
     return (
-      <div className="container max-w-3xl mx-auto py-4 px-4 space-y-4">
-        <Skeleton className="h-9 w-40" />
-        <Skeleton className="h-28 w-full rounded-xl" />
-        <Skeleton className="h-28 w-full rounded-xl" />
+      <div className="min-h-dvh bg-background">
+        <div className="mx-auto max-w-3xl space-y-4 p-4 pt-6">
+          <Skeleton className="h-8 w-48" />
+          {[1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-28 w-full rounded-xl" />
+          ))}
+          <Skeleton className="h-14 w-full rounded-xl" />
+        </div>
+      </div>
+    )
+  }
+
+  if (!user) {
+    return (
+      <div className="min-h-dvh bg-background">
+        <div className="mx-auto max-w-3xl p-4 pt-6">
+          <Alert>
+            <ShoppingBag className="h-4 w-4" />
+            <AlertTitle>Carrinho da Loja</AlertTitle>
+            <AlertDescription>
+              Faça login para ver e gerenciar seu carrinho.
+            </AlertDescription>
+          </Alert>
+          <Button className="mt-4 w-full" onClick={() => navigate("/login")}>
+            Fazer login
+          </Button>
+        </div>
       </div>
     )
   }
 
   if (error) {
     return (
-      <div className="container max-w-3xl mx-auto py-10 px-4 text-center space-y-4">
-        <AlertTriangle className="h-10 w-10 text-destructive mx-auto" />
-        <p className="text-sm text-muted-foreground">{error}</p>
-        <Button variant="outline" onClick={load}>
-          Tentar novamente
-        </Button>
+      <div className="min-h-dvh bg-background">
+        <div className="mx-auto max-w-3xl p-4 pt-6">
+          <Alert variant="destructive">
+            <AlertTitle>Erro</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+          <Button className="mt-4 w-full" onClick={load}>
+            Tentar novamente
+          </Button>
+        </div>
       </div>
     )
   }
 
-  // Lista de pedidos gerados pelo checkout (interna e retorno desta tela)
   if (result) {
     return (
-      <div className="container max-w-3xl mx-auto py-4 px-4 pb-16 space-y-5">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="gap-2 -ml-2 text-muted-foreground"
-          onClick={() => setResult(null)}
-        >
-          <ArrowLeft className="h-4 w-4" /> Carrinho
-        </Button>
-        <h1 className="text-2xl font-bold">Pedidos gerados</h1>
-        <p className="-mt-3 text-xs text-muted-foreground">
-          Cada item do carrinho virou um pedido individual. Acompanhe todos em
-          “Meus pedidos”.
-        </p>
-        <div className="space-y-3">
-          {result.orders.map((o) => (
-            <Card key={o.order_id} className="border-border/50 bg-card/70">
-              <CardContent className="p-4 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-mono text-muted-foreground">
-                    {o.order_number}
-                  </span>
-                  <Badge
-                    variant="outline"
-                    className={`text-[10px] font-semibold ${
-                      o.payment_status === "confirmado"
-                        ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/30"
-                        : "bg-blue-500/10 text-blue-600 border-blue-500/30"
-                    }`}
-                  >
-                    {o.payment_status === "confirmado"
-                      ? "Confirmado"
-                      : "Pagamento pendente"}
-                  </Badge>
-                </div>
-                <p className="font-semibold text-sm">{o.product_name}</p>
-                <p className="text-[11px] text-muted-foreground">
-                  {o.quantity} un. • {brl(o.amount_cents)}
-                </p>
-                {(o.payment_status === "pending" ||
-                  o.payment_status === "reservado") && (
-                  <Button
-                    size="sm"
-                    className="w-full mt-1"
-                    disabled={resumingOrder === o.order_id}
-                    onClick={() => resumePayment(o.order_id)}
-                  >
-                    {resumingOrder === o.order_id ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <>
-                        <ExternalLink className="h-4 w-4 mr-2" />
-                        Concluir pagamento no Mercado Pago
-                      </>
-                    )}
-                  </Button>
-                )}
-              </CardContent>
-            </Card>
-          ))}
-          {result.failed_items.length > 0 && (
-            <Card className="border-amber-500/30 bg-amber-500/5">
-              <CardHeader className="pb-1">
-                <CardTitle className="text-sm font-bold flex items-center gap-2 text-amber-600">
-                  <AlertTriangle className="h-4 w-4" /> Não processados
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-1.5">
-                {result.failed_items.map((f) => (
-                  <p key={f.item_id} className="text-xs text-muted-foreground">
-                    <strong className="text-foreground">
-                      {f.product_name}
-                    </strong>{" "}
-                    — {f.reason}
-                  </p>
-                ))}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="mt-2"
-                  onClick={() => setResult(null)}
-                >
-                  Voltar ao carrinho
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-        </div>
-        <Button
-          variant="outline"
-          className="w-full"
-          onClick={() => navigate("/store/orders")}
-        >
-          Ver meus pedidos
-        </Button>
-      </div>
+      <CheckoutResultScreen
+        result={result}
+        brl={brl}
+        onBack={() => {
+          setResult(null)
+        }}
+      />
     )
   }
 
   if (items.length === 0) {
     return (
-      <div className="container max-w-3xl mx-auto py-10 px-4 text-center space-y-5">
-        <div className="p-6 rounded-3xl bg-gradient-to-br from-primary/10 to-gold/5 border border-border/40 inline-flex">
-          <ShoppingBag className="h-12 w-12 text-primary" strokeWidth={1.4} />
+      <div className="min-h-dvh bg-background">
+        <div className="mx-auto flex max-w-3xl flex-col items-center justify-center gap-4 p-8 pt-24 text-center">
+          <div className="flex h-20 w-20 items-center justify-center rounded-full bg-primary/10">
+            <ShoppingBag className="h-10 w-10 text-primary" />
+          </div>
+          <h1 className="text-xl font-semibold">Seu carrinho está vazio</h1>
+          <p className="max-w-sm text-sm text-muted-foreground">
+            Explore a Loja Oficial Goplay e encontre produtos oficiais para
+            adicionar aqui.
+          </p>
+          <Button className="mt-2" onClick={() => navigate("/store")}>
+            Ir para a Loja
+          </Button>
         </div>
-        <h1 className="text-xl font-bold">Seu carrinho está vazio</h1>
-        <p className="text-sm text-muted-foreground max-w-sm mx-auto">
-          Explore a Loja Oficial Goplay e adicione produtos e equipamentos
-          esportivos para continuar.
-        </p>
-        <Button onClick={() => navigate("/store")}>Explorar Loja</Button>
       </div>
     )
   }
 
+  // ---------- Carrinho com itens ----------
+
   return (
-    <div className="container max-w-3xl mx-auto py-4 px-4 pb-16 space-y-5">
-      <Button
-        variant="ghost"
-        size="sm"
-        className="gap-2 -ml-2 text-muted-foreground"
-        onClick={() => navigate("/store")}
-      >
-        <ArrowLeft className="h-4 w-4" /> Loja
-      </Button>
+    <div className="min-h-dvh bg-background pb-24">
+      <div className="mx-auto max-w-3xl space-y-4 p-4 pt-6">
+        <div>
+          <h1 className="text-2xl font-bold">Carrinho</h1>
+          <p className="text-sm text-muted-foreground">
+            {items.length} {items.length === 1 ? "item" : "itens"}
+          </p>
+        </div>
 
-      <h1 className="text-2xl font-bold flex items-center gap-2">
-        <ShoppingBag className="h-6 w-6 text-primary" /> Carrinho
-      </h1>
-      <p className="-mt-3 text-xs text-muted-foreground">
-        {items.length} item{items.length === 1 ? "" : "s"}
-      </p>
+        <div className="space-y-3">
+          {items.map((item) => (
+            <div
+              key={item.id}
+              className="flex gap-3 rounded-xl border bg-card p-3"
+            >
+              <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-muted">
+                {item.product.images[0] ? (
+                  <img
+                    src={item.product.images[0]}
+                    alt={item.product.name}
+                    className="h-full w-full object-cover"
+                    width={80}
+                    height={80}
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+                    <ShoppingBag className="h-6 w-6" />
+                  </div>
+                )}
+              </div>
 
-      <div className="space-y-3">
-        {items.map((item) => {
-          const stock = item.variant ? item.variant.stock : item.product.stock
-          const insufficient = item.quantity > stock
-          return (
-            <Card key={item.id} className="border-border/50 bg-card/70">
-              <CardContent className="p-4 flex gap-3">
-                <div className="h-20 w-20 rounded-xl overflow-hidden bg-secondary/40 shrink-0 flex items-center justify-center">
-                  {item.product.images[0] ? (
-                    <img
-                      src={item.product.images[0]}
-                      alt={item.product.name}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <PackageOpen className="h-8 w-8 text-muted-foreground/40" />
-                  )}
-                </div>
-                <div className="flex-1 min-w-0 space-y-1.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="font-semibold text-sm leading-snug line-clamp-2">
-                      {item.product.name}
-                    </p>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium">
+                  {item.product.name}
+                </p>
+                {item.variant ? (
+                  <p className="text-xs text-muted-foreground">
+                    {variantLabel(item.variant)}
+                  </p>
+                ) : null}
+                <p className="mt-0.5 text-sm font-semibold text-primary">
+                  {brl(item.unit_price_cents)}
+                </p>
+
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="h-8 w-8"
+                      aria-label={`Diminuir quantidade de ${item.product.name}`}
+                      disabled={busyItemId === item.id}
+                      onClick={() => handleQuantity(item.id, -1)}
+                    >
+                      <Minus className="h-3.5 w-3.5" />
+                    </Button>
+                    <span className="min-w-8 text-center text-sm font-medium">
+                      {item.quantity}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="h-8 w-8"
+                      aria-label={`Aumentar quantidade de ${item.product.name}`}
+                      disabled={busyItemId === item.id}
+                      onClick={() => handleQuantity(item.id, +1)}
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold">
+                      {brl(item.line_total_cents)}
+                    </span>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
+                      className="h-8 w-8 text-muted-foreground hover:text-destructive"
                       aria-label={`Remover ${item.product.name} do carrinho`}
-                      disabled={busyItem === item.id}
-                      onClick={() => removeItem(item)}
+                      disabled={busyItemId === item.id}
+                      onClick={() => setItemToRemove(item.id)}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
-                  {item.variant && (
-                    <Badge variant="secondary" className="text-[10px]">
-                      {variantLabel(item.variant)}
-                    </Badge>
-                  )}
-                  {insufficient ? (
-                    <p className="text-[11px] text-destructive flex items-center gap-1 font-medium">
-                      <AlertTriangle className="h-3 w-3" /> Estoque insuficiente
-                      ({stock} disponível{stock === 1 ? "" : "is"})
-                    </p>
-                  ) : (
-                    <p className="text-[11px] text-muted-foreground">
-                      {brl(item.unit_price_cents)} / unidade
-                    </p>
-                  )}
-                  <div className="flex items-center justify-between pt-1">
-                    <div className="flex items-center gap-1.5">
-                      <Button
-                        size="icon"
-                        variant="outline"
-                        className="h-7 w-7"
-                        aria-label="Diminuir quantidade"
-                        disabled={busyItem === item.id || item.quantity <= 1}
-                        onClick={() => changeQuantity(item, item.quantity - 1)}
-                      >
-                        <Minus className="h-3 w-3" />
-                      </Button>
-                      <Input
-                        type="number"
-                        inputMode="numeric"
-                        min={1}
-                        aria-label={`Quantidade de ${item.product.name}`}
-                        value={item.quantity}
-                        disabled={busyItem === item.id}
-                        onChange={(e) =>
-                          changeQuantity(
-                            item,
-                            Math.max(
-                              1,
-                              Math.floor(Number(e.target.value) || 1),
-                            ),
-                          )
-                        }
-                        className="h-7 w-14 text-center text-xs"
-                      />
-                      <Button
-                        size="icon"
-                        variant="outline"
-                        className="h-7 w-7"
-                        aria-label="Aumentar quantidade"
-                        disabled={
-                          busyItem === item.id || item.quantity >= stock
-                        }
-                        onClick={() => changeQuantity(item, item.quantity + 1)}
-                      >
-                        <Plus className="h-3 w-3" />
-                      </Button>
-                    </div>
-                    <p className="font-bold text-sm text-primary">
-                      {brl(item.line_total_cents)}
-                    </p>
-                  </div>
                 </div>
-              </CardContent>
-            </Card>
-          )
-        })}
-      </div>
+              </div>
+            </div>
+          ))}
+        </div>
 
-      <Card className="border-primary/25 bg-gradient-to-br from-primary/[0.04] to-gold/[0.04]">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-bold">Resumo</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-1.5 text-xs">
-          <div className="flex justify-between">
+        <div className="sticky bottom-16 space-y-2 rounded-xl border bg-card p-4 shadow-lg">
+          <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">Subtotal</span>
-            <span className="font-semibold">{brl(total)}</span>
-          </div>
-          <div className="flex justify-between text-muted-foreground">
-            <span>Itens</span>
-            <span>{items.length}</span>
+            <span>{brl(totalCents)}</span>
           </div>
           <Separator />
-          <div className="flex justify-between text-sm font-bold">
-            <span>Total estimado</span>
-            <span className="text-primary">{brl(total)}</span>
+          <div className="flex items-center justify-between text-base font-semibold">
+            <span>Total</span>
+            <span className="text-primary">{brl(totalCents)}</span>
           </div>
-          <p className="text-[10px] text-muted-foreground">
-            O valor final é revalidado no servidor antes de cada pedido.
-          </p>
-        </CardContent>
-        <CardFooter>
           <Button
-            className="w-full gap-2 h-11 text-sm font-semibold"
-            disabled={items.some(
-              (i) =>
-                i.quantity > (i.variant ? i.variant.stock : i.product.stock),
-            )}
-            onClick={() => setCheckoutOpen(true)}
+            className="w-full"
+            size="lg"
+            disabled={checkoutRunning}
+            onClick={() => setConfirmOpen(true)}
           >
-            <ShieldCheck className="h-4 w-4" /> Finalizar compra
+            {checkoutRunning ? "Processando..." : "Finalizar compra"}
           </Button>
-        </CardFooter>
-      </Card>
+        </div>
+      </div>
 
-      <Dialog open={checkoutOpen} onOpenChange={setCheckoutOpen}>
-        <DialogContent className="max-w-md">
+      {/* Confirmação antes do checkout — aviso pedidos individuais */}
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Confirmar checkout</DialogTitle>
+            <DialogTitle>Confirmar compra</DialogTitle>
             <DialogDescription>{CART_CHECKOUT_NOTICE}</DialogDescription>
           </DialogHeader>
-          <div
-            role="radiogroup"
-            aria-label="Forma de pagamento"
-            className="grid grid-cols-2 gap-2"
-          >
-            {CHECKOUT_METHODS.map((m) => {
-              const Icon = m.icon
-              return (
+          <div className="space-y-2">
+            <p className="text-sm text-muted-foreground">Forma de pagamento</p>
+            <div className="grid grid-cols-3 gap-2">
+              {([
+                { id: "goplay_card", label: "Cartão Goplay" },
+                { id: "pix", label: "Pix" },
+                { id: "credit_card", label: "Crédito" },
+              ] as const).map((m) => (
                 <button
                   key={m.id}
                   type="button"
-                  role="radio"
-                  aria-checked={method === m.id}
-                  onClick={() => setMethod(m.id)}
-                  className={`rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
+                  className={cn(
+                    "rounded-lg border px-3 py-2 text-xs font-medium transition-colors",
                     method === m.id
                       ? "border-primary bg-primary/10 text-primary"
-                      : "border-border bg-background/60 text-muted-foreground hover:border-primary/40"
-                  }`}
+                      : "text-muted-foreground hover:bg-muted",
+                  )}
+                  onClick={() => setMethod(m.id)}
                 >
-                  <span className="flex items-center gap-1.5 text-xs font-semibold">
-                    <Icon className="h-3.5 w-3.5" /> {m.label}
-                  </span>
-                  <span className="block text-[10px] mt-0.5">{m.hint}</span>
+                  {m.label}
                 </button>
-              )
-            })}
+              ))}
+            </div>
           </div>
-          <p className="text-[11px] text-muted-foreground">
-            {items.length} item{items.length === 1 ? "" : "s"} • total estimado{" "}
-            {brl(total)}
-          </p>
-          <DialogFooter>
+          <DialogFooter className="flex-col gap-2 sm:flex-col">
+            <div className="flex w-full items-center justify-between text-sm font-semibold">
+              <span>Total</span>
+              <span className="text-primary">{brl(totalCents)}</span>
+            </div>
             <Button
-              variant="outline"
-              onClick={() => setCheckoutOpen(false)}
-              disabled={checkingOut}
+              className="w-full"
+              disabled={checkoutRunning}
+              onClick={handleConfirmCheckout}
             >
-              Cancelar
+              {checkoutRunning ? "Processando..." : "Confirmar"}
             </Button>
-            <Button onClick={handleCheckout} disabled={checkingOut}>
-              {checkingOut ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" /> Processando…
-                </>
-              ) : (
-                <ShieldCheck className="h-4 w-4 mr-2" />
-              )}
-              {checkingOut ? "Processando…" : "Confirmar"}
+            <Button
+              variant="ghost"
+              className="w-full"
+              onClick={() => setConfirmOpen(false)}
+            >
+              Voltar
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Confirmação de remoção de item */}
+      <AlertDialog
+        open={itemToRemove !== null}
+        onOpenChange={(open) => !open && setItemToRemove(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remover item</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza de que deseja remover este item do carrinho?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => itemToRemove && handleRemove(itemToRemove)}
+            >
+              Remover
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  )
+}
+
+// ---------- Tela de resultado do checkout ----------
+
+function CheckoutResultScreen({
+  result,
+  brl,
+  onBack,
+}: {
+  result: CheckoutResult
+  brl: (cents: number) => string
+  onBack: () => void
+}) {
+  const navigate = useNavigate()
+
+  return (
+    <div className="min-h-dvh bg-background">
+      <div className="mx-auto max-w-3xl space-y-4 p-4 pt-6">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold">Pedido finalizado</h1>
+          <p className="text-sm text-muted-foreground">
+            {result.orders.length}{" "}
+            {result.orders.length === 1
+              ? "pedido criado"
+              : "pedidos criados individualmente"}
+          </p>
+        </div>
+
+        {result.failed_items.length > 0 ? (
+          <Alert variant="destructive">
+            <AlertTitle>Alguns itens não puderam ser processados</AlertTitle>
+            <AlertDescription>
+              <ul className="list-inside list-disc space-y-1">
+                {result.failed_items.map((f) => (
+                  <li key={f.item_id}>
+                    {f.product_name}: {f.reason}
+                  </li>
+                ))}
+              </ul>
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
+        <div className="space-y-3">
+          {result.orders.map((order) => (
+            <div key={order.order_id} className="rounded-xl border bg-card p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">{order.product_name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Pedido {order.order_number || order.order_id.slice(0, 8)}
+                  </p>
+                </div>
+                <span className="shrink-0 text-sm font-semibold">
+                  {brl(order.amount_cents)}
+                </span>
+              </div>
+
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <span className="text-xs text-muted-foreground">
+                  {order.quantity}x ·{" "}
+                  {order.payment_status === "pending"
+                    ? "Pagamento pendente"
+                    : "Confirmado"}
+                </span>
+                {order.payment_status === "pending" &&
+                order.external_payment_url ? (
+                  <Button size="sm" className="h-8" asChild>
+                    <a
+                      href={order.external_payment_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Concluir pagamento no Mercado Pago
+                      <ExternalLink className="ml-1 h-3.5 w-3.5" />
+                    </a>
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex flex-col gap-2 pt-2">
+          <Button onClick={() => navigate("/store/orders")}>
+            Ver meus pedidos
+          </Button>
+          <Button variant="outline" onClick={onBack}>
+            Voltar à loja
+          </Button>
+        </div>
+      </div>
     </div>
   )
 }
