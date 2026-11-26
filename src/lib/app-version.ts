@@ -1,4 +1,4 @@
-// v0.0.1386 — Etapa 3 (tentativa 2): correção dos TS1005 em store-cart.ts
-// aplicada 3x mas o disco não persistiu (sandbox revert); hook use-store-cart-ui.ts
-// protegido por preventAI — correção manual pendente (falta ';' na linha 14).
-export const APP_VERSION: string = "v0.0.1386"
+// v0.0.1388 — Fechamento do QA da Etapa 3: store-cart.ts corrigido e persistido
+// (tipos multilinha com ';'). Pendências: '; na linha 14 de use-store-cart-ui.ts
+// (hook protegido por preventAI — exceção autorizada pelo usuário nesta rodada).
+export const APP_VERSION: string = "v0.0.1388"
