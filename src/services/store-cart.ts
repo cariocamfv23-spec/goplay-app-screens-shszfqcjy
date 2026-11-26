@@ -357,7 +357,9 @@ export async function updateCartQuantity(
   return { ok: true }
 }
 
-export async function removeCartItem(itemId: string): Promise<{
+export async function removeCartItem(
+  itemId: string,
+): Promise<{
   ok: boolean
 }> {
   const {
