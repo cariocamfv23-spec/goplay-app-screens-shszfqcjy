@@ -553,7 +553,10 @@ export const arenaService = {
   // ----------------------------------------------------
   // LEITURA PÚBLICA: MODALIDADES E TRANSMISSÕES
   // ----------------------------------------------------
-  async getSports(): Promise<{ data: ArenaSport[] error: string | null }> {
+  async getSports(): Promise<{
+    data: ArenaSport[]
+    error: string | null
+  }> {
     try {
       const { data, error } = await supabase
         .from("arena_sports")
