@@ -45,8 +45,61 @@ export interface NewsSource {
   last_status?: string | null
   last_error?: string | null
   consecutive_errors?: number
+  approval_status?: NewsSourceApprovalStatus
+  coverage_region?: string | null
+  coverage_city?: string | null
+  coverage_state?: string | null
+  collection_method?: string | null
+  update_frequency_hours?: number | null
   created_at: string
   updated_at: string
+}
+
+export type NewsSourceApprovalStatus = "approved" | "pending" | "rejected"
+
+export interface ArenaSport {
+  id: string
+  slug: string
+  name: string
+  is_active: boolean
+  sort_order: number
+  created_at: string
+}
+
+export interface ArenaBroadcast {
+  id: string
+  sport: string | null
+  championship: string | null
+  event_name: string | null
+  event_date: string | null
+  event_time: string | null
+  broadcaster: string | null
+  channel: string | null
+  platform: string | null
+  stream_url: string | null
+  access_type: string | null
+  status: string
+  source_note: string | null
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface NewsSourceRun {
+  id: string
+  run_id: string | null
+  source_id: string | null
+  source_name: string | null
+  feed_url: string | null
+  fetched_at: string | null
+  status: string | null
+  items_found: number | null
+  items_imported: number | null
+  items_ignored_duplicates: number | null
+  items_published: number | null
+  error: string | null
+  retry_attempts: number | null
+  created_at: string | null
 }
 
 export interface IngestionRunReport {

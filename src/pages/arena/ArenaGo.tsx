@@ -13,7 +13,7 @@ import {
   RefreshCw,
   Clock,
   MapPin,
-  Sparkles,
+  Trophy,
 } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
@@ -22,7 +22,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
 import { arenaService } from "@/services/arena"
-import type { NewsArticle } from "@/types/arena"
+import type { NewsArticle, ArenaBroadcast, ArenaSport } from "@/types/arena"
 
 const categories = [
   "Todos",
@@ -174,11 +174,11 @@ function ArticleDetail({
           </div>
         </div>
 
-        {/* Onde Assistir */}
+        {/* Onde Assistir (informativo por artigo) */}
         {article.broadcaster && (
           <div className="flex items-center gap-3 bg-secondary/40 border border-border/50 rounded-xl p-4 text-sm font-medium text-foreground shadow-sm">
             <div className="flex items-center justify-center w-10 h-10 bg-gradient-to-br from-purple-500/20 to-indigo-500/20 rounded-xl shadow-[0_0_15px_rgba(147,51,234,0.3)] border border-purple-500/30 shrink-0">
-              <span className="text-xl drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]">
+              <span className="text-xl" aria-hidden="true">
                 📺
               </span>
             </div>
@@ -277,7 +277,7 @@ function ArticleDetail({
 
 export default function ArenaGo() {
   const [search, setSearch] = useState("")
-  const [activeCategory, setActiveCategory] = useState("Todos")
+  const [activeSport, setActiveSport] = useState("all")
   const [dateFilter, setDateFilter] = useState("")
   const [broadcasterFilter, setBroadcasterFilter] = useState("all")
   const [selectedArticleId, setSelectedArticleId] = useState<string | null>(
@@ -286,22 +286,48 @@ export default function ArenaGo() {
 
   // Estado real do Supabase
   const [articles, setArticles] = useState<NewsArticle[]>([])
+  const [sports, setSports] = useState<ArenaSport[]>([])
+  const [broadcasts, setBroadcasts] = useState<ArenaBroadcast[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [broadcastsLoading, setBroadcastsLoading] = useState(true)
+  const [broadcastsError, setBroadcastsError] = useState<string | null>(null)
   const [lastRefreshedAt, setLastRefreshedAt] = useState<Date>(new Date())
 
   const loadPublishedArticles = useCallback(async () => {
     setLoading(true)
     setError(null)
-    const { data, error: fetchErr } = await arenaService.getPublishedArticles()
-    if (fetchErr) {
-      setError(fetchErr)
+    const [articlesRes, sportsRes] = await Promise.all([
+      arenaService.getPublishedArticles(),
+      arenaService.getSports(),
+    ])
+
+    if (articlesRes.error) {
+      setError(articlesRes.error)
     } else {
-      setArticles(data)
+      setArticles(articlesRes.data)
       setLastRefreshedAt(new Date())
     }
+    setSports(sportsRes.data)
     setLoading(false)
   }, [])
+
+  const loadBroadcasts = useCallback(async () => {
+    setBroadcastsLoading(true)
+    setBroadcastsError(null)
+    const { data, error: err } = await arenaService.getBroadcasts()
+    if (err) {
+      setBroadcastsError(err)
+    } else {
+      setBroadcasts(data)
+    }
+    setBroadcastsLoading(false)
+  }, [])
+
+  useEffect(() => {
+    void loadPublishedArticles()
+    void loadBroadcasts()
+  }, [loadPublishedArticles, loadBroadcasts])
 
   useEffect(() => {
     void loadPublishedArticles()
@@ -313,6 +339,12 @@ export default function ArenaGo() {
     )
     return Array.from(broadcasters) as string[]
   }, [articles])
+
+  const sportLabelBySlug = useMemo(() => {
+    const map = new Map<string, string>()
+    sports.forEach((s) => map.set(s.slug, s.name))
+    return map
+  }, [sports])
 
   // Ordenação por atualidade: destaques primeiro, depois data mais recente
   const sortedAndFilteredArticles = useMemo(() => {
@@ -327,19 +359,21 @@ export default function ArenaGo() {
         (article.regional_scope &&
           article.regional_scope.toLowerCase().includes(q))
 
-      const matchesCategory =
-        activeCategory === "Todos" ||
-        article.category === activeCategory ||
-        (activeCategory === "Esportes Amadores" && article.is_regional)
+      // Filtro por modalidade (arena_sports): compara o slug da modalidade
+      // com o esporte atribuído na notícia (case-insensitive)
+      const matchesSport =
+        activeSport === "all" ||
+        !activeSport ||
+        (article.sport &&
+          sportLabelBySlug.get(activeSport)?.toLowerCase() ===
+            article.sport.toLowerCase())
 
       const matchesDate = !dateFilter || article.event_date === dateFilter
 
       const matchesBroadcaster =
         broadcasterFilter === "all" || article.broadcaster === broadcasterFilter
 
-      return (
-        matchesSearch && matchesCategory && matchesDate && matchesBroadcaster
-      )
+      return matchesSearch && matchesSport && matchesDate && matchesBroadcaster
     })
 
     return filtered.sort((a, b) => {
@@ -350,7 +384,14 @@ export default function ArenaGo() {
       const timeB = b.published_at ? new Date(b.published_at).getTime() : 0
       return timeB - timeA
     })
-  }, [articles, search, activeCategory, dateFilter, broadcasterFilter])
+  }, [
+    articles,
+    search,
+    activeSport,
+    sportLabelBySlug,
+    dateFilter,
+    broadcasterFilter,
+  ])
 
   const selectedArticle = articles.find((a) => a.id === selectedArticleId)
 
@@ -472,23 +513,26 @@ export default function ArenaGo() {
         </div>
 
         <div className="mb-1 text-sm font-semibold text-foreground/90">
-          Categorias
+          Modalidades
         </div>
         <ScrollArea className="w-full whitespace-nowrap -mx-5 px-5">
           <div className="flex w-max space-x-2 pb-3 pt-2">
-            {categories.map((cat) => (
+            {(sports.length > 0
+              ? [{ name: "Todas as Modalidades", slug: "all" }, ...sports]
+              : [{ name: "Todas as Modalidades", slug: "all" }]
+            ).map((sport) => (
               <Badge
-                key={cat}
-                variant={activeCategory === cat ? "default" : "secondary"}
+                key={sport.slug}
+                variant={activeSport === sport.slug ? "default" : "secondary"}
                 className={cn(
                   "cursor-pointer px-4 py-1.5 rounded-full text-xs transition-all",
-                  activeCategory === cat
+                  activeSport === sport.slug
                     ? "bg-purple-600 hover:bg-purple-700 text-white shadow-md"
                     : "hover:bg-secondary/80 text-muted-foreground",
                 )}
-                onClick={() => setActiveCategory(cat)}
+                onClick={() => setActiveSport(sport.slug)}
               >
-                {cat}
+                {sport.name}
               </Badge>
             ))}
           </div>
@@ -550,7 +594,7 @@ export default function ArenaGo() {
               className="mt-2 rounded-xl text-purple-600 border-purple-600/30 hover:bg-purple-600/10"
               onClick={() => {
                 setSearch("")
-                setActiveCategory("Todos")
+                setActiveSport("all")
                 setDateFilter("")
                 setBroadcasterFilter("all")
               }}
@@ -648,7 +692,7 @@ export default function ArenaGo() {
                     <div className="mb-4 bg-secondary/40 rounded-xl p-3 flex items-center justify-between border border-border/50 shadow-sm transition-all group-hover:border-purple-500/30 group-hover:bg-purple-500/5">
                       <div className="flex items-center gap-2.5">
                         <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-gradient-to-br from-purple-500/10 to-indigo-500/10 shadow-[0_0_8px_rgba(147,51,234,0.2)]">
-                          <span className="text-base drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]">
+                          <span className="text-base" aria-hidden="true">
                             📺
                           </span>
                         </div>
@@ -695,6 +739,126 @@ export default function ArenaGo() {
             ))}
           </div>
         )}
+
+        {/* -------- SEÇÃO: ONDE ASSISTIR (arena_broadcasts) -------- */}
+        <section aria-labelledby="onde-assistir-heading" className="pt-2">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="p-2 rounded-xl bg-purple-600/10 text-purple-600">
+              <Tv className="w-5 h-5" />
+            </div>
+            <div>
+              <h2
+                id="onde-assistir-heading"
+                className="text-xl font-bold tracking-tight"
+              >
+                Onde Assistir
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Transmissões oficiais cadastradas pela redação
+              </p>
+            </div>
+          </div>
+
+          {broadcastsLoading ? (
+            <div className="flex items-center justify-center py-10">
+              <RefreshCw className="w-6 h-6 text-purple-600 animate-spin" />
+            </div>
+          ) : broadcastsError ? (
+            <div className="text-sm text-destructive py-4">
+              {broadcastsError}
+            </div>
+          ) : broadcasts.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-14 text-center space-y-3 rounded-2xl border border-dashed border-border/60 bg-secondary/20">
+              <Tv className="w-10 h-10 text-muted-foreground/50" />
+              <h3 className="font-semibold">Nenhuma transmissão cadastrada</h3>
+              <p className="text-sm text-muted-foreground max-w-sm">
+                Quando a redação cadastrar jogos e eventos com emissora, data e
+                link oficial, eles aparecem aqui.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {broadcasts.map((b) => (
+                <Card
+                  key={b.id}
+                  className="border-border/50 shadow-sm bg-card hover:shadow-md transition-shadow"
+                >
+                  <CardContent className="p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="space-y-1 min-w-0">
+                        {b.sport && (
+                          <Badge
+                            variant="outline"
+                            className="border-purple-500/30 text-purple-400 text-[10px] font-bold uppercase tracking-wider"
+                          >
+                            {b.sport}
+                          </Badge>
+                        )}
+                        <h3 className="font-bold leading-tight line-clamp-2">
+                          {b.event_name || b.championship || "Evento esportivo"}
+                        </h3>
+                      </div>
+                      {b.access_type && (
+                        <Badge
+                          variant="secondary"
+                          className="shrink-0 text-[10px] font-bold uppercase"
+                        >
+                          {b.access_type}
+                        </Badge>
+                      )}
+                    </div>
+
+                    {b.championship && (
+                      <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                        <Trophy className="w-3.5 h-3.5 text-purple-400" />
+                        {b.championship}
+                      </p>
+                    )}
+
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                      {(b.event_date || b.event_time) && (
+                        <span className="flex items-center gap-1.5">
+                          <CalendarDays className="w-3.5 h-3.5 text-purple-400" />
+                          {b.event_date
+                            ? b.event_date.split("-").reverse().join("/")
+                            : "Data a definir"}
+                          {b.event_time ? ` às ${b.event_time}` : ""}
+                        </span>
+                      )}
+                      <span className="flex items-center gap-1.5 font-semibold text-foreground">
+                        <Tv className="w-3.5 h-3.5 text-purple-400" />
+                        {b.broadcaster || b.platform || "A definir"}
+                      </span>
+                      {b.channel && <span>Canal: {b.channel}</span>}
+                    </div>
+
+                    {b.stream_url ? (
+                      <a
+                        href={b.stream_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-purple-500 hover:underline"
+                      >
+                        Link oficial da transmissão
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    ) : (
+                      <p className="text-xs text-muted-foreground italic">
+                        Link oficial não informado
+                      </p>
+                    )}
+
+                    {b.source_note && (
+                      <p className="text-[11px] text-muted-foreground border-t border-border/40 pt-2">
+                        Origem: {b.source_note}
+                      </p>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </div>
   )

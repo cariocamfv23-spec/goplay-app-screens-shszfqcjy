@@ -2,6 +2,10 @@ import { supabase } from "@/lib/supabase/client"
 import type {
   NewsArticle,
   NewsSource,
+  NewsSourceApprovalStatus,
+  ArenaSport,
+  ArenaBroadcast,
+  NewsSourceRun,
   NewsArticleInput,
   NewsSourceInput,
   NewsArticleStatus,
@@ -528,6 +532,89 @@ export const arenaService = {
       return { error: error ? errMessage(error) : null }
     } catch (err) {
       return { error: errMessage(err) }
+    }
+  },
+
+  async adminSetSourceApproval(
+    id: string,
+    status: NewsSourceApprovalStatus,
+  ): Promise<{ error: string | null }> {
+    try {
+      const { error } = await supabase
+        .from("news_sources")
+        .update({ approval_status: status } as never)
+        .eq("id", id)
+      return { error: error ? errMessage(error) : null }
+    } catch (err) {
+      return { error: errMessage(err) }
+    }
+  },
+
+  // ----------------------------------------------------
+  // LEITURA PÚBLICA: MODALIDADES E TRANSMISSÕES
+  // ----------------------------------------------------
+  async getSports(): Promise<{ data: ArenaSport[] error: string | null }> {
+    try {
+      const { data, error } = await supabase
+        .from("arena_sports")
+        .select("*")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true })
+
+      if (error) {
+        return { data: [], error: errMessage(error) }
+      }
+      return { data: (data || []) as unknown as ArenaSport[], error: null }
+    } catch (err) {
+      return { data: [], error: errMessage(err) }
+    }
+  },
+
+  async getBroadcasts(): Promise<{
+    data: ArenaBroadcast[]
+    error: string | null
+  }> {
+    try {
+      const { data, error } = await supabase
+        .from("arena_broadcasts")
+        .select("*")
+        .eq("is_active", true)
+        .order("event_date", { ascending: true, nullsFirst: false })
+        .order("event_time", { ascending: true, nullsFirst: false })
+        .limit(60)
+
+      if (error) {
+        return { data: [], error: errMessage(error) }
+      }
+      return {
+        data: (data || []) as unknown as ArenaBroadcast[],
+        error: null,
+      }
+    } catch (err) {
+      return { data: [], error: errMessage(err) }
+    }
+  },
+
+  async getSourceRuns(limit = 50): Promise<{
+    data: NewsSourceRun[]
+    error: string | null
+  }> {
+    try {
+      const { data, error } = await supabase
+        .from("news_source_runs")
+        .select("*")
+        .order("fetched_at", { ascending: false })
+        .limit(limit)
+
+      if (error) {
+        return { data: [], error: errMessage(error) }
+      }
+      return {
+        data: (data || []) as unknown as NewsSourceRun[],
+        error: null,
+      }
+    } catch (err) {
+      return { data: [], error: errMessage(err) }
     }
   },
 

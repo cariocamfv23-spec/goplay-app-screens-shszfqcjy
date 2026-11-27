@@ -558,13 +558,14 @@ Deno.serve(async (req: Request) => {
 
     const runId = runRecord?.id
 
-    // Buscar fontes ativas
+    // Buscar fontes: SOMENTE aprovadas e ativas
     const { data: sources, error: sourcesErr } = await adminClient
       .from("news_sources")
       .select(
-        "id, name, source_type, feed_url, sport_categories, is_active, auto_publish",
+        "id, name, source_type, feed_url, sport_categories, is_active, auto_publish, approval_status",
       )
       .eq("is_active", true)
+      .eq("approval_status", "approved")
 
     if (sourcesErr) {
       throw new Error(`Erro ao buscar fontes: ${sourcesErr.message}`)
