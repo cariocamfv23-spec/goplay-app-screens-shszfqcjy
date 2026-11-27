@@ -752,17 +752,38 @@ Deno.serve(async (req: Request) => {
         sourceResult.error = errorMsg
         failedSources++
 
-        // Atualizar telemetria da fonte com erro
+        // Atualizar telemetria da fonte com erro (incrementando consecutive_errors)
+        const { data: prevSource } = await adminClient
+          .from("news_sources")
+          .select("consecutive_errors")
+          .eq("id", source.id)
+          .maybeSingle()
         await adminClient
           .from("news_sources")
           .update({
             last_fetched_at: new Date().toISOString(),
             last_status: "error",
             last_error: errorMsg,
-            consecutive_errors: 1,
+            consecutive_errors: (prevSource?.consecutive_errors || 0) + 1,
           })
           .eq("id", source.id)
       }
+
+      // Registrar histórico desta fonte (news_source_runs)
+      await adminClient.from("news_source_runs").insert({
+        run_id: runId ?? null,
+        source_id: source.id,
+        source_name: source.name,
+        feed_url: feedUrl,
+        fetched_at: new Date().toISOString(),
+        status: sourceResult.status === "success" ? "success" : "error",
+        items_found: sourceResult.totalParsed,
+        items_imported: sourceResult.inserted,
+        items_ignored_duplicates: sourceResult.duplicates,
+        items_published: sourceResult.published,
+        error: sourceResult.error ?? null,
+        retry_attempts: 0,
+      })
 
       results.push(sourceResult)
     }
