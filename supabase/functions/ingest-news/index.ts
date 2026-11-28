@@ -531,17 +531,60 @@ Deno.serve(async (req: Request) => {
     // Arena Go 3.5-C: modo reclassify — reclassifica em lote os artigos existentes
     // (área/gênero/nível/etc.) com o classificador editorial, sem tocar no conteúdo.
     let reclassify = false
+    // mode via query string (permite disparo por GET/cron) ou corpo JSON
+    let modeParam: string | null = null
+    try {
+      modeParam = new URL(req.url).searchParams.get("mode")
+    } catch {
+      modeParam = null
+    }
     try {
       const body = (await req.json()) as { mode?: string } | null
       if (body && body.mode === "reclassify") reclassify = true
     } catch {
       // corpo vazio/inválido = ingestão normal
     }
-    if (
-      !reclassify &&
-      new URL(req.url).searchParams.get("mode") === "reclassify"
-    ) {
-      reclassify = true
+    if (modeParam === "reclassify") reclassify = true
+    const statsMode = modeParam === "stats"
+
+    // Modo stats: apenas contagens agregadas de classificação/ingestão (diagnóstico,
+    // sem escrita). Usado pelo painel admin e pela auditoria da rodada 0.0.1403.
+    if (statsMode) {
+      const { count: totalCount, error: totalErr } = await adminClient
+        .from("news_articles")
+        .select("id", { count: "exact", head: true })
+      const { data: byArea, error: areaErr } = await adminClient
+        .from("news_articles")
+        .select("area")
+      if (totalErr || areaErr) {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            error: totalErr?.message || areaErr?.message,
+          }),
+          {
+            status: 500,
+            headers: { "Content-Type": "application/json", ...corsHeaders },
+          },
+        )
+      }
+      const tally = new Map<string, number>()
+      for (const row of byArea || []) {
+        const key = row.area || "A classificar"
+        tally.set(key, (tally.get(key) || 0) + 1)
+      }
+      return new Response(
+        JSON.stringify({
+          success: true,
+          mode: "stats",
+          total: totalCount ?? 0,
+          byArea: Object.fromEntries(tally),
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
+      )
     }
 
     if (reclassify) {

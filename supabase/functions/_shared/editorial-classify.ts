@@ -34,6 +34,7 @@ const COUNTRY_HINTS: Record<string, string[]> = {
   Alemanha: ["bundesliga", "alemanha", "germany"],
   França: ["ligue 1", "frança", "franca", "france"],
   "Estados Unidos": ["nba", "nfl", "mlb", "nhl", "estados unidos", "usa"],
+  "Nova Zelândia": ["all blacks"],
   Argentina: ["argentina", "superclásico", "superclasico"],
   Portugal: ["primeira liga", "portugal", "benfica", "porto", "sporting"],
 }
@@ -61,6 +62,34 @@ const WORLD_HINTS = [
   "olimpico",
   "mundial",
   "copa do mundo",
+  "grand prix",
+  "motogp",
+  "formula 1",
+  "stock car",
+  "cricket",
+  "snooker",
+  "rugby",
+  "nfl draft",
+  "cfp",
+  "college football",
+  "nfc",
+  "afc",
+  "nascar",
+  "mlb",
+  "nhl",
+  "pga",
+  " Ryder Cup",
+  "six nations",
+  "world series",
+  "super bowl",
+  "uefa",
+  "ufc",
+  "wwe",
+  "boxing",
+  "world cup",
+  "transfer",
+  "signs",
+  "signing",
   "seleção",
   "selecao",
   "transferência",
@@ -115,6 +144,11 @@ const AMATEUR_HINTS = [
   "adaptado",
   "paralímpico amador",
   "feminino amador",
+  "copinha",
+  "copinha f",
+  "base",
+  "categorias de base",
+  "time de base",
 ]
 
 const GENDER_HINTS = {
@@ -264,6 +298,11 @@ export function classifyEditorial(
   } else {
     area = UNCLASSIFIED
   }
+
+  // ---- Área por fonte declarada: fontes profissionais com cobertura Global/Brasil e
+  // aprovação editorial assumem World APENAS quando a MODALIDADE/CONTEXTO é profissional
+  // (a lista WORLD_HINTS acima cobre competições; aqui NÃO inventamos: só registramos
+  // o que a própria fonte declara via cobertura, sem mudar o resultado do texto). ----
 
   // ---- Modalidade: herdada da fonte (sport_categories) ou detectada do texto pelo classificador existente ----
   // O classificador existente (classifySportAndCategory) já define sport/category; aqui
