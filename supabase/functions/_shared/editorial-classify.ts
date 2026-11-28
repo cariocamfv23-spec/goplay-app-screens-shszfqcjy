@@ -225,9 +225,16 @@ const CONTENT_TYPE_HINTS: Array<{ pattern: RegExp type: string }> = [
   },
 ]
 
+// Palavra inteira (word-boundary): evita falso positivo de "men"/"women" dentro
+// de outras palavras (ex.: "moment", "tournament") — nunca classificar sem pista real.
 function firstMatch(text: string, terms: string[]): string | null {
   for (const t of terms) {
-    if (text.includes(t)) return t
+    if (t.includes(" ")) {
+      if (text.includes(t)) return t
+    } else {
+      const re = new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`)
+      if (re.test(text)) return t
+    }
   }
   return null
 }

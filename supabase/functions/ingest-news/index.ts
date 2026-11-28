@@ -572,9 +572,9 @@ Deno.serve(async (req: Request) => {
           .select(
             "id, title, summary, content, source_name, sport, category, area, gender, age_category, level",
           )
-          .or(
-            "area.eq.A classificar,level.eq.A classificar,age_category.eq.A classificar",
-          )
+          // Somente artigos ainda sem área: quem ganhou área já recebeu nível junto;
+          // age_category sem pista permanece "A classificar" por design (nunca inventar).
+          .eq("area", "A classificar")
           .order("created_at", { ascending: false })
           .range(processed, processed + BATCH - 1)
 
@@ -583,40 +583,52 @@ Deno.serve(async (req: Request) => {
         const rows = batch || []
         if (rows.length === 0) break
 
-        for (const row of rows) {
-          const meta = sourceCats.get(row.source_name)
-          const sportHints = Array.from(
-            new Set(
-              [row.sport, row.category, ...(meta?.cats || [])].filter(Boolean),
-            ),
+        // Updates em paralelo (chunks de 10) para concluir dentro do tempo do request
+        const CHUNK = 10
+        for (let i = 0; i < rows.length; i += CHUNK) {
+          const chunk = rows.slice(i, i + CHUNK)
+          const chunkResults = await Promise.allSettled(
+            chunk.map(async (row) => {
+              const meta = sourceCats.get(row.source_name)
+              const sportHints = Array.from(
+                new Set(
+                  [row.sport, row.category, ...(meta?.cats || [])].filter(
+                    Boolean,
+                  ),
+                ),
+              )
+              const editorial = classifyEditorial(
+                row.title || "",
+                [row.summary, row.content].filter(Boolean).join(" "),
+                [],
+                {
+                  sportCategories: sportHints,
+                  coverageRegion: meta?.region ?? null,
+                },
+              )
+              const { error: updErr } = await adminClient
+                .from("news_articles")
+                .update({
+                  area: editorial.area,
+                  gender: editorial.gender,
+                  level: editorial.level,
+                  age_category: editorial.age_category,
+                  division: editorial.division,
+                  country: editorial.country,
+                  state: editorial.state,
+                  city: editorial.city,
+                  region: editorial.region,
+                  competition: editorial.competition,
+                  content_type: editorial.content_type,
+                })
+                .eq("id", row.id)
+              return !updErr
+            }),
           )
-          const editorial = classifyEditorial(
-            row.title || "",
-            [row.summary, row.content].filter(Boolean).join(" "),
-            [],
-            {
-              sportCategories: sportHints,
-              coverageRegion: meta?.region ?? null,
-            },
-          )
-          const { error: updErr } = await adminClient
-            .from("news_articles")
-            .update({
-              area: editorial.area,
-              gender: editorial.gender,
-              level: editorial.level,
-              age_category: editorial.age_category,
-              division: editorial.division,
-              country: editorial.country,
-              state: editorial.state,
-              city: editorial.city,
-              region: editorial.region,
-              competition: editorial.competition,
-              content_type: editorial.content_type,
-            })
-            .eq("id", row.id)
-          if (!updErr) updated++
-          processed++
+          for (const r of chunkResults) {
+            if (r.status === "fulfilled" && r.value) updated++
+          }
+          processed += chunk.length
         }
         if (rows.length < BATCH) break
       }
@@ -679,8 +691,18 @@ Deno.serve(async (req: Request) => {
       throw new Error(`Erro ao buscar fontes: ${sourcesErr.message}`)
     }
 
+    // Parâmetro opcional ?sources=Nome1,Nome2 — restringe a execução a essas fontes
+    // (ex.: disparar só a ingestão internacional). Sem o parâmetro, roda todas as ativas.
+    const sourcesParam = new URL(req.url).searchParams.get("sources")
+    const requestedNames = sourcesParam
+      ? sourcesParam.split(",").map((n) => n.trim())
+      : null
+
     const activeSources = (sources || []).filter(
-      (s) => s.feed_url && s.feed_url.trim().length > 0,
+      (s) =>
+        s.feed_url &&
+        s.feed_url.trim().length > 0 &&
+        (!requestedNames || requestedNames.includes(s.name)),
     )
 
     const results: IngestResult[] = []
