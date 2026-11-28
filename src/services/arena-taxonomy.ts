@@ -7,6 +7,11 @@ import type {
   ArenaCategoryDimension,
   NewsArticleClassification,
 } from "@/types/arena-taxonomy"
+import {
+  EMPTY_FACET_OPTIONS,
+  withFacetDefaults,
+  type FacetOptions,
+} from "@/pages/arena/classified-filters-types"
 import { UNCLASSIFIED, GENDER_NOT_INFORMED } from "@/types/arena-taxonomy"
 import type { NewsArticle } from "@/types/arena"
 
@@ -261,84 +266,73 @@ export const arenaTaxonomyService = {
    * Facetas reais disponíveis (distinct dos artigos publicados) — alimenta os
    * filtros combináveis da página /arena. "A classificar" / "Não informado"
    * NUNCA entram como opção de faceta (honestidade editorial).
+   *
+   * Contrato (correção do crash "facets.sports is not iterable"): o objeto
+   * retornado contém SEMPRE todos os 12 arrays de FacetOptions, inclusive
+   * quando a query falha — nenhum campo fica undefined.
    */
   async getFacetOptions(): Promise<{
-    data: {
-      genders: string[]
-      ageCategories: string[]
-      levels: string[]
-      countries: string[]
-      states: string[]
-      cities: string[]
-      competitions: string[]
-    }
+    data: FacetOptions
     error: string | null
   }> {
-    const empty = {
-      genders: [],
-      ageCategories: [],
-      levels: [],
-      countries: [],
-      states: [],
-      cities: [],
-      competitions: [],
-    }
     try {
       const { data, error } = await supabase
         .from("news_articles")
         .select(
-          "gender, age_category, level, country, state, city, competition",
+          "sport, area, gender, age_category, level, division, country, state, city, competition",
         )
         .eq("status", "published")
         .limit(2000)
-      if (error) return { data: empty, error: errMessage(error) }
+      if (error) return { data: EMPTY_FACET_OPTIONS, error: errMessage(error) }
 
+      const sports = new Set<string>()
+      const areas = new Set<string>()
       const genders = new Set<string>()
       const ageCategories = new Set<string>()
       const levels = new Set<string>()
+      const divisions = new Set<string>()
       const countries = new Set<string>()
       const states = new Set<string>()
       const cities = new Set<string>()
       const competitions = new Set<string>()
       for (const raw of data || []) {
-        const a = raw as unknown as NewsArticleClassification
+        const a = raw as unknown as NewsArticleClassification & {
+          sport?: string | null
+          area?: string | null
+          division?: string | null
+        }
+        if (a.sport) sports.add(a.sport)
+        // Área só entra como faceta quando classificada ("A classificar" nunca).
+        if (a.area && a.area !== UNCLASSIFIED) areas.add(a.area)
         if (a.gender && a.gender !== GENDER_NOT_INFORMED) genders.add(a.gender)
         if (a.age_category && a.age_category !== UNCLASSIFIED)
           ageCategories.add(a.age_category)
         if (a.level && a.level !== UNCLASSIFIED) levels.add(a.level)
+        if (a.division) divisions.add(a.division)
         if (a.country) countries.add(a.country)
         if (a.state) states.add(a.state)
         if (a.city) cities.add(a.city)
         if (a.competition) competitions.add(a.competition)
       }
+      const sorted = (set: Set<string>): string[] =>
+        Array.from(set).sort((a, b) => a.localeCompare(b, "pt-BR"))
       return {
-        data: {
-          genders: Array.from(genders).sort((a, b) =>
-            a.localeCompare(b, "pt-BR"),
-          ),
-          ageCategories: Array.from(ageCategories).sort((a, b) =>
-            a.localeCompare(b, "pt-BR"),
-          ),
-          levels: Array.from(levels).sort((a, b) =>
-            a.localeCompare(b, "pt-BR"),
-          ),
-          countries: Array.from(countries).sort((a, b) =>
-            a.localeCompare(b, "pt-BR"),
-          ),
-          states: Array.from(states).sort((a, b) =>
-            a.localeCompare(b, "pt-BR"),
-          ),
-          cities: Array.from(cities).sort((a, b) =>
-            a.localeCompare(b, "pt-BR"),
-          ),
-          competitions: Array.from(competitions).sort((a, b) =>
-            a.localeCompare(b, "pt-BR"),
-          ),
-        },
+        data: withFacetDefaults({
+          sports: sorted(sports),
+          areas: sorted(areas),
+          genders: sorted(genders),
+          ageCategories: sorted(ageCategories),
+          levels: sorted(levels),
+          divisions: sorted(divisions),
+          countries: sorted(countries),
+          states: sorted(states),
+          cities: sorted(cities),
+          competitions: sorted(competitions),
+        }),
         error: null,
       }
     } catch (err) {
-      return { data: empty, error: errMessage(err) }
+      return { data: EMPTY_FACET_OPTIONS, error: errMessage(err) }
     }
   },
 }

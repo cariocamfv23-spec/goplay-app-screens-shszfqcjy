@@ -10,8 +10,12 @@ import {
   ClassifiedFiltersPanel,
   EMPTY_CLASSIFIED_FILTERS,
   type ClassifiedFiltersState,
-  type FacetOptions,
 } from "@/pages/arena/ClassifiedFiltersPanel"
+import {
+  EMPTY_FACET_OPTIONS,
+  withFacetDefaults,
+  type FacetOptions,
+} from "@/pages/arena/classified-filters-types"
 import { ClassifiedNews } from "@/pages/arena/ClassifiedNews"
 import { ArticleDetail } from "@/pages/arena/ArticleDetail"
 import { ArenaBroadcastsSection } from "@/pages/arena/ArenaBroadcastsSection"
@@ -36,20 +40,7 @@ export default function ArenaGo() {
   const [broadcasts, setBroadcasts] = useState<ArenaBroadcast[]>([])
   const [broadcastsLoading, setBroadcastsLoading] = useState(true)
   const [broadcastsError, setBroadcastsError] = useState<string | null>(null)
-  const [facets, setFacets] = useState<FacetOptions>({
-    sports: [],
-    areas: [],
-    categories: [],
-    locations: [],
-    genders: [],
-    ageCategories: [],
-    levels: [],
-    divisions: [],
-    competitions: [],
-    countries: [],
-    states: [],
-    cities: [],
-  })
+  const [facets, setFacets] = useState<FacetOptions>(EMPTY_FACET_OPTIONS)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [lastRefreshedAt, setLastRefreshedAt] = useState<Date>(new Date())
@@ -68,7 +59,9 @@ export default function ArenaGo() {
       setLastRefreshedAt(new Date())
     }
     if (sportsRes.data.length > 0) setSports(sportsRes.data)
-    if (!facetsRes.error) setFacets(facetsRes.data)
+    // Sempre normaliza: garante que nenhum campo do FacetOptions fique undefined
+    // (correção do crash "facets.sports is not iterable").
+    setFacets(withFacetDefaults(facetsRes.data))
     setLoading(false)
   }, [])
 

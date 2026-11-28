@@ -40,6 +40,7 @@ import {
 import { ListFilter, Search, X, SlidersHorizontal, XCircle } from "lucide-react"
 import { cn } from "@/lib/utils"
 import {
+  withFacetDefaults,
   type AdvancedFilterGroup,
   type ClassifiedFilterKey,
   type ClassifiedFiltersState,
@@ -54,6 +55,11 @@ export {
   type ClassifiedFiltersState,
   type FacetOptions,
 } from "@/pages/arena/classified-filters-types"
+
+/** Facets garantidamente completos (defesa em profundidade contra objeto parcial). */
+function safeFacets(facets?: FacetOptions | null): FacetOptions {
+  return withFacetDefaults(facets)
+}
 
 export interface ClassifiedFiltersPanelProps {
   area: "World" | "Amateur"
@@ -239,6 +245,9 @@ export function ClassifiedFiltersPanel({
   const tone = area === "World" ? "world" : "amateur"
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [sportTerm, setSportTerm] = useState("")
+  // Facets normalizados: mesmo que um pai passe objeto incompleto, nenhum
+  // campo é undefined — todas as iterações abaixo são seguras.
+  const f = useMemo(() => safeFacets(facets), [facets])
 
   const setFilter = (key: FilterKey, value: string) => {
     onChange({ ...filters, [key]: value })
@@ -246,12 +255,12 @@ export function ClassifiedFiltersPanel({
 
   const sportOptions = useMemo(() => {
     const names = new Set<string>()
-    for (const sport of sports) names.add(sport.name)
-    for (const name of facets.sports) names.add(name)
+    for (const sport of sports || []) names.add(sport.name)
+    for (const name of f.sports) names.add(name)
     return Array.from(names)
       .sort((a, b) => a.localeCompare(b, "pt-BR"))
       .map((name) => ({ value: name, label: name }))
-  }, [sports, facets.sports])
+  }, [sports, f.sports])
 
   const filteredSportOptions = useMemo(() => {
     if (!sportTerm.trim()) return sportOptions
@@ -263,22 +272,22 @@ export function ClassifiedFiltersPanel({
 
   const categoryOptions = useMemo(() => {
     const names = new Set<string>()
-    for (const category of facets.categories) names.add(category)
+    for (const category of f.categories) names.add(category)
     return Array.from(names)
       .sort((a, b) => a.localeCompare(b, "pt-BR"))
       .map((name) => ({ value: name, label: name }))
-  }, [facets.categories])
+  }, [f.categories])
 
   const locationOptions = useMemo(() => {
     const names = new Set<string>()
-    for (const location of facets.locations) names.add(location)
-    for (const country of facets.countries) names.add(country)
-    for (const state of facets.states) names.add(state)
-    for (const city of facets.cities) names.add(city)
+    for (const location of f.locations) names.add(location)
+    for (const country of f.countries) names.add(country)
+    for (const state of f.states) names.add(state)
+    for (const city of f.cities) names.add(city)
     return Array.from(names)
       .sort((a, b) => a.localeCompare(b, "pt-BR"))
       .map((name) => ({ value: name, label: name }))
-  }, [facets.locations, facets.countries, facets.states, facets.cities])
+  }, [f.locations, f.countries, f.states, f.cities])
 
   const advancedGroups = useMemo<AdvancedFilterGroup[]>(
     () => [
@@ -290,7 +299,7 @@ export function ClassifiedFiltersPanel({
       {
         title: "Categoria etária",
         key: "ageCategory",
-        options: facets.ageCategories.map((value) => ({
+        options: f.ageCategories.map((value) => ({
           value,
           label: value,
         })),
@@ -298,37 +307,37 @@ export function ClassifiedFiltersPanel({
       {
         title: "Gênero",
         key: "gender",
-        options: facets.genders.map((value) => ({ value, label: value })),
+        options: f.genders.map((value) => ({ value, label: value })),
       },
       {
         title: "Nível",
         key: "level",
-        options: facets.levels.map((value) => ({ value, label: value })),
+        options: f.levels.map((value) => ({ value, label: value })),
       },
       {
         title: "Competição",
         key: "competition",
-        options: facets.competitions.map((value) => ({ value, label: value })),
+        options: f.competitions.map((value) => ({ value, label: value })),
       },
       {
         title: "Divisão",
         key: "division",
-        options: facets.divisions.map((value) => ({ value, label: value })),
+        options: f.divisions.map((value) => ({ value, label: value })),
       },
       {
         title: "País",
         key: "country",
-        options: facets.countries.map((value) => ({ value, label: value })),
+        options: f.countries.map((value) => ({ value, label: value })),
       },
       {
         title: "Estado",
         key: "state",
-        options: facets.states.map((value) => ({ value, label: value })),
+        options: f.states.map((value) => ({ value, label: value })),
       },
       {
         title: "Cidade",
         key: "city",
-        options: facets.cities.map((value) => ({ value, label: value })),
+        options: f.cities.map((value) => ({ value, label: value })),
       },
       {
         title: "Categoria",
@@ -338,20 +347,20 @@ export function ClassifiedFiltersPanel({
       {
         title: "Área",
         key: "area",
-        options: facets.areas.map((value) => ({ value, label: value })),
+        options: f.areas.map((value) => ({ value, label: value })),
       },
     ],
     [
       filteredSportOptions,
-      facets.ageCategories,
-      facets.genders,
-      facets.levels,
-      facets.competitions,
-      facets.divisions,
-      facets.countries,
-      facets.states,
-      facets.cities,
-      facets.areas,
+      f.ageCategories,
+      f.genders,
+      f.levels,
+      f.competitions,
+      f.divisions,
+      f.countries,
+      f.states,
+      f.cities,
+      f.areas,
       categoryOptions,
     ],
   )

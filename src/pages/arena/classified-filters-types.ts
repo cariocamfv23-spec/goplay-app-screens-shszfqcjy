@@ -59,6 +59,46 @@ export interface SelectOption {
 
 export type ClassifiedFilterKey = keyof ClassifiedFiltersState
 
+export const EMPTY_FACET_OPTIONS: FacetOptions = {
+  sports: [],
+  areas: [],
+  categories: [],
+  locations: [],
+  genders: [],
+  ageCategories: [],
+  levels: [],
+  divisions: [],
+  competitions: [],
+  countries: [],
+  states: [],
+  cities: [],
+}
+
+/**
+ * Normaliza qualquer objeto de facets (parcial, undefined ou corrompido) em um
+ * FacetOptions completo — todo campo vira array. Correção do crash
+ * "facets.sports is not iterable" (a 0.0.1409 substituía o estado completo por
+ * um objeto com apenas 7 campos, sem sports/areas/categories/locations/divisions).
+ */
+export function withFacetDefaults(
+  facets?: Partial<FacetOptions> | null,
+): FacetOptions {
+  return {
+    sports: facets?.sports ?? [],
+    areas: facets?.areas ?? [],
+    categories: facets?.categories ?? [],
+    locations: facets?.locations ?? [],
+    genders: facets?.genders ?? [],
+    ageCategories: facets?.ageCategories ?? [],
+    levels: facets?.levels ?? [],
+    divisions: facets?.divisions ?? [],
+    competitions: facets?.competitions ?? [],
+    countries: facets?.countries ?? [],
+    states: facets?.states ?? [],
+    cities: facets?.cities ?? [],
+  }
+}
+
 export interface AdvancedFilterGroup {
   title: string
   key: ClassifiedFilterKey
