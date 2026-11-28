@@ -174,7 +174,12 @@ const GENDER_HINTS = {
   misto: ["misto", "mista", "mistas", "mixed", "duplas mistas", "co-ed"],
 }
 
-const AGE_HINTS: Array<{ pattern: RegExp category: string }> = [
+interface AgeHint {
+  pattern: RegExp
+  category: string
+}
+
+const AGE_HINTS: AgeHint[] = [
   { pattern: /\bsub[-\s]?7\b/i, category: "Sub-7" },
   { pattern: /\bsub[-\s]?9\b/i, category: "Sub-9" },
   { pattern: /\bsub[-\s]?1[01]\b/i, category: "Sub-11" },
@@ -191,7 +196,12 @@ const AGE_HINTS: Array<{ pattern: RegExp category: string }> = [
   { pattern: /\b(70)\s?\+/i, category: "70+" },
 ]
 
-const LEVEL_HINTS: Array<{ terms: string[] level: string }> = [
+interface LevelHint {
+  terms: string[]
+  level: string
+}
+
+const LEVEL_HINTS: LevelHint[] = [
   {
     terms: ["profissional", "elite", "principal", "serie a", "série a"],
     level: "Profissional",
@@ -223,7 +233,12 @@ const LEVEL_HINTS: Array<{ terms: string[] level: string }> = [
   },
 ]
 
-const DIVISION_HINTS: Array<{ pattern: RegExp division: string }> = [
+interface DivisionHint {
+  pattern: RegExp
+  division: string
+}
+
+const DIVISION_HINTS: DivisionHint[] = [
   { pattern: /\bs[ée]rie\s*a\b/i, division: "Série A" },
   { pattern: /\bs[ée]rie\s*b\b/i, division: "Série B" },
   { pattern: /\bs[ée]rie\s*c\b/i, division: "Série C" },
@@ -234,7 +249,12 @@ const DIVISION_HINTS: Array<{ pattern: RegExp division: string }> = [
   { pattern: /\bbronze\b/i, division: "Bronze" },
 ]
 
-const CONTENT_TYPE_HINTS: Array<{ pattern: RegExp type: string }> = [
+interface ContentTypeHint {
+  pattern: RegExp
+  type: string
+}
+
+const CONTENT_TYPE_HINTS: ContentTypeHint[] = [
   {
     pattern: /\b(entrevista|declara|disse|afirmou)\b/i,
     type: "Entrevista/Declaração",

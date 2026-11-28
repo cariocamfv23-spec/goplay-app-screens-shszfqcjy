@@ -109,11 +109,11 @@ function FilterSelect({
   }, [options, term, searchable])
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1.5 sm:flex-1">
       <Label
         htmlFor={id}
         className={cn(
-          "text-[11px] font-bold uppercase tracking-wider",
+          "whitespace-nowrap text-[11px] font-bold uppercase tracking-wider",
           tone === "world" ? "text-zinc-400" : "text-emerald-900/70",
         )}
       >
@@ -377,7 +377,9 @@ export function ClassifiedFiltersPanel({
       {/* Barra compacta: exatamente 5 controles + botão avançado */}
       <div
         className={cn(
-          "flex flex-wrap items-end gap-3 rounded-2xl border p-3 shadow-sm backdrop-blur",
+          // Mobile estreito: grid de 2 colunas — cada rótulo/select tem espaço
+          // próprio (corrige sobreposição de rótulos em ~360px). sm+: flex.
+          "grid grid-cols-2 items-end gap-3 rounded-2xl border p-3 shadow-sm backdrop-blur sm:flex sm:flex-wrap",
           tone === "world"
             ? "border-white/10 bg-zinc-900/70"
             : "border-emerald-900/10 bg-white/80",
@@ -433,7 +435,7 @@ export function ClassifiedFiltersPanel({
             <Button
               variant="outline"
               className={cn(
-                "h-10 gap-2 rounded-xl text-xs font-extrabold uppercase tracking-wider",
+                "col-span-2 h-10 justify-center gap-2 rounded-xl text-xs font-extrabold uppercase tracking-wider sm:col-span-1",
                 tone === "world"
                   ? "border-purple-400/40 bg-purple-500/10 text-purple-200 hover:bg-purple-500/20"
                   : "border-emerald-600/40 bg-emerald-500/10 text-emerald-800 hover:bg-emerald-500/20",

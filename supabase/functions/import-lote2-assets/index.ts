@@ -23,7 +23,7 @@ const SOURCE_BASE =
   "https://dagtlwojkqyivnjgveda.supabase.co/storage/v1/object/public/message-attachments/72b04e37-4e50-4f9c-b00c-817c3115a3fb"
 
 /** Fonte → destino (nome no padrão do loader do Lote 2). */
-const ASSETS: Array<{ src: string dest: string }> = [
+const ASSETS: AssetEntry[] = [
   {
     src: `${SOURCE_BASE}/file00000000925c820e92a5ab760a944672-900bd.png`,
     dest: "goplaymotionavatarnatacao-900bd.png",
@@ -51,6 +51,11 @@ interface Result {
   skipped?: boolean
   bytes?: number
   error?: string
+}
+
+interface AssetEntry {
+  src: string
+  dest: string
 }
 
 Deno.serve(async (req: Request) => {

@@ -171,9 +171,14 @@ export function ArticleDetail({
             {article.title}
           </h1>
 
-          <p className="text-lg text-muted-foreground leading-relaxed font-medium">
-            {article.summary}
-          </p>
+          {article.summary &&
+            article.summary !== "null" &&
+            article.summary !== "undefined" &&
+            article.summary.trim() !== "" && (
+              <p className="text-lg text-muted-foreground leading-relaxed font-medium">
+                {article.summary}
+              </p>
+            )}
         </div>
 
         {/* Metadados e Direitos Autorais */}
@@ -241,12 +246,16 @@ export function ArticleDetail({
             />
           </div>
         ) : (
-          <div className="relative aspect-[21/9] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-purple-900/30 via-background to-secondary/40 border border-purple-500/20 flex flex-col items-center justify-center text-center p-6 space-y-2">
-            <Newspaper className="w-12 h-12 text-purple-400/60" />
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              {article.sport}
+          <div className="relative aspect-[21/9] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-purple-950/80 via-zinc-900 to-zinc-950 border border-purple-500/25 flex flex-col items-center justify-center text-center p-6 space-y-3">
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(168,85,247,0.18),transparent_55%),radial-gradient(circle_at_75%_80%,rgba(251,191,36,0.10),transparent_50%)]"
+            />
+            <Newspaper className="w-12 h-12 text-amber-300/70 relative" />
+            <p className="text-xs font-semibold text-amber-200/70 uppercase tracking-wider relative">
+              {article.sport || "Arena Go"}
             </p>
-            <p className="text-sm font-medium text-foreground max-w-md line-clamp-2">
+            <p className="text-sm font-medium text-zinc-100 max-w-md line-clamp-2 relative">
               {article.title}
             </p>
           </div>

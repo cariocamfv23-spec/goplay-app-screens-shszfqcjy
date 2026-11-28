@@ -13,6 +13,18 @@ interface RssItem {
   author: string | null
 }
 
+interface SourceCatMeta {
+  cats: string[]
+  region: string | null
+}
+
+interface SportCategoryClassification {
+  sport: ValidSport
+  category: ValidCategory
+  isRegional: boolean
+  regionalScope: string | null
+}
+
 interface IngestResult {
   sourceId: string
   sourceName: string
@@ -92,12 +104,7 @@ function classifySportAndCategory(
   title: string,
   summary: string,
   feedCategories: string[] = [],
-): {
-  sport: ValidSport
-  category: ValidCategory
-  isRegional: boolean
-  regionalScope: string | null
-} {
+): SportCategoryClassification {
   const text = `${title} ${summary} ${feedCategories.join(" ")}`.toLowerCase()
 
   // Amador e Regional
@@ -344,6 +351,64 @@ function classifySportAndCategory(
   }
 }
 
+// Arena Go 3.6.1: busca og:image / twitter:image na página do artigo — usada
+// pelo modo backfill-images para artigos cujo feed não traz imagem. Só aceita
+// URL absoluta http(s); nunca inventa nem faz proxy de imagem.
+async function fetchOgImage(pageUrl: string): Promise<string | null> {
+  try {
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 8000)
+    const res = await fetch(pageUrl, {
+      signal: controller.signal,
+      headers: {
+        "User-Agent": "Goplay-ArenaGo-Aggregator/1.0 (+https://goplay.app)",
+        Accept: "text/html,application/xhtml+xml",
+      },
+    })
+    clearTimeout(timeoutId)
+    if (!res.ok) return null
+    // Ler só os primeiros ~64KB — as meta tags ficam no <head>
+    const reader = res.body?.getReader()
+    if (!reader) return null
+    const decoder = new TextDecoder()
+    let html = ""
+    let received = 0
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      received += value?.length || 0
+      html += decoder.decode(value, { stream: true })
+      if (received > 65536) break
+    }
+    reader.cancel().catch(() => {})
+    const ogMatch =
+      html.match(
+        /<meta\b[^>]*property=["']og:image(?::secure_url)?["'][^>]*content=["']([^"']+)["']/i,
+      ) ||
+      html.match(
+        /<meta\b[^>]*content=["']([^"']+)["'][^>]*property=["']og:image(?::secure_url)?["']/i,
+      ) ||
+      html.match(
+        /<meta\b[^>]*name=["']twitter:image(?::src)?["'][^>]*content=["']([^"']+)["']/i,
+      ) ||
+      html.match(
+        /<meta\b[^>]*content=["']([^"']+)["'][^>]*name=["']twitter:image(?::src)?["']/i,
+      )
+    if (!ogMatch) return null
+    const raw = ogMatch[1].trim()
+    if (!/^https?:\/\//i.test(raw)) {
+      try {
+        return new URL(raw, pageUrl).toString()
+      } catch {
+        return null
+      }
+    }
+    return raw
+  } catch {
+    return null
+  }
+}
+
 function parseXmlFeed(xmlText: string): RssItem[] {
   const items: RssItem[] = []
 
@@ -381,6 +446,11 @@ function parseXmlFeed(xmlText: string): RssItem[] {
       block.match(/<content\b[^>]*>(.*?)<\/content>/is)
     const rawDesc = descMatch ? descMatch[1] : ""
     let description = stripHtml(rawDesc)
+    // Alguns feeds (ex.: ESPN) publicam <description> com a string literal
+    // "null"/"undefined" — tratar como ausente (nunca gravar a string no banco).
+    if (/^(null|undefined)$/i.test(description)) {
+      description = ""
+    }
 
     // Limpar resumos muito longos para modelo agregador ético (máx ~300 chars)
     if (description.length > 320) {
@@ -407,11 +477,16 @@ function parseXmlFeed(xmlText: string): RssItem[] {
       block.match(/<author\b[^>]*>(.*?)<\/author>/is)
     const author = authorMatch ? stripHtml(authorMatch[1]) : null
 
-    // Imagem: apenas se fornecida no próprio feed (<enclosure>, <media:content>, <media:thumbnail>)
+    // Imagem: apenas se fornecida no próprio feed (<enclosure>, <media:content>,
+    // <media:thumbnail>, link rel="enclosure" em Atom)
     let imageUrl: string | null = null
-    const enclosureMatch = block.match(
-      /<enclosure\b[^>]*url=["']([^"']+)["'][^>]*type=["']image\/[^"']+["']/i,
-    )
+    const enclosureMatch =
+      block.match(
+        /<enclosure\b[^>]*url=["']([^"']+)["'][^>]*type=["']image\/[^"']+["']/i,
+      ) ||
+      block.match(
+        /<enclosure\b[^>]*type=["']image\/[^"']+["'][^>]*url=["']([^"']+)["']/i,
+      )
     if (enclosureMatch) {
       imageUrl = enclosureMatch[1]
     } else {
@@ -421,6 +496,16 @@ function parseXmlFeed(xmlText: string): RssItem[] {
       if (mediaMatch) {
         imageUrl = mediaMatch[1]
       }
+    }
+    if (!imageUrl && isAtom) {
+      const atomEnclosure =
+        block.match(
+          /<link\b[^>]*rel=["']enclosure["'][^>]*type=["']image\/[^"']*["'][^>]*href=["']([^"']+)["']/i,
+        ) ||
+        block.match(
+          /<link\b[^>]*rel=["']enclosure["'][^>]*href=["']([^"']+)["'][^>]*type=["']image\/[^"']*["']/i,
+        )
+      if (atomEnclosure) imageUrl = atomEnclosure[1]
     }
 
     items.push({
@@ -587,6 +672,131 @@ Deno.serve(async (req: Request) => {
       )
     }
 
+    // Arena Go 3.6.1: modo backfill-images — preenche image_url de artigos já
+    // importados que ficaram sem imagem. Idempotente: só atinge artigos com
+    // image_url nula e NUNCA inventa imagem — usa exclusivamente o que a fonte
+    // publica (feed RSS: media:content/media:thumbnail/enclosure; página do
+    // artigo: og:image/twitter:image via meta tags). Fontes que não fornecem
+    // imagem em lugar nenhum (ex.: ESPN RSS) permanecem sem imagem.
+    if (modeParam === "backfill-images") {
+      const { data: sourcesForImages } = await adminClient
+        .from("news_sources")
+        .select("id, name, feed_url")
+        .eq("is_active", true)
+        .eq("approval_status", "approved")
+      const sourceFeeds = new Map<string, string>()
+      for (const s of sourcesForImages || []) {
+        if (s.feed_url && s.feed_url.trim())
+          sourceFeeds.set(s.name, s.feed_url.trim())
+      }
+
+      const { data: articles, error: articlesErr } = await adminClient
+        .from("news_articles")
+        .select("id, title, source_name, source_url, canonical_url")
+        .is("image_url", null)
+        .order("published_at", { ascending: false })
+        .limit(300)
+
+      if (articlesErr) {
+        return new Response(
+          JSON.stringify({ success: false, error: articlesErr.message }),
+          {
+            status: 500,
+            headers: { "Content-Type": "application/json", ...corsHeaders },
+          },
+        )
+      }
+
+      const feedCache = new Map<string, RssItem[]>()
+      let imagesFound = 0
+      let scanned = 0
+
+      for (const article of articles || []) {
+        scanned++
+        let imageUrl: string | null = null
+
+        // 1) Imagem no feed da própria fonte (caso o feed a forneça hoje)
+        const feedUrl = sourceFeeds.get(article.source_name)
+        if (feedUrl) {
+          let items = feedCache.get(feedUrl)
+          if (!items) {
+            try {
+              const controller = new AbortController()
+              const timeoutId = setTimeout(() => controller.abort(), 10000)
+              const res = await fetch(feedUrl, {
+                signal: controller.signal,
+                headers: {
+                  "User-Agent":
+                    "Goplay-ArenaGo-Aggregator/1.0 (+https://goplay.app)",
+                  Accept: "application/rss+xml, application/xml, text/xml, */*",
+                },
+              })
+              clearTimeout(timeoutId)
+              if (res.ok) items = parseXmlFeed(await res.text())
+            } catch {
+              items = undefined
+            }
+            if (items) feedCache.set(feedUrl, items)
+          }
+          const candidates = (items || []).filter(
+            (it) =>
+              it.imageUrl &&
+              (it.link === article.canonical_url ||
+                it.link === article.source_url),
+          )
+          if (candidates.length > 0 && candidates[0].imageUrl) {
+            imageUrl = candidates[0].imageUrl
+          }
+        }
+
+        // 2) og:image / twitter:image na página do artigo (só fontes públicas)
+        if (!imageUrl && article.source_url) {
+          imageUrl = await fetchOgImage(article.source_url)
+        }
+
+        if (imageUrl) {
+          const { error: updErr } = await adminClient
+            .from("news_articles")
+            .update({ image_url: imageUrl })
+            .eq("id", article.id)
+            .is("image_url", null)
+          if (!updErr) imagesFound++
+        }
+      }
+
+      // Higiene: limpar resumos gravados como string literal "null" por uma
+      // versão antiga do ingest (idempotente — só atinge esse caso exato).
+      const { error: nullFixErr } = await adminClient
+        .from("news_articles")
+        .update({ summary: null })
+        // ATENÇÃO: no PostgREST, .eq(coluna, "null") é interpretado como
+        // SQL NULL (IS NULL) — a string literal precisa de aspas duplas.
+        .eq("summary", '"null"')
+      const { error: undefFixErr } = await adminClient
+        .from("news_articles")
+        .update({ summary: null })
+        .eq("summary", '"undefined"')
+      if (nullFixErr || undefFixErr) {
+        console.warn(
+          "[ingest-news] backfill-images: falha ao limpar summaries 'null':",
+          nullFixErr?.message || undefFixErr?.message,
+        )
+      }
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          mode: "backfill-images",
+          scanned,
+          imagesFound,
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
+      )
+    }
+
     if (reclassify) {
       const BATCH = 200
       let processed = 0
@@ -597,10 +807,7 @@ Deno.serve(async (req: Request) => {
           .from("news_sources")
           .select("id, name, sport_categories, coverage_region")
 
-        const sourceCats = new Map<string, {
-          cats: string[]
-          region: string | null
-        }>()
+        const sourceCats = new Map<string, SourceCatMeta>()
         for (const s of allSources || []) {
           sourceCats.set(s.name, {
             cats: s.sport_categories as string[] || [],

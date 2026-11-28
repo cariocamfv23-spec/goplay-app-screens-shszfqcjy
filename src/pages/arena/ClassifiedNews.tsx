@@ -204,21 +204,44 @@ function ArticleCard({
           ) : (
             <div
               className={cn(
-                "absolute inset-0 flex items-center justify-center",
+                "absolute inset-0 flex flex-col items-center justify-center gap-2",
                 tone === "world"
                   ? "bg-gradient-to-br from-purple-950/80 via-zinc-900 to-zinc-950"
                   : "bg-gradient-to-br from-sky-100 via-emerald-50 to-amber-50",
               )}
             >
+              {/* Brilho radial decorativo (roxo/dourado no World) */}
+              <div
+                aria-hidden="true"
+                className={cn(
+                  "absolute inset-0",
+                  tone === "world"
+                    ? "bg-[radial-gradient(circle_at_30%_20%,rgba(168,85,247,0.22),transparent_55%),radial-gradient(circle_at_75%_80%,rgba(251,191,36,0.12),transparent_50%)]"
+                    : "bg-[radial-gradient(circle_at_30%_20%,rgba(16,185,129,0.12),transparent_55%),radial-gradient(circle_at_75%_80%,rgba(251,191,36,0.10),transparent_50%)]",
+                )}
+              />
               <ArenaSportIcon
                 sport={article.sport}
                 className={cn(
-                  "w-12 h-12",
+                  "relative w-14 h-14",
                   tone === "world"
-                    ? "text-purple-300/70"
+                    ? "text-purple-300/80 drop-shadow-[0_0_18px_rgba(168,85,247,0.45)]"
                     : "text-emerald-600/70",
                 )}
               />
+              {/* Selo da modalidade: fallback fica informativo, não vazio */}
+              {article.sport && (
+                <span
+                  className={cn(
+                    "relative text-[10px] font-bold uppercase tracking-[0.2em]",
+                    tone === "world"
+                      ? "text-amber-200/60"
+                      : "text-emerald-800/50",
+                  )}
+                >
+                  {article.sport}
+                </span>
+              )}
             </div>
           )}
           <div
@@ -268,17 +291,21 @@ function ArticleCard({
             {article.title}
           </h3>
 
-          {article.summary && (
-            <p
-              className={cn(
-                "text-sm leading-relaxed",
-                tone === "world" ? "text-zinc-400" : "text-emerald-950/70",
-                featured ? "line-clamp-3" : "line-clamp-2",
-              )}
-            >
-              {article.summary}
-            </p>
-          )}
+          {/* Resumo ausente ("null"/undefined/vazio) simplesmente não renderiza a linha. */}
+          {article.summary &&
+            article.summary !== "null" &&
+            article.summary !== "undefined" &&
+            article.summary.trim() !== "" && (
+              <p
+                className={cn(
+                  "text-sm leading-relaxed",
+                  tone === "world" ? "text-zinc-400" : "text-emerald-950/70",
+                  featured ? "line-clamp-3" : "line-clamp-2",
+                )}
+              >
+                {article.summary}
+              </p>
+            )}
 
           <div className="mt-auto space-y-2.5 pt-1">
             <ClassificationChips article={article} tone={tone} />
