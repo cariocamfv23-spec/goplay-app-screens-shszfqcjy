@@ -1,174 +1,651 @@
-// Arena Go 3.5-C: painel de filtros combináveis (modalidade, gênero, faixa
-// etária e nível) compartilhado pelas abas World e Amateur.
-// "A classificar" / "Não informado" NUNCA aparecem como opção de filtro.
+// Arena Go 3.6 — Filtros compactos da Arena. Barra horizontal com SOMENTE os
+// 5 critérios principais (modalidade, área, categoria, localização, período);
+// todo o restante vai para o painel "FILTROS AVANÇADOS" (Sheet lateral),
+// agrupado e com busca interna de modalidades. Chips de filtros ativos,
+// contador de resultados e "limpar filtros". Nenhum critério existente foi
+// removido — os demais apenas mudaram de lugar.
+import { useMemo, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
-import { cn } from "@/lib/utils"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import {
-  AgeGroupIcon,
-  ClearFiltersIcon,
-  FilterIcon,
-  LevelIcon,
-  MaleIcon,
-} from "@/components/arena/ArenaIcons"
-import type { ArenaSport } from "@/types/arena"
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet"
+import {
+  ArenaSportIcon,
+  normalizeSportSlug,
+} from "@/components/arena/ArenaSportIcons"
+import {
+  WorldIcon,
+  AmateurIcon,
+  CategoryIcon,
+} from "@/components/arena/ArenaCategoryIcons"
+import { ListFilter, Search, X, SlidersHorizontal, XCircle } from "lucide-react"
+import { cn } from "@/lib/utils"
 
-export interface ClassifiedFilters {
+export interface ClassifiedFiltersState {
   sport: string
+  area: string
+  category: string
+  location: string
+  period: string
   gender: string
   ageCategory: string
   level: string
+  division: string
+  competition: string
+  country: string
+  state: string
+  city: string
 }
 
-export const EMPTY_CLASSIFIED_FILTERS: ClassifiedFilters = {
+export const EMPTY_CLASSIFIED_FILTERS: ClassifiedFiltersState = {
   sport: "all",
+  area: "all",
+  category: "all",
+  location: "all",
+  period: "all",
   gender: "all",
   ageCategory: "all",
   level: "all",
+  division: "all",
+  competition: "all",
+  country: "all",
+  state: "all",
+  city: "all",
 }
 
 export interface FacetOptions {
+  sports: string[]
+  areas: string[]
+  categories: string[]
+  locations: string[]
   genders: string[]
   ageCategories: string[]
   levels: string[]
+  divisions: string[]
+  competitions: string[]
+  countries: string[]
+  states: string[]
+  cities: string[]
 }
 
-interface ClassifiedFiltersProps {
-  sports: ArenaSport[]
+export interface ClassifiedFiltersPanelProps {
+  area: "World" | "Amateur"
+  sports: Array<{ name: string slug: string }>
   facets: FacetOptions
-  filters: ClassifiedFilters
-  onChange: (next: ClassifiedFilters) => void
+  filters: ClassifiedFiltersState
+  resultCount: number
+  onChange: (next: ClassifiedFiltersState) => void
+  onClear: () => void
 }
 
-function FilterRow({
-  label,
-  icon,
-  options,
-  value,
-  onSelect,
-  allLabel,
-}: {
-  label: string
-  icon: React.ReactNode
-  options: string[]
-  value: string
-  onSelect: (v: string) => void
-  allLabel: string
-}) {
+const PERIOD_OPTIONS: Array<{ value: string label: string }> = [
+  { value: "all", label: "Todo o período" },
+  { value: "7d", label: "Últimos 7 dias" },
+  { value: "30d", label: "Últimos 30 dias" },
+]
+
+function periodLabel(value: string): string {
   return (
-    <div className="flex items-center gap-2">
-      <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground w-28 shrink-0">
-        {icon}
+    PERIOD_OPTIONS.find((option) => option.value === value)?.label ??
+    "Todo o período"
+  )
+}
+
+function FilterSelect({
+  id,
+  label,
+  value,
+  options,
+  onChange,
+  tone,
+  searchable,
+}: {
+  id: string
+  label: string
+  value: string
+  options: Array<{ value: string label: string }>
+  onChange: (value: string) => void
+  tone: "world" | "amateur"
+  searchable?: boolean
+}) {
+  const [term, setTerm] = useState("")
+  const filtered = useMemo(() => {
+    if (!searchable || !term.trim()) return options
+    const q = term.toLowerCase().trim()
+    return options.filter((option) => option.label.toLowerCase().includes(q))
+  }, [options, term, searchable])
+
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+      <Label
+        htmlFor={id}
+        className={cn(
+          "text-[11px] font-bold uppercase tracking-wider",
+          tone === "world" ? "text-zinc-400" : "text-emerald-900/70",
+        )}
+      >
         {label}
-      </span>
-      <ScrollArea className="w-full whitespace-nowrap">
-        <div className="flex w-max space-x-2 pb-1">
-          {[
-            { value: "all", label: allLabel },
-            ...options.map((o) => ({ value: o, label: o })),
-          ].map((opt) => (
-            <Badge
-              key={opt.value}
-              variant={value === opt.value ? "default" : "secondary"}
-              className={cn(
-                "cursor-pointer px-3 py-1 rounded-full text-[11px] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-600 focus-visible:ring-offset-2",
-                value === opt.value
-                  ? "bg-purple-600 hover:bg-purple-700 text-white shadow-sm"
-                  : "hover:bg-secondary/80 text-muted-foreground",
-              )}
-              tabIndex={0}
-              onClick={() => onSelect(opt.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault()
-                  onSelect(opt.value)
-                }
-              }}
-            >
-              {opt.label}
-            </Badge>
+      </Label>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger
+          id={id}
+          className={cn(
+            "h-10 w-full rounded-xl text-sm font-medium",
+            tone === "world"
+              ? "border-white/10 bg-white/[0.04] text-zinc-100 hover:border-purple-400/40 data-[placeholder]:text-zinc-500"
+              : "border-emerald-900/15 bg-white text-emerald-950 hover:border-emerald-500/50 data-[placeholder]:text-emerald-900/40",
+          )}
+        >
+          <SelectValue placeholder={`Todos${label ? "" : ""}`} />
+        </SelectTrigger>
+        <SelectContent className="max-h-72">
+          {searchable && options.length > 6 && (
+            <div className="p-2 sticky top-0 bg-popover z-10">
+              <div className="relative">
+                <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={term}
+                  onChange={(event) => setTerm(event.target.value)}
+                  placeholder={`Buscar ${label.toLowerCase()}...`}
+                  className="h-8 pl-8 text-sm"
+                  aria-label={`Buscar ${label.toLowerCase()}`}
+                />
+              </div>
+            </div>
+          )}
+          {filtered.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
           ))}
-        </div>
-      </ScrollArea>
+          {filtered.length === 0 && (
+            <p className="px-3 py-4 text-center text-xs text-muted-foreground">
+              Nada encontrado
+            </p>
+          )}
+        </SelectContent>
+      </Select>
+    </div>
+  )
+}
+
+type FilterKey = Exclude<keyof ClassifiedFiltersState, never>
+
+function ActiveChips({
+  filters,
+  onRemove,
+  onClear,
+  tone,
+}: {
+  filters: ClassifiedFiltersState
+  onRemove: (key: FilterKey) => void
+  onClear: () => void
+  tone: "world" | "amateur"
+}) {
+  const entries = Object.entries(filters).filter(
+    ([key, value]) => value !== "all" && value !== "",
+  ) as Array<[FilterKey, string]>
+
+  const labelFor = (key: FilterKey, value: string): string => {
+    if (key === "period") return periodLabel(value)
+    if (key === "area") return value
+    return value
+  }
+
+  if (!entries.length) return null
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {entries.map(([key, value]) => (
+        <Badge
+          key={key}
+          variant="outline"
+          className={cn(
+            "gap-1.5 rounded-full py-1 pr-1.5 pl-3 text-xs font-semibold",
+            tone === "world"
+              ? "border-purple-400/30 bg-purple-500/10 text-purple-200"
+              : "border-emerald-600/30 bg-emerald-500/10 text-emerald-800",
+          )}
+        >
+          {labelFor(key, value)}
+          <button
+            type="button"
+            aria-label={`Remover filtro ${labelFor(key, value)}`}
+            onClick={() => onRemove(key)}
+            className={cn(
+              "rounded-full p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1",
+              tone === "world"
+                ? "hover:bg-purple-400/30 focus-visible:ring-purple-300"
+                : "hover:bg-emerald-400/30 focus-visible:ring-emerald-600",
+            )}
+          >
+            <X className="w-3 h-3" aria-hidden="true" />
+          </button>
+        </Badge>
+      ))}
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={onClear}
+        className={cn(
+          "h-7 gap-1 rounded-full px-3 text-xs font-semibold",
+          tone === "world"
+            ? "text-zinc-400 hover:text-zinc-100 hover:bg-white/5"
+            : "text-emerald-900/60 hover:text-emerald-950 hover:bg-emerald-900/5",
+        )}
+      >
+        <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+        limpar filtros
+      </Button>
     </div>
   )
 }
 
 export function ClassifiedFiltersPanel({
+  area,
   sports,
   facets,
   filters,
+  resultCount,
   onChange,
-}: ClassifiedFiltersProps) {
-  const isDirty =
-    filters.sport !== "all" ||
-    filters.gender !== "all" ||
-    filters.ageCategory !== "all" ||
-    filters.level !== "all"
+  onClear,
+}: ClassifiedFiltersPanelProps) {
+  const tone = area === "World" ? "world" : "amateur"
+  const [advancedOpen, setAdvancedOpen] = useState(false)
+  const [sportTerm, setSportTerm] = useState("")
+
+  const setFilter = (key: FilterKey, value: string) => {
+    onChange({ ...filters, [key]: value })
+  }
+
+  const sportOptions = useMemo(() => {
+    const names = new Set<string>()
+    for (const sport of sports) names.add(sport.name)
+    for (const name of facets.sports) names.add(name)
+    return Array.from(names)
+      .sort((a, b) => a.localeCompare(b, "pt-BR"))
+      .map((name) => ({ value: name, label: name }))
+  }, [sports, facets.sports])
+
+  const filteredSportOptions = useMemo(() => {
+    if (!sportTerm.trim()) return sportOptions
+    const q = sportTerm.toLowerCase().trim()
+    return sportOptions.filter((option) =>
+      option.label.toLowerCase().includes(q),
+    )
+  }, [sportOptions, sportTerm])
+
+  const categoryOptions = useMemo(() => {
+    const names = new Set<string>()
+    for (const category of facets.categories) names.add(category)
+    return Array.from(names)
+      .sort((a, b) => a.localeCompare(b, "pt-BR"))
+      .map((name) => ({ value: name, label: name }))
+  }, [facets.categories])
+
+  const locationOptions = useMemo(() => {
+    const names = new Set<string>()
+    for (const location of facets.locations) names.add(location)
+    for (const country of facets.countries) names.add(country)
+    for (const state of facets.states) names.add(state)
+    for (const city of facets.cities) names.add(city)
+    return Array.from(names)
+      .sort((a, b) => a.localeCompare(b, "pt-BR"))
+      .map((name) => ({ value: name, label: name }))
+  }, [facets.locations, facets.countries, facets.states, facets.cities])
+
+  const advancedGroups: Array<{
+    title: string
+    key: FilterKey
+    options: Array<{ value: string label: string }>
+  }> = useMemo(
+    () => [
+      {
+        title: "Modalidade",
+        key: "sport",
+        options: filteredSportOptions,
+      },
+      {
+        title: "Categoria etária",
+        key: "ageCategory",
+        options: facets.ageCategories.map((value) => ({
+          value,
+          label: value,
+        })),
+      },
+      {
+        title: "Gênero",
+        key: "gender",
+        options: facets.genders.map((value) => ({ value, label: value })),
+      },
+      {
+        title: "Nível",
+        key: "level",
+        options: facets.levels.map((value) => ({ value, label: value })),
+      },
+      {
+        title: "Competição",
+        key: "competition",
+        options: facets.competitions.map((value) => ({ value, label: value })),
+      },
+      {
+        title: "Divisão",
+        key: "division",
+        options: facets.divisions.map((value) => ({ value, label: value })),
+      },
+      {
+        title: "País",
+        key: "country",
+        options: facets.countries.map((value) => ({ value, label: value })),
+      },
+      {
+        title: "Estado",
+        key: "state",
+        options: facets.states.map((value) => ({ value, label: value })),
+      },
+      {
+        title: "Cidade",
+        key: "city",
+        options: facets.cities.map((value) => ({ value, label: value })),
+      },
+      {
+        title: "Categoria",
+        key: "category",
+        options: categoryOptions,
+      },
+      {
+        title: "Área",
+        key: "area",
+        options: facets.areas.map((value) => ({ value, label: value })),
+      },
+    ],
+    [
+      filteredSportOptions,
+      facets.ageCategories,
+      facets.genders,
+      facets.levels,
+      facets.competitions,
+      facets.divisions,
+      facets.countries,
+      facets.states,
+      facets.cities,
+      facets.areas,
+      categoryOptions,
+    ],
+  )
+
+  const advancedActiveCount = Object.entries(filters).filter(
+    ([key, value]) =>
+      value !== "all" &&
+      value !== "" &&
+      !["sport", "area", "category", "location", "period"].includes(key),
+  ).length
 
   return (
-    <section
-      aria-label="Filtros de notícias"
-      className="rounded-2xl border border-border/50 bg-secondary/20 p-4 space-y-3"
-    >
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 text-sm font-bold text-foreground">
-          <FilterIcon className="w-4 h-4 text-purple-500" />
-          Filtros
-        </span>
-        {isDirty && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 text-xs gap-1.5 text-muted-foreground hover:text-foreground"
-            onClick={() => onChange(EMPTY_CLASSIFIED_FILTERS)}
-          >
-            <ClearFiltersIcon className="w-3.5 h-3.5" />
-            Limpar
-          </Button>
+    <section aria-label="Filtros da Arena" className="space-y-3">
+      {/* Barra compacta: exatamente 5 controles + botão avançado */}
+      <div
+        className={cn(
+          "flex flex-wrap items-end gap-3 rounded-2xl border p-3 shadow-sm backdrop-blur",
+          tone === "world"
+            ? "border-white/10 bg-zinc-900/70"
+            : "border-emerald-900/10 bg-white/80",
         )}
+      >
+        <FilterSelect
+          id="arena-filter-sport"
+          label="Modalidade"
+          value={filters.sport}
+          options={sportOptions}
+          onChange={(value) => setFilter("sport", value)}
+          tone={tone}
+        />
+        <FilterSelect
+          id="arena-filter-area"
+          label="Área"
+          value={filters.area}
+          options={[
+            { value: "all", label: "Todas as áreas" },
+            { value: "World", label: "World" },
+            { value: "Amateur", label: "Amateur" },
+          ]}
+          onChange={(value) => setFilter("area", value)}
+          tone={tone}
+        />
+        <FilterSelect
+          id="arena-filter-category"
+          label="Categoria"
+          value={filters.category}
+          options={categoryOptions}
+          onChange={(value) => setFilter("category", value)}
+          tone={tone}
+        />
+        <FilterSelect
+          id="arena-filter-location"
+          label="Localização"
+          value={filters.location}
+          options={locationOptions}
+          onChange={(value) => setFilter("location", value)}
+          tone={tone}
+        />
+        <FilterSelect
+          id="arena-filter-period"
+          label="Período"
+          value={filters.period}
+          options={PERIOD_OPTIONS}
+          onChange={(value) => setFilter("period", value)}
+          tone={tone}
+        />
+
+        <Sheet open={advancedOpen} onOpenChange={setAdvancedOpen}>
+          <SheetTrigger asChild>
+            <Button
+              variant="outline"
+              className={cn(
+                "h-10 gap-2 rounded-xl text-xs font-extrabold uppercase tracking-wider",
+                tone === "world"
+                  ? "border-purple-400/40 bg-purple-500/10 text-purple-200 hover:bg-purple-500/20"
+                  : "border-emerald-600/40 bg-emerald-500/10 text-emerald-800 hover:bg-emerald-500/20",
+              )}
+            >
+              <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+              Filtros avançados
+              {advancedActiveCount > 0 && (
+                <span
+                  className={cn(
+                    "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold",
+                    tone === "world"
+                      ? "bg-purple-500 text-white"
+                      : "bg-emerald-600 text-white",
+                  )}
+                >
+                  {advancedActiveCount}
+                </span>
+              )}
+            </Button>
+          </SheetTrigger>
+          <SheetContent
+            side="right"
+            className={cn(
+              "w-full overflow-y-auto sm:max-w-md",
+              tone === "world"
+                ? "border-white/10 bg-zinc-950"
+                : "border-emerald-900/20 bg-white",
+            )}
+          >
+            <SheetHeader className="pb-2">
+              <SheetTitle
+                className={cn(
+                  "flex items-center gap-2 text-lg font-extrabold",
+                  tone === "world" ? "text-zinc-100" : "text-emerald-950",
+                )}
+              >
+                <ListFilter className="w-5 h-5" aria-hidden="true" />
+                Filtros avançados
+              </SheetTitle>
+              <SheetDescription
+                className={cn(
+                  "text-xs",
+                  tone === "world" ? "text-zinc-400" : "text-emerald-900/60",
+                )}
+              >
+                Refine por grupo. Todos os critérios continuam disponíveis — os
+                menos usados vivem aqui.
+              </SheetDescription>
+            </SheetHeader>
+
+            <div className="px-4 pb-8 space-y-6">
+              {advancedGroups.map((group) => (
+                <div key={group.key} className="space-y-2">
+                  <p
+                    className={cn(
+                      "text-[11px] font-bold uppercase tracking-wider",
+                      tone === "world"
+                        ? "text-zinc-500"
+                        : "text-emerald-900/60",
+                    )}
+                  >
+                    {group.title}
+                  </p>
+                  {group.key === "sport" && (
+                    <div className="relative">
+                      <Search
+                        className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <Input
+                        value={sportTerm}
+                        onChange={(event) => setSportTerm(event.target.value)}
+                        placeholder="Buscar modalidade..."
+                        className="h-9 rounded-xl pl-8 text-sm"
+                        aria-label="Buscar modalidade"
+                      />
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setFilter(group.key, "all")}
+                      className={cn(
+                        "h-8 rounded-full px-3 text-xs font-semibold",
+                        filters[group.key] === "all" &&
+                          (tone === "world"
+                            ? "border-purple-400/60 bg-purple-500/20 text-purple-100"
+                            : "border-emerald-600/60 bg-emerald-500/15 text-emerald-900"),
+                      )}
+                    >
+                      Todos
+                    </Button>
+                    {group.options.map((option) => (
+                      <Button
+                        key={option.value}
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setFilter(group.key, option.value)}
+                        className={cn(
+                          "h-8 gap-1 rounded-full px-3 text-xs font-semibold",
+                          filters[group.key] === option.value &&
+                            (tone === "world"
+                              ? "border-purple-400/60 bg-purple-500/20 text-purple-100"
+                              : "border-emerald-600/60 bg-emerald-500/15 text-emerald-900"),
+                        )}
+                      >
+                        {group.key === "sport" && (
+                          <ArenaSportIcon
+                            sport={option.value}
+                            className="w-3.5 h-3.5"
+                          />
+                        )}
+                        {option.label}
+                      </Button>
+                    ))}
+                    {group.options.length === 0 && (
+                      <p
+                        className={cn(
+                          "text-xs",
+                          tone === "world"
+                            ? "text-zinc-600"
+                            : "text-emerald-900/40",
+                        )}
+                      >
+                        Nenhuma opção disponível
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ))}
+
+              <div className="flex gap-2 pt-2">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    onClear()
+                    setSportTerm("")
+                  }}
+                  className={cn(
+                    "flex-1 rounded-xl",
+                    tone === "world"
+                      ? "border-white/15 text-zinc-200 hover:bg-white/5"
+                      : "border-emerald-900/15 text-emerald-900 hover:bg-emerald-900/5",
+                  )}
+                >
+                  Limpar filtros
+                </Button>
+                <Button
+                  onClick={() => setAdvancedOpen(false)}
+                  className={cn(
+                    "flex-1 rounded-xl text-white",
+                    tone === "world"
+                      ? "bg-gradient-to-r from-violet-600 to-purple-700 hover:from-violet-500 hover:to-purple-600"
+                      : "bg-gradient-to-r from-sky-600 to-emerald-600 hover:from-sky-500 hover:to-emerald-500",
+                  )}
+                >
+                  Ver {resultCount} resultado{resultCount === 1 ? "" : "s"}
+                </Button>
+              </div>
+            </div>
+          </SheetContent>
+        </Sheet>
       </div>
 
-      <FilterRow
-        label="Modalidade"
-        icon={<FilterIcon className="w-3.5 h-3.5 text-purple-400" />}
-        allLabel="Todas"
-        options={sports.map((s) => s.name)}
-        value={
-          filters.sport === "all"
-            ? "all"
-            : (sports.find((s) => s.slug === filters.sport)?.name ?? "all")
-        }
-        onSelect={(name) => {
-          const match = sports.find((s) => s.name === name)
-          onChange({ ...filters, sport: match ? match.slug : "all" })
-        }}
-      />
-      <FilterRow
-        label="Gênero"
-        icon={<MaleIcon className="w-3.5 h-3.5 text-purple-400" />}
-        allLabel="Todos"
-        options={facets.genders}
-        value={filters.gender}
-        onSelect={(v) => onChange({ ...filters, gender: v })}
-      />
-      <FilterRow
-        label="Categoria etária"
-        icon={<AgeGroupIcon className="w-3.5 h-3.5 text-purple-400" />}
-        allLabel="Todas"
-        options={facets.ageCategories}
-        value={filters.ageCategory}
-        onSelect={(v) => onChange({ ...filters, ageCategory: v })}
-      />
-      <FilterRow
-        label="Nível"
-        icon={<LevelIcon className="w-3.5 h-3.5 text-purple-400" />}
-        allLabel="Todos"
-        options={facets.levels}
-        value={filters.level}
-        onSelect={(v) => onChange({ ...filters, level: v })}
-      />
+      {/* Chips ativos + contador */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <ActiveChips
+          filters={filters}
+          onRemove={(key) => setFilter(key, "all")}
+          onClear={onClear}
+          tone={tone}
+        />
+        <p
+          className={cn(
+            "text-xs font-semibold",
+            tone === "world" ? "text-zinc-400" : "text-emerald-900/70",
+          )}
+          role="status"
+          aria-live="polite"
+        >
+          {resultCount} resultado{resultCount === 1 ? "" : "s"}
+        </p>
+      </div>
     </section>
   )
 }
+
+// normalizações de apoio (mantidas fora do fluxo para reuso interno futuro)
+export const arenaFilterHelpers = { normalizeSportSlug }

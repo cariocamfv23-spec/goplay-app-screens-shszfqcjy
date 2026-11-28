@@ -72,43 +72,92 @@ export function ArenaHero({
   worldCount,
   amateurCount,
 }: ArenaHeroProps) {
+  // Identidade visual por área: World = escuro sofisticado (roxo + dourado);
+  // Amateur = claro, comunitário e vibrante (azul/verde/laranja controlados).
+  const isWorld = activeArea === "World"
   return (
     <header
       aria-label="Arena Go"
-      className="relative overflow-hidden rounded-3xl border border-purple-500/20 bg-gradient-to-br from-[#17102b] via-[#1d1338] to-[#241646] px-5 pt-7 pb-6 shadow-[0_18px_50px_-24px_rgba(88,28,135,0.55)]"
+      className={cn(
+        "relative overflow-hidden rounded-3xl border px-5 pt-7 pb-6 transition-colors motion-safe:duration-500",
+        isWorld
+          ? "border-purple-500/20 bg-gradient-to-br from-[#17102b] via-[#1d1338] to-[#241646] shadow-[0_18px_50px_-24px_rgba(88,28,135,0.55)]"
+          : "border-emerald-900/10 bg-gradient-to-br from-white via-sky-50 to-emerald-50 shadow-[0_18px_50px_-24px_rgba(16,185,129,0.4)]",
+      )}
     >
       {/* Iluminação sutil (glows decorativos, aria-hidden) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -left-16 h-64 w-64 rounded-full bg-purple-500/25 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-28 right-0 h-56 w-56 rounded-full bg-amber-400/15 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-300/50 to-transparent"
-      />
+      {isWorld ? (
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 -left-16 h-64 w-64 rounded-full bg-purple-500/25 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-28 right-0 h-56 w-56 rounded-full bg-amber-400/15 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-300/50 to-transparent"
+          />
+        </>
+      ) : (
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 -left-16 h-64 w-64 rounded-full bg-sky-400/25 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-28 right-0 h-56 w-56 rounded-full bg-orange-300/25 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/50 to-transparent"
+          />
+        </>
+      )}
 
       <div className="relative">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-3xl md:text-4xl font-black uppercase tracking-[0.18em] bg-clip-text text-transparent bg-gradient-to-r from-white via-purple-200 to-amber-200 drop-shadow-sm">
+              <h1
+                className={cn(
+                  "text-3xl md:text-4xl font-black uppercase tracking-[0.18em] bg-clip-text text-transparent drop-shadow-sm",
+                  isWorld
+                    ? "bg-gradient-to-r from-white via-purple-200 to-amber-200"
+                    : "bg-gradient-to-r from-emerald-800 via-sky-700 to-orange-600",
+                )}
+              >
                 Arena Go
               </h1>
               <Badge
                 variant="outline"
-                className="border-amber-400/40 bg-amber-400/10 text-amber-300 text-[10px] uppercase font-bold tracking-wider"
+                className={cn(
+                  "text-[10px] uppercase font-bold tracking-wider",
+                  isWorld
+                    ? "border-amber-400/40 bg-amber-400/10 text-amber-300"
+                    : "border-emerald-600/40 bg-emerald-500/10 text-emerald-700",
+                )}
               >
                 Oficial
               </Badge>
             </div>
-            <p className="mt-1.5 text-sm md:text-base font-semibold text-purple-100/90">
+            <p
+              className={cn(
+                "mt-1.5 text-sm md:text-base font-semibold",
+                isWorld ? "text-purple-100/90" : "text-emerald-900/90",
+              )}
+            >
               O esporte acontece em todos os lugares.
             </p>
-            <p className="mt-0.5 text-xs text-purple-200/50">
+            <p
+              className={cn(
+                "mt-0.5 text-xs",
+                isWorld ? "text-purple-200/50" : "text-emerald-900/50",
+              )}
+            >
               Notícias, competições e transmissões — World e Amateur na mesma
               arena.
             </p>
@@ -116,7 +165,10 @@ export function ArenaHero({
 
           <div className="flex flex-col items-end gap-1.5 shrink-0">
             <span
-              className="hidden md:inline-flex items-center gap-1 text-[11px] text-purple-200/60 font-mono"
+              className={cn(
+                "hidden md:inline-flex items-center gap-1 text-[11px] font-mono",
+                isWorld ? "text-purple-200/60" : "text-emerald-900/50",
+              )}
               title="Última verificação da redação"
             >
               {lastRefreshedAt.toLocaleTimeString("pt-BR", {
@@ -129,7 +181,12 @@ export function ArenaHero({
               size="sm"
               onClick={onRefresh}
               disabled={loading}
-              className="text-xs gap-1.5 h-8 text-purple-200/80 hover:text-white hover:bg-white/10"
+              className={cn(
+                "text-xs gap-1.5 h-8",
+                isWorld
+                  ? "text-purple-200/80 hover:text-white hover:bg-white/10"
+                  : "text-emerald-900/70 hover:text-emerald-950 hover:bg-emerald-900/5",
+              )}
             >
               <RefreshGlyph spinning={loading} />
               <span className="hidden sm:inline">Atualizar</span>
@@ -152,22 +209,37 @@ export function ArenaHero({
               count: worldCount,
               active:
                 "border-amber-400/60 bg-gradient-to-br from-amber-400/20 via-purple-500/10 to-transparent shadow-[0_10px_30px_-12px_rgba(251,191,36,0.35)]",
-              idle: "border-white/10 bg-white/[0.04] hover:bg-white/[0.09]",
+              idle: isWorld
+                ? "border-white/10 bg-white/[0.04] hover:bg-white/[0.09]"
+                : "border-emerald-900/10 bg-white/60 hover:bg-white",
               iconWrap: "bg-amber-400/15 text-amber-300 border-amber-300/30",
               countStyle: "text-amber-300/90",
+              labelStyle: "text-white",
+              subStyle: "text-purple-100/60",
+              focusRing:
+                "focus-visible:ring-amber-300/70 focus-visible:ring-offset-[#17102b]",
             },
             {
               key: "Amateur" as const,
               label: "Amateur",
-              subtitle: "Várzea, comunidade e quem faz acontece",
+              subtitle: "Várzea, comunidade e quem faz acontecer",
               Icon: AmateurIcon,
               count: amateurCount,
-              active:
-                "border-emerald-400/60 bg-gradient-to-br from-emerald-400/20 via-purple-500/10 to-transparent shadow-[0_10px_30px_-12px_rgba(52,211,153,0.35)]",
-              idle: "border-white/10 bg-white/[0.04] hover:bg-white/[0.09]",
-              iconWrap:
-                "bg-emerald-400/15 text-emerald-300 border-emerald-300/30",
-              countStyle: "text-emerald-300/90",
+              active: isWorld
+                ? "border-emerald-400/60 bg-gradient-to-br from-emerald-400/20 via-purple-500/10 to-transparent shadow-[0_10px_30px_-12px_rgba(52,211,153,0.35)]"
+                : "border-emerald-500/60 bg-gradient-to-br from-emerald-100 via-sky-50 to-orange-50 shadow-[0_10px_30px_-12px_rgba(16,185,129,0.4)]",
+              idle: isWorld
+                ? "border-white/10 bg-white/[0.04] hover:bg-white/[0.09]"
+                : "border-emerald-900/10 bg-white/60 hover:bg-white",
+              iconWrap: isWorld
+                ? "bg-emerald-400/15 text-emerald-300 border-emerald-300/30"
+                : "bg-emerald-500/15 text-emerald-700 border-emerald-500/30",
+              countStyle: isWorld ? "text-emerald-300/90" : "text-emerald-700",
+              labelStyle: isWorld ? "text-white" : "text-emerald-950",
+              subStyle: isWorld ? "text-purple-100/60" : "text-emerald-900/60",
+              focusRing: isWorld
+                ? "focus-visible:ring-amber-300/70 focus-visible:ring-offset-[#17102b]"
+                : "focus-visible:ring-emerald-500/60 focus-visible:ring-offset-white",
             },
           ] as const).map(
             ({
@@ -180,6 +252,9 @@ export function ArenaHero({
               idle,
               iconWrap,
               countStyle,
+              labelStyle,
+              subStyle,
+              focusRing,
             }) => {
               const isActive = activeArea === key
               return (
@@ -190,7 +265,8 @@ export function ArenaHero({
                   aria-selected={isActive}
                   onClick={() => onAreaChange(key)}
                   className={cn(
-                    "group flex items-center gap-3 rounded-2xl border px-4 py-3.5 text-left transition-all motion-safe:duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#17102b]",
+                    "group flex items-center gap-3 rounded-2xl border px-4 py-3.5 text-left transition-all motion-safe:duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+                    focusRing,
                     isActive ? active : idle,
                   )}
                 >
@@ -203,10 +279,20 @@ export function ArenaHero({
                     <Icon className="w-5 h-5" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-extrabold uppercase tracking-[0.14em] text-white">
+                    <span
+                      className={cn(
+                        "block text-sm font-extrabold uppercase tracking-[0.14em]",
+                        labelStyle,
+                      )}
+                    >
                       {label}
                     </span>
-                    <span className="block text-[11px] leading-tight text-purple-100/60">
+                    <span
+                      className={cn(
+                        "block text-[11px] leading-tight",
+                        subStyle,
+                      )}
+                    >
                       {subtitle}
                     </span>
                   </span>
@@ -215,7 +301,13 @@ export function ArenaHero({
                       className={cn(
                         "rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums",
                         countStyle,
-                        isActive ? "bg-white/10" : "bg-white/5",
+                        isActive
+                          ? isWorld
+                            ? "bg-white/10"
+                            : "bg-emerald-900/10"
+                          : isWorld
+                            ? "bg-white/5"
+                            : "bg-emerald-900/5",
                       )}
                     >
                       {count}
@@ -233,7 +325,12 @@ export function ArenaHero({
           <Input
             aria-label="Buscar notícias"
             placeholder="Buscar notícias, modalidades, fontes, regiões…"
-            className="h-11 rounded-xl border-white/10 bg-white/[0.07] pl-9 text-white placeholder:text-purple-200/40 focus-visible:ring-amber-300/50 focus-visible:ring-offset-0"
+            className={cn(
+              "h-11 rounded-xl pl-9 focus-visible:ring-offset-0",
+              isWorld
+                ? "border-white/10 bg-white/[0.07] text-white placeholder:text-purple-200/40 focus-visible:ring-amber-300/50"
+                : "border-emerald-900/15 bg-white text-emerald-950 placeholder:text-emerald-900/40 focus-visible:ring-emerald-500/50",
+            )}
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
           />

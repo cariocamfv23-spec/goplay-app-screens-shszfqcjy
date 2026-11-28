@@ -5,20 +5,27 @@ import { useState, useMemo, useEffect, useCallback } from "react"
 import { arenaService } from "@/services/arena"
 import { arenaTaxonomyService } from "@/services/arena-taxonomy"
 import type { NewsArticle, ArenaSport, ArenaBroadcast } from "@/types/arena"
-import { ArenaHeader, type ArenaTabArea } from "@/pages/arena/ArenaHeader"
+import { ArenaHero } from "@/pages/arena/ArenaHero"
+import {
+  ClassifiedFiltersPanel,
+  EMPTY_CLASSIFIED_FILTERS,
+  type ClassifiedFiltersState,
+  type FacetOptions,
+} from "@/pages/arena/ClassifiedFilters"
 import { ClassifiedNews } from "@/pages/arena/ClassifiedNews"
 import { ArticleDetail } from "@/pages/arena/ArticleDetail"
 import { ArenaBroadcastsSection } from "@/pages/arena/ArenaBroadcastsSection"
+import { cn } from "@/lib/utils"
+import { UNCLASSIFIED } from "@/types/arena-taxonomy"
 
 const ALL = "all"
 
 export default function ArenaGo() {
-  const [area, setArea] = useState<ArenaTabArea>("World")
+  const [area, setArea] = useState<"World" | "Amateur">("World")
   const [search, setSearch] = useState("")
-  const [activeSport, setActiveSport] = useState(ALL)
-  const [gender, setGender] = useState(ALL)
-  const [ageCategory, setAgeCategory] = useState(ALL)
-  const [level, setLevel] = useState(ALL)
+  const [filters, setFilters] = useState<ClassifiedFiltersState>(
+    EMPTY_CLASSIFIED_FILTERS,
+  )
   const [selectedArticleId, setSelectedArticleId] = useState<string | null>(
     null,
   )
@@ -29,11 +36,20 @@ export default function ArenaGo() {
   const [broadcasts, setBroadcasts] = useState<ArenaBroadcast[]>([])
   const [broadcastsLoading, setBroadcastsLoading] = useState(true)
   const [broadcastsError, setBroadcastsError] = useState<string | null>(null)
-  const [facets, setFacets] = useState<{
-    genders: string[]
-    ageCategories: string[]
-    levels: string[]
-  }>({ genders: [], ageCategories: [], levels: [] })
+  const [facets, setFacets] = useState<FacetOptions>({
+    sports: [],
+    areas: [],
+    categories: [],
+    locations: [],
+    genders: [],
+    ageCategories: [],
+    levels: [],
+    divisions: [],
+    competitions: [],
+    countries: [],
+    states: [],
+    cities: [],
+  })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [lastRefreshedAt, setLastRefreshedAt] = useState<Date>(new Date())
@@ -88,6 +104,11 @@ export default function ArenaGo() {
         gender?: string | null
         age_category?: string | null
         level?: string | null
+        division?: string | null
+        competition?: string | null
+        country?: string | null
+        state?: string | null
+        city?: string | null
       }
       const matchesSearch =
         !q ||
@@ -97,19 +118,46 @@ export default function ArenaGo() {
         article.sport.toLowerCase().includes(q) ||
         (article.regional_scope &&
           article.regional_scope.toLowerCase().includes(q))
+      // Modalidade: valor do filtro é slug OU nome; compara pelo nome normalizado
       const matchesSport =
-        activeSport === ALL ||
+        filters.sport === ALL ||
         (article.sport &&
-          article.sport.toLowerCase().includes(activeSport.toLowerCase()))
-      const matchesGender = gender === ALL || x.gender === gender
-      const matchesAge = ageCategory === ALL || x.age_category === ageCategory
-      const matchesLevel = level === ALL || x.level === level
+          (article.sport === filters.sport ||
+            article.sport.toLowerCase().includes(filters.sport.toLowerCase())))
+      const matchesGender =
+        filters.gender === ALL ||
+        (Boolean(x.gender) &&
+          x.gender !== UNCLASSIFIED &&
+          x.gender === filters.gender)
+      const matchesAge =
+        filters.ageCategory === ALL ||
+        (Boolean(x.age_category) &&
+          x.age_category !== UNCLASSIFIED &&
+          x.age_category === filters.ageCategory)
+      const matchesLevel =
+        filters.level === ALL ||
+        (Boolean(x.level) &&
+          x.level !== UNCLASSIFIED &&
+          x.level === filters.level)
+      const matchesDivision =
+        filters.division === ALL || x.division === filters.division
+      const matchesCompetition =
+        filters.competition === ALL || x.competition === filters.competition
+      const matchesCountry =
+        filters.country === ALL || x.country === filters.country
+      const matchesState = filters.state === ALL || x.state === filters.state
+      const matchesCity = filters.city === ALL || x.city === filters.city
       return (
         matchesSearch &&
         matchesSport &&
         matchesGender &&
         matchesAge &&
-        matchesLevel
+        matchesLevel &&
+        matchesDivision &&
+        matchesCompetition &&
+        matchesCountry &&
+        matchesState &&
+        matchesCity
       )
     })
 
@@ -120,25 +168,19 @@ export default function ArenaGo() {
       const timeA = a.published_at ? new Date(a.published_at).getTime() : 0
       return (b.published_at ? new Date(b.published_at).getTime() : 0) - timeA
     })
-  }, [classifiedArticles, search, activeSport, gender, ageCategory, level])
+  }, [classifiedArticles, search, filters])
 
   const selectedArticle = articles.find((a) => a.id === selectedArticleId)
 
   const resetFilters = useCallback(() => {
-    setActiveSport(ALL)
-    setGender(ALL)
-    setAgeCategory(ALL)
-    setLevel(ALL)
+    setFilters(EMPTY_CLASSIFIED_FILTERS)
   }, [])
 
-  const changeArea = useCallback(
-    (next: ArenaTabArea) => {
-      setArea(next)
-      resetFilters()
-      setSelectedArticleId(null)
-    },
-    [resetFilters],
-  )
+  const changeArea = useCallback((next: "World" | "Amateur") => {
+    setArea(next)
+    setFilters(EMPTY_CLASSIFIED_FILTERS)
+    setSelectedArticleId(null)
+  }, [])
 
   if (selectedArticle) {
     return (
@@ -149,39 +191,45 @@ export default function ArenaGo() {
     )
   }
 
-  return (
-    <div className="min-h-[calc(100vh-8rem)] bg-background pb-24 animate-in fade-in duration-500">
-      <ArenaHeader
-        activeArea={area}
-        onAreaChange={changeArea}
-        search={search}
-        onSearchChange={setSearch}
-        sports={sports}
-        activeSport={activeSport}
-        onSportChange={setActiveSport}
-        lastRefreshedAt={lastRefreshedAt}
-        loading={loading}
-        onRefresh={loadPortal}
-      />
+  const tone = area === "World" ? "world" : "amateur"
+  const theme =
+    tone === "world"
+      ? "min-h-dvh pb-24 bg-gradient-to-b from-zinc-950 via-zinc-950 to-purple-950/60 text-zinc-100"
+      : "min-h-dvh pb-24 bg-gradient-to-b from-sky-50 via-white to-emerald-50 text-emerald-950"
 
-      <div className="px-5 pt-6 space-y-6">
+  return (
+    <div className={cn("animate-in fade-in duration-500", theme)}>
+      <div className="px-5 pt-6 max-w-6xl mx-auto">
+        <ArenaHero
+          activeArea={area}
+          onAreaChange={changeArea}
+          search={search}
+          onSearchChange={setSearch}
+          lastRefreshedAt={lastRefreshedAt}
+          loading={loading}
+          onRefresh={loadPortal}
+          worldCount={areaCounts.World}
+          amateurCount={areaCounts.Amateur}
+        />
+      </div>
+
+      <div className="px-5 pt-6 max-w-6xl mx-auto space-y-6">
+        <ClassifiedFiltersPanel
+          area={area}
+          sports={sports}
+          facets={facets}
+          filters={filters}
+          resultCount={areaArticles.length}
+          onChange={setFilters}
+          onClear={resetFilters}
+        />
+
         <ClassifiedNews
           area={area}
           articles={areaArticles}
-          sports={sports}
-          facets={facets}
           loading={loading}
           error={error}
-          activeSport={activeSport}
-          onSportChange={setActiveSport}
-          gender={gender}
-          onGenderChange={setGender}
-          ageCategory={ageCategory}
-          onAgeCategoryChange={setAgeCategory}
-          level={level}
-          onLevelChange={setLevel}
           onOpenArticle={(a) => setSelectedArticleId(a.id)}
-          onClearFilters={resetFilters}
           onRetry={loadPortal}
         />
 

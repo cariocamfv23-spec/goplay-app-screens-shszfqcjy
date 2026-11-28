@@ -1,189 +1,369 @@
+// Arena Go 3.6 — Lista de notícias com personalidade visual por área.
+// World: tons escuros sofisticados + Roxo Serenity/Dourado Soft. Amateur:
+// comunitária e vibrante. Destaque editorial: usa is_featured real; quando
+// nenhum é destaque, os mais recentes de cada área sobem (sem inventar dados).
 import { useMemo } from "react"
 import { Badge } from "@/components/ui/badge"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
+import { ErrorState } from "@/components/ErrorState"
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Card, CardContent } from "@/components/ui/card"
+  Newspaper,
+  Star,
+  CalendarDays,
+  MapPin,
+  ExternalLink,
+} from "lucide-react"
+import { ArenaSportIcon } from "@/components/arena/ArenaSportIcons"
 import {
-  NewsIcon,
-  FilterIcon,
-  ClearFiltersIcon,
-  LocationIcon,
-} from "@/components/arena/ArenaIcons"
-import { cn } from "@/lib/utils"
+  WorldIcon,
+  AmateurIcon,
+  CategoryIcon,
+} from "@/components/arena/ArenaCategoryIcons"
 import { UNCLASSIFIED, GENDER_NOT_INFORMED } from "@/types/arena-taxonomy"
-import type { ArenaSport, NewsArticle } from "@/types/arena"
+import type { NewsArticle } from "@/types/arena"
+import { cn } from "@/lib/utils"
+import type { ClassifiedNewsArticle } from "./classification-utils"
 
-interface Facets {
-  genders: string[]
-  ageCategories: string[]
-  levels: string[]
-}
-
-interface ClassifiedNewsProps {
+export interface ClassifiedNewsProps {
   area: "World" | "Amateur"
   articles: NewsArticle[]
-  sports: ArenaSport[]
-  facets: Facets
   loading: boolean
   error: string | null
-  activeSport: string
-  onSportChange: (slug: string) => void
-  gender: string
-  onGenderChange: (v: string) => void
-  ageCategory: string
-  onAgeCategoryChange: (v: string) => void
-  level: string
-  onLevelChange: (v: string) => void
-  onOpenArticle: (a: NewsArticle) => void
-  onClearFilters: () => void
+  onOpenArticle: (article: NewsArticle) => void
   onRetry: () => void
 }
 
-const ALL = "all"
+const WORLD_GLYPH = WorldIcon
+const AMATEUR_GLYPH = AmateurIcon
 
-/** Artigo sem classificação completa — exibido com badge honesto "A classificar". */
-export function isUnclassifiedArticle(a: NewsArticle): boolean {
-  const x = a as unknown as {
-    area?: string | null
-    gender?: string | null
-    age_category?: string | null
-    level?: string | null
-  }
+function areaAreaGlyph(area: "World" | "Amateur") {
+  return area === "World" ? WORLD_GLYPH : AMATEUR_GLYPH
+}
+
+function AreaBadge({ area }: { area: "World" | "Amateur" }) {
+  const Glyph = areaAreaGlyph(area)
   return (
-    !x.area ||
-    x.area === UNCLASSIFIED ||
-    !x.gender ||
-    x.gender === GENDER_NOT_INFORMED ||
-    !x.age_category ||
-    x.age_category === UNCLASSIFIED ||
-    !x.level ||
-    x.level === UNCLASSIFIED
+    <Badge
+      className={cn(
+        "gap-1 border-none text-[11px] font-bold uppercase tracking-wider shadow-sm",
+        area === "World"
+          ? "bg-gradient-to-r from-violet-600 to-purple-700 text-white"
+          : "bg-gradient-to-r from-sky-500 to-emerald-500 text-white",
+      )}
+    >
+      <Glyph className="w-3 h-3" aria-hidden="true" />
+      {area}
+    </Badge>
   )
 }
 
-/** Badges de classificação — nunca inventa categoria: mostra "A classificar". */
-function ClassificationBadges({ article }: { article: NewsArticle }) {
-  const a = article as unknown as {
-    area?: string | null
-    gender?: string | null
-    age_category?: string | null
-    level?: string | null
+function UnclassifiedBadge() {
+  return (
+    <Badge
+      variant="outline"
+      className="border-dashed border-muted-foreground/40 text-muted-foreground text-[11px] font-semibold uppercase tracking-wider"
+    >
+      A classificar
+    </Badge>
+  )
+}
+
+function formatDay(dateStr?: string | null): string {
+  if (!dateStr) return "—"
+  try {
+    return new Date(dateStr).toLocaleDateString("pt-BR", {
+      day: "2-digit",
+      month: "short",
+    })
+  } catch {
+    return "—"
   }
+}
+
+function SourceLine({ article }: { article: ClassifiedNewsArticle }) {
+  return (
+    <span className="inline-flex items-center gap-1 min-w-0">
+      <Newspaper className="w-3 h-3 shrink-0 opacity-70" aria-hidden="true" />
+      <span className="truncate">
+        {article.source_name || "Fonte Arena Go"}
+      </span>
+    </span>
+  )
+}
+
+function ClassificationChips({
+  article,
+  tone,
+}: {
+  article: ClassifiedNewsArticle
+  tone: "world" | "amateur"
+}) {
+  const chipClass =
+    tone === "world"
+      ? "border-white/15 bg-white/[0.04] text-zinc-200"
+      : "border-emerald-900/15 bg-white/60 text-emerald-950/80"
+  const chips: string[] = []
+  if (article.gender && article.gender !== GENDER_NOT_INFORMED) {
+    chips.push(article.gender)
+  }
+  if (article.age_category && article.age_category !== UNCLASSIFIED) {
+    chips.push(article.age_category)
+  }
+  if (article.level && article.level !== UNCLASSIFIED) {
+    chips.push(article.level)
+  }
+  if (article.competition) chips.push(article.competition)
+  if (!chips.length) return null
   return (
     <div className="flex flex-wrap gap-1.5">
-      {a.area && a.area !== UNCLASSIFIED ? (
+      {chips.map((chip) => (
         <Badge
+          key={chip}
           variant="outline"
+          className={cn("gap-1 text-[11px] font-medium", chipClass)}
+        >
+          <CategoryIcon
+            text={chip}
+            className="w-3 h-3 opacity-70"
+            aria-hidden="true"
+          />
+          {chip}
+        </Badge>
+      ))}
+    </div>
+  )
+}
+
+function LocationLine({ article }: { article: ClassifiedNewsArticle }) {
+  const places = [article.city, article.state, article.country].filter(
+    (place): place is string => Boolean(place),
+  )
+  if (!places.length) return null
+  return (
+    <span className="inline-flex items-center gap-1 min-w-0">
+      <MapPin className="w-3 h-3 shrink-0 opacity-70" aria-hidden="true" />
+      <span className="truncate">{places.join(" · ")}</span>
+    </span>
+  )
+}
+
+function FeaturedFlag() {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-widest text-amber-950 shadow-sm">
+      <Star className="w-3 h-3 fill-amber-950/80" aria-hidden="true" />
+      Destaque
+    </span>
+  )
+}
+
+function ArticleCard({
+  article,
+  area,
+  featured,
+  onOpen,
+}: {
+  article: ClassifiedNewsArticle
+  area: "World" | "Amateur"
+  featured: boolean
+  onOpen: () => void
+}) {
+  const tone = area === "World" ? "world" : "amateur"
+
+  return (
+    <article
+      className={cn(
+        "group relative flex h-full flex-col overflow-hidden rounded-2xl border text-left transition-all duration-300 motion-safe:group-hover:-translate-y-0.5",
+        tone === "world"
+          ? "border-white/10 bg-gradient-to-b from-zinc-900/95 to-zinc-950 shadow-[0_10px_35px_-15px_rgba(124,58,237,0.45)] hover:border-purple-400/30 hover:shadow-[0_18px_45px_-18px_rgba(124,58,237,0.6)]"
+          : "border-emerald-900/10 bg-white/85 shadow-[0_10px_30px_-18px_rgba(16,185,129,0.5)] hover:border-emerald-500/40 hover:shadow-[0_18px_40px_-18px_rgba(16,185,129,0.55)]",
+        featured && "ring-1 ring-amber-400/40",
+      )}
+    >
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`Ler notícia: ${article.title}`}
+        className="flex h-full flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400/70 rounded-2xl"
+      >
+        <div
           className={cn(
-            "text-[10px] font-bold uppercase tracking-wider",
-            a.area === "World"
-              ? "border-purple-500/40 text-purple-500 bg-purple-500/10"
-              : "border-amber-500/40 text-amber-600 bg-amber-500/10",
+            "relative w-full overflow-hidden",
+            featured ? "aspect-[16/9]" : "aspect-[16/8]",
           )}
         >
-          {a.area}
-        </Badge>
-      ) : (
-        <Badge
-          variant="outline"
-          className="text-[10px] font-bold uppercase tracking-wider border-dashed border-muted-foreground/40 text-muted-foreground bg-muted/40"
-        >
-          A classificar
-        </Badge>
+          {article.image_url ? (
+            <img
+              src={article.image_url}
+              alt=""
+              width={800}
+              height={featured ? 450 : 400}
+              loading="lazy"
+              className="absolute inset-0 h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.03]"
+            />
+          ) : (
+            <div
+              className={cn(
+                "absolute inset-0 flex items-center justify-center",
+                tone === "world"
+                  ? "bg-gradient-to-br from-purple-950/80 via-zinc-900 to-zinc-950"
+                  : "bg-gradient-to-br from-sky-100 via-emerald-50 to-amber-50",
+              )}
+            >
+              <ArenaSportIcon
+                sport={article.sport}
+                className={cn(
+                  "w-12 h-12",
+                  tone === "world"
+                    ? "text-purple-300/70"
+                    : "text-emerald-600/70",
+                )}
+              />
+            </div>
+          )}
+          <div
+            className={cn(
+              "absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t pointer-events-none",
+              tone === "world"
+                ? "from-zinc-950/90 to-transparent"
+                : "from-white/80 to-transparent",
+            )}
+          />
+          {featured && (
+            <div className="absolute top-3 left-3">
+              <FeaturedFlag />
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-1 flex-col gap-3 p-4">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <AreaBadge area={area} />
+            {article.sport && (
+              <Badge
+                variant="outline"
+                className={cn(
+                  "gap-1 text-[11px] font-semibold",
+                  tone === "world"
+                    ? "border-purple-400/25 bg-purple-500/10 text-purple-200"
+                    : "border-sky-600/20 bg-sky-500/10 text-sky-800",
+                )}
+              >
+                <ArenaSportIcon sport={article.sport} className="w-3 h-3" />
+                {article.sport}
+              </Badge>
+            )}
+            {!article.area || article.area === UNCLASSIFIED ? (
+              <UnclassifiedBadge />
+            ) : null}
+          </div>
+
+          <h3
+            className={cn(
+              "font-bold leading-snug tracking-tight",
+              featured ? "text-lg md:text-xl" : "text-base",
+              tone === "world" ? "text-zinc-50" : "text-emerald-950",
+            )}
+          >
+            {article.title}
+          </h3>
+
+          {article.summary && (
+            <p
+              className={cn(
+                "text-sm leading-relaxed",
+                tone === "world" ? "text-zinc-400" : "text-emerald-950/70",
+                featured ? "line-clamp-3" : "line-clamp-2",
+              )}
+            >
+              {article.summary}
+            </p>
+          )}
+
+          <div className="mt-auto space-y-2.5 pt-1">
+            <ClassificationChips article={article} tone={tone} />
+            <div
+              className={cn(
+                "flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium",
+                tone === "world" ? "text-zinc-500" : "text-emerald-900/60",
+              )}
+            >
+              <span className="inline-flex items-center gap-1">
+                <CalendarDays
+                  className="w-3 h-3 opacity-70"
+                  aria-hidden="true"
+                />
+                {formatDay(article.published_at)}
+              </span>
+              <LocationLine article={article} />
+              <SourceLine article={article} />
+              {article.source_url && (
+                <span className="inline-flex items-center gap-1 opacity-80">
+                  <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                  original
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      </button>
+    </article>
+  )
+}
+
+function NewsSkeleton({ tone }: { tone: "world" | "amateur" }) {
+  return (
+    <div
+      className={cn(
+        "rounded-2xl border p-4 space-y-3",
+        tone === "world"
+          ? "border-white/10 bg-zinc-900/60"
+          : "border-emerald-900/10 bg-white/70",
       )}
-      {a.gender && a.gender !== GENDER_NOT_INFORMED && (
-        <Badge variant="secondary" className="text-[10px] font-semibold">
-          {a.gender}
-        </Badge>
-      )}
-      {a.age_category && a.age_category !== UNCLASSIFIED && (
-        <Badge variant="secondary" className="text-[10px] font-semibold">
-          {a.age_category}
-        </Badge>
-      )}
-      {a.level && a.level !== UNCLASSIFIED && (
-        <Badge variant="secondary" className="text-[10px] font-semibold">
-          {a.level}
-        </Badge>
-      )}
+    >
+      <Skeleton className="aspect-[16/8] w-full rounded-xl" />
+      <Skeleton className="h-4 w-3/4" />
+      <Skeleton className="h-3 w-full" />
+      <Skeleton className="h-3 w-2/3" />
     </div>
   )
 }
 
-function FacetSelect({
-  label,
-  value,
-  onChange,
-  options,
-}: {
-  label: string
-  value: string
-  onChange: (v: string) => void
-  options: string[]
-}) {
+function EmptyState({ tone }: { tone: "world" | "amateur" }) {
+  const Glyph = tone === "world" ? WORLD_GLYPH : AMATEUR_GLYPH
   return (
-    <div className="flex flex-col gap-1 min-w-0">
-      <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-        {label}
-      </span>
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger
-          aria-label={label}
-          className="h-9 bg-secondary/50 border-none rounded-xl text-xs focus-visible:ring-purple-600/50"
-        >
-          <SelectValue placeholder={`Todo ${label.toLowerCase()}`} />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={ALL}>Todos</SelectItem>
-          {options.map((opt) => (
-            <SelectItem key={opt} value={opt}>
-              {opt}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  )
-}
-
-function EmptyState({
-  title,
-  description,
-  showClear,
-  onClearFilters,
-}: {
-  title: string
-  description: string
-  showClear?: boolean
-  onClearFilters?: () => void
-}) {
-  return (
-    <div className="flex flex-col items-center justify-center py-20 text-center space-y-4 animate-in zoom-in duration-300">
-      <div className="w-20 h-20 bg-secondary rounded-full flex items-center justify-center shadow-inner">
-        <NewsIcon className="w-10 h-10 text-muted-foreground/50" />
-      </div>
-      <div className="space-y-1">
-        <h3 className="text-xl font-bold">{title}</h3>
-        <p className="text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">
-          {description}
-        </p>
-      </div>
-      {showClear && onClearFilters && (
-        <Button
-          variant="outline"
-          className="mt-2 rounded-xl text-purple-600 border-purple-600/30 hover:bg-purple-600/10 gap-2"
-          onClick={onClearFilters}
-        >
-          <ClearFiltersIcon className="w-4 h-4" />
-          Limpar Filtros
-        </Button>
+    <div
+      className={cn(
+        "rounded-2xl border border-dashed p-10 text-center space-y-3",
+        tone === "world"
+          ? "border-white/15 bg-white/[0.02]"
+          : "border-emerald-900/15 bg-white/50",
       )}
+    >
+      <Glyph
+        className={cn(
+          "w-10 h-10 mx-auto opacity-60",
+          tone === "world" ? "text-purple-300" : "text-emerald-600",
+        )}
+        aria-hidden="true"
+      />
+      <p
+        className={cn(
+          "text-sm font-semibold",
+          tone === "world" ? "text-zinc-300" : "text-emerald-950",
+        )}
+      >
+        Nenhuma notícia por aqui ainda
+      </p>
+      <p
+        className={cn(
+          "text-xs",
+          tone === "world" ? "text-zinc-500" : "text-emerald-900/60",
+        )}
+      >
+        Ajuste os filtros ou limpe a busca para ver outras matérias da{" "}
+        {tone === "world" ? "arena internacional" : "comunidade"}.
+      </p>
     </div>
   )
 }
@@ -191,256 +371,100 @@ function EmptyState({
 export function ClassifiedNews({
   area,
   articles,
-  sports,
-  facets,
   loading,
   error,
-  activeSport,
-  onSportChange,
-  gender,
-  onGenderChange,
-  ageCategory,
-  onAgeCategoryChange,
-  level,
-  onLevelChange,
   onOpenArticle,
-  onClearFilters,
   onRetry,
 }: ClassifiedNewsProps) {
-  const activeFilters =
-    (activeSport !== ALL ? 1 : 0) +
-    (gender !== ALL ? 1 : 0) +
-    (ageCategory !== ALL ? 1 : 0) +
-    (level !== ALL ? 1 : 0)
+  const tone = area === "World" ? "world" : "amateur"
 
-  const unclassifiedCount = useMemo(
-    () => articles.filter(isUnclassifiedArticle).length,
-    [articles],
-  )
-
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center py-24 text-center space-y-3">
-        <div className="w-8 h-8 rounded-full border-2 border-purple-600 border-t-transparent animate-spin" />
-        <p className="text-sm font-medium text-muted-foreground">
-          Carregando notícias {area === "World" ? "World" : "Amateur"}...
-        </p>
-      </div>
-    )
-  }
+  const { featured, rest } = useMemo(() => {
+    const withTime = articles.map((article) => {
+      const a = article as ClassifiedNewsArticle
+      return {
+        article: a,
+        featured: Boolean(a.is_featured),
+        time: a.published_at ? new Date(a.published_at).getTime() : 0,
+      }
+    })
+    const flagged = withTime.filter((item) => item.featured)
+    let chosen = flagged
+    if (!chosen.length) {
+      // Campo is_featured vazio no banco: destaca as mais recentes por área —
+      // sem inventar destaque editorial que não existe.
+      chosen = withTime.slice(0, 1)
+    }
+    const chosenIds = new Set(chosen.map((item) => item.article.id))
+    return {
+      featured: chosen,
+      rest: withTime.filter((item) => !chosenIds.has(item.article.id)),
+    }
+  }, [articles])
 
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-center space-y-3">
-        <p className="text-sm text-destructive">{error}</p>
-        <Button variant="outline" size="sm" onClick={onRetry} className="gap-2">
-          Tentar novamente
-        </Button>
-      </div>
-    )
-  }
-
-  if (articles.length === 0) {
-    return (
-      <EmptyState
-        title={
-          activeFilters > 0
-            ? "Nenhuma notícia com esses filtros"
-            : area === "World"
-              ? "Arena Go World em preparação"
-              : "Arena Go Amateur em preparação"
-        }
-        description={
-          activeFilters > 0
-            ? "Não encontramos matérias para a combinação de filtros aplicada. Tente ampliar a busca."
-            : area === "World"
-              ? "Ainda não há matérias classificadas na área World (esporte profissional e mundial). Em breve a redação publica aqui."
-              : "Ainda não há matérias classificadas na área Amateur (várzea, amador e comunidade). Em breve a redação publica aqui."
-        }
-        showClear={activeFilters > 0}
-        onClearFilters={onClearFilters}
+      <ErrorState
+        title="Não foi possível carregar as notícias"
+        message={error}
+        onRetry={onRetry}
       />
     )
   }
 
-  return (
-    <div className="space-y-4">
-      {/* Filtros combináveis da área — facetas reais, sem "A classificar" */}
-      <div className="rounded-2xl border border-border/50 bg-secondary/20 p-4 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-2 text-sm font-semibold text-foreground/90">
-            <FilterIcon className="w-4 h-4 text-purple-500" />
-            Filtros
-            {activeFilters > 0 && (
-              <Badge className="bg-purple-600 text-white text-[10px] font-bold">
-                {activeFilters} ativo{activeFilters > 1 ? "s" : ""}
-              </Badge>
-            )}
-          </span>
-          {activeFilters > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onClearFilters}
-              className="h-7 text-xs gap-1 text-muted-foreground hover:text-foreground"
-            >
-              <ClearFiltersIcon className="w-3.5 h-3.5" />
-              Limpar
-            </Button>
-          )}
+  if (loading) {
+    return (
+      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        <div className="md:col-span-2 lg:col-span-2">
+          <NewsSkeleton tone={tone} />
         </div>
+        <NewsSkeleton tone={tone} />
+        <NewsSkeleton tone={tone} />
+        <NewsSkeleton tone={tone} />
+      </div>
+    )
+  }
 
-        {/* Modalidade — chips (arena_sports) */}
-        <div>
-          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-            Modalidade
-          </span>
-          <div className="flex flex-wrap gap-2 pt-2">
-            {[{ name: "Todas", slug: ALL }, ...sports].map((sport) => (
-              <Badge
-                key={sport.slug}
-                role="button"
-                tabIndex={0}
-                variant={activeSport === sport.slug ? "default" : "secondary"}
-                className={cn(
-                  "cursor-pointer px-3 py-1 rounded-full text-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-600 focus-visible:ring-offset-2",
-                  activeSport === sport.slug
-                    ? "bg-purple-600 hover:bg-purple-700 text-white shadow-md"
-                    : "hover:bg-secondary/80 text-muted-foreground",
-                )}
-                onClick={() => onSportChange(sport.slug)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault()
-                    onSportChange(sport.slug)
-                  }
-                }}
-              >
-                {sport.name}
-              </Badge>
+  if (!articles.length) {
+    return <EmptyState tone={tone} />
+  }
+
+  const [lead, ...moreFeatured] = featured
+
+  return (
+    <div className="space-y-6">
+      {/* Destaque editorial principal (desktop maior) */}
+      {lead && (
+        <div className="grid gap-5 lg:grid-cols-5">
+          <div className="lg:col-span-3">
+            <ArticleCard
+              article={lead.article}
+              area={area}
+              featured
+              onOpen={() => onOpenArticle(lead.article)}
+            />
+          </div>
+          <div className="lg:col-span-2 grid gap-5 content-start">
+            {moreFeatured.slice(0, 2).map((item) => (
+              <ArticleCard
+                key={item.article.id}
+                article={item.article}
+                area={area}
+                onOpen={() => onOpenArticle(item.article)}
+              />
             ))}
           </div>
         </div>
+      )}
 
-        {/* Facetas combináveis — gênero, categoria etária e nível */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <FacetSelect
-            label="Gênero"
-            value={gender}
-            onChange={onGenderChange}
-            options={facets.genders}
-          />
-          <FacetSelect
-            label="Categoria etária"
-            value={ageCategory}
-            onChange={onAgeCategoryChange}
-            options={facets.ageCategories}
-          />
-          <FacetSelect
-            label="Nível"
-            value={level}
-            onChange={onLevelChange}
-            options={facets.levels}
-          />
-        </div>
-
-        {unclassifiedCount > 0 && (
-          <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
-            <Badge
-              variant="outline"
-              className="text-[9px] border-dashed border-muted-foreground/40 text-muted-foreground"
-            >
-              A classificar
-            </Badge>
-            {unclassifiedCount} de {articles.length} matérias nesta área ainda
-            aguardam classificação editorial completa.
-          </p>
-        )}
-      </div>
-
-      {articles.length === 0 ? null : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {articles.map((article) => (
-            <Card
-              key={article.id}
-              className="overflow-hidden border-border/50 shadow-sm bg-card hover:shadow-md transition-shadow group flex flex-col"
-            >
-              <div className="relative aspect-video w-full overflow-hidden bg-muted shrink-0">
-                {article.image_url ? (
-                  <img
-                    src={article.image_url}
-                    alt={article.title}
-                    width={640}
-                    height={360}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-purple-900/40 via-muted to-secondary flex flex-col items-center justify-center p-6 text-center text-muted-foreground">
-                    <NewsIcon className="w-10 h-10 mb-2 text-purple-400/60" />
-                    <span className="text-xs font-semibold text-purple-300">
-                      {article.sport}
-                    </span>
-                  </div>
-                )}
-                <div className="absolute top-3 left-3">
-                  <ClassificationBadges article={article} />
-                </div>
-              </div>
-
-              <CardContent className="p-5 flex flex-col flex-1">
-                <button
-                  type="button"
-                  onClick={() => onOpenArticle(article)}
-                  className="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-600 focus-visible:ring-offset-2 rounded-md"
-                >
-                  <h3 className="text-lg font-bold leading-tight line-clamp-2 mb-2 group-hover:text-purple-600 transition-colors">
-                    {article.title}
-                  </h3>
-                </button>
-                <p className="text-sm text-muted-foreground line-clamp-2 mb-4 leading-relaxed flex-1">
-                  {article.summary}
-                </p>
-
-                <div className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground mb-3 flex-wrap">
-                  <span className="flex items-center gap-1">
-                    <NewsIcon className="w-3 h-3 text-purple-400" /> Fonte:{" "}
-                    <strong className="text-foreground">
-                      {article.source_name}
-                    </strong>
-                  </span>
-                  {(article as unknown as { city?: string | null }).city && (
-                    <>
-                      <span>•</span>
-                      <span className="flex items-center gap-1 text-emerald-400 font-medium">
-                        <LocationIcon className="w-3 h-3" />
-                        {(article as unknown as { city: string }).city}
-                      </span>
-                    </>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2 mt-auto">
-                  <Button
-                    variant="outline"
-                    className="flex-1 rounded-xl text-purple-600 border-purple-600/30 hover:bg-purple-600/10 h-10 font-semibold group-hover:border-purple-600 transition-colors"
-                    onClick={() => onOpenArticle(article)}
-                  >
-                    Ler síntese completa
-                  </Button>
-                  {article.source_url && (
-                    <a
-                      href={article.source_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Abrir matéria original no ${article.source_name}`}
-                      className="inline-flex items-center justify-center h-10 px-3 rounded-xl border border-border/50 text-muted-foreground hover:text-foreground hover:bg-secondary/60 text-xs font-medium"
-                    >
-                      Ler original
-                    </a>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+      {rest.length > 0 && (
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {rest.map((item) => (
+            <ArticleCard
+              key={item.article.id}
+              article={item.article}
+              area={area}
+              onOpen={() => onOpenArticle(item.article)}
+            />
           ))}
         </div>
       )}

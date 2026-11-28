@@ -4,7 +4,7 @@
 // fallback elegante por slug — nunca emoji, nunca biblioteca genérica).
 import type { SVGProps } from "react"
 
-type IconProps = SVGProps<SVGSVGElement>
+export type IconProps = SVGProps<SVGSVGElement>
 
 export function sportGlyphBase(props: IconProps): IconProps {
   return {
@@ -19,7 +19,16 @@ export function sportGlyphBase(props: IconProps): IconProps {
   }
 }
 
-type Glyph = (props: IconProps) => React.ReactElement
+export type Glyph = (props: IconProps) => React.ReactElement
+
+/**
+ * Classe utilitária usada pela família de categorias (ArenaCategoryIcons):
+ * repassa o className consumido — o traço (stroke/cor) já é herdado via
+ * currentColor no svg base.
+ */
+export function iconStrokeClass(props: IconProps): string {
+  return typeof props.className === "string" ? props.className : ""
+}
 
 /** Normaliza nome/slug de modalidade: "Vôlei de praia" -> "volei-de-praia" */
 export function normalizeSportSlug(value: string): string {
