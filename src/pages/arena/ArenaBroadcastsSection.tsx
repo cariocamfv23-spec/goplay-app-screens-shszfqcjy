@@ -56,10 +56,21 @@ export function ArenaBroadcastsSection({
     )
   }
 
+  // Falha de query (ex.: banco indisponível) NUNCA mostra erro cru de banco:
+  // exibe um estado elegante sem expor a mensagem técnica.
   if (error) {
     return (
-      <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-        {error}
+      <div className="flex flex-col items-center justify-center py-10 text-center space-y-3 rounded-2xl border border-dashed border-border/60 bg-secondary/20">
+        <div className="w-14 h-14 bg-secondary rounded-full flex items-center justify-center">
+          <BroadcastIcon className="w-7 h-7 text-muted-foreground/50" />
+        </div>
+        <p className="text-sm font-semibold text-foreground">
+          Não foi possível carregar as transmissões
+        </p>
+        <p className="text-xs text-muted-foreground max-w-sm">
+          Tente atualizar a tela em instantes. Quando houver jogos confirmados
+          na TV ou streaming, eles aparecem aqui automaticamente.
+        </p>
       </div>
     )
   }

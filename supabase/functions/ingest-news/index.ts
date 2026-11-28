@@ -812,35 +812,78 @@ Deno.serve(async (req: Request) => {
     // Modo stats: apenas contagens agregadas de classificação/ingestão (diagnóstico,
     // sem escrita). Usado pelo painel admin e pela auditoria da rodada 0.0.1403.
     if (statsMode) {
-      const { count: totalCount, error: totalErr } = await adminClient
+      // 3.6.4: stats estendido — além de byArea, retorna byLevel, contagem de
+      // artigos sem imagem e busca opcional ?q= (título/resumo) com até 10
+      // resultados por artigo { title, source_name, area, level, sem_imagem }.
+      // Somente leitura; usado para comprovar reclassify/backfill sem acesso
+      // direto ao banco.
+      const qParam =
+        new URL(req.url).searchParams.get("q")?.trim().toLowerCase() || null
+      const {
+        data: statRows,
+        count: totalCount,
+        error: totalErr,
+      } = await adminClient
         .from("news_articles")
-        .select("id", { count: "exact", head: true })
-      const { data: byArea, error: areaErr } = await adminClient
-        .from("news_articles")
-        .select("area")
-      if (totalErr || areaErr) {
+        .select("id, title, summary, source_name, area, level, image_url", {
+          count: "exact",
+          head: false,
+        })
+      if (totalErr) {
         return new Response(
-          JSON.stringify({
-            success: false,
-            error: totalErr?.message || areaErr?.message,
-          }),
+          JSON.stringify({ success: false, error: totalErr.message }),
           {
             status: 500,
             headers: { "Content-Type": "application/json", ...corsHeaders },
           },
         )
       }
-      const tally = new Map<string, number>()
-      for (const row of byArea || []) {
-        const key = row.area || "A classificar"
-        tally.set(key, (tally.get(key) || 0) + 1)
+      const areaTally = new Map<string, number>()
+      const levelTally = new Map<string, number>()
+      const sourceTally = new Map<string, { total: number semImagem: number }>()
+      let semImagem = 0
+      const matches: Array<{
+        title: string
+        source_name: string
+        area: string | null
+        level: string | null
+        sem_imagem: boolean
+      }> = []
+      for (const row of statRows || []) {
+        const areaKey = row.area || "A classificar"
+        areaTally.set(areaKey, (areaTally.get(areaKey) || 0) + 1)
+        const levelKey = row.level || "Não informado"
+        levelTally.set(levelKey, (levelTally.get(levelKey) || 0) + 1)
+        if (!row.image_url) semImagem++
+        const srcKey = row.source_name || "Sem fonte"
+        const srcStat = sourceTally.get(srcKey) || { total: 0, semImagem: 0 }
+        srcStat.total++
+        if (!row.image_url) srcStat.semImagem++
+        sourceTally.set(srcKey, srcStat)
+        if (qParam) {
+          const haystack =
+            `${row.title || ""} ${row.summary || ""}`.toLowerCase()
+          if (haystack.includes(qParam) && matches.length < 10) {
+            matches.push({
+              title: row.title || "",
+              source_name: row.source_name || "",
+              area: row.area ?? null,
+              level: row.level ?? null,
+              sem_imagem: !row.image_url,
+            })
+          }
+        }
       }
       return new Response(
         JSON.stringify({
           success: true,
           mode: "stats",
-          total: totalCount ?? 0,
-          byArea: Object.fromEntries(tally),
+          total: totalCount ?? (statRows || []).length,
+          byArea: Object.fromEntries(areaTally),
+          byLevel: Object.fromEntries(levelTally),
+          semImagem,
+          bySource: Object.fromEntries(sourceTally),
+          matches: qParam ? matches : undefined,
         }),
         {
           status: 200,
