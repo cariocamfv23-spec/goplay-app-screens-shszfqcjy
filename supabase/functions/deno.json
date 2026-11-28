@@ -1,5 +1,7 @@
 {
   "_versions": {
+    "create-store-payment": 3,
+    "ingest-news": 5,
     "send-mass-email": 14,
     "get-live-status": 19,
     "create-unlock-payment": 14,
@@ -7,8 +9,6 @@
     "end-live": 17,
     "import-lote2-assets": 2,
     "mercadopago-webhook": 15,
-    "create-live": 19,
-    "create-store-payment": 3,
-    "ingest-news": 4
+    "create-live": 19
   }
 }

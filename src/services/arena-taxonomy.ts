@@ -5,17 +5,20 @@ import { errMessage } from "@/services/arena-utils"
 import type {
   ArenaCategory,
   ArenaCategoryDimension,
+  NewsArticleClassification,
 } from "@/types/arena-taxonomy"
 import { UNCLASSIFIED, GENDER_NOT_INFORMED } from "@/types/arena-taxonomy"
 import type { NewsArticle } from "@/types/arena"
-import type { NewsArticleClassification } from "@/types/arena-taxonomy"
 
 export const arenaTaxonomyService = {
   async listCategories(opts?: {
     dimension?: ArenaCategoryDimension
     sportSlug?: string
     includeInactive?: boolean
-  }): Promise<{ data: ArenaCategory[] error: string | null }> {
+  }): Promise<{
+    data: ArenaCategory[]
+    error: string | null
+  }> {
     try {
       let query = supabase.from("arena_categories").select("*")
       if (!opts?.includeInactive) query = query.eq("is_active", true)
@@ -38,7 +41,10 @@ export const arenaTaxonomyService = {
     applies_to_area?: string | null
     classification_source?: string
     sort_order?: number
-  }): Promise<{ data: ArenaCategory | null error: string | null }> {
+  }): Promise<{
+    data: ArenaCategory | null
+    error: string | null
+  }> {
     try {
       const { data, error } = await supabase
         .from("arena_categories")
@@ -103,9 +109,14 @@ export const arenaTaxonomyService = {
     country?: string
     state?: string
     city?: string
+    competition?: string
+    period?: "7d" | "30d" | "all"
     search?: string
     limit?: number
-  }): Promise<{ data: NewsArticle[] error: string | null }> {
+  }): Promise<{
+    data: NewsArticle[]
+    error: string | null
+  }> {
     try {
       let query = supabase
         .from("news_articles")
@@ -137,6 +148,16 @@ export const arenaTaxonomyService = {
       }
       if (filters?.city && filters.city !== "all") {
         query = query.eq("city", filters.city)
+      }
+      if (filters?.competition && filters.competition !== "all") {
+        query = query.eq("competition", filters.competition)
+      }
+      if (filters?.period && filters.period !== "all") {
+        const days = filters.period === "7d" ? 7 : 30
+        const since = new Date(
+          Date.now() - days * 24 * 60 * 60 * 1000,
+        ).toISOString()
+        query = query.gte("published_at", since)
       }
 
       const { data, error } = await query.limit(filters?.limit ?? 60)
@@ -170,6 +191,8 @@ export const arenaTaxonomyService = {
       pendingApproval: number
       sourcesWithErrors: number
       activeSources: number
+      lastRunAt: string | null
+      lastRunStatus: string | null
     } | null
     error: string | null
   }> {
@@ -189,7 +212,6 @@ export const arenaTaxonomyService = {
       const byAge: Record<string, number> = {}
       const byLevel: Record<string, number> = {}
       let pendingApproval = 0
-      const sourceIds = new Set<string>()
       for (const raw of data || []) {
         const a = raw as unknown as NewsArticle & NewsArticleClassification
         byArea[a.area] = (byArea[a.area] || 0) + 1
@@ -198,7 +220,6 @@ export const arenaTaxonomyService = {
         byAge[a.age_category] = (byAge[a.age_category] || 0) + 1
         byLevel[a.level] = (byLevel[a.level] || 0) + 1
         if (a.status === "draft") pendingApproval++
-        if (a.source_id) sourceIds.add(a.source_id)
       }
 
       const { count: sourcesWithErrors } = await supabase
@@ -211,6 +232,13 @@ export const arenaTaxonomyService = {
         .select("id", { count: "exact", head: true })
         .eq("is_active", true)
 
+      const { data: lastRun } = await supabase
+        .from("news_source_runs")
+        .select("fetched_at, status")
+        .order("fetched_at", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+
       return {
         data: {
           total: (data || []).length,
@@ -222,6 +250,8 @@ export const arenaTaxonomyService = {
           pendingApproval,
           sourcesWithErrors: sourcesWithErrors || 0,
           activeSources: activeSources || 0,
+          lastRunAt: lastRun?.fetched_at ?? null,
+          lastRunStatus: lastRun?.status ?? null,
         },
         error: null,
       }
