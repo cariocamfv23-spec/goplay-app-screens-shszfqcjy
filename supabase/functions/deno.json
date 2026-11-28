@@ -3,7 +3,7 @@
     "mercadopago-webhook": 15,
     "create-live": 19,
     "end-live": 17,
-    "ingest-news": 13,
+    "ingest-news": 14,
     "import-lote2-assets": 3,
     "create-unlock-payment": 14,
     "get-live-status": 19,

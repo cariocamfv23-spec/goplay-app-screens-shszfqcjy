@@ -43,18 +43,186 @@ type ValidSport = "Futebol" | "Basquete" | "Vôlei" | "Tênis" | "MMA" | "Lutas"
 
 type ValidCategory = "Futebol" | "Basquete" | "Vôlei" | "Tênis" | "MMA" | "Lutas" | "Natação" | "Atletismo" | "Judô" | "Automobilismo" | "Ciclismo" | "Skate" | "Surfe" | "Paralímpico" | "eSports" | "Corrida" | "Amador/Várzea" | "Escolar/Universitário" | "Geral" | "Outros"
 
-function stripHtml(input: string): string {
+// Arena Go 3.6.4: entidades HTML nomeadas mais comuns nos feeds brasileiros
+// (UOL/Folha publicam acentos como &ccedil;&atilde; etc.).
+interface HtmlEntityMap {
+  [entity: string]: string
+}
+
+const HTML_ENTITIES: HtmlEntityMap = {
+  aacute: "á",
+  Aacute: "Á",
+  agrave: "à",
+  Agrave: "À",
+  acirc: "â",
+  Acirc: "Â",
+  atilde: "ã",
+  Atilde: "Ã",
+  aring: "å",
+  auml: "ä",
+  Auml: "Ä",
+  ccedil: "ç",
+  Ccedil: "Ç",
+  eacute: "é",
+  Eacute: "É",
+  egrave: "è",
+  Egrave: "È",
+  ecirc: "ê",
+  Ecirc: "Ê",
+  euml: "ë",
+  iacute: "í",
+  Iacute: "Í",
+  igrave: "ì",
+  icirc: "î",
+  oacute: "ó",
+  Oacute: "Ó",
+  ograve: "ò",
+  ocirc: "ô",
+  Ocirc: "Ô",
+  otilde: "õ",
+  Otilde: "Õ",
+  ouml: "ö",
+  Ouml: "Ö",
+  uacute: "ú",
+  Uacute: "Ú",
+  uuml: "ü",
+  Uuml: "Ü",
+  ntilde: "ñ",
+  Ntilde: "Ñ",
+  ordf: "ª",
+  ordm: "º",
+  szlig: "ß",
+  laquo: "«",
+  raquo: "»",
+  ldquo: "“",
+  rdquo: "”",
+  lsquo: "‘",
+  rsquo: "’",
+  sbquo: "‚",
+  bdquo: "„",
+  hellip: "…",
+  mdash: "—",
+  ndash: "–",
+  bull: "•",
+  middot: "·",
+  deg: "°",
+  plusmn: "±",
+  times: "×",
+  divide: "÷",
+  copy: "©",
+  reg: "®",
+  trade: "™",
+  euro: "€",
+  pound: "£",
+  yen: "¥",
+  cent: "¢",
+  sect: "§",
+  para: "¶",
+}
+
+function decodeHtmlEntities(input: string): string {
   if (!input) return ""
   return input
-    .replace(/<!\[CDATA\[(.*?)\]\]>/gis, "$1")
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
+    .replace(/&#x([0-9a-f]+);/gi, (_m, hex: string) => {
+      const code = parseInt(hex, 16)
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : ""
+    })
+    .replace(/&#(\d+);/g, (_m, dec: string) => {
+      const code = parseInt(dec, 10)
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : ""
+    })
+    .replace(/&([A-Za-z][A-Za-z0-9]*);/g, (m, name: string) => {
+      return HTML_ENTITIES[name] ?? m
+    })
+}
+
+function stripHtml(input: string): string {
+  if (!input) return ""
+  return decodeHtmlEntities(
+    input
+      .replace(/<!\[CDATA\[(.*?)\]\]>/gis, "$1")
+      .replace(/<[^>]*>/g, " ")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&amp;/gi, "&")
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'")
+      .replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">"),
+  )
     .replace(/\s+/g, " ")
+    .trim()
+}
+
+// Arena Go 3.6.4: rede de segurança — U+FFFD (byte inválido) nunca chega ao
+// banco nem à tela. Se após a decodificação correta sobrar algum, remove.
+function stripReplacementChars(input: string): string {
+  return input ? input.replace(/\uFFFD/g, "") : ""
+}
+
+// Arena Go 3.6.4: decodificação correta do feed. Muitas fontes brasileiras
+// (UOL, Folha) publicam o XML em ISO-8859-1; decodificar como UTF-8 produz
+// U+FFFD ("Cac�"). Lê os BYTES e respeita o encoding declarado no prólogo XML
+// ou no header Content-Type; se o UTF-8 falhar (U+FFFD presente), tenta
+// windows-1252 antes de desistir.
+async function fetchFeedText(feedUrl: string): Promise<string> {
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), 12000)
+  let res: Response
+  try {
+    res = await fetch(feedUrl, {
+      signal: controller.signal,
+      headers: {
+        "User-Agent": "Goplay-ArenaGo-Aggregator/1.0 (+https://goplay.app)",
+        Accept:
+          "application/rss+xml, application/xml, text/xml, application/atom+xml, */*",
+      },
+    })
+  } finally {
+    clearTimeout(timeoutId)
+  }
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}: ${res.statusText}`)
+  }
+  const buf = await res.arrayBuffer()
+  const headSample = new TextDecoder("utf-8", { fatal: false }).decode(
+    buf.slice(0, 512),
+  )
+  const declared = headSample
+    .match(/encoding=["']([\w.-]+)["']/i)?.[1]
+    ?.toLowerCase()
+  const fromHeader = (res.headers.get("content-type") || "")
+    .match(/charset=["']?([\w.-]+)/i)?.[1]
+    ?.toLowerCase()
+  const enc = declared || fromHeader || ""
+  if (enc && !/^utf-?8$/.test(enc)) {
+    try {
+      return new TextDecoder(enc).decode(buf)
+    } catch {
+      // codec indisponível no runtime: cai no caminho utf-8 abaixo
+    }
+  }
+  const utf8 = new TextDecoder("utf-8", { fatal: false }).decode(buf)
+  if (utf8.includes("\uFFFD")) {
+    try {
+      return new TextDecoder("windows-1252").decode(buf)
+    } catch {
+      return utf8
+    }
+  }
+  return utf8
+}
+
+// Normalização para casar artigo salvo com item do feed (sem acento/pontuação)
+function normalizeForMatch(title: string): string {
+  return (title || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
     .trim()
 }
 
@@ -103,9 +271,11 @@ async function computeDedupeHash(
 function classifySportAndCategory(
   title: string,
   summary: string,
-  feedCategories: string[] = [],
 ): SportCategoryClassification {
-  const text = `${title} ${summary} ${feedCategories.join(" ")}`.toLowerCase()
+  // Arena Go 3.6.4: a decisão de esporte/categoria usa SÓ o texto do artigo.
+  // As categorias da FONTE (sport_categories) contaminavam tudo: uma fonte
+  // generalista que declara "MMA" fazia até NASCAR sair com selo de MMA.
+  const text = `${title} ${summary}`.toLowerCase()
 
   // Amador e Regional
   const regionalKeywords = [
@@ -161,6 +331,13 @@ function classifySportAndCategory(
     text.includes("stock car") ||
     text.includes("motogp") ||
     text.includes("kart") ||
+    text.includes("nascar") ||
+    text.includes("autódromo") ||
+    text.includes("autodromo") ||
+    text.includes("interlagos") ||
+    text.includes("grande prêmio") ||
+    text.includes("grande premio") ||
+    text.includes("porsche cup") ||
     text.includes("automobilismo")
   ) {
     return {
@@ -678,6 +855,152 @@ Deno.serve(async (req: Request) => {
     // publica (feed RSS: media:content/media:thumbnail/enclosure; página do
     // artigo: og:image/twitter:image via meta tags). Fontes que não fornecem
     // imagem em lugar nenhum (ex.: ESPN RSS) permanecem sem imagem.
+    // Arena Go 3.6.4: modo repair-encoding — UOL/Folha publicam em ISO-8859-1 e
+    // versões antigas do ingest decodificaram como UTF-8, gravando U+FFFD
+    // irrecuperável. Deleta os artigos corrompidos e reingere as fontes
+    // afetadas com o parser corrigido (o dedupe por hash/canonical_url evita
+    // reimportar o que está íntegro).
+    if (modeParam === "repair-encoding") {
+      const re = /\uFFFD/
+      const { data: bad, error: badErr } = await adminClient
+        .from("news_articles")
+        .select("id, title, summary, source_name")
+        .or(`title.like.%\uFFFD%,summary.like.%\uFFFD%`)
+      if (badErr) {
+        return new Response(
+          JSON.stringify({ success: false, error: badErr.message }),
+          {
+            status: 500,
+            headers: { "Content-Type": "application/json", ...corsHeaders },
+          },
+        )
+      }
+      const badIds = (bad || []).map((r) => r.id)
+      const affectedSources = Array.from(
+        new Set((bad || []).map((r) => r.source_name)),
+      )
+      if (badIds.length > 0) {
+        await adminClient.from("news_articles").delete().in("id", badIds)
+      }
+      const reingest: IngestResult[] = []
+      for (const name of affectedSources) {
+        const { data: src } = await adminClient
+          .from("news_sources")
+          .select(
+            "id, name, feed_url, auto_publish, sport_categories, coverage_region",
+          )
+          .eq("name", name)
+          .maybeSingle()
+        if (!src?.feed_url) continue
+        try {
+          const parsedItems = parseXmlFeed(await fetchFeedText(src.feed_url))
+          for (const item of parsedItems) {
+            const safeTitle = stripReplacementChars(item.title).trim()
+            if (!safeTitle) continue
+            const description = stripReplacementChars(item.description)
+            const dedupeHash = await computeDedupeHash(
+              item.link,
+              safeTitle,
+              name,
+            )
+            const { count: dup } = await adminClient
+              .from("news_articles")
+              .select("id", { count: "exact", head: true })
+              .eq("dedupe_hash", dedupeHash)
+            if ((dup ?? 0) > 0) continue
+            const classification = classifySportAndCategory(
+              safeTitle,
+              description,
+            )
+            const editorial = classifyEditorial(safeTitle, description, [], {
+              sportCategories: src.sport_categories || [],
+              coverageRegion: src.coverage_region ?? null,
+            })
+            const publishedAt = item.pubDate
+              ? new Date(item.pubDate)
+              : new Date()
+            const { error: insErr } = await adminClient
+              .from("news_articles")
+              .insert({
+                title: safeTitle,
+                summary:
+                  description ||
+                  "Consulte a matéria completa na fonte original.",
+                content: description,
+                image_url: item.imageUrl || null,
+                category: classification.category,
+                sport: classification.sport,
+                source_name: name,
+                source_url: item.link || null,
+                canonical_url: item.link || null,
+                dedupe_hash: dedupeHash,
+                raw_guid: item.guid,
+                author: item.author || name,
+                status: src.auto_publish === true ? "published" : "draft",
+                is_featured: false,
+                is_regional: classification.isRegional,
+                regional_scope: classification.regionalScope,
+                source_id: src.id,
+                published_at:
+                  src.auto_publish === true && !isNaN(publishedAt.getTime())
+                    ? publishedAt.toISOString()
+                    : null,
+                area: editorial.area,
+                age_category: editorial.age_category,
+                gender: editorial.gender,
+                level: editorial.level,
+                division: editorial.division,
+                country: editorial.country,
+                state: editorial.state,
+                city: editorial.city,
+                region: editorial.region,
+                competition: editorial.competition,
+                team_name: editorial.team_name,
+                content_type: editorial.content_type,
+              })
+            if (insErr) {
+              console.warn(
+                `[repair-encoding] falha ao reinserir de ${name}:`,
+                insErr.message,
+              )
+            }
+          }
+          reingest.push({
+            sourceId: src.id,
+            sourceName: name,
+            feedUrl: src.feed_url,
+            status: "success",
+            totalParsed: parsedItems.length,
+            inserted: 0,
+            published: 0,
+            drafted: 0,
+            duplicates: 0,
+          })
+        } catch (e) {
+          console.warn(`[repair-encoding] falha na fonte ${name}:`, e)
+        }
+      }
+      // Verificação final
+      const { count: remainingBad } = await adminClient
+        .from("news_articles")
+        .select("id", { count: "exact", head: true })
+        .like("title", "%\uFFFD%")
+      return new Response(
+        JSON.stringify({
+          success: true,
+          mode: "repair-encoding",
+          deleted: badIds.length,
+          affectedSources,
+          reingestedSources: reingest.length,
+          remainingCorrupted: remainingBad ?? 0,
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
+      )
+    }
+
     if (modeParam === "backfill-images") {
       const { data: sourcesForImages } = await adminClient
         .from("news_sources")
@@ -721,18 +1044,10 @@ Deno.serve(async (req: Request) => {
           let items = feedCache.get(feedUrl)
           if (!items) {
             try {
-              const controller = new AbortController()
-              const timeoutId = setTimeout(() => controller.abort(), 10000)
-              const res = await fetch(feedUrl, {
-                signal: controller.signal,
-                headers: {
-                  "User-Agent":
-                    "Goplay-ArenaGo-Aggregator/1.0 (+https://goplay.app)",
-                  Accept: "application/rss+xml, application/xml, text/xml, */*",
-                },
-              })
-              clearTimeout(timeoutId)
-              if (res.ok) items = parseXmlFeed(await res.text())
+              // Arena Go 3.6.4: fetchFeedText respeita o encoding do feed
+              // (ISO-8859-1 etc.) — res.text() corrompia os títulos usados
+              // no casamento por link/canonical_url.
+              items = parseXmlFeed(await fetchFeedText(feedUrl))
             } catch {
               items = undefined
             }
@@ -822,9 +1137,12 @@ Deno.serve(async (req: Request) => {
           .select(
             "id, title, summary, content, source_name, sport, category, area, gender, age_category, level",
           )
-          // Somente artigos ainda sem área: quem ganhou área já recebeu nível junto;
-          // age_category sem pista permanece "A classificar" por design (nunca inventar).
-          .eq("area", "A classificar")
+          // 3.6.4: escopo alargado — reclassifica artigos ainda sem área E os
+          // que o classificador antigo mandou para Amador/Base por pistas da
+          // FONTE (caso Náutico: clube profissional do Nordeste marcado Amateur).
+          .or(
+            "area.eq.A classificar,area.eq.Amador,level.eq.Base,level.eq.Amador",
+          )
           .order("created_at", { ascending: false })
           .range(processed, processed + BATCH - 1)
 
@@ -981,24 +1299,10 @@ Deno.serve(async (req: Request) => {
       }
 
       try {
-        const controller = new AbortController()
-        const timeoutId = setTimeout(() => controller.abort(), 12000)
-
-        const res = await fetch(feedUrl, {
-          signal: controller.signal,
-          headers: {
-            "User-Agent": "Goplay-ArenaGo-Aggregator/1.0 (+https://goplay.app)",
-            Accept:
-              "application/rss+xml, application/xml, text/xml, application/atom+xml, */*",
-          },
-        })
-        clearTimeout(timeoutId)
-
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}: ${res.statusText}`)
-        }
-
-        const xmlText = await res.text()
+        // Arena Go 3.6.4: fetch único via fetchFeedText — lê os BYTES do feed,
+        // respeita o encoding declarado (ISO-8859-1 do UOL/Folha) e aplica
+        // timeout próprio. O fetch duplicado anterior desperdiçava a resposta.
+        const xmlText = await fetchFeedText(feedUrl)
         const parsedItems = parseXmlFeed(xmlText)
         sourceResult.totalParsed = parsedItems.length
 
@@ -1053,11 +1357,17 @@ Deno.serve(async (req: Request) => {
             }
           }
 
-          // Classificar esporte e categoria
+          // Arena Go 3.6.4: rede de segurança de encoding antes de qualquer uso
+          const safeTitle = stripReplacementChars(item.title).trim()
+          if (!safeTitle) continue
+          const safeDescription = stripReplacementChars(item.description)
+          item.title = safeTitle
+          item.description = safeDescription
+
+          // Classificar esporte e categoria (só texto do artigo — sem pistas da fonte)
           const classification = classifySportAndCategory(
             item.title,
             item.description,
-            source.sport_categories || [],
           )
 
           // Arena Go 3.5-C: classificação editorial (área/gênero/idade/nível/local)
