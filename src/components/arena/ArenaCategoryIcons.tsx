@@ -12,26 +12,14 @@ const S = iconStrokeClass
 /* ---------- Áreas ---------- */
 
 export const WorldIcon: Glyph = (p) => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    className={S(p)}
-    aria-hidden="true"
-    {...p}
-  >
+  <svg viewBox="0 0 24 24" className={S(p)} aria-hidden="true" {...p}>
     <circle cx="12" cy="12" r="8.2" />
     <path d="M3.8 12h16.4M12 3.8c2.4 2.3 3.6 5.1 3.6 8.2s-1.2 5.9-3.6 8.2c-2.4-2.3-3.6-5.1-3.6-8.2S9.6 6.1 12 3.8Z" />
   </svg>
 )
 
 export const AmateurIcon: Glyph = (p) => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    className={S(p)}
-    aria-hidden="true"
-    {...p}
-  >
+  <svg viewBox="0 0 24 24" className={S(p)} aria-hidden="true" {...p}>
     <path d="M4 20 12 5l8 15" />
     <path d="M7.2 14.5h9.6" />
     <circle cx="12" cy="19.4" r="1" fill="currentColor" stroke="none" />

@@ -129,7 +129,9 @@ function FilterSelect({
               : "border-emerald-900/15 bg-white text-emerald-950 hover:border-emerald-500/50 data-[placeholder]:text-emerald-900/40",
           )}
         >
-          <SelectValue placeholder="Todos" />
+          {/* Sem placeholder transparente: o valor atual (ou "Todos…") fica
+              sempre visível — capturas A54 mostravam o gatilho vazio. */}
+          <SelectValue />
         </SelectTrigger>
         <SelectContent className="max-h-72">
           {searchable && options.length > 6 && (
@@ -253,29 +255,41 @@ export function ClassifiedFiltersPanel({
     onChange({ ...filters, [key]: value })
   }
 
+  // CORREÇÃO 3.6.5: os selects de Modalidade/Categoria/Localização tinham value
+  // "all" mas NENHUMA opção com esse value — o Radix Select não encontra o item
+  // e renderiza o gatilho VAZIO (capturas A54). Toda lista recebe a opção
+  // "Todos…" explicitamente, incluindo a busca avançada de modalidades.
+  const withAll = (options: SelectOption[], label: string): SelectOption[] => [
+    { value: "all", label },
+    ...options.filter((option) => option.value !== "all"),
+  ]
+
   const sportOptions = useMemo(() => {
     const names = new Set<string>()
     for (const sport of sports || []) names.add(sport.name)
     for (const name of f.sports) names.add(name)
-    return Array.from(names)
+    const list = Array.from(names)
       .sort((a, b) => a.localeCompare(b, "pt-BR"))
       .map((name) => ({ value: name, label: name }))
+    return withAll(list, "Todas as modalidades")
   }, [sports, f.sports])
 
   const filteredSportOptions = useMemo(() => {
     if (!sportTerm.trim()) return sportOptions
     const q = sportTerm.toLowerCase().trim()
-    return sportOptions.filter((option) =>
-      option.label.toLowerCase().includes(q),
+    return sportOptions.filter(
+      (option) =>
+        option.value === "all" || option.label.toLowerCase().includes(q),
     )
   }, [sportOptions, sportTerm])
 
   const categoryOptions = useMemo(() => {
     const names = new Set<string>()
     for (const category of f.categories) names.add(category)
-    return Array.from(names)
+    const list = Array.from(names)
       .sort((a, b) => a.localeCompare(b, "pt-BR"))
       .map((name) => ({ value: name, label: name }))
+    return withAll(list, "Todas as categorias")
   }, [f.categories])
 
   const locationOptions = useMemo(() => {
@@ -284,9 +298,10 @@ export function ClassifiedFiltersPanel({
     for (const country of f.countries) names.add(country)
     for (const state of f.states) names.add(state)
     for (const city of f.cities) names.add(city)
-    return Array.from(names)
+    const list = Array.from(names)
       .sort((a, b) => a.localeCompare(b, "pt-BR"))
       .map((name) => ({ value: name, label: name }))
+    return withAll(list, "Todos os locais")
   }, [f.locations, f.countries, f.states, f.cities])
 
   const advancedGroups = useMemo<AdvancedFilterGroup[]>(

@@ -27,7 +27,13 @@ export type Glyph = (props: IconProps) => React.ReactElement
  * currentColor no svg base.
  */
 export function iconStrokeClass(props: IconProps): string {
-  return typeof props.className === "string" ? props.className : ""
+  // CORREÇÃO 3.6.5: os svgs desta família declaravam fill="none" sem stroke —
+  // o default de stroke é "none" e os paths ficavam INVISÍVEIS (as "caixas
+  // vazias" das capturas A54). CSS stroke herda para os filhos do <svg>.
+  const base = "stroke-current [stroke-width:1.7]"
+  return typeof props.className === "string" && props.className
+    ? `${base} ${props.className}`
+    : base
 }
 
 /** Normaliza nome/slug de modalidade: "Vôlei de praia" -> "volei-de-praia" */

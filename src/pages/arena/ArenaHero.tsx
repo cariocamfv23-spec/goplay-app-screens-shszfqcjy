@@ -39,6 +39,12 @@ function RefreshGlyph({ spinning }: { spinning: boolean }) {
   )
 }
 
+function focusRingOf(isWorld: boolean): string {
+  return isWorld
+    ? "focus-visible:ring-amber-300/70 focus-visible:ring-offset-[#17102b]"
+    : "focus-visible:ring-purple-500/60 focus-visible:ring-offset-white"
+}
+
 function SearchGlyph() {
   return (
     <svg
@@ -75,7 +81,7 @@ export function ArenaHero({
     <header
       aria-label="Arena Go"
       className={cn(
-        "relative overflow-hidden rounded-3xl border px-5 pt-7 pb-6 transition-colors motion-safe:duration-500",
+        "relative overflow-hidden rounded-3xl border px-4 pt-5 pb-5 transition-colors motion-safe:duration-500 sm:px-5",
         isWorld
           ? "border-purple-500/20 bg-gradient-to-br from-[#17102b] via-[#1d1338] to-[#241646] shadow-[0_18px_50px_-24px_rgba(88,28,135,0.55)]"
           : "border-emerald-900/10 bg-gradient-to-br from-white via-sky-50 to-emerald-50 shadow-[0_18px_50px_-24px_rgba(16,185,129,0.4)]",
@@ -190,58 +196,57 @@ export function ArenaHero({
           </div>
         </div>
 
-        {/* Acesso rápido World / Amateur — cards de identidade distinta */}
+        {/* Acesso rápido World / Amateur — pills compactas de linha única
+            (3.6.5: os cartões antigos tinham ~200px no A54 com caixa de ícone
+            grande vazia; agora é uma linha de ~64px com ícone pequeno nas
+            cores Goplay, contagem em badge e subtítulo só onde cabe). */}
         <div
           role="tablist"
           aria-label="Áreas editoriais da Arena Go"
-          className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3"
+          className="mt-4 grid grid-cols-2 gap-2"
         >
           {([
             {
               key: "World" as const,
               label: "World",
-              subtitle: "Competição, elite e cenário mundial",
               Icon: WorldIcon,
               count: worldCount,
               active:
-                "border-amber-400/60 bg-gradient-to-br from-amber-400/20 via-purple-500/10 to-transparent shadow-[0_10px_30px_-12px_rgba(251,191,36,0.35)]",
+                "border-amber-400/70 bg-amber-400/15 shadow-[0_8px_24px_-12px_rgba(251,191,36,0.45)]",
               idle: isWorld
-                ? "border-white/10 bg-white/[0.04] hover:bg-white/[0.09]"
-                : "border-emerald-900/10 bg-white/60 hover:bg-white",
-              iconWrap: "bg-amber-400/15 text-amber-300 border-amber-300/30",
-              countStyle: "text-amber-300/90",
-              labelStyle: "text-white",
-              subStyle: "text-purple-100/60",
-              focusRing:
-                "focus-visible:ring-amber-300/70 focus-visible:ring-offset-[#17102b]",
+                ? "border-white/10 bg-white/[0.05] hover:bg-white/[0.09]"
+                : "border-emerald-900/10 bg-white/70 hover:bg-white",
+              iconWrap: isWorld
+                ? "bg-amber-400/15 text-amber-300"
+                : "bg-amber-400/10 text-amber-500",
+              countStyle: isWorld
+                ? "bg-amber-400/15 text-amber-300"
+                : "bg-amber-500/15 text-amber-600",
+              labelStyle: isWorld ? "text-white" : "text-purple-950",
             },
             {
               key: "Amateur" as const,
               label: "Amateur",
-              subtitle: "Várzea, comunidade e quem faz acontecer",
               Icon: AmateurIcon,
               count: amateurCount,
               active: isWorld
-                ? "border-emerald-400/60 bg-gradient-to-br from-emerald-400/20 via-purple-500/10 to-transparent shadow-[0_10px_30px_-12px_rgba(52,211,153,0.35)]"
-                : "border-emerald-500/60 bg-gradient-to-br from-emerald-100 via-sky-50 to-orange-50 shadow-[0_10px_30px_-12px_rgba(16,185,129,0.4)]",
+                ? "border-emerald-400/70 bg-emerald-400/15 shadow-[0_8px_24px_-12px_rgba(52,211,153,0.45)]"
+                : "border-emerald-500/60 bg-emerald-50 shadow-[0_8px_24px_-12px_rgba(16,185,129,0.4)]",
               idle: isWorld
-                ? "border-white/10 bg-white/[0.04] hover:bg-white/[0.09]"
-                : "border-emerald-900/10 bg-white/60 hover:bg-white",
+                ? "border-white/10 bg-white/[0.05] hover:bg-white/[0.09]"
+                : "border-emerald-900/10 bg-white/70 hover:bg-white",
               iconWrap: isWorld
-                ? "bg-emerald-400/15 text-emerald-300 border-emerald-300/30"
-                : "bg-emerald-500/15 text-emerald-700 border-emerald-500/30",
-              countStyle: isWorld ? "text-emerald-300/90" : "text-emerald-700",
-              labelStyle: isWorld ? "text-white" : "text-emerald-950",
-              subStyle: isWorld ? "text-purple-100/60" : "text-emerald-900/60",
-              focusRing: isWorld
-                ? "focus-visible:ring-amber-300/70 focus-visible:ring-offset-[#17102b]"
-                : "focus-visible:ring-emerald-500/60 focus-visible:ring-offset-white",
+                ? "bg-emerald-400/15 text-emerald-300"
+                : "bg-purple-500/10 text-purple-700",
+              countStyle: isWorld
+                ? "bg-emerald-400/15 text-emerald-300"
+                : "bg-purple-500/10 text-purple-700",
+              labelStyle: isWorld ? "text-white" : "text-purple-950",
             },
           ] as const).map(
             ({
               key,
               label,
-              subtitle,
               Icon,
               count,
               active,
@@ -249,8 +254,6 @@ export function ArenaHero({
               iconWrap,
               countStyle,
               labelStyle,
-              subStyle,
-              focusRing,
             }) => {
               const isActive = activeArea === key
               return (
@@ -259,51 +262,39 @@ export function ArenaHero({
                   type="button"
                   role="tab"
                   aria-selected={isActive}
+                  aria-label={`${label} — ${
+                    key === "World"
+                      ? "competição, elite e cenário mundial"
+                      : "várzea, comunidade e quem faz acontecer"
+                  }`}
                   onClick={() => onAreaChange(key)}
                   className={cn(
-                    "group flex items-center gap-3 rounded-2xl border px-4 py-3.5 text-left transition-all motion-safe:duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
-                    focusRing,
+                    "group flex h-11 items-center gap-2.5 rounded-full border pl-2 pr-3 text-left transition-all motion-safe:duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+                    focusRingOf(isWorld),
                     isActive ? active : idle,
                   )}
                 >
                   <span
                     className={cn(
-                      "flex h-10 w-10 items-center justify-center rounded-xl border shrink-0 transition-transform motion-safe:group-hover:scale-105",
+                      "flex h-7 w-7 items-center justify-center rounded-full shrink-0 transition-transform motion-safe:group-hover:scale-105",
                       iconWrap,
                     )}
                   >
-                    <Icon className="w-5 h-5" />
+                    <Icon className="w-4 h-4" />
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span
-                      className={cn(
-                        "block text-sm font-extrabold uppercase tracking-[0.14em]",
-                        labelStyle,
-                      )}
-                    >
-                      {label}
-                    </span>
-                    <span
-                      className={cn(
-                        "block text-[11px] leading-tight",
-                        subStyle,
-                      )}
-                    >
-                      {subtitle}
-                    </span>
+                  <span
+                    className={cn(
+                      "min-w-0 flex-1 truncate text-[13px] font-extrabold uppercase tracking-[0.12em]",
+                      labelStyle,
+                    )}
+                  >
+                    {label}
                   </span>
                   {typeof count === "number" && (
                     <span
                       className={cn(
-                        "rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums",
+                        "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-nums",
                         countStyle,
-                        isActive
-                          ? isWorld
-                            ? "bg-white/10"
-                            : "bg-emerald-900/10"
-                          : isWorld
-                            ? "bg-white/5"
-                            : "bg-emerald-900/5",
                       )}
                     >
                       {count}
@@ -315,14 +306,14 @@ export function ArenaHero({
           )}
         </div>
 
-        {/* Busca editorial */}
-        <div className="relative mt-5">
+        {/* Busca editorial compacta */}
+        <div className="relative mt-3">
           <SearchGlyph />
           <Input
             aria-label="Buscar notícias"
-            placeholder="Buscar notícias, modalidades, fontes, regiões…"
+            placeholder="Buscar notícias, modalidades, fontes…"
             className={cn(
-              "h-11 rounded-xl pl-9 focus-visible:ring-offset-0",
+              "h-10 rounded-full pl-9 focus-visible:ring-offset-0",
               isWorld
                 ? "border-white/10 bg-white/[0.07] text-white placeholder:text-purple-200/40 focus-visible:ring-amber-300/50"
                 : "border-emerald-900/15 bg-white text-emerald-950 placeholder:text-emerald-900/40 focus-visible:ring-emerald-500/50",
