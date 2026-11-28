@@ -24,6 +24,7 @@ import {
   type IngestionRunReport,
   type NewsSource,
 } from "@/services/arena"
+import { AdminArenaIndicators } from "@/components/admin/AdminArenaIndicators"
 import {
   Play,
   RotateCw,
@@ -60,6 +61,7 @@ export function AdminArenaIngestionTab({
   const [frequencyHours, setFrequencyHours] = useState<string>("2")
   const [savingFrequency, setSavingFrequency] = useState(false)
   const [updatingSourceId, setUpdatingSourceId] = useState<string | null>(null)
+  const [refreshKey, setRefreshKey] = useState(0)
 
   const loadData = useCallback(async () => {
     setLoading(true)
@@ -116,6 +118,7 @@ export function AdminArenaIngestionTab({
     })
 
     void loadData()
+    setRefreshKey((k) => k + 1)
     onIngestionComplete?.()
   }
 
@@ -206,6 +209,7 @@ export function AdminArenaIngestionTab({
         description: `Ingestão automática configurada para a cada ${hours} horas.`,
       })
       void loadData()
+      setRefreshKey((k) => k + 1)
     }
   }
 
@@ -227,6 +231,9 @@ export function AdminArenaIngestionTab({
 
   return (
     <div className="space-y-6">
+      {/* Indicadores editoriais reais (World × Amateur, gênero, modalidade, fontes, pendências) */}
+      <AdminArenaIndicators refreshKey={refreshKey} />
+
       {/* Card de Controle da Central */}
       <Card className="border-primary/20 bg-gradient-to-br from-card via-card to-primary/5">
         <CardHeader>
