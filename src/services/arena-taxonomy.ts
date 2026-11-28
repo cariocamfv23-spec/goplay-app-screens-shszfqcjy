@@ -160,20 +160,17 @@ export const arenaTaxonomyService = {
         query = query.gte("published_at", since)
       }
 
-      const { data, error } = await query.limit(filters?.limit ?? 60)
-      if (error) return { data: [], error: errMessage(error) }
-
-      let list = (data || []) as unknown as NewsArticle[]
       if (filters?.search && filters.search.trim()) {
-        const term = filters.search.trim().toLowerCase()
-        list = list.filter(
-          (a) =>
-            a.title.toLowerCase().includes(term) ||
-            a.summary.toLowerCase().includes(term) ||
-            a.source_name.toLowerCase().includes(term),
+        // Busca no servidor (ilike) — o limit não corta resultados válidos
+        const term = `%${filters.search.trim()}%`
+        query = query.or(
+          `title.ilike.${term},summary.ilike.${term},source_name.ilike.${term}`,
         )
       }
-      return { data: list, error: null }
+
+      const { data, error } = await query.limit(filters?.limit ?? 60)
+      if (error) return { data: [], error: errMessage(error) }
+      return { data: (data || []) as unknown as NewsArticle[], error: null }
     } catch (err) {
       return { data: [], error: errMessage(err) }
     }
@@ -257,6 +254,91 @@ export const arenaTaxonomyService = {
       }
     } catch (err) {
       return { data: null, error: errMessage(err) }
+    }
+  },
+
+  /**
+   * Facetas reais disponíveis (distinct dos artigos publicados) — alimenta os
+   * filtros combináveis da página /arena. "A classificar" / "Não informado"
+   * NUNCA entram como opção de faceta (honestidade editorial).
+   */
+  async getFacetOptions(): Promise<{
+    data: {
+      genders: string[]
+      ageCategories: string[]
+      levels: string[]
+      countries: string[]
+      states: string[]
+      cities: string[]
+      competitions: string[]
+    }
+    error: string | null
+  }> {
+    const empty = {
+      genders: [],
+      ageCategories: [],
+      levels: [],
+      countries: [],
+      states: [],
+      cities: [],
+      competitions: [],
+    }
+    try {
+      const { data, error } = await supabase
+        .from("news_articles")
+        .select(
+          "gender, age_category, level, country, state, city, competition",
+        )
+        .eq("status", "published")
+        .limit(2000)
+      if (error) return { data: empty, error: errMessage(error) }
+
+      const genders = new Set<string>()
+      const ageCategories = new Set<string>()
+      const levels = new Set<string>()
+      const countries = new Set<string>()
+      const states = new Set<string>()
+      const cities = new Set<string>()
+      const competitions = new Set<string>()
+      for (const raw of data || []) {
+        const a = raw as unknown as NewsArticleClassification
+        if (a.gender && a.gender !== GENDER_NOT_INFORMED) genders.add(a.gender)
+        if (a.age_category && a.age_category !== UNCLASSIFIED)
+          ageCategories.add(a.age_category)
+        if (a.level && a.level !== UNCLASSIFIED) levels.add(a.level)
+        if (a.country) countries.add(a.country)
+        if (a.state) states.add(a.state)
+        if (a.city) cities.add(a.city)
+        if (a.competition) competitions.add(a.competition)
+      }
+      return {
+        data: {
+          genders: Array.from(genders).sort((a, b) =>
+            a.localeCompare(b, "pt-BR"),
+          ),
+          ageCategories: Array.from(ageCategories).sort((a, b) =>
+            a.localeCompare(b, "pt-BR"),
+          ),
+          levels: Array.from(levels).sort((a, b) =>
+            a.localeCompare(b, "pt-BR"),
+          ),
+          countries: Array.from(countries).sort((a, b) =>
+            a.localeCompare(b, "pt-BR"),
+          ),
+          states: Array.from(states).sort((a, b) =>
+            a.localeCompare(b, "pt-BR"),
+          ),
+          cities: Array.from(cities).sort((a, b) =>
+            a.localeCompare(b, "pt-BR"),
+          ),
+          competitions: Array.from(competitions).sort((a, b) =>
+            a.localeCompare(b, "pt-BR"),
+          ),
+        },
+        error: null,
+      }
+    } catch (err) {
+      return { data: empty, error: errMessage(err) }
     }
   },
 }

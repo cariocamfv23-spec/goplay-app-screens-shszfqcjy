@@ -528,6 +528,113 @@ Deno.serve(async (req: Request) => {
 
     const adminClient = createClient(supabaseUrl, serviceRoleKey)
 
+    // Arena Go 3.5-C: modo reclassify — reclassifica em lote os artigos existentes
+    // (área/gênero/nível/etc.) com o classificador editorial, sem tocar no conteúdo.
+    let reclassify = false
+    try {
+      const body = (await req.json()) as { mode?: string } | null
+      if (body && body.mode === "reclassify") reclassify = true
+    } catch {
+      // corpo vazio/inválido = ingestão normal
+    }
+    if (
+      !reclassify &&
+      new URL(req.url).searchParams.get("mode") === "reclassify"
+    ) {
+      reclassify = true
+    }
+
+    if (reclassify) {
+      const BATCH = 200
+      let processed = 0
+      let updated = 0
+      for (;;) {
+        // Mapa fonte -> categorias (para pistas de área pelo esporte da fonte)
+        const { data: allSources } = await adminClient
+          .from("news_sources")
+          .select("id, name, sport_categories, coverage_region")
+
+        const sourceCats = new Map<string, {
+          cats: string[]
+          region: string | null
+        }>()
+        for (const s of allSources || []) {
+          sourceCats.set(s.name, {
+            cats: s.sport_categories as string[] || [],
+            region:
+              (s as { coverage_region?: string | null }).coverage_region ??
+              null,
+          })
+        }
+
+        const { data: batch, error: batchErr } = await adminClient
+          .from("news_articles")
+          .select(
+            "id, title, summary, content, source_name, sport, category, area, gender, age_category, level",
+          )
+          .or(
+            "area.eq.A classificar,level.eq.A classificar,age_category.eq.A classificar",
+          )
+          .order("created_at", { ascending: false })
+          .range(processed, processed + BATCH - 1)
+
+        if (batchErr)
+          throw new Error(`Erro ao ler artigos: ${batchErr.message}`)
+        const rows = batch || []
+        if (rows.length === 0) break
+
+        for (const row of rows) {
+          const meta = sourceCats.get(row.source_name)
+          const sportHints = Array.from(
+            new Set(
+              [row.sport, row.category, ...(meta?.cats || [])].filter(Boolean),
+            ),
+          )
+          const editorial = classifyEditorial(
+            row.title || "",
+            [row.summary, row.content].filter(Boolean).join(" "),
+            [],
+            {
+              sportCategories: sportHints,
+              coverageRegion: meta?.region ?? null,
+            },
+          )
+          const { error: updErr } = await adminClient
+            .from("news_articles")
+            .update({
+              area: editorial.area,
+              gender: editorial.gender,
+              level: editorial.level,
+              age_category: editorial.age_category,
+              division: editorial.division,
+              country: editorial.country,
+              state: editorial.state,
+              city: editorial.city,
+              region: editorial.region,
+              competition: editorial.competition,
+              content_type: editorial.content_type,
+            })
+            .eq("id", row.id)
+          if (!updErr) updated++
+          processed++
+        }
+        if (rows.length < BATCH) break
+      }
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          mode: "reclassify",
+          processed,
+          updated,
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
+      )
+    }
+
     // Obter parâmetros de configuração
     const { data: configs } = await adminClient
       .from("app_configs")

@@ -91,7 +91,6 @@ const AMATEUR_HINTS = [
   "master",
   "master 40",
   "master 50",
-  "base",
   "sub-",
   "sub ",
   "juvenil",
@@ -242,10 +241,16 @@ export function classifyEditorial(
   const text = `${title} ${summary} ${feedCategories.join(" ")}`.toLowerCase()
 
   // ---- Área (World / Amateur): apenas com termo explícito na fonte ----
+  // Fonte declarada amador/várzea/escolar conta como pista de área Amateur.
+  const declaredAmateurSource = (hint.sportCategories || []).some((c) =>
+    /^(Amador\/Várzea|Escolar\/Universitário)$/i.test(c.trim()),
+  )
   const amateurHit = firstMatch(text, AMATEUR_HINTS)
   const worldHit = firstMatch(text, WORLD_HINTS)
   let area: string
-  if (amateurHit && (!worldHit || amateurHit.length > 0)) {
+  if (declaredAmateurSource) {
+    area = "Amateur"
+  } else if (amateurHit && !worldHit) {
     area = "Amateur"
   } else if (worldHit) {
     area = "World"
