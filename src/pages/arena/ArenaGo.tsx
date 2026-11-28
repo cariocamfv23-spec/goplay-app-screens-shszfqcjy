@@ -11,7 +11,7 @@ import {
   EMPTY_CLASSIFIED_FILTERS,
   type ClassifiedFiltersState,
   type FacetOptions,
-} from "@/pages/arena/ClassifiedFilters"
+} from "@/pages/arena/ClassifiedFiltersPanel"
 import { ClassifiedNews } from "@/pages/arena/ClassifiedNews"
 import { ArticleDetail } from "@/pages/arena/ArticleDetail"
 import { ArenaBroadcastsSection } from "@/pages/arena/ArenaBroadcastsSection"
@@ -96,6 +96,20 @@ export default function ArenaGo() {
       return x.area === area
     })
   }, [articles, area])
+
+  // Contagem real por área (dados do banco) para os cartões de acesso rápido.
+  const areaCounts = useMemo(() => {
+    const counts: Record<"World" | "Amateur", number> = {
+      World: 0,
+      Amateur: 0,
+    }
+    for (const a of articles) {
+      const x = a as unknown as { area?: string | null }
+      if (x.area === "World") counts.World++
+      else if (x.area === "Amateur") counts.Amateur++
+    }
+    return counts
+  }, [articles])
 
   const areaArticles = useMemo(() => {
     const q = search.toLowerCase().trim()

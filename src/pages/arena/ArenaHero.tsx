@@ -5,7 +5,6 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
-import type { ArenaSport } from "@/types/arena"
 import { AmateurIcon, WorldIcon } from "@/components/arena/ArenaCategoryIcons"
 
 export type ArenaTabArea = "World" | "Amateur"
@@ -15,9 +14,6 @@ export interface ArenaHeroProps {
   onAreaChange: (area: ArenaTabArea) => void
   search: string
   onSearchChange: (v: string) => void
-  sports: ArenaSport[]
-  activeSport: string
-  onSportChange: (slug: string) => void
   lastRefreshedAt: Date
   loading: boolean
   onRefresh: () => void

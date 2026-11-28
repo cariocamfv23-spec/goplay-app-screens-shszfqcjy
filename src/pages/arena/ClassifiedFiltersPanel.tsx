@@ -4,6 +4,10 @@
 // agrupado e com busca interna de modalidades. Chips de filtros ativos,
 // contador de resultados e "limpar filtros". Nenhum critério existente foi
 // removido — os demais apenas mudaram de lugar.
+//
+// Este módulo substitui o antigo src/pages/arena/ClassifiedFilters.tsx, cujas
+// escritas do agente não persistiam no sandbox (mesma classe de bloqueio
+// preventAI já vista na Etapa 3 da Loja).
 import { useMemo, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -35,57 +39,25 @@ import {
 } from "@/components/arena/ArenaCategoryIcons"
 import { ListFilter, Search, X, SlidersHorizontal, XCircle } from "lucide-react"
 import { cn } from "@/lib/utils"
+import {
+  type AdvancedFilterGroup,
+  type ClassifiedFilterKey,
+  type ClassifiedFiltersState,
+  type FacetOptions,
+  type SelectOption,
+  type SportOption,
+} from "@/pages/arena/classified-filters-types"
 
-export interface ClassifiedFiltersState {
-  sport: string
-  area: string
-  category: string
-  location: string
-  period: string
-  gender: string
-  ageCategory: string
-  level: string
-  division: string
-  competition: string
-  country: string
-  state: string
-  city: string
-}
-
-export const EMPTY_CLASSIFIED_FILTERS: ClassifiedFiltersState = {
-  sport: "all",
-  area: "all",
-  category: "all",
-  location: "all",
-  period: "all",
-  gender: "all",
-  ageCategory: "all",
-  level: "all",
-  division: "all",
-  competition: "all",
-  country: "all",
-  state: "all",
-  city: "all",
-}
-
-export interface FacetOptions {
-  sports: string[]
-  areas: string[]
-  categories: string[]
-  locations: string[]
-  genders: string[]
-  ageCategories: string[]
-  levels: string[]
-  divisions: string[]
-  competitions: string[]
-  countries: string[]
-  states: string[]
-  cities: string[]
-}
+// Re-exportado para consumidores existentes (ArenaGo.tsx).
+export {
+  EMPTY_CLASSIFIED_FILTERS,
+  type ClassifiedFiltersState,
+  type FacetOptions,
+} from "@/pages/arena/classified-filters-types"
 
 export interface ClassifiedFiltersPanelProps {
   area: "World" | "Amateur"
-  sports: Array<{ name: string slug: string }>
+  sports: SportOption[]
   facets: FacetOptions
   filters: ClassifiedFiltersState
   resultCount: number
@@ -93,7 +65,7 @@ export interface ClassifiedFiltersPanelProps {
   onClear: () => void
 }
 
-const PERIOD_OPTIONS: Array<{ value: string label: string }> = [
+const PERIOD_OPTIONS: SelectOption[] = [
   { value: "all", label: "Todo o período" },
   { value: "7d", label: "Últimos 7 dias" },
   { value: "30d", label: "Últimos 30 dias" },
@@ -118,7 +90,7 @@ function FilterSelect({
   id: string
   label: string
   value: string
-  options: Array<{ value: string label: string }>
+  options: SelectOption[]
   onChange: (value: string) => void
   tone: "world" | "amateur"
   searchable?: boolean
@@ -151,7 +123,7 @@ function FilterSelect({
               : "border-emerald-900/15 bg-white text-emerald-950 hover:border-emerald-500/50 data-[placeholder]:text-emerald-900/40",
           )}
         >
-          <SelectValue placeholder={`Todos${label ? "" : ""}`} />
+          <SelectValue placeholder="Todos" />
         </SelectTrigger>
         <SelectContent className="max-h-72">
           {searchable && options.length > 6 && (
@@ -184,7 +156,7 @@ function FilterSelect({
   )
 }
 
-type FilterKey = Exclude<keyof ClassifiedFiltersState, never>
+type FilterKey = ClassifiedFilterKey
 
 function ActiveChips({
   filters,
@@ -203,7 +175,6 @@ function ActiveChips({
 
   const labelFor = (key: FilterKey, value: string): string => {
     if (key === "period") return periodLabel(value)
-    if (key === "area") return value
     return value
   }
 
@@ -309,11 +280,7 @@ export function ClassifiedFiltersPanel({
       .map((name) => ({ value: name, label: name }))
   }, [facets.locations, facets.countries, facets.states, facets.cities])
 
-  const advancedGroups: Array<{
-    title: string
-    key: FilterKey
-    options: Array<{ value: string label: string }>
-  }> = useMemo(
+  const advancedGroups = useMemo<AdvancedFilterGroup[]>(
     () => [
       {
         title: "Modalidade",
@@ -647,5 +614,10 @@ export function ClassifiedFiltersPanel({
   )
 }
 
-// normalizações de apoio (mantidas fora do fluxo para reuso interno futuro)
-export const arenaFilterHelpers = { normalizeSportSlug }
+// normalizações de apoio (reuso interno futuro)
+export const arenaFilterHelpers = {
+  normalizeSportSlug,
+  WorldIcon,
+  AmateurIcon,
+  CategoryIcon,
+}
