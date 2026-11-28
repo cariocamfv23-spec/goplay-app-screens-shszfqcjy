@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from "npm:@supabase/supabase-js@2"
 import { corsHeaders } from "../_shared/cors.ts"
+import { classifyEditorial } from "../_shared/editorial-classify.ts"
 
 interface RssItem {
   title: string
@@ -562,7 +563,7 @@ Deno.serve(async (req: Request) => {
     const { data: sources, error: sourcesErr } = await adminClient
       .from("news_sources")
       .select(
-        "id, name, source_type, feed_url, sport_categories, is_active, auto_publish, approval_status",
+        "id, name, source_type, feed_url, sport_categories, is_active, auto_publish, approval_status, coverage_region",
       )
       .eq("is_active", true)
       .eq("approval_status", "approved")
@@ -680,6 +681,20 @@ Deno.serve(async (req: Request) => {
             source.sport_categories || [],
           )
 
+          // Arena Go 3.5-C: classificação editorial (área/gênero/idade/nível/local)
+          // somente com pistas explícitas da fonte — nada inventado.
+          const editorial = classifyEditorial(
+            item.title,
+            item.description,
+            source.sport_categories || [],
+            {
+              sportCategories: source.sport_categories || [],
+              coverageRegion:
+                (source as { coverage_region?: string | null })
+                  .coverage_region ?? null,
+            },
+          )
+
           // Regra de publicação: se fonte for auto_publish=true e dados válidos, publica automaticamente
           const shouldPublish = source.auto_publish === true
           const articleStatus = shouldPublish ? "published" : "draft"
@@ -705,6 +720,19 @@ Deno.serve(async (req: Request) => {
             regional_scope: classification.regionalScope,
             source_id: source.id,
             published_at: articleStatus === "published" ? publishedAt : null,
+            // 3.5-C: dimensões editoriais separadas (quando a fonte informou)
+            area: editorial.area,
+            age_category: editorial.age_category,
+            gender: editorial.gender,
+            level: editorial.level,
+            division: editorial.division,
+            country: editorial.country,
+            state: editorial.state,
+            city: editorial.city,
+            region: editorial.region,
+            competition: editorial.competition,
+            team_name: editorial.team_name,
+            content_type: editorial.content_type,
           }
 
           const { error: insertErr } = await adminClient

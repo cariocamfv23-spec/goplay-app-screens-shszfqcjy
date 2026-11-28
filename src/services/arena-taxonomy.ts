@@ -1,0 +1,235 @@
+// Arena Go 3.5-C: serviço da taxonomia de categorias e da leitura classificada de notícias.
+// Tudo vem do banco (arena_categories + colunas de classificação em news_articles).
+import { supabase } from "@/lib/supabase/client"
+import { errMessage } from "@/services/arena-utils"
+import type {
+  ArenaCategory,
+  ArenaCategoryDimension,
+} from "@/types/arena-taxonomy"
+import { UNCLASSIFIED, GENDER_NOT_INFORMED } from "@/types/arena-taxonomy"
+import type { NewsArticle } from "@/types/arena"
+import type { NewsArticleClassification } from "@/types/arena-taxonomy"
+
+export const arenaTaxonomyService = {
+  async listCategories(opts?: {
+    dimension?: ArenaCategoryDimension
+    sportSlug?: string
+    includeInactive?: boolean
+  }): Promise<{ data: ArenaCategory[] error: string | null }> {
+    try {
+      let query = supabase.from("arena_categories").select("*")
+      if (!opts?.includeInactive) query = query.eq("is_active", true)
+      if (opts?.dimension) query = query.eq("dimension", opts.dimension)
+      if (opts?.sportSlug) query = query.eq("sport_slug", opts.sportSlug)
+      const { data, error } = await query.order("dimension").order("sort_order")
+      if (error) return { data: [], error: errMessage(error) }
+      return { data: (data || []) as unknown as ArenaCategory[], error: null }
+    } catch (err) {
+      return { data: [], error: errMessage(err) }
+    }
+  },
+
+  async createCategory(input: {
+    dimension: string
+    value: string
+    label: string
+    description?: string | null
+    sport_slug?: string | null
+    applies_to_area?: string | null
+    classification_source?: string
+    sort_order?: number
+  }): Promise<{ data: ArenaCategory | null error: string | null }> {
+    try {
+      const { data, error } = await supabase
+        .from("arena_categories")
+        .insert(input as never)
+        .select()
+        .single()
+      if (error) return { data: null, error: errMessage(error) }
+      return { data: data as unknown as ArenaCategory, error: null }
+    } catch (err) {
+      return { data: null, error: errMessage(err) }
+    }
+  },
+
+  async updateCategory(
+    id: string,
+    input: Partial<{
+      dimension: string
+      value: string
+      label: string
+      description: string | null
+      sport_slug: string | null
+      applies_to_area: string | null
+      classification_source: string
+      is_active: boolean
+      sort_order: number
+    }>,
+  ): Promise<{ error: string | null }> {
+    try {
+      const { error } = await supabase
+        .from("arena_categories")
+        .update(input as never)
+        .eq("id", id)
+      return { error: error ? errMessage(error) : null }
+    } catch (err) {
+      return { error: errMessage(err) }
+    }
+  },
+
+  async deleteCategory(id: string): Promise<{ error: string | null }> {
+    try {
+      const { error } = await supabase
+        .from("arena_categories")
+        .delete()
+        .eq("id", id)
+      return { error: error ? errMessage(error) : null }
+    } catch (err) {
+      return { error: errMessage(err) }
+    }
+  },
+
+  /**
+   * Notícias publicadas com os filtros combináveis da 3.5-C.
+   * Filtros só são aplicados quando o valor foi de fato informado pela fonte
+   * ("A classificar" / "Não informado" nunca entram em nenhuma faceta).
+   */
+  async getClassifiedArticles(filters?: {
+    area?: string
+    sport?: string
+    gender?: string
+    ageCategory?: string
+    level?: string
+    country?: string
+    state?: string
+    city?: string
+    search?: string
+    limit?: number
+  }): Promise<{ data: NewsArticle[] error: string | null }> {
+    try {
+      let query = supabase
+        .from("news_articles")
+        .select("*")
+        .eq("status", "published")
+        .order("published_at", { ascending: false, nullsFirst: false })
+        .order("created_at", { ascending: false })
+
+      if (filters?.area && filters.area !== "all") {
+        query = query.eq("area", filters.area)
+      }
+      if (filters?.sport && filters.sport !== "all") {
+        query = query.eq("sport", filters.sport)
+      }
+      if (filters?.gender && filters.gender !== "all") {
+        query = query.eq("gender", filters.gender)
+      }
+      if (filters?.ageCategory && filters.ageCategory !== "all") {
+        query = query.eq("age_category", filters.ageCategory)
+      }
+      if (filters?.level && filters.level !== "all") {
+        query = query.eq("level", filters.level)
+      }
+      if (filters?.country && filters.country !== "all") {
+        query = query.eq("country", filters.country)
+      }
+      if (filters?.state && filters.state !== "all") {
+        query = query.eq("state", filters.state)
+      }
+      if (filters?.city && filters.city !== "all") {
+        query = query.eq("city", filters.city)
+      }
+
+      const { data, error } = await query.limit(filters?.limit ?? 60)
+      if (error) return { data: [], error: errMessage(error) }
+
+      let list = (data || []) as unknown as NewsArticle[]
+      if (filters?.search && filters.search.trim()) {
+        const term = filters.search.trim().toLowerCase()
+        list = list.filter(
+          (a) =>
+            a.title.toLowerCase().includes(term) ||
+            a.summary.toLowerCase().includes(term) ||
+            a.source_name.toLowerCase().includes(term),
+        )
+      }
+      return { data: list, error: null }
+    } catch (err) {
+      return { data: [], error: errMessage(err) }
+    }
+  },
+
+  /** Indicadores reais para o painel (World vs Amateur, gênero, modalidade, faixa etária) */
+  async getAdminIndicators(): Promise<{
+    data: {
+      total: number
+      byArea: Record<string, number>
+      byGender: Record<string, number>
+      bySport: Record<string, number>
+      byAgeCategory: Record<string, number>
+      byLevel: Record<string, number>
+      pendingApproval: number
+      sourcesWithErrors: number
+      activeSources: number
+    } | null
+    error: string | null
+  }> {
+    try {
+      const { data, error } = await supabase
+        .from("news_articles")
+        .select(
+          "id, area, gender, sport, age_category, level, status, source_id, created_at",
+        )
+        .order("created_at", { ascending: false })
+        .limit(1000)
+      if (error) return { data: null, error: errMessage(error) }
+
+      const byArea: Record<string, number> = {}
+      const byGender: Record<string, number> = {}
+      const bySport: Record<string, number> = {}
+      const byAge: Record<string, number> = {}
+      const byLevel: Record<string, number> = {}
+      let pendingApproval = 0
+      const sourceIds = new Set<string>()
+      for (const raw of data || []) {
+        const a = raw as unknown as NewsArticle & NewsArticleClassification
+        byArea[a.area] = (byArea[a.area] || 0) + 1
+        byGender[a.gender] = (byGender[a.gender] || 0) + 1
+        bySport[a.sport] = (bySport[a.sport] || 0) + 1
+        byAge[a.age_category] = (byAge[a.age_category] || 0) + 1
+        byLevel[a.level] = (byLevel[a.level] || 0) + 1
+        if (a.status === "draft") pendingApproval++
+        if (a.source_id) sourceIds.add(a.source_id)
+      }
+
+      const { count: sourcesWithErrors } = await supabase
+        .from("news_sources")
+        .select("id", { count: "exact", head: true })
+        .eq("is_active", true)
+        .not("last_error", "is", null)
+      const { count: activeSources } = await supabase
+        .from("news_sources")
+        .select("id", { count: "exact", head: true })
+        .eq("is_active", true)
+
+      return {
+        data: {
+          total: (data || []).length,
+          byArea,
+          byGender,
+          bySport,
+          byAgeCategory: byAge,
+          byLevel,
+          pendingApproval,
+          sourcesWithErrors: sourcesWithErrors || 0,
+          activeSources: activeSources || 0,
+        },
+        error: null,
+      }
+    } catch (err) {
+      return { data: null, error: errMessage(err) }
+    }
+  },
+}
+
+// Reexportar conveniências de classificação (usadas pelo painel e pela página)
+export { UNCLASSIFIED, GENDER_NOT_INFORMED }

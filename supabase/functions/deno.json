@@ -1,14 +1,14 @@
 {
   "_versions": {
-    "import-lote2-assets": 2,
-    "mercadopago-webhook": 15,
-    "create-live": 19,
-    "create-store-payment": 3,
-    "ingest-news": 3,
     "send-mass-email": 14,
     "get-live-status": 19,
     "create-unlock-payment": 14,
     "send-push": 71,
-    "end-live": 17
+    "end-live": 17,
+    "import-lote2-assets": 2,
+    "mercadopago-webhook": 15,
+    "create-live": 19,
+    "create-store-payment": 3,
+    "ingest-news": 4
   }
 }
