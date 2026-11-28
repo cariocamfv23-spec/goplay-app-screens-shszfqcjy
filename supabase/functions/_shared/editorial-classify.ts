@@ -1,6 +1,17 @@
-// Arena Go 3.5-C: classificação editorial (área World/Amateur, gênero, faixa etária, nível,
-// divisão, localização, competição, equipe, tipo de conteúdo) a partir das pistas da PRÓPRIA FONTE.
-// REGRA: nada é inventado. Se a fonte não informar, permanece "A classificar" / "Não informado".
+// Arena Go 3.6.2: classificação editorial (área World/Amateur, gênero, faixa etária, nível,
+// divisão, localização, competição, equipe, tipo de conteúdo) a partir das pistas do PRÓPRIO
+// TEXTO do artigo. REGRA: nada é inventado. Se o texto não der evidência, permanece
+// "A classificar" / "Não informado".
+//
+// CORREÇÃO 3.6.2 (bug das capturas A54):
+// - As categorias da FONTE (sport_categories) NÃO entram mais no texto de área/nível:
+//   uma fonte generalista que declara "Amador/Várzea" ou "MMA" entre várias categorias
+//   contaminava TODOS os artigos dela (Gazeta Esportiva → 27 notícias de Santos/
+//   Brasileirão na aba Amateur; UOL → NASCAR com selo MMA).
+// - Pistas de base/copinha/sub- NÃO forçam mais área Amateur: notícia de base de clube
+//   profissional é do mundo profissional (World, nível Base) ou fica honestamente
+//   "A classificar" — nunca Amateur.
+// - CLUB_HINTS: nomes de clubes profissionais são evidência explícita de contexto pro.
 
 export const UNCLASSIFIED = "A classificar"
 export const GENDER_NOT_INFORMED = "Não informado"
@@ -39,7 +50,7 @@ const COUNTRY_HINTS: Record<string, string[]> = {
   Portugal: ["primeira liga", "portugal", "benfica", "porto", "sporting"],
 }
 
-/** Pistas de nível profissional (World) e amador (Amateur) — apenas termos explícitos */
+/** Pistas de nível profissional/competições globais (World) — apenas termos explícitos */
 const WORLD_HINTS = [
   "profissional",
   "libertadores",
@@ -64,8 +75,15 @@ const WORLD_HINTS = [
   "copa do mundo",
   "grand prix",
   "motogp",
+  "moto2",
+  "moto3",
   "formula 1",
+  "fórmula 1",
+  "f1",
+  "indycar",
   "stock car",
+  "nascar",
+  "rally",
   "cricket",
   "snooker",
   "rugby",
@@ -74,7 +92,6 @@ const WORLD_HINTS = [
   "college football",
   "nfc",
   "afc",
-  "nascar",
   "mlb",
   "nhl",
   "pga",
@@ -83,72 +100,138 @@ const WORLD_HINTS = [
   "world series",
   "super bowl",
   "uefa",
-  "ufc",
   "wwe",
   "boxing",
   "world cup",
-  "transfer",
-  "signs",
-  "signing",
   "seleção",
   "selecao",
   "transferência",
   "transferencia",
-  "mercatto",
-  "janela de transferências",
+  "mercado da bola",
   "recorde mundial",
   "europa league",
   "conmebol",
-  "uefa",
   "fifa",
+  "brasileirão",
+  "brasileirao",
+  "copa do brasil",
+  "série a",
+  "serie a",
+  "série b",
+  "serie b",
+  "copa do nordeste",
+  "paulistão",
+  "paulistao",
+  "cariocão",
+  "cariocao",
+  "gaúcho",
+  "gaucho",
 ]
 
+/**
+ * Clubes profissionais: a menção explícita do nome de um clube pro é evidência
+ * de contexto profissional (World) — mesmo quando a notícia é da base do clube
+ * (nesses casos o nível sai como "Base", nunca área Amateur).
+ */
+const CLUB_HINTS = [
+  "flamengo",
+  "palmeiras",
+  "corinthians",
+  "são paulo",
+  "sao paulo",
+  "santos",
+  "vasco",
+  "grêmio",
+  "gremio",
+  "internacional",
+  "cruzeiro",
+  "atlético-mg",
+  "atletico-mg",
+  "atlético mineiro",
+  "atletico mineiro",
+  "athletico-pr",
+  "athletico paranaense",
+  "botafogo",
+  "fluminense",
+  "bahia",
+  "fortaleza",
+  "náutico",
+  "nautico",
+  "sport recife",
+  "santa cruz",
+  "ceará",
+  "ceara",
+  "goiás",
+  "goias",
+  "criciúma",
+  "criciuma",
+  "juventude",
+  "mirassol",
+  "novorizontino",
+  "bragantino",
+  "vitória fc",
+  "esporte clube vitória",
+  "real madrid",
+  "barcelona",
+  "atlético de madrid",
+  "atletico de madrid",
+  "manchester city",
+  "manchester united",
+  "liverpool",
+  "arsenal",
+  "chelsea",
+  "tottenham",
+  "juventus",
+  "inter de milão",
+  "milan",
+  "napoli",
+  "psg",
+  "bayern",
+  "borussia",
+  "ajax",
+  "benfica",
+  "porto fc",
+]
+
+/**
+ * Pistas de esporte GENUINAMENTE amador/várzea/comunitário. Termos de base
+ * (copinha, sub-, juvenil, categorias de base) NÃO estão aqui por propósito:
+ * base de clube profissional não é esporte amador.
+ */
 const AMATEUR_HINTS = [
   "várzea",
   "varzea",
+  "futebol amador",
+  "campeonato amador",
+  "torneio amador",
+  "copa amador",
   "amador",
   "amadora",
   "sociedade",
   "society",
-  "futsal",
-  "futebol 7",
-  "futebol seven",
   "soçaite",
   "socaite",
-  "veteranos",
-  "veterano",
-  "master",
-  "master 40",
-  "master 50",
-  "sub-",
-  "sub ",
-  "juvenil",
-  "infantil",
-  "mirim",
-  "pré-mirim",
-  "escolinha",
-  "escolas",
-  "escolar",
+  "futebol 7",
+  "futebol seven",
+  "fut7",
+  "futsal",
+  "copa de bairro",
+  "liga de bairro",
+  "campeonato municipal",
+  "torneio comunitário",
+  "comunitário",
+  "comunitario",
+  "projeto social",
   "intercolegial",
   "universitário",
   "universitario",
   "universiade",
-  "projeto social",
-  "comunitário",
-  "comunitario",
-  "bairro",
-  "municipal",
-  "copa de bairro",
-  "liga de bairro",
-  "independente",
+  "escolinha",
+  "escolar",
   "adaptado",
   "paralímpico amador",
   "feminino amador",
-  "copinha",
-  "copinha f",
-  "base",
-  "categorias de base",
-  "time de base",
+  "veteranos",
 ]
 
 const GENDER_HINTS = {
@@ -223,7 +306,8 @@ const LEVEL_HINTS: LevelHint[] = [
     level: "Universitário",
   },
   {
-    terms: ["base", "juvenil", "sub-", "próximo das categorias"],
+    // Copinha/categorias de base: nível Base de clube profissional (área NÃO sai daqui)
+    terms: ["copinha", "base", "juvenil", "sub-", "próximo das categorias"],
     level: "Base",
   },
   { terms: ["recreativo", "recreativa", "pelada"], level: "Recreativo" },
@@ -299,35 +383,22 @@ export function classifyEditorial(
   feedCategories: string[],
   hint: SourceHint,
 ): EditorialClassification {
-  const text = `${title} ${summary} ${feedCategories.join(" ")}`.toLowerCase()
+  // CORREÇÃO 3.6.2: o texto de decisão de área/nível/local é SÓ o conteúdo do
+  // artigo. feedCategories continua servindo apenas para faixa etária declarada
+  // pela fonte; sportCategories NÃO entra em decisão nenhuma.
+  const text = `${title} ${summary}`.toLowerCase()
 
-  // ---- Área (World / Amateur): apenas com termo explícito na fonte ----
-  // Fonte declarada amador/várzea/escolar conta como pista de área Amateur.
-  const declaredAmateurSource = (hint.sportCategories || []).some((c) =>
-    /^(Amador\/Várzea|Escolar\/Universitário)$/i.test(c.trim()),
-  )
+  // ---- Área (World / Amateur): apenas evidência explícita no próprio texto ----
   const amateurHit = firstMatch(text, AMATEUR_HINTS)
-  const worldHit = firstMatch(text, WORLD_HINTS)
+  const worldHit = firstMatch(text, WORLD_HINTS) || firstMatch(text, CLUB_HINTS)
   let area: string
-  if (declaredAmateurSource) {
-    area = "Amateur"
-  } else if (amateurHit && !worldHit) {
-    area = "Amateur"
-  } else if (worldHit) {
+  if (worldHit) {
     area = "World"
+  } else if (amateurHit) {
+    area = "Amateur"
   } else {
     area = UNCLASSIFIED
   }
-
-  // ---- Área por fonte declarada: fontes profissionais com cobertura Global/Brasil e
-  // aprovação editorial assumem World APENAS quando a MODALIDADE/CONTEXTO é profissional
-  // (a lista WORLD_HINTS acima cobre competições; aqui NÃO inventamos: só registramos
-  // o que a própria fonte declara via cobertura, sem mudar o resultado do texto). ----
-
-  // ---- Modalidade: herdada da fonte (sport_categories) ou detectada do texto pelo classificador existente ----
-  // O classificador existente (classifySportAndCategory) já define sport/category; aqui
-  // só registramos quando a fonte declara a modalidade da fonte.
-  const sourceSport = hint.sportCategories?.[0] || null
 
   // ---- Gênero: só com termo explícito ----
   let gender = GENDER_NOT_INFORMED
@@ -444,6 +515,5 @@ export function classifyEditorial(
     competition,
     team_name: null,
     content_type: contentType,
-    ...(sourceSport ? { _sourceSport: sourceSport } : {}),
-  } as EditorialClassification & { _sourceSport?: string }
+  }
 }
