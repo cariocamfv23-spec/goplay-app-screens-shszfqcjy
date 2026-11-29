@@ -36,6 +36,18 @@ interface IngestResult {
   published: number
   drafted: number
   duplicates: number
+  // 3.6.1: erros de INSERT que não são violação de dedupe antes eram só
+  // console.warn (invisíveis na resposta). Agora voltam na resposta por fonte
+  // para diagnóstico sem precisar de logs.
+  insertErrors?: string[]
+  // 3.6.1: amostra das linhas que casaram como duplicado (id/fonte/status/data)
+  // — torna o dedupe auditável na resposta sem acesso direto ao banco.
+  matchedExisting?: Array<{
+    id: string
+    source_name: string
+    status: string
+    published_at: string | null
+  }>
 }
 
 // Modalidades e Categorias suportadas pelo banco
@@ -1455,7 +1467,7 @@ Deno.serve(async (req: Request) => {
           // recupera a data original (o dedupe NÃO é violado).
           const { data: existing } = await adminClient
             .from("news_articles")
-            .select("id, published_at")
+            .select("id, published_at, status, source_name")
             .eq("dedupe_hash", dedupeHash)
             .maybeSingle()
 
@@ -1469,6 +1481,18 @@ Deno.serve(async (req: Request) => {
             }
             sourceResult.duplicates++
             totalItemsDuplicated++
+            // 3.6.1: auditoria do dedupe — a rodada de execução viu 16
+            // duplicados com 0 linhas visíveis de CBDE/LINFA; registrar QUEM
+            // casou (id/fonte/status/data) na resposta resolve sem logs.
+            if (!sourceResult.matchedExisting) sourceResult.matchedExisting = []
+            if (sourceResult.matchedExisting.length < 5) {
+              sourceResult.matchedExisting.push({
+                id: existing.id,
+                source_name: existing.source_name ?? null,
+                status: existing.status ?? null,
+                published_at: existing.published_at ?? null,
+              })
+            }
             continue
           }
 
@@ -1570,6 +1594,14 @@ Deno.serve(async (req: Request) => {
                 `[ingest-news] Erro ao inserir artigo de ${source.name}:`,
                 insertErr.message,
               )
+              // 3.6.1: erros silenciosos deixavam a run "bem-sucedida" sem
+              // insert nenhum. Expor na resposta para diagnóstico imediato.
+              if (!sourceResult.insertErrors) sourceResult.insertErrors = []
+              if (sourceResult.insertErrors.length < 5) {
+                sourceResult.insertErrors.push(
+                  `${item.link || item.title} -> ${insertErr.code ?? "?"}: ${insertErr.message}`,
+                )
+              }
             }
           } else {
             sourceResult.inserted++
