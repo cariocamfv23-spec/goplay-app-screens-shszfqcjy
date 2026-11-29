@@ -1433,13 +1433,23 @@ Deno.serve(async (req: Request) => {
           )
 
           // Checar se já existe no banco
+          // Arena Go 3.6.1: backfill idempotente de data — rascunhos antigos
+          // ficaram com published_at nulo; se o item ainda existe no feed,
+          // recupera a data original (o dedupe NÃO é violado).
           const { data: existing } = await adminClient
             .from("news_articles")
-            .select("id")
+            .select("id, published_at")
             .eq("dedupe_hash", dedupeHash)
             .maybeSingle()
 
           if (existing) {
+            const backfillDate = new Date(publishedAt)
+            if (!existing.published_at && !isNaN(backfillDate.getTime())) {
+              await adminClient
+                .from("news_articles")
+                .update({ published_at: publishedAt })
+                .eq("id", existing.id)
+            }
             sourceResult.duplicates++
             totalItemsDuplicated++
             continue
@@ -1511,7 +1521,9 @@ Deno.serve(async (req: Request) => {
             is_regional: classification.isRegional,
             regional_scope: classification.regionalScope,
             source_id: source.id,
-            published_at: articleStatus === "published" ? publishedAt : null,
+            // Arena Go 3.6.1: a data ORIGINAL do feed é sempre preservada
+            // (mesmo em rascunho); o status controla a visibilidade.
+            published_at: publishedAt,
             // 3.5-C: dimensões editoriais separadas (quando a fonte informou)
             area: editorial.area,
             age_category: editorial.age_category,
