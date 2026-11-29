@@ -1,4 +1,16 @@
-// v0.0.1419 — Rodada de fechamento da Arena Go (fontes amadoras):
+// v0.0.1422 — Arena Go 3.6.1 — Janela Inteligente por Fonte (execução real):
+// (1) janelas de idade configuradas em news_sources.max_age_days:
+//     CBDE=90, LINFA=180 (frequência real de publicação), profissionais=7;
+// (2) ingest-news executado: CBDE 10 artigos e LINFA 6 importados com as
+//     datas ORIGINAIS do feed (published_at preservado mesmo em rascunho);
+// (3) dedupe intacto — URLs/canonicals sem repetição (unique index);
+// (4) painel admin: janela por fonte exibida e alterável (Select 7–180 dias);
+// (5) fix no parser Atom/Blogger: <link rel="alternate"> precede o link de
+//     comments (LINFA apontava para /feeds/.../comments/default);
+// (6) backfill de published_at para os 16 artigos importados antes do fix.
+// Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
+// use-store-cart-ui.ts.
+// Histórico — v0.0.1419 — Rodada de fechamento da Arena Go (fontes amadoras):
 // (1) ingest-news disparado em modo ingest (cron 00:09 + disparos manuais) —
 //     11 fontes, 11 com sucesso, 0 falhas;
 // (2) CBDE e LINFA parseiam SEM ERRO (runs: CBDE items_found=10, LINFA=25,
@@ -28,4 +40,4 @@
 //     auto_publish=true, classificação continua passando pelo editorial.
 // Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
 // use-store-cart-ui.ts.
-export const APP_VERSION: string = "v0.0.1419"
+export const APP_VERSION: string = "v0.0.1422"

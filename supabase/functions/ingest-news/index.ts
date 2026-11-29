@@ -625,10 +625,27 @@ function parseXmlFeed(xmlText: string): RssItem[] {
     if (!title) continue
 
     // Link
+    // Arena Go 3.6.1: em Atom/Blogger, o primeiro <link> de um <entry> pode ser
+    // o link de comentários (rel="self"/"replies"). A URL canônica do artigo é
+    // o link rel="alternate" (ou sem rel). Sem isso, o LINFA gravava artigos
+    // apontando para /feeds/.../comments/default.
     let link = ""
     if (isAtom) {
-      const atomLink = block.match(/<link\b[^>]*href=["']([^"']+)["'][^>]*>/i)
-      if (atomLink) link = atomLink[1]
+      const allLinks = block.match(/<link\b[^>]*>/gi) || []
+      for (const tag of allLinks) {
+        const href = tag.match(/href=["']([^"']+)["']/i)?.[1]
+        if (!href) continue
+        const rel = tag.match(/rel=["']([^"']+)["']/i)?.[1]?.toLowerCase()
+        if (!rel || rel === "alternate") {
+          link = href
+          break
+        }
+      }
+      // Fallback: primeiro link com href (comportamento antigo)
+      if (!link) {
+        const atomLink = block.match(/<link\b[^>]*href=["']([^"']+)["'][^>]*>/i)
+        if (atomLink) link = atomLink[1]
+      }
     }
     if (!link) {
       const linkMatch = block.match(/<link\b[^>]*>(.*?)<\/link>/is)
