@@ -1,4 +1,19 @@
-// v0.0.1418 — Rodada 3.6.6 da Arena Go (correções de dados + fontes amadoras):
+// v0.0.1419 — Rodada de fechamento da Arena Go (fontes amadoras):
+// (1) ingest-news disparado em modo ingest (cron 00:09 + disparos manuais) —
+//     11 fontes, 11 com sucesso, 0 falhas;
+// (2) CBDE e LINFA parseiam SEM ERRO (runs: CBDE items_found=10, LINFA=25,
+//     error null) — parser WordPress e Atom/Blogger ok; fontes mantidas ATIVAS;
+// (3) 0 artigos importados das duas fontes: causa comprovada no código da
+//     função — janela news_ingestion_max_age_days=7 (app config) descarta
+//     silenciosamente itens mais antigos (CBDE mais recente = 19/11, ~10 dias;
+//     LINFA = 20/08). Nenhum U+FFFD, nenhum erro de parse.
+//     Próxima rodada: ampliar a janela (config, não código) e reingerir.
+// Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
+// use-store-cart-ui.ts.
+// Histórico — v0.0.1418 (rodada 3.6.6): filtro do reclassify cobrindo
+//     area='Amateur'/'A classificar'/level Base-Amador; reclassify recalcula
+//     sport/category com amateurHit precedendo worldHit; fontes amadoras
+//     reais CBDE e LINFA cadastradas (auto_publish=true).
 // (1) filtro do reclassify corrigido — agora cobre area='Amateur' (o valor real
 //     da coluna; 'Amador' nunca existiu no banco), além de 'A classificar' e
 //     level Base/Amador;
@@ -13,4 +28,4 @@
 //     auto_publish=true, classificação continua passando pelo editorial.
 // Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
 // use-store-cart-ui.ts.
-export const APP_VERSION: string = "v0.0.1418"
+export const APP_VERSION: string = "v0.0.1419"
