@@ -282,17 +282,33 @@ function classifySportAndCategory(
     "várzea",
     "varzea",
     "amador",
+    "amadora",
     "futebol amador",
     "campeonato amador",
     "torneio regional",
+    "regional",
     "liga de bairro",
     "clube de bairro",
     "campeonato municipal",
+    "municipal",
     "torneio comunitário",
     "comunitario",
+    "comunitário",
     "intercolegial",
+    "interescolar",
+    "escolar",
+    "escolinha",
     "universitário",
     "universitario",
+    "copa de bairro",
+    "futebol 7",
+    "fut7",
+    "society",
+    "soçaite",
+    "veteranos",
+    "suburbano",
+    "pé de cadeira",
+    "chuteira de grama",
   ]
   const isRegional = regionalKeywords.some((k) => text.includes(k))
   let regionalScope: string | null = null
@@ -302,7 +318,10 @@ function classifySportAndCategory(
     else if (
       text.includes("universitário") ||
       text.includes("universitario") ||
-      text.includes("intercolegial")
+      text.includes("intercolegial") ||
+      text.includes("interescolar") ||
+      text.includes("escolar") ||
+      text.includes("escolinha")
     )
       regionalScope = "Escolar/Universitário"
     else regionalScope = "Esporte Comunitário/Regional"
@@ -840,7 +859,13 @@ Deno.serve(async (req: Request) => {
       }
       const areaTally = new Map<string, number>()
       const levelTally = new Map<string, number>()
-      const sourceTally = new Map<string, { total: number semImagem: number }>()
+      // Interface nomeada multilinha — o formatador da plataforma remove ';' de
+      // tipos inline de 1 linha (padrão do projeto: nunca ';' inline).
+      interface SourceTallyEntry {
+        total: number
+        semImagem: number
+      }
+      const sourceTally = new Map<string, SourceTallyEntry>()
       let semImagem = 0
       const matches: Array<{
         title: string
@@ -1180,11 +1205,14 @@ Deno.serve(async (req: Request) => {
           .select(
             "id, title, summary, content, source_name, sport, category, area, gender, age_category, level",
           )
-          // 3.6.4: escopo alargado — reclassifica artigos ainda sem área E os
-          // que o classificador antigo mandou para Amador/Base por pistas da
+          // 3.6.5: escopo alargado — reclassifica artigos ainda sem área E os
+          // que o classificador antigo mandou para Amateur/Base por pistas da
           // FONTE (caso Náutico: clube profissional do Nordeste marcado Amateur).
+          // O valor REAL da coluna area no banco é 'Amateur' (em inglês) —
+          // 'Amador' em português nunca existiu, então o filtro antigo não
+          // reprocessava esses artigos.
           .or(
-            "area.eq.A classificar,area.eq.Amador,level.eq.Base,level.eq.Amador",
+            "area.eq.A classificar,area.eq.Amateur,level.eq.Base,level.eq.Amador,sport.eq.Amador/Várzea",
           )
           .order("created_at", { ascending: false })
           .range(processed, processed + BATCH - 1)
@@ -1217,6 +1245,16 @@ Deno.serve(async (req: Request) => {
                   coverageRegion: meta?.region ?? null,
                 },
               )
+              // 3.6.6: reclassificação que corrige também sport/category quando
+              // eles ficaram presos no valor legado "Amador/Várzea" (contaminação
+              // de pistas da fonte na 3.5): Santos/Náutico na Amateur tinham
+              // sport='Amador/Várzea'. Recalcula do TEXTO do artigo — nada inventado.
+              const legacySport =
+                row.sport === "Amador/Várzea" ||
+                row.category === "Amador/Várzea"
+              const classification = legacySport
+                ? classifySportAndCategory(row.title || "", row.summary || "")
+                : null
               const { error: updErr } = await adminClient
                 .from("news_articles")
                 .update({
@@ -1231,6 +1269,14 @@ Deno.serve(async (req: Request) => {
                   region: editorial.region,
                   competition: editorial.competition,
                   content_type: editorial.content_type,
+                  ...(legacySport && classification
+                    ? {
+                        sport: classification.sport,
+                        category: classification.category,
+                        is_regional: classification.isRegional,
+                        regional_scope: classification.regionalScope,
+                      }
+                    : {}),
                 })
                 .eq("id", row.id)
               return !updErr

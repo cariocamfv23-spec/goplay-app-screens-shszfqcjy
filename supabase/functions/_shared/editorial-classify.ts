@@ -389,13 +389,20 @@ export function classifyEditorial(
   const text = `${title} ${summary}`.toLowerCase()
 
   // ---- Área (World / Amateur): apenas evidência explícita no próprio texto ----
+  // 3.6.6: ordem de precedência corrigida. CLUB_HINTS vence tudo (clube pro = World);
+  // pistas GENUINAMENTE amadoras vencem os hints genéricos de World — "Campeonato
+  // Acreano de Futsal" caía em World porque um hint genérico batia antes do
+  // amateurHit. Sem clubHit nem worldHit nem amateurHit: "A classificar".
   const amateurHit = firstMatch(text, AMATEUR_HINTS)
-  const worldHit = firstMatch(text, WORLD_HINTS) || firstMatch(text, CLUB_HINTS)
+  const clubHit = firstMatch(text, CLUB_HINTS)
+  const worldHit = firstMatch(text, WORLD_HINTS)
   let area: string
-  if (worldHit) {
+  if (clubHit) {
     area = "World"
   } else if (amateurHit) {
     area = "Amateur"
+  } else if (worldHit) {
+    area = "World"
   } else {
     area = UNCLASSIFIED
   }
