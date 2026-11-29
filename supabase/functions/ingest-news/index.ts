@@ -1336,10 +1336,12 @@ Deno.serve(async (req: Request) => {
     const runId = runRecord?.id
 
     // Buscar fontes: SOMENTE aprovadas e ativas
+    // Arena Go 3.6.1: max_age_days é a janela de idade POR FONTE (default 7;
+    // fontes amadoras/escolares/comunitárias podem usar 90–180 dias).
     const { data: sources, error: sourcesErr } = await adminClient
       .from("news_sources")
       .select(
-        "id, name, source_type, feed_url, sport_categories, is_active, auto_publish, approval_status, coverage_region",
+        "id, name, source_type, feed_url, sport_categories, is_active, auto_publish, approval_status, coverage_region, max_age_days",
       )
       .eq("is_active", true)
       .eq("approval_status", "approved")
@@ -1370,8 +1372,6 @@ Deno.serve(async (req: Request) => {
     let successfulSources = 0
     let failedSources = 0
 
-    const cutoffDate = new Date(Date.now() - maxAgeDays * 24 * 60 * 60 * 1000)
-
     // Processamento sequencial e resiliente por fonte: uma falha NÃO derruba as demais
     for (const source of activeSources) {
       const feedUrl = source.feed_url!.trim()
@@ -1388,6 +1388,20 @@ Deno.serve(async (req: Request) => {
       }
 
       try {
+        // Arena Go 3.6.1: janela de idade individual da fonte (max_age_days).
+        // Fontes amadoras/escolares (CBDE, LINFA) publicam com pouca frequência
+        // e recebem janelas de 90–180 dias; fontes profissionais mantêm 7.
+        // A dedupe, a telemetria e o classificador editorial seguem intactos.
+        const sourceMaxAgeDays =
+          typeof (source as { max_age_days?: number | null }).max_age_days ===
+            "number" &&
+          (source as { max_age_days?: number | null }).max_age_days! > 0
+            ? (source as { max_age_days?: number | null }).max_age_days!
+            : maxAgeDays
+        const cutoffDate = new Date(
+          Date.now() - sourceMaxAgeDays * 24 * 60 * 60 * 1000,
+        )
+
         // Arena Go 3.6.4: fetch único via fetchFeedText — lê os BYTES do feed,
         // respeita o encoding declarado (ISO-8859-1 do UOL/Folha) e aplica
         // timeout próprio. O fetch duplicado anterior desperdiçava a resposta.

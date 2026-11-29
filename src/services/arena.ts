@@ -351,6 +351,9 @@ export const arenaService = {
       if (input.is_active !== undefined) payload.is_active = input.is_active
       if (input.auto_publish !== undefined)
         payload.auto_publish = input.auto_publish
+      // Arena Go 3.6.1: janela de idade por fonte (dias)
+      if (input.max_age_days !== undefined)
+        payload.max_age_days = input.max_age_days
 
       const { data, error } = await supabase
         .from("news_sources")

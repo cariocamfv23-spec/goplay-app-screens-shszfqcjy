@@ -23,6 +23,7 @@ import {
   type NewsIngestionRun,
   type IngestionRunReport,
   type NewsSource,
+  type NewsSourceRun,
 } from "@/services/arena"
 import { AdminArenaIndicators } from "@/components/admin/AdminArenaIndicators"
 import {
@@ -62,13 +63,15 @@ export function AdminArenaIngestionTab({
   const [savingFrequency, setSavingFrequency] = useState(false)
   const [updatingSourceId, setUpdatingSourceId] = useState<string | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
+  const [sourceRuns, setSourceRuns] = useState<NewsSourceRun[]>([])
 
   const loadData = useCallback(async () => {
     setLoading(true)
-    const [statusRes, runsRes, sourcesRes] = await Promise.all([
+    const [statusRes, runsRes, sourcesRes, sourceRunsRes] = await Promise.all([
       arenaService.getIngestionStatus(),
       arenaService.getIngestionRuns(20),
       arenaService.adminListSources(),
+      arenaService.getSourceRuns(200),
     ])
 
     if (statusRes.data) {
@@ -82,6 +85,10 @@ export function AdminArenaIngestionTab({
 
     if (sourcesRes.data) {
       setSources(sourcesRes.data)
+    }
+
+    if (sourceRunsRes.data) {
+      setSourceRuns(sourceRunsRes.data)
     }
 
     setLoading(false)
@@ -188,6 +195,33 @@ export function AdminArenaIngestionTab({
       ),
     )
     void loadData()
+  }
+
+  const handleUpdateMaxAge = async (source: NewsSource, val: string) => {
+    const days = parseInt(val, 10)
+    if (isNaN(days) || days <= 0) return
+    setUpdatingSourceId(source.id)
+    const { error } = await arenaService.adminUpdateSource(source.id, {
+      max_age_days: days,
+    })
+    setUpdatingSourceId(null)
+
+    if (error) {
+      toast({
+        title: "Erro ao salvar janela de idade",
+        description: error,
+        variant: "destructive",
+      })
+      return
+    }
+
+    toast({
+      title: "Janela de idade atualizada",
+      description: `${source.name}: itens até ${days} dias serão aceitos na ingestão.`,
+    })
+    setSources((prev) =>
+      prev.map((s) => (s.id === source.id ? { ...s, max_age_days: days } : s)),
+    )
   }
 
   const handleUpdateFrequency = async (val: string) => {
@@ -500,8 +534,13 @@ export function AdminArenaIngestionTab({
                   <tr className="border-b text-muted-foreground font-medium text-left">
                     <th className="py-2.5 px-3">Nome da Fonte</th>
                     <th className="py-2.5 px-3">Feed URL</th>
+                    <th className="py-2.5 px-3">Janela (dias)</th>
                     <th className="py-2.5 px-3">Última Coleta</th>
                     <th className="py-2.5 px-3 text-center">Status</th>
+                    <th className="py-2.5 px-3 text-center">Coletados</th>
+                    <th className="py-2.5 px-3 text-center">Importados</th>
+                    <th className="py-2.5 px-3 text-center">Duplicados</th>
+                    <th className="py-2.5 px-3 text-center">Erros</th>
                     <th className="py-2.5 px-3 text-center">Ativa</th>
                     <th className="py-2.5 px-3 text-center">Auto-Publicar</th>
                   </tr>
@@ -511,6 +550,10 @@ export function AdminArenaIngestionTab({
                     const isBusy = updatingSourceId === src.id
                     const isSuccess = src.last_status === "success"
                     const isError = src.last_status === "error"
+                    const lastRun = sourceRuns.find(
+                      (r) => r.source_name === src.name,
+                    )
+                    const maxAgeValue = String(src.max_age_days ?? 7)
 
                     return (
                       <tr
@@ -534,6 +577,29 @@ export function AdminArenaIngestionTab({
                           ) : (
                             "Sem URL"
                           )}
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <Select
+                            value={maxAgeValue}
+                            onValueChange={(v) => handleUpdateMaxAge(src, v)}
+                            disabled={isBusy}
+                          >
+                            <SelectTrigger
+                              className="w-[86px] h-8 text-xs"
+                              aria-label={`Janela de idade da fonte ${src.name}`}
+                            >
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="7">7 dias</SelectItem>
+                              <SelectItem value="15">15 dias</SelectItem>
+                              <SelectItem value="30">30 dias</SelectItem>
+                              <SelectItem value="60">60 dias</SelectItem>
+                              <SelectItem value="90">90 dias</SelectItem>
+                              <SelectItem value="120">120 dias</SelectItem>
+                              <SelectItem value="180">180 dias</SelectItem>
+                            </SelectContent>
+                          </Select>
                         </td>
                         <td className="py-2.5 px-3 text-muted-foreground whitespace-nowrap">
                           {formatDateTime(src.last_fetched_at)}
@@ -592,6 +658,22 @@ export function AdminArenaIngestionTab({
                               </span>
                             )}
                           </div>
+                        </td>
+                        <td className="py-2.5 px-3 text-center font-medium text-foreground">
+                          {lastRun?.items_found ?? "—"}
+                        </td>
+                        <td className="py-2.5 px-3 text-center font-medium text-emerald-600">
+                          {lastRun?.items_imported ?? "—"}
+                        </td>
+                        <td className="py-2.5 px-3 text-center font-medium text-amber-600">
+                          {lastRun?.items_ignored_duplicates ?? "—"}
+                        </td>
+                        <td className="py-2.5 px-3 text-center font-medium text-red-600">
+                          {lastRun?.error
+                            ? 1
+                            : lastRun?.status === "success"
+                              ? 0
+                              : "—"}
                         </td>
                       </tr>
                     )

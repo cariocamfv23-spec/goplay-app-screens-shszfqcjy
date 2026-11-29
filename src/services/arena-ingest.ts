@@ -396,6 +396,22 @@ export async function executeNewsIngestion(
           if (!isNaN(parsed.getTime())) pubDate = parsed.toISOString()
         }
 
+        // Arena Go 3.6.1: janela de idade POR FONTE (max_age_days, default 7).
+        // CBDE (desporto escolar) usa 90 dias e LINFA (futebol amador) 180 —
+        // publicam com pouca frequência e a janela global de 7 dias descartava
+        // tudo. Itens sem data confiável continuam sendo importados com a data
+        // de coleta, como já era; dedupe e classificação intactos.
+        const maxAgeDays =
+          typeof src.max_age_days === "number" && src.max_age_days > 0
+            ? src.max_age_days
+            : 7
+        const parsedItemDate = item.pubDate ? new Date(item.pubDate) : null
+        const itemDateValid = parsedItemDate && !isNaN(parsedItemDate.getTime())
+        const cutoff = Date.now() - maxAgeDays * 24 * 60 * 60 * 1000
+        if (itemDateValid && parsedItemDate!.getTime() < cutoff) {
+          continue
+        }
+
         const { data: ingestResult, error: ingestErr } = await supabase.rpc(
           "ingest_news_item",
           {

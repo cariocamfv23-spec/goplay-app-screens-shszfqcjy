@@ -51,6 +51,8 @@ export interface NewsSource {
   coverage_state?: string | null
   collection_method?: string | null
   update_frequency_hours?: number | null
+  // Arena Go 3.6.1: janela de idade (dias) do feed desta fonte.
+  max_age_days?: number | null
   created_at: string
   updated_at: string
 }
@@ -184,6 +186,7 @@ export interface NewsSourceInput {
   sport_categories?: string[]
   is_active?: boolean
   auto_publish?: boolean
+  max_age_days?: number | null
 }
 
 export const ARENA_CATEGORIES: NewsCategory[] = [

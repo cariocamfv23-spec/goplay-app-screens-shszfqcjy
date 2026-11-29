@@ -1192,6 +1192,8 @@ export type Database = {
           last_fetched_at: string | null
           last_status: string | null
           name: string
+          // formatter-proof
+          max_age_days: number
           source_type: string
           sport_categories: string[] | null
           update_frequency_hours: number
@@ -1213,6 +1215,7 @@ export type Database = {
           last_fetched_at?: string | null
           last_status?: string | null
           name: string
+          max_age_days?: number
           source_type?: string
           sport_categories?: string[] | null
           update_frequency_hours?: number
@@ -1233,6 +1236,7 @@ export type Database = {
           last_error?: string | null
           last_fetched_at?: string | null
           last_status?: string | null
+          max_age_days?: number
           name?: string
           source_type?: string
           sport_categories?: string[] | null
