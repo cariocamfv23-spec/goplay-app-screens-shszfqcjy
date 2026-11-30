@@ -21,7 +21,7 @@ import {
 import { ClassifiedNews } from "@/pages/arena/ClassifiedNews"
 import { ArticleDetail } from "@/pages/arena/ArticleDetail"
 import { ArenaBroadcastsSection } from "@/pages/arena/ArenaBroadcastsSection"
-import { ArenaCompetitionsSection } from "@/pages/arena/ArenaCompetitionsSection"
+import ArenaCompetitionsSection from "@/pages/arena/ArenaCompetitionsSection"
 import { cn } from "@/lib/utils"
 import { UNCLASSIFIED } from "@/types/arena-taxonomy"
 

@@ -1,9 +1,15 @@
-// v0.0.1436 — Arena Go 3.7 — fechamento: bump de versão para forçar rebuild
-//     do preview (rodada anterior commitou 0.0.1436 mas o rebuild abortou por
-//     timeout no pods-manager e o preview ficou servindo build antigo).
-//     Sem mudanças funcionais: 3.7 já comprovada na rodada anterior (aba
-//     Amateur consulta por área, contador = mesma query, 9 artigos Amateur
-//     publicados no banco, 8 competições de várzea com fonte/URL).
+// v0.0.1437 — Arena Go 3.7 — retomada: bump de versão para forçar rebuild do
+//     preview (0.0.1436 commitou mas o rebuild abortou por timeout). Sem
+//     mudanças funcionais: componente ArenaCompetitionDetail + rota
+//     /arena/competicao/:id confirmados no código, 9 artigos Amateur e 8
+//     competições de várzea comprovados no Supabase.
+// Histórico — v0.0.1436 — Arena Go 3.7 — fechamento: bump de versão para
+//     forçar rebuild do preview (rodada anterior commitou 0.0.1436 mas o
+//     rebuild abortou por timeout no pods-manager e o preview ficou servindo
+//     build antigo). Sem mudanças funcionais: 3.7 já comprovada na rodada
+//     anterior (aba Amateur consulta por área, contador = mesma query, 9
+//     artigos Amateur publicados no banco, 8 competições de várzea com
+//     fonte/URL).
 // Histórico — v0.0.1429 — Arena Go 3.6.1 — fechamento: bump de versão para
 //     forçar rebuild do preview (rodadas anteriores abortaram por timeout no
 //     pods-manager; 0.0.1428 commitado mas rebuild abortado). Sem mudanças
@@ -52,4 +58,4 @@
 //     auto_publish=true, classificação continua passando pelo editorial.
 // Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
 // use-store-cart-ui.ts.
-export const APP_VERSION: string = "v0.0.1436"
+export const APP_VERSION: string = "v0.0.1437"
