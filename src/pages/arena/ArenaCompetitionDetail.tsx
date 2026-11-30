@@ -5,6 +5,7 @@ import { Link, useParams } from "react-router-dom"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { supabase } from "@/lib/supabase/client"
 import type { ArenaCompetition } from "@/types/arena-competitions"
 import {
   CompetitionSituationBadge,
@@ -105,7 +106,7 @@ export default function ArenaCompetitionDetail() {
           </div>
           <div className="rounded-lg border p-3">
             <dt className="text-xs uppercase text-muted-foreground">Período</dt>
-            <dd>{competitionPeriodLabel(comp)}</dd>
+            <dd>{competitionPeriodLabel(comp) ?? competitionNA}</dd>
           </div>
           <div className="rounded-lg border p-3">
             <dt className="text-xs uppercase text-muted-foreground">

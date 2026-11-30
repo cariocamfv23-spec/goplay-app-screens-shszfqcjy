@@ -1,7 +1,14 @@
 // Painel admin: gerenciar competições amadoras (criar/editar/validar) + indicadores reais.
 // Nenhum dado fictício: situação e datas só são salvas se houver fonte informada.
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Trophy, RefreshCw, Plus, Pencil, ShieldCheck } from "lucide-react"
+import {
+  Trophy,
+  RefreshCw,
+  Plus,
+  Pencil,
+  ShieldCheck,
+  ExternalLink,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
@@ -118,7 +125,7 @@ export function AdminArenaCompetitions() {
       end_date: c.end_date ?? "",
       situation: c.situation,
       description: c.description ?? "",
-      regulations_url: c.regulations_url ?? "",
+      regulation_url: c.regulation_url ?? "",
       official_url: c.official_url ?? "",
       source_name: c.source_name ?? "",
       source_url: c.source_url ?? "",
@@ -285,6 +292,18 @@ export function AdminArenaCompetitions() {
                   >
                     <Pencil className="w-4 h-4" />
                   </Button>
+                  {c.source_url ? (
+                    <Button variant="outline" size="sm" asChild>
+                      <a
+                        href={c.source_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Abrir fonte de ${c.name}`}
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                      </a>
+                    </Button>
+                  ) : null}
                 </div>
               </CardContent>
             </Card>

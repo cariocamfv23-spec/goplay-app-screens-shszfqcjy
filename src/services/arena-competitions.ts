@@ -5,7 +5,32 @@ import type {
   ArenaCompetition,
   ArenaCompetitionFilters,
   ArenaCompetitionInput,
+  ArenaCompetitionSituation,
 } from "@/types/arena-competitions"
+
+/** Parâmetros do upsert — interface nomeada (tipos inline de 1 linha quebram tsc após o formatter). */
+export interface ArenaCompetitionUpsertValues {
+  name: string
+  city?: string | null
+  sport?: string
+  organizer?: string | null
+  description?: string | null
+  situation?: string
+  source_name?: string | null
+  source_url?: string | null
+  official_url?: string | null
+  verified?: boolean
+}
+
+// Lista canônica de situações (usada pelo painel admin e pelos filtros).
+export const ARENA_COMPETITION_SITUATIONS: readonly ArenaCompetitionSituation[] =
+  [
+    "Em andamento",
+    "Inscrições abertas",
+    "Programada",
+    "Encerrada",
+    "Suspensa",
+  ] as const
 
 function errMessage(err: unknown): string {
   if (typeof err === "string") return err
@@ -106,9 +131,10 @@ export const arenaCompetitionsService = {
   },
 
   /** Upsert com dedupe por nome normalizado + cidade (variação de nome não cria duplicata). */
-  async upsert(
-    values: Partial<ArenaCompetition> & { name: string city?: string | null },
-  ): Promise<{ data: ArenaCompetition | null error: string | null }> {
+  async upsert(values: ArenaCompetitionUpsertValues): Promise<{
+    data: ArenaCompetition | null
+    error: string | null
+  }> {
     try {
       const payload = {
         ...values,
