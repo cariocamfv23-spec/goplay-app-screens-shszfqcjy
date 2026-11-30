@@ -1,4 +1,9 @@
-// v0.0.1422 — Arena Go 3.6.1 — Janela Inteligente por Fonte (execução real):
+// v0.0.1428 — Arena Go 3.6.1 — fechamento: bump de versão para forçar rebuild
+//     do preview (rodadas anteriores abortaram por timeout, preview podia
+//     estar servindo build antigo). Sem mudanças funcionais: 0.0.1427 está
+//     comprovado no Supabase (16 artigos CBDE/LINFA publicados, dedupe
+//     intacto, janelas por fonte CBDE=90d/LINFA=180d/demais=7d).
+// Histórico — v0.0.1422 — Arena Go 3.6.1 — Janela Inteligente por Fonte (execução real):
 // (1) janelas de idade configuradas em news_sources.max_age_days:
 //     CBDE=90, LINFA=180 (frequência real de publicação), profissionais=7;
 // (2) ingest-news executado: CBDE 10 artigos e LINFA 6 importados com as
@@ -40,4 +45,4 @@
 //     auto_publish=true, classificação continua passando pelo editorial.
 // Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
 // use-store-cart-ui.ts.
-export const APP_VERSION: string = "v0.0.1422"
+export const APP_VERSION: string = "v0.0.1428"
