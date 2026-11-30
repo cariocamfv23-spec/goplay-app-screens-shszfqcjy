@@ -17,6 +17,7 @@ import {
   Eye,
   AlertCircle,
   Activity,
+  Trophy,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -41,6 +42,7 @@ import {
 } from "@/components/ui/select"
 import { useToast } from "@/hooks/use-toast"
 import { AdminArenaIngestionTab } from "./AdminArenaIngestionTab"
+import { AdminArenaCompetitions } from "./AdminArenaCompetitions"
 import {
   arenaService,
   ARENA_CATEGORIES,
@@ -60,7 +62,7 @@ import {
 export function AdminArenaManager() {
   const { toast } = useToast()
   const [activeTab, setActiveTab] =
-    useState<"articles" | "sources" | "ingestion">("articles")
+    useState<"articles" | "sources" | "ingestion" | "competitions">("articles")
   const [loading, setLoading] = useState(true)
 
   // Artigos
@@ -548,10 +550,12 @@ export function AdminArenaManager() {
       <Tabs
         value={activeTab}
         onValueChange={(v) =>
-          setActiveTab(v as "articles" | "sources" | "ingestion")
+          setActiveTab(
+            v as "articles" | "sources" | "ingestion" | "competitions",
+          )
         }
       >
-        <TabsList className="grid grid-cols-3 max-w-lg">
+        <TabsList className="grid grid-cols-4 max-w-2xl">
           <TabsTrigger value="articles" className="gap-2">
             <Newspaper className="w-4 h-4" />
             Notícias ({articles.length})
@@ -566,6 +570,10 @@ export function AdminArenaManager() {
           >
             <Activity className="w-4 h-4" />
             Ingestão Automática
+          </TabsTrigger>
+          <TabsTrigger value="competitions" className="gap-2">
+            <Trophy className="w-4 h-4" />
+            Competições
           </TabsTrigger>
         </TabsList>
 
@@ -958,6 +966,13 @@ export function AdminArenaManager() {
         {/* ================================================================== */}
         <TabsContent value="ingestion" className="mt-4">
           <AdminArenaIngestionTab onIngestionComplete={loadAll} />
+        </TabsContent>
+
+        {/* ================================================================== */}
+        {/* ABA COMPETIÇÕES AMADORAS */}
+        {/* ================================================================== */}
+        <TabsContent value="competitions" className="mt-4">
+          <AdminArenaCompetitions />
         </TabsContent>
       </Tabs>
 

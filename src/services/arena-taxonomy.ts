@@ -105,6 +105,38 @@ export const arenaTaxonomyService = {
    * Filtros só são aplicados quando o valor foi de fato informado pela fonte
    * ("A classificar" / "Não informado" nunca entram em nenhuma faceta).
    */
+  /**
+   * Contagem real por área editorial (World/Amateur) — MESMA consulta e
+   * MESMOS critérios de getClassifiedArticles (status published), para o
+   * indicador da aba nunca divergir dos resultados exibidos.
+   */
+  async getAreaCounts(): Promise<{
+    data: Record<"World" | "Amateur", number>
+    error: string | null
+  }> {
+    try {
+      const { data, error } = await supabase
+        .from("news_articles")
+        .select("area")
+        .eq("status", "published")
+        .in("area", ["World", "Amateur"])
+      if (error)
+        return { data: { World: 0, Amateur: 0 }, error: errMessage(error) }
+      const counts: Record<"World" | "Amateur", number> = {
+        World: 0,
+        Amateur: 0,
+      }
+      for (const raw of data || []) {
+        const area = (raw as { area?: string | null }).area
+        if (area === "World") counts.World++
+        else if (area === "Amateur") counts.Amateur++
+      }
+      return { data: counts, error: null }
+    } catch (err) {
+      return { data: { World: 0, Amateur: 0 }, error: errMessage(err) }
+    }
+  },
+
   async getClassifiedArticles(filters?: {
     area?: string
     sport?: string
@@ -173,7 +205,16 @@ export const arenaTaxonomyService = {
         )
       }
 
-      const { data, error } = await query.limit(filters?.limit ?? 60)
+      // 3.7 — causa raiz da aba Amateur vazia: um limit GLOBAL de 60 por
+      // recência deixava os artigos Amateur (mais antigos) fora do payload
+      // antes de qualquer filtro de área. O limit agora é POR ÁREA: quando a
+      // chamada especifica area, ele se aplica dentro dela (World 120 /
+      // Amateur 120 no portal); sem area, usa o valor pedido.
+      const perAreaLimit =
+        filters?.area && filters.area !== "all"
+          ? (filters?.limit ?? 120)
+          : (filters?.limit ?? 60)
+      const { data, error } = await query.limit(perAreaLimit)
       if (error) return { data: [], error: errMessage(error) }
       return { data: (data || []) as unknown as NewsArticle[], error: null }
     } catch (err) {

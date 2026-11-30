@@ -36,6 +36,11 @@ export default function ArenaGo() {
 
   // Estado real do Supabase
   const [articles, setArticles] = useState<NewsArticle[]>([])
+  const [areaCounts, setAreaCounts] =
+    useState<Record<"World" | "Amateur", number>>({
+      World: 0,
+      Amateur: 0,
+    })
   const [sports, setSports] = useState<ArenaSport[]>([])
   const [broadcasts, setBroadcasts] = useState<ArenaBroadcast[]>([])
   const [broadcastsLoading, setBroadcastsLoading] = useState(true)
@@ -48,16 +53,39 @@ export default function ArenaGo() {
   const loadPortal = useCallback(async () => {
     setLoading(true)
     setError(null)
-    const [articlesRes, sportsRes, facetsRes] = await Promise.all([
-      arenaTaxonomyService.getClassifiedArticles(),
-      arenaService.getSports(),
-      arenaTaxonomyService.getFacetOptions(),
-    ])
-    if (articlesRes.error) setError(articlesRes.error)
+    // 3.7 — cada área busca seus artigos com consulta PRÓPRIA (limit por área),
+    // e o indicador da aba usa getAreaCounts: MESMA consulta/critério dos
+    // resultados exibidos (status published), nunca um número decorativo.
+    const [worldRes, amateurRes, countsRes, sportsRes, facetsRes] =
+      await Promise.all([
+        arenaTaxonomyService.getClassifiedArticles({
+          area: "World",
+          limit: 120,
+        }),
+        arenaTaxonomyService.getClassifiedArticles({
+          area: "Amateur",
+          limit: 120,
+        }),
+        arenaTaxonomyService.getAreaCounts(),
+        arenaService.getSports(),
+        arenaTaxonomyService.getFacetOptions(),
+      ])
+    const merged = [...worldRes.data, ...amateurRes.data]
+    const firstError = worldRes.error || amateurRes.error || countsRes.error
+    if (firstError) setError(firstError)
     else {
-      setArticles(articlesRes.data)
+      setArticles(merged)
       setLastRefreshedAt(new Date())
     }
+    // Indicador da aba = resultado da MESMA consulta de listagem (published);
+    // se a contagem falhou, cai no total mesclado em vez de exibir 0 falso.
+    setAreaCounts(
+      countsRes.data ?? {
+        World: worldRes.data.length,
+        Amateur: amateurRes.data.length,
+      },
+    )
+    if (countsRes.error) console.warn("[arena] areaCounts:", countsRes.error)
     if (sportsRes.data.length > 0) setSports(sportsRes.data)
     // Sempre normaliza: garante que nenhum campo do FacetOptions fique undefined
     // (correção do crash "facets.sports is not iterable").
@@ -90,19 +118,9 @@ export default function ArenaGo() {
     })
   }, [articles, area])
 
-  // Contagem real por área (dados do banco) para os cartões de acesso rápido.
-  const areaCounts = useMemo(() => {
-    const counts: Record<"World" | "Amateur", number> = {
-      World: 0,
-      Amateur: 0,
-    }
-    for (const a of articles) {
-      const x = a as unknown as { area?: string | null }
-      if (x.area === "World") counts.World++
-      else if (x.area === "Amateur") counts.Amateur++
-    }
-    return counts
-  }, [articles])
+  // 3.7: a contagem por área vem de getAreaCounts (mesma consulta da listagem,
+  // definida em loadPortal) — o useMemo antigo que contava só o payload mesclado
+  // foi removido para que o indicador nunca divergir dos resultados exibidos.
 
   const areaArticles = useMemo(() => {
     const q = search.toLowerCase().trim()
@@ -239,6 +257,8 @@ export default function ArenaGo() {
           onOpenArticle={(a) => setSelectedArticleId(a.id)}
           onRetry={loadPortal}
         />
+
+        {area === "Amateur" && <ArenaCompetitionsSection />}
 
         <ArenaBroadcastsSection
           broadcasts={broadcasts}
