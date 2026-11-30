@@ -1,4 +1,9 @@
 // Arena Go 3.7 — seção de competições amadoras reais na aba Amateur.
+// 3.7.1: os cards vivem na aba Amateur, que tem FUNDO CLARO
+// (bg-gradient sky-50/white/emerald-50) — os estilos antigos (text-white,
+// text-zinc-400 sobre bg-white/5) deixavam os títulos quase invisíveis
+// (screenshots A54). Agora: texto escuro no tema claro, mantendo a identidade
+// Roxo Serenity / Dourado Soft nas bordas, selos e acentos.
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { Loader2 } from "lucide-react"
@@ -19,13 +24,15 @@ export function competitionFmtDate(value: string): string {
   }
 }
 
+// Badges de situação: fundo translúcido + texto ESCURO da mesma matiz —
+// legíveis sobre fundo claro (antes: text-*-300 quase invisível).
 const SITUATION_STYLE: Record<string, string> = {
-  "Em andamento": "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  "Inscrições abertas": "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  Programada: "bg-sky-500/15 text-sky-300 border-sky-500/30",
-  Encerrada: "bg-zinc-500/15 text-zinc-300 border-zinc-500/30",
-  Suspensa: "bg-rose-500/15 text-rose-300 border-rose-500/30",
-  "A confirmar": "bg-purple-500/15 text-purple-300 border-purple-500/30",
+  "Em andamento": "bg-emerald-100 text-emerald-800 border-emerald-600/30",
+  "Inscrições abertas": "bg-amber-100 text-amber-800 border-amber-600/30",
+  Programada: "bg-sky-100 text-sky-800 border-sky-600/30",
+  Encerrada: "bg-zinc-200 text-zinc-700 border-zinc-500/30",
+  Suspensa: "bg-rose-100 text-rose-800 border-rose-600/30",
+  "A confirmar": "bg-purple-100 text-purple-800 border-purple-600/30",
 }
 
 export function CompetitionSituationBadge({
@@ -36,9 +43,9 @@ export function CompetitionSituationBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+        "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide",
         SITUATION_STYLE[situation] ??
-          "bg-zinc-500/15 text-zinc-300 border-zinc-500/30",
+          "bg-zinc-200 text-zinc-700 border-zinc-500/30",
       )}
     >
       {situation}
@@ -63,37 +70,39 @@ function CompetitionCard({ competition }: { competition: ArenaCompetition }) {
   return (
     <Link
       to={`/arena/competicao/${competition.id}`}
-      className="group block rounded-2xl border border-purple-500/20 bg-white/5 p-4 transition-colors hover:border-purple-400/40 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-400"
+      className="group block rounded-2xl border border-purple-600/25 bg-white/90 p-4 shadow-sm transition-colors hover:border-purple-500/50 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-500"
     >
       <div className="flex items-start justify-between gap-2">
-        <h4 className="text-sm font-bold text-white leading-snug group-hover:text-purple-200">
+        <h4 className="text-sm font-bold text-purple-950 leading-snug group-hover:text-purple-800">
           {competition.name}
         </h4>
         <CompetitionSituationBadge situation={competition.situation} />
       </div>
-      <p className="mt-1 text-xs text-zinc-400">
+      <p className="mt-1 text-xs font-medium text-emerald-950/70">
         {[competition.sport, competition.city, competition.region]
           .filter(Boolean)
           .join(" · ")}
       </p>
       {competition.organizer && (
-        <p className="mt-0.5 text-xs text-zinc-500">
+        <p className="mt-0.5 text-xs text-emerald-950/50">
           Org.: {competition.organizer}
         </p>
       )}
       <div className="mt-2 flex items-center justify-between gap-2 text-[11px]">
         {period ? (
-          <span className="text-zinc-400">{period}</span>
+          <span className="font-medium text-emerald-950/60">{period}</span>
         ) : (
-          <span className="text-zinc-600">Período ainda não informado</span>
+          <span className="text-emerald-950/40">
+            Período ainda não informado
+          </span>
         )}
         {competition.source_url && (
-          <span className="text-purple-300 underline decoration-purple-400/40">
+          <span className="font-semibold text-purple-700 underline decoration-purple-500/40">
             fonte
           </span>
         )}
       </div>
-      <p className="mt-1 truncate text-[10px] text-zinc-600">
+      <p className="mt-1 truncate text-[10px] text-emerald-950/40">
         Fonte: {competition.source_name ?? "—"}
       </p>
     </Link>
@@ -105,13 +114,13 @@ function CompetitionRow({ competition }: { competition: ArenaCompetition }) {
     <li>
       <Link
         to={`/arena/competicao/${competition.id}`}
-        className="flex items-center justify-between gap-3 rounded-xl border border-white/5 bg-white/5 px-3 py-2 hover:border-purple-400/30 hover:bg-white/10"
+        className="flex items-center justify-between gap-3 rounded-xl border border-purple-600/15 bg-white/80 px-3 py-2 shadow-sm transition-colors hover:border-purple-500/40 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-500"
       >
         <div className="min-w-0">
-          <p className="truncate text-xs font-semibold text-white">
+          <p className="truncate text-xs font-bold text-purple-950">
             {competition.name}
           </p>
-          <p className="truncate text-[11px] text-zinc-500">
+          <p className="truncate text-[11px] font-medium text-emerald-950/60">
             {[competition.city, competition.region]
               .filter(Boolean)
               .join(" · ") || "—"}
@@ -149,7 +158,7 @@ export default function ArenaCompetitionsSection() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-8 text-zinc-400">
+      <div className="flex items-center justify-center py-8 text-purple-700">
         <Loader2 className="h-5 w-5 animate-spin" />
       </div>
     )
@@ -178,7 +187,7 @@ export default function ArenaCompetitionsSection() {
       <section aria-labelledby="competicoes-destaque">
         <h3
           id="competicoes-destaque"
-          className="mb-3 text-xs font-bold uppercase tracking-widest text-purple-300"
+          className="mb-3 text-xs font-bold uppercase tracking-widest text-purple-700"
         >
           Competições em destaque
         </h3>
@@ -192,7 +201,7 @@ export default function ArenaCompetitionsSection() {
       <section aria-labelledby="varzea-destaque">
         <h3
           id="varzea-destaque"
-          className="mb-3 text-xs font-bold uppercase tracking-widest text-amber-300"
+          className="mb-3 text-xs font-bold uppercase tracking-widest text-amber-600"
         >
           Várzea em destaque
         </h3>
@@ -206,14 +215,14 @@ export default function ArenaCompetitionsSection() {
       <section aria-labelledby="competicoes-regiao">
         <h3
           id="competicoes-regiao"
-          className="mb-3 text-xs font-bold uppercase tracking-widest text-sky-300"
+          className="mb-3 text-xs font-bold uppercase tracking-widest text-sky-700"
         >
           Campeonatos da sua região
         </h3>
         <div className="space-y-4">
           {[...byRegion.entries()].map(([city, list]) => (
             <div key={city}>
-              <p className="mb-1.5 text-[11px] font-semibold uppercase text-zinc-400">
+              <p className="mb-1.5 text-[11px] font-bold uppercase text-emerald-950/60">
                 {city}
               </p>
               <ul className="space-y-2">

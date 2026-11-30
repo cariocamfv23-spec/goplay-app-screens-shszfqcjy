@@ -14,6 +14,7 @@ import {
 import { NewsIcon } from "@/components/arena/ArenaIcons"
 import { UNCLASSIFIED, GENDER_NOT_INFORMED } from "@/types/arena-taxonomy"
 import type { NewsArticle } from "@/types/arena"
+import { cleanSummary } from "./summary-sanitize"
 
 function formatRelativeTime(dateStr?: string | null): string {
   if (!dateStr) return "Publicado recentemente"
@@ -171,14 +172,12 @@ export function ArticleDetail({
             {article.title}
           </h1>
 
-          {article.summary &&
-            article.summary !== "null" &&
-            article.summary !== "undefined" &&
-            article.summary.trim() !== "" && (
-              <p className="text-lg text-muted-foreground leading-relaxed font-medium">
-                {article.summary}
-              </p>
-            )}
+          {/* Resumo sanitizado — nunca renderiza tags/HTML cru; omitido se vazio */}
+          {cleanSummary(article).hasText && (
+            <p className="text-lg text-muted-foreground leading-relaxed font-medium">
+              {cleanSummary(article).text}
+            </p>
+          )}
         </div>
 
         {/* Metadados e Direitos Autorais */}
@@ -272,7 +271,11 @@ export function ArticleDetail({
           </div>
         ) : (
           <div className="text-foreground/90 leading-relaxed text-base space-y-4 mt-6">
-            <p className="leading-relaxed">{article.summary}</p>
+            <p className="leading-relaxed">
+              {cleanSummary(article).hasText
+                ? cleanSummary(article).text
+                : "Leia a matéria completa na fonte original."}
+            </p>
           </div>
         )}
 

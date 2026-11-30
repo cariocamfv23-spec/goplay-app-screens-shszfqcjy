@@ -24,6 +24,7 @@ import { UNCLASSIFIED, GENDER_NOT_INFORMED } from "@/types/arena-taxonomy"
 import type { NewsArticle } from "@/types/arena"
 import { cn } from "@/lib/utils"
 import type { ClassifiedNewsArticle } from "./classification-utils"
+import { cleanSummary } from "./summary-sanitize"
 
 export interface ClassifiedNewsProps {
   area: "World" | "Amateur" | "Unclassified"
@@ -297,11 +298,12 @@ function ArticleCard({
             {article.title}
           </h3>
 
-          {/* Resumo ausente ("null"/undefined/vazio) simplesmente não renderiza a linha. */}
-          {article.summary &&
-            article.summary !== "null" &&
-            article.summary !== "undefined" &&
-            article.summary.trim() !== "" && (
+          {/* Resumo sanitizado: nunca renderiza tags/HTML cru (ex.: LINFA).
+              Quando nada legível sobra, a linha simplesmente não renderiza. */}
+          {(() => {
+            const summary = cleanSummary(article)
+            if (!summary.hasText) return null
+            return (
               <p
                 className={cn(
                   "text-sm leading-relaxed",
@@ -309,9 +311,10 @@ function ArticleCard({
                   featured ? "line-clamp-3" : "line-clamp-2",
                 )}
               >
-                {article.summary}
+                {summary.text}
               </p>
-            )}
+            )
+          })()}
 
           <div className="mt-auto space-y-2.5 pt-1">
             <ClassificationChips article={article} tone={tone} />
