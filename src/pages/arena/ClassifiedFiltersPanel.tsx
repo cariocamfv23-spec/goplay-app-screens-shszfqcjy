@@ -62,7 +62,7 @@ function safeFacets(facets?: FacetOptions | null): FacetOptions {
 }
 
 export interface ClassifiedFiltersPanelProps {
-  area: "World" | "Amateur"
+  area: "World" | "Amateur" | "Unclassified"
   sports: SportOption[]
   facets: FacetOptions
   filters: ClassifiedFiltersState
@@ -244,7 +244,7 @@ export function ClassifiedFiltersPanel({
   onChange,
   onClear,
 }: ClassifiedFiltersPanelProps) {
-  const tone = area === "World" ? "world" : "amateur"
+  const tone = area === "Amateur" ? "amateur" : "world"
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [sportTerm, setSportTerm] = useState("")
   // Facets normalizados: mesmo que um pai passe objeto incompleto, nenhum
@@ -416,6 +416,7 @@ export function ClassifiedFiltersPanel({
             { value: "all", label: "Todas as áreas" },
             { value: "World", label: "World" },
             { value: "Amateur", label: "Amateur" },
+            { value: "Unclassified", label: "A classificar" },
           ]}
           onChange={(value) => setFilter("area", value)}
           tone={tone}

@@ -26,7 +26,7 @@ import { cn } from "@/lib/utils"
 import type { ClassifiedNewsArticle } from "./classification-utils"
 
 export interface ClassifiedNewsProps {
-  area: "World" | "Amateur"
+  area: "World" | "Amateur" | "Unclassified"
   articles: NewsArticle[]
   loading: boolean
   error: string | null
@@ -37,11 +37,15 @@ export interface ClassifiedNewsProps {
 const WORLD_GLYPH = WorldIcon
 const AMATEUR_GLYPH = AmateurIcon
 
-function areaAreaGlyph(area: "World" | "Amateur") {
-  return area === "World" ? WORLD_GLYPH : AMATEUR_GLYPH
+type NewsArea = "World" | "Amateur" | "Unclassified"
+
+function areaAreaGlyph(area: NewsArea) {
+  if (area === "World") return WORLD_GLYPH
+  if (area === "Amateur") return AMATEUR_GLYPH
+  return Newspaper
 }
 
-function AreaBadge({ area }: { area: "World" | "Amateur" }) {
+function AreaBadge({ area }: { area: NewsArea }) {
   const Glyph = areaAreaGlyph(area)
   return (
     <Badge
@@ -49,11 +53,13 @@ function AreaBadge({ area }: { area: "World" | "Amateur" }) {
         "gap-1 border-none text-[11px] font-bold uppercase tracking-wider shadow-sm",
         area === "World"
           ? "bg-gradient-to-r from-violet-600 to-purple-700 text-white"
-          : "bg-gradient-to-r from-sky-500 to-emerald-500 text-white",
+          : area === "Amateur"
+            ? "bg-gradient-to-r from-sky-500 to-emerald-500 text-white"
+            : "bg-slate-600 text-white",
       )}
     >
       <Glyph className="w-3 h-3" aria-hidden="true" />
-      {area}
+      {area === "Unclassified" ? "A classificar" : area}
     </Badge>
   )
 }
@@ -164,11 +170,11 @@ function ArticleCard({
   onOpen,
 }: {
   article: ClassifiedNewsArticle
-  area: "World" | "Amateur"
+  area: NewsArea
   featured: boolean
   onOpen: () => void
 }) {
-  const tone = area === "World" ? "world" : "amateur"
+  const tone = area === "Amateur" ? "amateur" : "world"
 
   return (
     <article
@@ -403,7 +409,7 @@ export function ClassifiedNews({
   onOpenArticle,
   onRetry,
 }: ClassifiedNewsProps) {
-  const tone = area === "World" ? "world" : "amateur"
+  const tone = area === "Amateur" ? "amateur" : "world"
 
   const { featured, rest } = useMemo(() => {
     const withTime = articles.map((article) => {

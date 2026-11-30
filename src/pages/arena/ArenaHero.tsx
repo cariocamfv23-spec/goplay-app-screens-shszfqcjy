@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { AmateurIcon, WorldIcon } from "@/components/arena/ArenaCategoryIcons"
 
-export type ArenaTabArea = "World" | "Amateur"
+export type ArenaTabArea = "World" | "Amateur" | "Unclassified"
 
 export interface ArenaHeroProps {
   activeArea: ArenaTabArea
@@ -19,6 +19,7 @@ export interface ArenaHeroProps {
   onRefresh: () => void
   worldCount?: number
   amateurCount?: number
+  unclassifiedCount?: number
 }
 
 function RefreshGlyph({ spinning }: { spinning: boolean }) {
@@ -43,6 +44,26 @@ function focusRingOf(isWorld: boolean): string {
   return isWorld
     ? "focus-visible:ring-amber-300/70 focus-visible:ring-offset-[#17102b]"
     : "focus-visible:ring-purple-500/60 focus-visible:ring-offset-white"
+}
+
+function NewspaperGlyph() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="w-4 h-4"
+      aria-hidden="true"
+    >
+      <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
+      <path d="M18 14h-8" />
+      <path d="M15 18h-5" />
+      <path d="M10 6h8v4h-8V6Z" />
+    </svg>
+  )
 }
 
 function SearchGlyph() {
@@ -203,7 +224,7 @@ export function ArenaHero({
         <div
           role="tablist"
           aria-label="Áreas editoriais da Arena Go"
-          className="mt-4 grid grid-cols-2 gap-2"
+          className="mt-4 grid grid-cols-3 gap-2"
         >
           {([
             {
@@ -243,6 +264,25 @@ export function ArenaHero({
                 : "bg-purple-500/10 text-purple-700",
               labelStyle: isWorld ? "text-white" : "text-purple-950",
             },
+            {
+              key: "Unclassified" as const,
+              label: "A classificar",
+              Icon: NewspaperGlyph,
+              count: unclassifiedCount,
+              active: isWorld
+                ? "border-white/40 bg-white/10 shadow-[0_8px_24px_-12px_rgba(255,255,255,0.3)]"
+                : "border-slate-400/60 bg-slate-100 shadow-[0_8px_24px_-12px_rgba(100,116,139,0.4)]",
+              idle: isWorld
+                ? "border-white/10 bg-white/[0.05] hover:bg-white/[0.09]"
+                : "border-emerald-900/10 bg-white/70 hover:bg-white",
+              iconWrap: isWorld
+                ? "bg-white/10 text-zinc-300"
+                : "bg-slate-500/10 text-slate-600",
+              countStyle: isWorld
+                ? "bg-white/10 text-zinc-300"
+                : "bg-slate-500/10 text-slate-600",
+              labelStyle: isWorld ? "text-white" : "text-purple-950",
+            },
           ] as const).map(
             ({
               key,
@@ -265,7 +305,9 @@ export function ArenaHero({
                   aria-label={`${label} — ${
                     key === "World"
                       ? "competição, elite e cenário mundial"
-                      : "várzea, comunidade e quem faz acontecer"
+                      : key === "Amateur"
+                        ? "várzea, comunidade e quem faz acontecer"
+                        : "artigos aguardando classificação editorial"
                   }`}
                   onClick={() => onAreaChange(key)}
                   className={cn(

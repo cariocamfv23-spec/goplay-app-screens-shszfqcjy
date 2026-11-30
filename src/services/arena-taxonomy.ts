@@ -111,29 +111,63 @@ export const arenaTaxonomyService = {
    * indicador da aba nunca divergir dos resultados exibidos.
    */
   async getAreaCounts(): Promise<{
-    data: Record<"World" | "Amateur", number>
+    data: Record<"World" | "Amateur" | "Unclassified", number>
     error: string | null
   }> {
     try {
+      // 3.7-B: contagem inclui a área "Unclassified" (artigos published sem
+      // área), espelhando as TRÊS abas do portal — mesma consulta/critério.
       const { data, error } = await supabase
         .from("news_articles")
         .select("area")
         .eq("status", "published")
-        .in("area", ["World", "Amateur"])
       if (error)
-        return { data: { World: 0, Amateur: 0 }, error: errMessage(error) }
-      const counts: Record<"World" | "Amateur", number> = {
+        return {
+          data: { World: 0, Amateur: 0, Unclassified: 0 },
+          error: errMessage(error),
+        }
+      const counts: Record<"World" | "Amateur" | "Unclassified", number> = {
         World: 0,
         Amateur: 0,
+        Unclassified: 0,
       }
       for (const raw of data || []) {
         const area = (raw as { area?: string | null }).area
         if (area === "World") counts.World++
         else if (area === "Amateur") counts.Amateur++
+        else counts.Unclassified++
       }
       return { data: counts, error: null }
     } catch (err) {
-      return { data: { World: 0, Amateur: 0 }, error: errMessage(err) }
+      return {
+        data: { World: 0, Amateur: 0, Unclassified: 0 },
+        error: errMessage(err),
+      }
+    }
+  },
+
+  /**
+   * 3.7-B: artigos publicados SEM classificação de área (nem World nem
+   * Amateur) — a terceira aba "A classificar" do portal. Mesmos critérios
+   * de getClassifiedArticles (status published, ordenação por published_at).
+   */
+  async getUnclassifiedArticles(filters?: { limit?: number }): Promise<{
+    data: NewsArticle[]
+    error: string | null
+  }> {
+    try {
+      const { data, error } = await supabase
+        .from("news_articles")
+        .select("*")
+        .eq("status", "published")
+        .not("area", "in", '("World","Amateur")')
+        .order("published_at", { ascending: false, nullsFirst: false })
+        .order("created_at", { ascending: false })
+        .limit(filters?.limit ?? 120)
+      if (error) return { data: [], error: errMessage(error) }
+      return { data: (data || []) as unknown as NewsArticle[], error: null }
+    } catch (err) {
+      return { data: [], error: errMessage(err) }
     }
   },
 

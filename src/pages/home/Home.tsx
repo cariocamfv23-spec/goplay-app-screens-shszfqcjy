@@ -59,6 +59,7 @@ import { NostalgiaStudio } from "@/components/NostalgiaStudio"
 import { Replay3DWizardDialog } from "@/components/Replay3DWizardDialog"
 import { Replay3DIcon } from "@/components/icons/Replay3DIcon"
 import { DepthContainer } from "@/components/DepthContainer"
+import { ArenaHighlights } from "@/pages/home/ArenaHighlights"
 
 function PostCardSkeleton() {
   return (
@@ -537,6 +538,9 @@ export default function Home() {
         className="mt-10 pt-8 pb-4 border-t border-border/50 bg-gradient-to-b from-secondary/20 via-background to-background"
       >
         <div className="px-5">
+          {/* Destaques da Arena Go — artigos reais publicados (news_articles) */}
+          <ArenaHighlights />
+
           {/* Section Header */}
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-2.5">

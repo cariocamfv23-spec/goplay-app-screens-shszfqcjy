@@ -1,7 +1,9 @@
-// Arena Go — portal editorial (rota /arena). Etapa 3.5-C "Arena Go Global".
-// Orquestrador enxuto: abas World/Amateur com classificação editorial real
-// (arena-taxonomy), Onde Assistir (arena_broadcasts) e detalhe do artigo.
+// Arena Go — portal editorial (rota /arena). Etapa 3.7-B: abas World / Amateur
+// / "A classificar" refletindo a taxonomia REAL do banco (454 publicadas =
+// 298 World + 9 Amateur + 147 sem área), janela por fonte correta e detalhe
+// do artigo (inclusive via deep-link ?article=, usado pelos destaques da home).
 import { useState, useMemo, useEffect, useCallback } from "react"
+import { useSearchParams } from "react-router-dom"
 import { arenaService } from "@/services/arena"
 import { arenaTaxonomyService } from "@/services/arena-taxonomy"
 import type { NewsArticle, ArenaSport, ArenaBroadcast } from "@/types/arena"
@@ -19,13 +21,17 @@ import {
 import { ClassifiedNews } from "@/pages/arena/ClassifiedNews"
 import { ArticleDetail } from "@/pages/arena/ArticleDetail"
 import { ArenaBroadcastsSection } from "@/pages/arena/ArenaBroadcastsSection"
+import { ArenaCompetitionsSection } from "@/pages/arena/ArenaCompetitionsSection"
 import { cn } from "@/lib/utils"
 import { UNCLASSIFIED } from "@/types/arena-taxonomy"
 
 const ALL = "all"
 
+export type ArenaArea = "World" | "Amateur" | "Unclassified"
+
 export default function ArenaGo() {
-  const [area, setArea] = useState<"World" | "Amateur">("World")
+  const [area, setArea] = useState<ArenaArea>("World")
+  const [searchParams, setSearchParams] = useSearchParams()
   const [search, setSearch] = useState("")
   const [filters, setFilters] = useState<ClassifiedFiltersState>(
     EMPTY_CLASSIFIED_FILTERS,
@@ -36,11 +42,11 @@ export default function ArenaGo() {
 
   // Estado real do Supabase
   const [articles, setArticles] = useState<NewsArticle[]>([])
-  const [areaCounts, setAreaCounts] =
-    useState<Record<"World" | "Amateur", number>>({
-      World: 0,
-      Amateur: 0,
-    })
+  const [areaCounts, setAreaCounts] = useState<Record<ArenaArea, number>>({
+    World: 0,
+    Amateur: 0,
+    Unclassified: 0,
+  })
   const [sports, setSports] = useState<ArenaSport[]>([])
   const [broadcasts, setBroadcasts] = useState<ArenaBroadcast[]>([])
   const [broadcastsLoading, setBroadcastsLoading] = useState(true)
@@ -53,10 +59,13 @@ export default function ArenaGo() {
   const loadPortal = useCallback(async () => {
     setLoading(true)
     setError(null)
-    // 3.7 — cada área busca seus artigos com consulta PRÓPRIA (limit por área),
-    // e o indicador da aba usa getAreaCounts: MESMA consulta/critério dos
-    // resultados exibidos (status published), nunca um número decorativo.
-    const [worldRes, amateurRes, countsRes, sportsRes, facetsRes] =
+    // 3.7-B — cada área busca seus artigos com consulta PRÓPRIA (limit por
+    // área), e o indicador da aba usa getAreaCounts: MESMA consulta/critério
+    // dos resultados exibidos (status published), nunca um número decorativo.
+    // "A classificar" também tem consulta própria (artigos published sem
+    // area = World/Amateur) — antes os 147 artigos sem classificação ficavam
+    // invisíveis nas duas abas.
+    const [worldRes, amateurRes, unclassRes, countsRes, sportsRes, facetsRes] =
       await Promise.all([
         arenaTaxonomyService.getClassifiedArticles({
           area: "World",
@@ -66,12 +75,14 @@ export default function ArenaGo() {
           area: "Amateur",
           limit: 120,
         }),
+        arenaTaxonomyService.getUnclassifiedArticles({ limit: 120 }),
         arenaTaxonomyService.getAreaCounts(),
         arenaService.getSports(),
         arenaTaxonomyService.getFacetOptions(),
       ])
-    const merged = [...worldRes.data, ...amateurRes.data]
-    const firstError = worldRes.error || amateurRes.error || countsRes.error
+    const merged = [...worldRes.data, ...amateurRes.data, ...unclassRes.data]
+    const firstError =
+      worldRes.error || amateurRes.error || unclassRes.error || countsRes.error
     if (firstError) setError(firstError)
     else {
       setArticles(merged)
@@ -83,6 +94,7 @@ export default function ArenaGo() {
       countsRes.data ?? {
         World: worldRes.data.length,
         Amateur: amateurRes.data.length,
+        Unclassified: unclassRes.data.length,
       },
     )
     if (countsRes.error) console.warn("[arena] areaCounts:", countsRes.error)
@@ -110,17 +122,26 @@ export default function ArenaGo() {
     void loadBroadcasts()
   }, [loadPortal, loadBroadcasts])
 
+  // Deep-link dos destaques da home: ?article=<id> abre o detalhe; ao voltar,
+  // o parâmetro é limpo para que um segundo clique no mesmo destaque funcione.
+  useEffect(() => {
+    const articleId = searchParams.get("article")
+    if (articleId) {
+      setSelectedArticleId(articleId)
+      setSearchParams({}, { replace: true })
+    }
+  }, [searchParams, setSearchParams])
+
   const classifiedArticles = useMemo(() => {
-    // Area strict: article.area must match the tab exactly.
+    // Filtro de área estrito por aba; "A classificar" = tudo fora de World/Amateur.
     return articles.filter((a) => {
       const x = a as unknown as { area?: string | null }
+      if (area === "Unclassified") {
+        return x.area !== "World" && x.area !== "Amateur"
+      }
       return x.area === area
     })
   }, [articles, area])
-
-  // 3.7: a contagem por área vem de getAreaCounts (mesma consulta da listagem,
-  // definida em loadPortal) — o useMemo antigo que contava só o payload mesclado
-  // foi removido para que o indicador nunca divergir dos resultados exibidos.
 
   const areaArticles = useMemo(() => {
     const q = search.toLowerCase().trim()
@@ -201,26 +222,28 @@ export default function ArenaGo() {
     setFilters(EMPTY_CLASSIFIED_FILTERS)
   }, [])
 
-  const changeArea = useCallback((next: "World" | "Amateur") => {
+  const changeArea = useCallback((next: ArenaArea) => {
     setArea(next)
     setFilters(EMPTY_CLASSIFIED_FILTERS)
     setSelectedArticleId(null)
   }, [])
 
+  const closeArticle = useCallback(() => {
+    setSelectedArticleId(null)
+    setSearchParams({}, { replace: true })
+  }, [setSearchParams])
+
   if (selectedArticle) {
-    return (
-      <ArticleDetail
-        article={selectedArticle}
-        onBack={() => setSelectedArticleId(null)}
-      />
-    )
+    return <ArticleDetail article={selectedArticle} onBack={closeArticle} />
   }
 
-  const tone = area === "World" ? "world" : "amateur"
+  const tone: "world" | "amateur" = area === "Amateur" ? "amateur" : "world"
   const theme =
-    tone === "world"
+    area === "World"
       ? "min-h-dvh pb-24 bg-gradient-to-b from-zinc-950 via-zinc-950 to-purple-950/60 text-zinc-100"
-      : "min-h-dvh pb-24 bg-gradient-to-b from-sky-50 via-white to-emerald-50 text-emerald-950"
+      : area === "Amateur"
+        ? "min-h-dvh pb-24 bg-gradient-to-b from-sky-50 via-white to-emerald-50 text-emerald-950"
+        : "min-h-dvh pb-24 bg-gradient-to-b from-zinc-950 via-zinc-900 to-zinc-950 text-zinc-100"
 
   return (
     <div className={cn("animate-in fade-in duration-500", theme)}>
@@ -235,6 +258,7 @@ export default function ArenaGo() {
           onRefresh={loadPortal}
           worldCount={areaCounts.World}
           amateurCount={areaCounts.Amateur}
+          unclassifiedCount={areaCounts.Unclassified}
         />
       </div>
 
