@@ -1,4 +1,13 @@
-// v0.0.1437 — Arena Go 3.7 — retomada: bump de versão para forçar rebuild do
+// v0.0.1439 — Arena Go — hotfix de produção: crash "unclassifiedCount is not
+//     defined" ao abrir /arena (tela "Ocorreu um problema" no celular da
+//     usuária). Causa real: ArenaHeroProps declarava unclassifiedCount e o
+//     JSX o consumia, mas a desestruturação de props de ArenaHero esqueceu de
+//     extraí-lo (ReferenceError em runtime; o build Vite não faz typecheck).
+//     Fix: `unclassifiedCount` extraído na desestruturação. types.ts veio
+//     re-achatado pela plataforma e foi reformatado (multilinha +
+//     "// formatter-proof"); QA verde com apenas o TS1005 autorizado de
+//     use-store-cart-ui.ts:14.
+// Histórico — v0.0.1437 — Arena Go 3.7 — retomada: bump de versão para forçar rebuild do
 //     preview (0.0.1436 commitou mas o rebuild abortou por timeout). Sem
 //     mudanças funcionais: componente ArenaCompetitionDetail + rota
 //     /arena/competicao/:id confirmados no código, 9 artigos Amateur e 8
@@ -58,4 +67,4 @@
 //     auto_publish=true, classificação continua passando pelo editorial.
 // Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
 // use-store-cart-ui.ts.
-export const APP_VERSION: string = "v0.0.1437"
+export const APP_VERSION: string = "v0.0.1439"

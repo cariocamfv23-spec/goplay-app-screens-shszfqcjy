@@ -94,6 +94,7 @@ export function ArenaHero({
   onRefresh,
   worldCount,
   amateurCount,
+  unclassifiedCount,
 }: ArenaHeroProps) {
   // Identidade visual por área: World = escuro sofisticado (roxo + dourado);
   // Amateur = claro, comunitário e vibrante (azul/verde/laranja controlados).
