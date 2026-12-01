@@ -2799,7 +2799,10 @@ export type Database = {
     }
     Functions: {
       admin_cancel_store_order: {
-        Args: { p_note?: string p_order_id: string }
+        Args: {
+          p_note?: string
+          p_order_id: string
+        }
         Returns: Json
       }
       admin_cleanup_referral_test_artifacts: {
@@ -2810,7 +2813,10 @@ export type Database = {
         }
         Returns: Json
       } | {
-        Args: { p_referred_id: string p_referrer_id: string }
+        Args: {
+          p_referred_id: string
+          p_referrer_id: string
+        }
         Returns: Json
       }
       admin_dispatch_referral_test_notification: {
@@ -2855,7 +2861,10 @@ export type Database = {
         Returns: Json
       }
       admin_referral_flow_status: {
-        Args: { p_referred_id: string p_referrer_id: string }
+        Args: {
+          p_referred_id: string
+          p_referrer_id: string
+        }
         Returns: Json
       }
       admin_referral_notification_payload: {
@@ -2871,7 +2880,10 @@ export type Database = {
         Returns: undefined
       }
       admin_refund_store_order: {
-        Args: { p_note?: string p_order_id: string }
+        Args: {
+          p_note?: string
+          p_order_id: string
+        }
         Returns: Json
       }
       admin_store_indicators: {
@@ -2891,9 +2903,15 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
-      arena_extract_location: { Args: { "": string } Returns: Json }
+      arena_extract_location: {
+        Args: { "": string }
+        Returns: Json
+      }
       award_referral_points: {
-        Args: { p_code: string p_referred_id: string }
+        Args: {
+          p_code: string
+          p_referred_id: string
+        }
         Returns: Json
       }
       can_manage_email_campaigns: {
@@ -2930,7 +2948,10 @@ export type Database = {
         Returns: Json
       }
       decide_event_registration: {
-        Args: { p_new_status: string p_registration_id: string }
+        Args: {
+          p_new_status: string
+          p_registration_id: string
+        }
         Returns: Json
       }
       execute_full_security_audit: {
@@ -3066,7 +3087,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
-      immutable_unaccent: { Args: { "": string } Returns: string }
+      immutable_unaccent: {
+        Args: { "": string }
+        Returns: string
+      }
       ingest_news_item: {
         Args: {
           p_author: string
@@ -3128,7 +3152,10 @@ export type Database = {
         Returns: string
       }
       redeem_reward: {
-        Args: { p_idempotency_key?: string p_reward_id: string }
+        Args: {
+          p_idempotency_key?: string
+          p_reward_id: string
+        }
         Returns: Json
       }
       release_reserved_store_order: {
@@ -3180,7 +3207,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
-      unaccent: { Args: { "": string } Returns: string }
+      unaccent: {
+        Args: { "": string }
+        Returns: string
+      }
       unsubscribe_user_email: {
         Args: { target_user_id: string }
         Returns: Json
