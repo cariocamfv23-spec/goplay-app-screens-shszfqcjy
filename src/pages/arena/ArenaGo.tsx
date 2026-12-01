@@ -153,6 +153,7 @@ export default function ArenaGo() {
         division?: string | null
         competition?: string | null
         country?: string | null
+        region?: string | null
         state?: string | null
         city?: string | null
       }
@@ -191,6 +192,10 @@ export default function ArenaGo() {
         filters.competition === ALL || x.competition === filters.competition
       const matchesCountry =
         filters.country === ALL || x.country === filters.country
+      // 3.7.3: região geográfica — mesmo critério exato do painel (valor
+      // literal da coluna region; "Todas as regiões" = ALL, não filtra).
+      const matchesRegion =
+        filters.region === ALL || x.region === filters.region
       const matchesState = filters.state === ALL || x.state === filters.state
       const matchesCity = filters.city === ALL || x.city === filters.city
       return (
@@ -202,6 +207,7 @@ export default function ArenaGo() {
         matchesDivision &&
         matchesCompetition &&
         matchesCountry &&
+        matchesRegion &&
         matchesState &&
         matchesCity
       )

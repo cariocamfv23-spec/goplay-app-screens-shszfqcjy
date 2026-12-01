@@ -354,7 +354,7 @@ export const arenaTaxonomyService = {
       const { data, error } = await supabase
         .from("news_articles")
         .select(
-          "sport, area, gender, age_category, level, division, country, state, city, competition",
+          "sport, area, gender, age_category, level, division, country, state, city, region, competition",
         )
         .eq("status", "published")
         .limit(2000)
@@ -369,6 +369,7 @@ export const arenaTaxonomyService = {
       const countries = new Set<string>()
       const states = new Set<string>()
       const cities = new Set<string>()
+      const regions = new Set<string>()
       const competitions = new Set<string>()
       for (const raw of data || []) {
         const a = raw as unknown as NewsArticleClassification & {
@@ -387,6 +388,16 @@ export const arenaTaxonomyService = {
         if (a.country) countries.add(a.country)
         if (a.state) states.add(a.state)
         if (a.city) cities.add(a.city)
+        // 3.7.3: região geográfica (Sudeste, Baixada Santista, Grande ABC…).
+        // NUNCA valores editoriais genéricos ("Brasil"/"Global" — não são
+        // regiões filtráveis; "A classificar" nem chega aqui).
+        if (
+          a.region &&
+          a.region !== UNCLASSIFIED &&
+          a.region !== "Brasil" &&
+          a.region !== "Global"
+        )
+          regions.add(a.region)
         if (a.competition) competitions.add(a.competition)
       }
       const sorted = (set: Set<string>): string[] =>
@@ -402,6 +413,7 @@ export const arenaTaxonomyService = {
           countries: sorted(countries),
           states: sorted(states),
           cities: sorted(cities),
+          region: sorted(regions),
           competitions: sorted(competitions),
         }),
         error: null,

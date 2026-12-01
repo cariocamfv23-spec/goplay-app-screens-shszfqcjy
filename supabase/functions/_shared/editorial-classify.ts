@@ -13,6 +13,8 @@
 //   "A classificar" — nunca Amateur.
 // - CLUB_HINTS: nomes de clubes profissionais são evidência explícita de contexto pro.
 
+import { extractLocation } from "./br-locations.ts"
+
 export const UNCLASSIFIED = "A classificar"
 export const GENDER_NOT_INFORMED = "Não informado"
 
@@ -465,9 +467,17 @@ export function classifyEditorial(
       country = /brasil/i.test(hint.coverageRegion) ? "Brasil" : null
     }
   }
-  const state: string | null = null
-  const city: string | null = null
-  const region: string | null = hint.coverageRegion || null
+  // ---- Localização (Arena Go 3.7.3): UF/cidade/região só com evidência TEXTUAL ----
+  // Mesma lógica do backfill (migration 20261203000000): dicionário
+  // br-locations.ts, prioridade cidade > estado > apelido regional. Nada é
+  // inferido de fonte, clube ou cobertura declarada.
+  const location = extractLocation(`${title} ${summary}`)
+  const state: string | null = location.state
+  const city: string | null = location.city
+  // Região: primeiro a evidência geográfica do texto (sub-regiões como
+  // "Baixada Santista", UFs → Sudeste/Sul/…); sem evidência geográfica, cai na
+  // cobertura declarada da fonte (compatibilidade com a 3.5-C).
+  const region: string | null = location.region || hint.coverageRegion || null
 
   // ---- Competição: nome explícito de competição conhecida (primeira menção) ----
   const competitions = [

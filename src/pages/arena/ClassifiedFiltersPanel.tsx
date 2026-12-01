@@ -304,6 +304,15 @@ export function ClassifiedFiltersPanel({
     return withAll(list, "Todos os locais")
   }, [f.locations, f.countries, f.states, f.cities])
 
+  // 3.7.3: região geográfica (Zona Leste, ABC, Baixada Santista, Sudeste…).
+  // Só entra valor REAL do banco — o array já sai sem "Brasil"/"Global".
+  const regionOptions = useMemo(() => {
+    const list = Array.from(new Set(f.region))
+      .sort((a, b) => a.localeCompare(b, "pt-BR"))
+      .map((name) => ({ value: name, label: name }))
+    return withAll(list, "Todas as regiões")
+  }, [f.region])
+
   const advancedGroups = useMemo<AdvancedFilterGroup[]>(
     () => [
       {
@@ -345,6 +354,11 @@ export function ClassifiedFiltersPanel({
         options: f.countries.map((value) => ({ value, label: value })),
       },
       {
+        title: "Região",
+        key: "region",
+        options: f.region.map((value) => ({ value, label: value })),
+      },
+      {
         title: "Estado",
         key: "state",
         options: f.states.map((value) => ({ value, label: value })),
@@ -373,6 +387,7 @@ export function ClassifiedFiltersPanel({
       f.competitions,
       f.divisions,
       f.countries,
+      f.region,
       f.states,
       f.cities,
       f.areas,
@@ -427,6 +442,14 @@ export function ClassifiedFiltersPanel({
           value={filters.category}
           options={categoryOptions}
           onChange={(value) => setFilter("category", value)}
+          tone={tone}
+        />
+        <FilterSelect
+          id="arena-filter-region"
+          label="Região"
+          value={filters.region}
+          options={regionOptions}
+          onChange={(value) => setFilter("region", value)}
           tone={tone}
         />
         <FilterSelect

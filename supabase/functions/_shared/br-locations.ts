@@ -387,41 +387,45 @@ export const CITY_UF: Record<string, [string, string]> = {
 
 /** Apelidos regionais conhecidos → estado(s) e rótulo de região (quando o
  * apelido aponta para UM estado, ele também vira valor da faceta Região). */
-const REGIONAL_ALIASES: Record<string, { ufs: string[] regionLabel?: string }> =
-  {
-    "baixada santista": { ufs: ["SP"], regionLabel: "Baixada Santista" },
-    "grande abc": { ufs: ["SP"], regionLabel: "Grande ABC" },
-    "abc paulista": { ufs: ["SP"], regionLabel: "Grande ABC" },
-    "vale do paraiba": { ufs: ["SP"], regionLabel: "Vale do Paraíba" },
-    "interior paulista": { ufs: ["SP"], regionLabel: "Interior Paulista" },
-    "interior de sao paulo": { ufs: ["SP"], regionLabel: "Interior Paulista" },
-    "capital paulista": { ufs: ["SP"], regionLabel: "Capital (SP)" },
-    "capital de sao paulo": { ufs: ["SP"], regionLabel: "Capital (SP)" },
-    "grande sao paulo": { ufs: ["SP"], regionLabel: "Grande São Paulo" },
-    "litoral paulista": { ufs: ["SP"], regionLabel: "Litoral Paulista" },
-    "zona leste de sao paulo": {
-      ufs: ["SP"],
-      regionLabel: "São Paulo - Zona Leste",
-    },
-    "zona sul de sao paulo": {
-      ufs: ["SP"],
-      regionLabel: "São Paulo - Zona Sul",
-    },
-    "zona norte de sao paulo": {
-      ufs: ["SP"],
-      regionLabel: "São Paulo - Zona Norte",
-    },
-    "zona oeste de sao paulo": {
-      ufs: ["SP"],
-      regionLabel: "São Paulo - Zona Oeste",
-    },
-    "grande curitiba": { ufs: ["PR"], regionLabel: "Grande Curitiba" },
-    "vale do rio dos sinos": { ufs: ["RS"], regionLabel: "Vale dos Sinos" },
-    sertao: { ufs: ["PE", "BA", "CE", "PB", "RN", "AL", "SE", "PI", "MG"] },
-    agreste: { ufs: ["PE", "PB", "RN", "AL", "SE", "BA"] },
-    "zona da mata": { ufs: ["PE", "MG", "AL"] },
-    "sao francisco": { ufs: ["PE", "BA", "AL", "SE"] },
-  }
+interface RegionalAliasInfo {
+  ufs: string[]
+  regionLabel?: string
+}
+
+const REGIONAL_ALIASES: Record<string, RegionalAliasInfo> = {
+  "baixada santista": { ufs: ["SP"], regionLabel: "Baixada Santista" },
+  "grande abc": { ufs: ["SP"], regionLabel: "Grande ABC" },
+  "abc paulista": { ufs: ["SP"], regionLabel: "Grande ABC" },
+  "vale do paraiba": { ufs: ["SP"], regionLabel: "Vale do Paraíba" },
+  "interior paulista": { ufs: ["SP"], regionLabel: "Interior Paulista" },
+  "interior de sao paulo": { ufs: ["SP"], regionLabel: "Interior Paulista" },
+  "capital paulista": { ufs: ["SP"], regionLabel: "Capital (SP)" },
+  "capital de sao paulo": { ufs: ["SP"], regionLabel: "Capital (SP)" },
+  "grande sao paulo": { ufs: ["SP"], regionLabel: "Grande São Paulo" },
+  "litoral paulista": { ufs: ["SP"], regionLabel: "Litoral Paulista" },
+  "zona leste de sao paulo": {
+    ufs: ["SP"],
+    regionLabel: "São Paulo - Zona Leste",
+  },
+  "zona sul de sao paulo": {
+    ufs: ["SP"],
+    regionLabel: "São Paulo - Zona Sul",
+  },
+  "zona norte de sao paulo": {
+    ufs: ["SP"],
+    regionLabel: "São Paulo - Zona Norte",
+  },
+  "zona oeste de sao paulo": {
+    ufs: ["SP"],
+    regionLabel: "São Paulo - Zona Oeste",
+  },
+  "grande curitiba": { ufs: ["PR"], regionLabel: "Grande Curitiba" },
+  "vale do rio dos sinos": { ufs: ["RS"], regionLabel: "Vale dos Sinos" },
+  sertao: { ufs: ["PE", "BA", "CE", "PB", "RN", "AL", "SE", "PI", "MG"] },
+  agreste: { ufs: ["PE", "PB", "RN", "AL", "SE", "BA"] },
+  "zona da mata": { ufs: ["PE", "MG", "AL"] },
+  "sao francisco": { ufs: ["PE", "BA", "AL", "SE"] },
+}
 
 const DE_ACCENT = (s: string): string =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
