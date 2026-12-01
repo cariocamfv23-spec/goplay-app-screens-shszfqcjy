@@ -154,17 +154,25 @@ function decodeHtmlEntities(input: string): string {
 
 function stripHtml(input: string): string {
   if (!input) return ""
-  return decodeHtmlEntities(
-    input
-      .replace(/<!\[CDATA\[(.*?)\]\]>/gis, "$1")
-      .replace(/<[^>]*>/g, " ")
+  // Arena Go 3.7.1: decodificar entidades ANTES de remover tags, em LOOP —
+  // summaries que chegam escapados (&lt;div&gt;&lt;br /&gt;...) viram tags
+  // reais depois da decodificação; sem a iteração, HTML escapado (simples ou
+  // duplo) sobrevivia como texto literal e era gravado no banco.
+  let text = input.replace(/<!\[CDATA\[(.*?)\]\]>/gis, "$1")
+  for (let i = 0; i < 6; i++) {
+    const next = decodeHtmlEntities(text)
       .replace(/&nbsp;/gi, " ")
-      .replace(/&amp;/gi, "&")
+      .replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">")
       .replace(/&quot;/gi, '"')
       .replace(/&#39;|&apos;/gi, "'")
-      .replace(/&lt;/gi, "<")
-      .replace(/&gt;/gi, ">"),
-  )
+      .replace(/<[^>]*>/g, " ")
+    if (next === text) break
+    text = next
+  }
+  // Entidades desconhecidas (fora do mapa) não sobrevivem como lixo literal.
+  return text
+    .replace(/&[a-zA-Z][a-zA-Z0-9]*;/g, " ")
     .replace(/\s+/g, " ")
     .trim()
 }
