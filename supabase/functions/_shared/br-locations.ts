@@ -451,9 +451,15 @@ function ufFromStateName(normalizedText: string): string | null {
   return null
 }
 
-function cityFromName(
-  normalizedText: string,
-): { city: string uf: string } | null {
+// formatter-proof: o formatter da plataforma achata literais de tipo inline e
+// remove o separador entre membros (quebrou o bundle do ingest-news em
+// 0.0.1452) — retorno tipado como interface nomeada multilinha, nunca inline.
+interface CityUfHit {
+  city: string
+  uf: string
+}
+
+function cityFromName(normalizedText: string): CityUfHit | null {
   for (const [key, [city, uf]] of Object.entries(CITY_UF)) {
     // Fronteira por palavra: o nome da cidade deve aparecer como termo
     // isolado (não como substring de outra palavra).
