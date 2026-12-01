@@ -1,5 +1,7 @@
 // Arena Go 3.6 — tipos compartilhados do painel de filtros (formatador-proof:
 // sem tipos inline, que o formatador da plataforma achata e quebra o tsc).
+// 3.7.2: dimensão "region" (região geográfica da notícia) adicionada aos
+// filtros — pedido do usuário: "não só filtro por estado de são paulo, região".
 export interface ClassifiedFiltersState {
   sport: string
   area: string
@@ -12,6 +14,7 @@ export interface ClassifiedFiltersState {
   division: string
   competition: string
   country: string
+  region: string
   state: string
   city: string
 }
@@ -28,6 +31,7 @@ export const EMPTY_CLASSIFIED_FILTERS: ClassifiedFiltersState = {
   division: "all",
   competition: "all",
   country: "all",
+  region: "all",
   state: "all",
   city: "all",
 }
@@ -43,6 +47,7 @@ export interface FacetOptions {
   divisions: string[]
   competitions: string[]
   countries: string[]
+  region: string[]
   states: string[]
   cities: string[]
 }
@@ -70,6 +75,7 @@ export const EMPTY_FACET_OPTIONS: FacetOptions = {
   divisions: [],
   competitions: [],
   countries: [],
+  region: [],
   states: [],
   cities: [],
 }
@@ -94,6 +100,7 @@ export function withFacetDefaults(
     divisions: facets?.divisions ?? [],
     competitions: facets?.competitions ?? [],
     countries: facets?.countries ?? [],
+    region: facets?.region ?? [],
     states: facets?.states ?? [],
     cities: facets?.cities ?? [],
   }
