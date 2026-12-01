@@ -13,6 +13,7 @@ import { ArenaSportIcon } from "@/components/arena/ArenaSportIcons"
 import { WorldIcon, AmateurIcon } from "@/components/arena/ArenaCategoryIcons"
 import { UNCLASSIFIED } from "@/types/arena-taxonomy"
 import type { NewsArticle } from "@/types/arena"
+import { NewsArticleImage } from "@/components/arena/NewsArticleImage"
 import { cn } from "@/lib/utils"
 
 export interface ArenaHighlightsProps {
@@ -147,23 +148,24 @@ export function ArenaHighlights({ limit = 4 }: ArenaHighlightsProps) {
           )}
         >
           <div className="relative w-full aspect-[16/9] overflow-hidden">
-            {lead.image_url ? (
-              <img
-                src={lead.image_url}
-                alt=""
-                width={640}
-                height={360}
-                loading="lazy"
-                className="absolute inset-0 h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.03]"
-              />
-            ) : (
-              <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-purple-950 via-zinc-900 to-zinc-950">
-                <ArenaSportIcon
-                  sport={lead.sport}
-                  className="w-12 h-12 text-purple-300/70"
-                />
-              </div>
-            )}
+            <NewsArticleImage
+              imageUrl={lead.image_url}
+              alt={lead.title}
+              caption={lead.sport}
+              icon="trophy"
+              width={640}
+              height={360}
+              loading="lazy"
+              className="absolute inset-0 motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.03]"
+              fallback={
+                <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-purple-950 via-zinc-900 to-zinc-950">
+                  <ArenaSportIcon
+                    sport={lead.sport}
+                    className="w-12 h-12 text-purple-300/70"
+                  />
+                </div>
+              }
+            />
             <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-zinc-950/90 to-transparent pointer-events-none" />
             <div className="absolute top-2 left-2">
               <AreaLabel area={lead.area} />
@@ -192,23 +194,21 @@ export function ArenaHighlights({ limit = 4 }: ArenaHighlightsProps) {
             >
               <div className="flex gap-3 p-2.5 items-start">
                 <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-secondary">
-                  {a.image_url ? (
-                    <img
-                      src={a.image_url}
-                      alt=""
-                      width={80}
-                      height={64}
-                      loading="lazy"
-                      className="absolute inset-0 h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-purple-950/70 to-zinc-900">
-                      <ArenaSportIcon
-                        sport={a.sport}
-                        className="w-6 h-6 text-purple-300/70"
-                      />
-                    </div>
-                  )}
+                  <NewsArticleImage
+                    imageUrl={a.image_url}
+                    alt={a.title}
+                    width={80}
+                    height={64}
+                    loading="lazy"
+                    fallback={
+                      <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-purple-950/70 to-zinc-900">
+                        <ArenaSportIcon
+                          sport={a.sport}
+                          className="w-6 h-6 text-purple-300/70"
+                        />
+                      </div>
+                    }
+                  />
                 </div>
                 <div className="min-w-0 flex-1 space-y-1">
                   <AreaLabel area={a.area} />

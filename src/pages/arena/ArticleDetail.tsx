@@ -12,6 +12,7 @@ import {
   User,
 } from "lucide-react"
 import { NewsIcon } from "@/components/arena/ArenaIcons"
+import { NewsArticleImage } from "@/components/arena/NewsArticleImage"
 import { UNCLASSIFIED, GENDER_NOT_INFORMED } from "@/types/arena-taxonomy"
 import type { NewsArticle } from "@/types/arena"
 import { cleanSummary } from "./summary-sanitize"
@@ -233,32 +234,31 @@ export function ArticleDetail({
           </div>
         )}
 
-        {/* Imagem Principal ou Placeholder Visual */}
-        {article.image_url ? (
-          <div className="relative aspect-[21/9] w-full overflow-hidden rounded-2xl bg-muted shadow-md border border-border/50">
-            <img
-              src={article.image_url}
-              alt={article.title}
-              width={1280}
-              height={548}
-              className="w-full h-full object-cover"
-            />
-          </div>
-        ) : (
-          <div className="relative aspect-[21/9] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-purple-950/80 via-zinc-900 to-zinc-950 border border-purple-500/25 flex flex-col items-center justify-center text-center p-6 space-y-3">
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(168,85,247,0.18),transparent_55%),radial-gradient(circle_at_75%_80%,rgba(251,191,36,0.10),transparent_50%)]"
-            />
-            <Newspaper className="w-12 h-12 text-amber-300/70 relative" />
-            <p className="text-xs font-semibold text-amber-200/70 uppercase tracking-wider relative">
-              {article.sport || "Arena Go"}
-            </p>
-            <p className="text-sm font-medium text-zinc-100 max-w-md line-clamp-2 relative">
-              {article.title}
-            </p>
-          </div>
-        )}
+        {/* Imagem Principal — ou placeholder premium em caso de falha/ausência */}
+        <NewsArticleImage
+          imageUrl={article.image_url}
+          alt={article.title}
+          caption={article.sport || "Arena Go"}
+          loading="eager"
+          width={1280}
+          height={548}
+          className="aspect-[21/9] rounded-2xl border border-border/50"
+          fallback={
+            <div className="relative aspect-[21/9] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-purple-950/80 via-zinc-900 to-zinc-950 border border-purple-500/25 flex flex-col items-center justify-center text-center p-6 space-y-3">
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(168,85,247,0.18),transparent_55%),radial-gradient(circle_at_75%_80%,rgba(251,191,36,0.10),transparent_50%)]"
+              />
+              <Newspaper className="w-12 h-12 text-amber-300/70 relative" />
+              <p className="text-xs font-semibold text-amber-200/70 uppercase tracking-wider relative">
+                {article.sport || "Arena Go"}
+              </p>
+              <p className="text-sm font-medium text-zinc-100 max-w-md line-clamp-2 relative">
+                {article.title}
+              </p>
+            </div>
+          }
+        />
 
         {/* Conteúdo / Síntese Editorial */}
         {article.content ? (

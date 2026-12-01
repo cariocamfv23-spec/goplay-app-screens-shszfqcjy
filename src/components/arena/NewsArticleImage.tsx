@@ -18,6 +18,7 @@ const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string
 // Esses hosts são buscados via media-proxy; os demais carregam direto.
 const PROXY_HOST_SUFFIXES = [
   "uol.com.br",
+  "imguol.com.br",
   "glbimg.com",
   "espncdn.com",
   "365dm.com",

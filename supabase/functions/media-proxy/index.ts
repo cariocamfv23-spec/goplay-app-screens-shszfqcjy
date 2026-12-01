@@ -17,6 +17,7 @@ import { corsHeaders } from "../_shared/cors.ts"
 // Allowlist de hosts de mídia que a ingestão realmente grava (news_articles).
 const ALLOWED_HOST_SUFFIXES = [
   "uol.com.br",
+  "imguol.com.br",
   "glbimg.com",
   "espncdn.com",
   "365dm.com",

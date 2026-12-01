@@ -42,6 +42,7 @@ import {
 } from "@/components/ui/select"
 import { useToast } from "@/hooks/use-toast"
 import { AdminArenaIngestionTab } from "./AdminArenaIngestionTab"
+import { NewsArticleImage } from "@/components/arena/NewsArticleImage"
 import { AdminArenaCompetitions } from "./AdminArenaCompetitions"
 import {
   arenaService,
@@ -665,17 +666,16 @@ export function AdminArenaManager() {
                 >
                   <CardContent className="p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                     <div className="flex items-start gap-3 flex-1 min-w-0">
-                      {art.image_url ? (
-                        <img
-                          src={art.image_url}
-                          alt={art.title}
-                          className="w-16 h-16 rounded-lg object-cover border shrink-0 bg-muted"
-                        />
-                      ) : (
-                        <div className="w-16 h-16 rounded-lg border bg-muted/60 flex items-center justify-center shrink-0 text-muted-foreground">
-                          <Newspaper className="w-6 h-6" />
-                        </div>
-                      )}
+                      <NewsArticleImage
+                        imageUrl={art.image_url}
+                        alt={art.title}
+                        className="w-16 h-16 rounded-lg border shrink-0 bg-muted"
+                        fallback={
+                          <div className="w-16 h-16 rounded-lg border bg-muted/60 flex items-center justify-center shrink-0 text-muted-foreground">
+                            <Newspaper className="w-6 h-6" />
+                          </div>
+                        }
+                      />
 
                       <div className="space-y-1 min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">

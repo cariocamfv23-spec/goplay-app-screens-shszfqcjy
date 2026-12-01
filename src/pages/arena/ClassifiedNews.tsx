@@ -15,6 +15,7 @@ import {
   ExternalLink,
 } from "lucide-react"
 import { ArenaSportIcon } from "@/components/arena/ArenaSportIcons"
+import { NewsArticleImage } from "@/components/arena/NewsArticleImage"
 import {
   WorldIcon,
   AmateurIcon,
@@ -199,58 +200,59 @@ function ArticleCard({
             featured ? "aspect-[16/9]" : "aspect-[16/8]",
           )}
         >
-          {article.image_url ? (
-            <img
-              src={article.image_url}
-              alt=""
-              width={800}
-              height={featured ? 450 : 400}
-              loading="lazy"
-              className="absolute inset-0 h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.03]"
-            />
-          ) : (
-            <div
-              className={cn(
-                "absolute inset-0 flex flex-col items-center justify-center gap-2",
-                tone === "world"
-                  ? "bg-gradient-to-br from-purple-950/80 via-zinc-900 to-zinc-950"
-                  : "bg-gradient-to-br from-sky-100 via-emerald-50 to-amber-50",
-              )}
-            >
-              {/* Brilho radial decorativo (roxo/dourado no World) */}
+          <NewsArticleImage
+            imageUrl={article.image_url}
+            alt={article.title}
+            caption={article.sport}
+            icon="trophy"
+            width={800}
+            height={featured ? 450 : 400}
+            loading="lazy"
+            className="absolute inset-0 motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.03]"
+            fallback={
               <div
-                aria-hidden="true"
                 className={cn(
-                  "absolute inset-0",
+                  "absolute inset-0 flex flex-col items-center justify-center gap-2",
                   tone === "world"
-                    ? "bg-[radial-gradient(circle_at_30%_20%,rgba(168,85,247,0.22),transparent_55%),radial-gradient(circle_at_75%_80%,rgba(251,191,36,0.12),transparent_50%)]"
-                    : "bg-[radial-gradient(circle_at_30%_20%,rgba(16,185,129,0.12),transparent_55%),radial-gradient(circle_at_75%_80%,rgba(251,191,36,0.10),transparent_50%)]",
+                    ? "bg-gradient-to-br from-purple-950/80 via-zinc-900 to-zinc-950"
+                    : "bg-gradient-to-br from-sky-100 via-emerald-50 to-amber-50",
                 )}
-              />
-              <ArenaSportIcon
-                sport={article.sport}
-                className={cn(
-                  "relative w-14 h-14",
-                  tone === "world"
-                    ? "text-purple-300/80 drop-shadow-[0_0_18px_rgba(168,85,247,0.45)]"
-                    : "text-emerald-600/70",
-                )}
-              />
-              {/* Selo da modalidade: fallback fica informativo, não vazio */}
-              {article.sport && (
-                <span
+              >
+                {/* Brilho radial decorativo (roxo/dourado no World) */}
+                <div
+                  aria-hidden="true"
                   className={cn(
-                    "relative text-[10px] font-bold uppercase tracking-[0.2em]",
+                    "absolute inset-0",
                     tone === "world"
-                      ? "text-amber-200/60"
-                      : "text-emerald-800/50",
+                      ? "bg-[radial-gradient(circle_at_30%_20%,rgba(168,85,247,0.22),transparent_55%),radial-gradient(circle_at_75%_80%,rgba(251,191,36,0.12),transparent_50%)]"
+                      : "bg-[radial-gradient(circle_at_30%_20%,rgba(16,185,129,0.12),transparent_55%),radial-gradient(circle_at_75%_80%,rgba(251,191,36,0.10),transparent_50%)]",
                   )}
-                >
-                  {article.sport}
-                </span>
-              )}
-            </div>
-          )}
+                />
+                <ArenaSportIcon
+                  sport={article.sport}
+                  className={cn(
+                    "relative w-14 h-14",
+                    tone === "world"
+                      ? "text-purple-300/80 drop-shadow-[0_0_18px_rgba(168,85,247,0.45)]"
+                      : "text-emerald-600/70",
+                  )}
+                />
+                {/* Selo da modalidade: fallback fica informativo, não vazio */}
+                {article.sport && (
+                  <span
+                    className={cn(
+                      "relative text-[10px] font-bold uppercase tracking-[0.2em]",
+                      tone === "world"
+                        ? "text-amber-200/60"
+                        : "text-emerald-800/50",
+                    )}
+                  >
+                    {article.sport}
+                  </span>
+                )}
+              </div>
+            }
+          />
           <div
             className={cn(
               "absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t pointer-events-none",
