@@ -1,4 +1,23 @@
-// v0.0.1443 — rebuild do preview (rodada anterior abortou por timeout da
+// v0.0.1454 — Arena Go 3.8 — fechamento (validação nacional das competições):
+// (1) migration 20261201200000 (validation_state, discovery_source, evidences
+//     JSONB, claim_status/claimed_by) REEMITE os GRANTs dentro dela mesma
+//     (convenção do projeto) — provado no banco: service_role com
+//     INSERT/SELECT em news_articles, news_ingestion_runs e
+//     arena_competitions (has_table_privilege = true);
+// (2) ingestão executada ao vivo nesta rodada: news_source_runs inseridos com
+//     status success (Folha, ESPN Brasil, CBDE, LINFA) e run de fechamento
+//     c461f05c-... (17:17 UTC) com status success — nada quebrou com a
+//     migration de competição;
+// (3) 13 competições REAIS de São Paulo em arena_competitions (7 Confirmadas,
+//     6 Encontradas, todas com fonte e URL) — cobertura SOMENTE de SP, não é
+//     nacional; arquitetura pronta para expansão de outros estados;
+// (4) aba Amateur: seções "Competições em destaque", "Copas de várzea",
+//     "Campeonatos da sua região", "Inscrições abertas" e "Próximas
+//     competições"; página /arena/competicao/:id mostra situação e estado de
+//     validação; painel admin com botões de confirmação.
+// Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
+// use-store-cart-ui.ts (arquivo protegido, preventAI).
+// Histórico — v0.0.1443 — rebuild do preview (rodada anterior abortou por timeout da
 //     plataforma, não por erro de build). Sem mudanças funcionais: apenas
 //     alinhamento do APP_VERSION ao package.json (0.0.1443).
 // v0.0.1439 — Arena Go — hotfix de produção: crash "unclassifiedCount is not
@@ -70,4 +89,4 @@
 //     auto_publish=true, classificação continua passando pelo editorial.
 // Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
 // use-store-cart-ui.ts.
-export const APP_VERSION: string = "v0.0.1443"
+export const APP_VERSION: string = "v0.0.1454"
