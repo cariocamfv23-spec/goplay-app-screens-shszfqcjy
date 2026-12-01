@@ -45,35 +45,48 @@ const REGION_BY_UF: Record<string, string> = {
 
 // UFs cuja SIGLA é ambígua em texto corrido brasileiro (palavras comuns ou
 // colisão) — aceitamos a sigla apenas em maiúsculas isoladas por separador,
-// nunca minúscula. As seguras (SP, RJ, MG, BA, PE, PR, RS, SC, ES, DF…) são
-// raras como palavra comum: MG/BA/PE/PR/RS/SC/ES não colidem com nada comum.
-const UF_SIGLA_PATTERNS: Array<[string, RegExp]> = ([
-  ["SP", /(?:^|[\s(,\-–—:·/])SP(?:[\s),\-–—:·.]|$)/],
-  ["RJ", /(?:^|[\s(,\-–—:·/])RJ(?:[\s),\-–—:·.]|$)/],
-  ["MG", /(?:^|[\s(,\-–—:·/])MG(?:[\s),\-–—:·.]|$)/],
-  ["ES", /(?:^|[\s(,\-–—:·/])ES(?:[\s),\-–—:·.]|$)/],
-  ["BA", /(?:^|[\s(,\-–—:·/])BA(?:[\s),\-–—:·.]|$)/],
-  ["PE", /(?:^|[\s(,\-–—:·/])PE(?:[\s),\-–—:·.]|$)/],
-  ["PR", /(?:^|[\s(,\-–—:·/])PR(?:[\s),\-–—:·.]|$)/],
-  ["RS", /(?:^|[\s(,\-–—:·/])RS(?:[\s),\-–—:·.]|$)/],
-  ["SC", /(?:^|[\s(,\-–—:·/])SC(?:[\s),\-–—:·.]|$)/],
-  ["CE", /(?:^|[\s(,\-–—:·/])CE(?:[\s),\-–—:·.]|$)/],
-  ["DF", /(?:^|[\s(,\-–—:·/])DF(?:[\s),\-–—:·.]|$)/],
-  ["GO", /(?:^|[\s(,\-–—:·/])GO(?:[\s),\-–—:·.]|$)/],
-  ["MT", /(?:^|[\s(,\-–—:·/])MT(?:[\s),\-–—:·.]|$)/],
-  ["MS", /(?:^|[\s(,\-–—:·/])MS(?:[\s),\-–—:·.]|$)/],
-  ["PB", /(?:^|[\s(,\-–—:·/])PB(?:[\s),\-–—:·.]|$)/],
-  ["RN", /(?:^|[\s(,\-–—:·/])RN(?:[\s),\-–—:·.]|$)/],
-  ["AL", /(?:^|[\s(,\-–—:·/])AL(?:[\s),\-–—:·.]|$)/],
-  ["SE", /(?:^|[\s(,\-–—:·/])SE(?:[\s),\-–—:·.]|$)/],
-  ["PI", /(?:^|[\s(,\-–—:·/])PI(?:[\s),\-–—:·.]|$)/],
-  ["MA", /(?:^|[\s(,\-–—:·/])MA(?:[\s),\-–—:·.]|$)/],
-  ["PA", /(?:^|[\s(,\-–—:·/])PA(?:[\s),\-–—:·.]|$)/],
-  ["AM", /(?:^|[\s(,\-–—:·/])AM(?:[\s),\-–—:·.]|$)/],
-  ["TO", /(?:^|[\s(,\-–—:·/])TO(?:[\s),\-–—:·.]|$)/],
-] as Array<[string, RegExp]>).map(([uf, re]) => [
+// nunca minúscula. UFs que aparecem em abreviação de CLUBE (Atlético-MG,
+// Athletico-PR, Atlético-GO, EC-BA) exigem separador forte à ESQUERDA: o
+// hífen de "clube-UF" não vale como fronteira (evita inferir estado do nome
+// do clube). Nas demais, hífen vale (ex.: "Santos-SP").
+// tokenRegex: termo isolado por palavra (usado por siglas restritas, estados
+// por extenso, cidades e apelidos regionais).
+const CLUB_SIGLA_UFS = new Set(["MG", "PR", "GO", "BA"])
+export const tokenRegex = (term: string): RegExp =>
+  new RegExp(`(?:^|[\\s(,:·/–—])${term}(?:[\\s),:·.\\-–—]|$)`, "i")
+const lenientTokenRegex = (term: string): RegExp =>
+  new RegExp(`(?:^|[\\s(,:·/\\-–—])${term}(?:[\\s),:·.\\-–—]|$)`, "i")
+const UF_SIGLA_PATTERNS: Array<[string, RegExp]> = [
+  "SP",
+  "RJ",
+  "MG",
+  "ES",
+  "BA",
+  "PE",
+  "PR",
+  "RS",
+  "SC",
+  "CE",
+  "DF",
+  "GO",
+  "MT",
+  "MS",
+  "PB",
+  "RN",
+  "AL",
+  "SE",
+  "PI",
+  "MA",
+  "PA",
+  "AM",
+  "TO",
+  "AP",
+  "AC",
+  "RO",
+  "RR",
+].map((uf): [string, RegExp] => [
   uf,
-  new RegExp(re.source, "i"),
+  CLUB_SIGLA_UFS.has(uf) ? tokenRegex(uf) : lenientTokenRegex(uf),
 ])
 
 export function regionForUf(uf: string): string | null {
@@ -103,7 +116,6 @@ export const UF_BY_STATE_NAME: Array<[string, string]> = [
   ["mato grosso do sul", "MS"],
   ["mato grosso", "MT"],
   ["tocantins", "TO"],
-  ["para", "PA"],
   ["amazonas", "AM"],
   ["amapa", "AP"],
   ["rondonia", "RO"],
@@ -139,6 +151,20 @@ export const CITY_UF: Record<string, [string, string]> = {
   "ribeirao preto": ["Ribeirão Preto", "SP"],
   barueri: ["Barueri", "SP"],
   carapicuiba: ["Carapicuíba", "SP"],
+  itapevi: ["Itapevi", "SP"],
+  cotia: ["Cotia", "SP"],
+  "taboao da serra": ["Taboão da Serra", "SP"],
+  jandira: ["Jandira", "SP"],
+  embu: ["Embu das Artes", "SP"],
+  "embu das artes": ["Embu das Artes", "SP"],
+  itupeva: ["Itupeva", "SP"],
+  cabreuva: ["Cabreúva", "SP"],
+  "campo limpo paulista": ["Campo Limpo Paulista", "SP"],
+  votorantim: ["Votorantim", "SP"],
+  jacarei: ["Jacareí", "SP"],
+  pindamonhangaba: ["Pindamonhangaba", "SP"],
+  itapira: ["Itapira", "SP"],
+  "mogi guacu": ["Mogi Guaçu", "SP"],
   limeira: ["Limeira", "SP"],
   piracicaba: ["Piracicaba", "SP"],
   americana: ["Americana", "SP"],
@@ -148,7 +174,6 @@ export const CITY_UF: Record<string, [string, string]> = {
   hortolandia: ["Hortolândia", "SP"],
   indaiatuba: ["Indaiatuba", "SP"],
   itu: ["Itu", "SP"],
-  salto: ["Salto", "SP"],
   "campinas sp": ["Campinas", "SP"],
   "varzea paulista": ["Várzea Paulista", "SP"],
   "francisco morato": ["Francisco Morato", "SP"],
@@ -169,7 +194,6 @@ export const CITY_UF: Record<string, [string, string]> = {
   avare: ["Avaré", "SP"],
   itapeva: ["Itapeva", "SP"],
   itapetininga: ["Itapetininga", "SP"],
-  tatuí: ["Tatuí", "SP"],
   tatui: ["Tatuí", "SP"],
   guaratingueta: ["Guaratinguetá", "SP"],
   lorena: ["Lorena", "SP"],
@@ -224,7 +248,6 @@ export const CITY_UF: Record<string, [string, string]> = {
   // ES
   vitoria: ["Vitória", "ES"],
   "vila velha": ["Vila Velha", "ES"],
-  serra: ["Serra", "ES"],
   cariacica: ["Cariacica", "ES"],
   linhares: ["Linhares", "ES"],
   colatina: ["Colatina", "ES"],
@@ -359,28 +382,46 @@ export const CITY_UF: Record<string, [string, string]> = {
   // RR
   "boa vista": ["Boa Vista", "RR"], // AC
   "rio branco": ["Rio Branco", "AC"], // TO
-  palmas: ["Palmas", "TO"],
   araguaina: ["Araguaína", "TO"],
 }
 
-/** Apelidos regionais conhecidos → [estado onde aplicam, cidade, ou null]. */
-const REGIONAL_ALIAS_UFS: Record<string, string[]> = {
-  "baixada santista": ["SP"],
-  "grande abc": ["SP"],
-  "abc paulista": ["SP"],
-  "vale do paraiba": ["SP"],
-  "interior paulista": ["SP"],
-  "interior de sao paulo": ["SP"],
-  "capital paulista": ["SP"],
-  "grande sao paulo": ["SP"],
-  "litoral paulista": ["SP"],
-  "grande curitiba": ["PR"],
-  "vale do rio dos sinos": ["RS"],
-  sertao: ["PE", "BA", "CE", "PB", "RN", "AL", "SE", "PI", "MG"],
-  agreste: ["PE", "PB", "RN", "AL", "SE", "BA"],
-  "zona da mata": ["PE", "MG", "AL"],
-  "sao francisco": ["PE", "BA", "AL", "SE"],
-}
+/** Apelidos regionais conhecidos → estado(s) e rótulo de região (quando o
+ * apelido aponta para UM estado, ele também vira valor da faceta Região). */
+const REGIONAL_ALIASES: Record<string, { ufs: string[] regionLabel?: string }> =
+  {
+    "baixada santista": { ufs: ["SP"], regionLabel: "Baixada Santista" },
+    "grande abc": { ufs: ["SP"], regionLabel: "Grande ABC" },
+    "abc paulista": { ufs: ["SP"], regionLabel: "Grande ABC" },
+    "vale do paraiba": { ufs: ["SP"], regionLabel: "Vale do Paraíba" },
+    "interior paulista": { ufs: ["SP"], regionLabel: "Interior Paulista" },
+    "interior de sao paulo": { ufs: ["SP"], regionLabel: "Interior Paulista" },
+    "capital paulista": { ufs: ["SP"], regionLabel: "Capital (SP)" },
+    "capital de sao paulo": { ufs: ["SP"], regionLabel: "Capital (SP)" },
+    "grande sao paulo": { ufs: ["SP"], regionLabel: "Grande São Paulo" },
+    "litoral paulista": { ufs: ["SP"], regionLabel: "Litoral Paulista" },
+    "zona leste de sao paulo": {
+      ufs: ["SP"],
+      regionLabel: "São Paulo - Zona Leste",
+    },
+    "zona sul de sao paulo": {
+      ufs: ["SP"],
+      regionLabel: "São Paulo - Zona Sul",
+    },
+    "zona norte de sao paulo": {
+      ufs: ["SP"],
+      regionLabel: "São Paulo - Zona Norte",
+    },
+    "zona oeste de sao paulo": {
+      ufs: ["SP"],
+      regionLabel: "São Paulo - Zona Oeste",
+    },
+    "grande curitiba": { ufs: ["PR"], regionLabel: "Grande Curitiba" },
+    "vale do rio dos sinos": { ufs: ["RS"], regionLabel: "Vale dos Sinos" },
+    sertao: { ufs: ["PE", "BA", "CE", "PB", "RN", "AL", "SE", "PI", "MG"] },
+    agreste: { ufs: ["PE", "PB", "RN", "AL", "SE", "BA"] },
+    "zona da mata": { ufs: ["PE", "MG", "AL"] },
+    "sao francisco": { ufs: ["PE", "BA", "AL", "SE"] },
+  }
 
 const DE_ACCENT = (s: string): string =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -397,8 +438,10 @@ function ufFromAbbr(normalizedText: string): string | null {
 }
 
 function ufFromStateName(normalizedText: string): string | null {
+  // Palavra inteira: "para" (preposição) NUNCA vira Pará — por isso "para"
+  // saiu da lista; nomes de estado só valem como termo isolado.
   for (const [name, uf] of UF_BY_STATE_NAME) {
-    if (normalizedText.includes(name)) return uf
+    if (tokenRegex(name).test(normalizedText)) return uf
   }
   return null
 }
@@ -409,8 +452,7 @@ function cityFromName(
   for (const [key, [city, uf]] of Object.entries(CITY_UF)) {
     // Fronteira por palavra: o nome da cidade deve aparecer como termo
     // isolado (não como substring de outra palavra).
-    const re = new RegExp(`(?:^|[\\s(,\\-–—:·/])${key}(?:[\\s),\\-–—:·.]|$)`)
-    if (re.test(normalizedText)) return { city, uf }
+    if (tokenRegex(key).test(normalizedText)) return { city, uf }
   }
   return null
 }
@@ -447,18 +489,20 @@ export function extractLocation(
     state = stateFromName ?? stateFromAbbr
   }
 
+  let regionAlias: string | null = null
   if (!state && !city) {
     // Apelido regional: só aceitamos quando aponta para UM estado.
-    for (const [alias, ufs] of Object.entries(REGIONAL_ALIAS_UFS)) {
-      if (
-        new RegExp(`(?:^|[\\s(,\\-–—:·/])${alias}(?:[\\s),\\-–—:·.]|$)`).test(t)
-      ) {
-        if (ufs.length === 1) {
-          state = ufs[0]
+    for (const [alias, info] of Object.entries(REGIONAL_ALIASES)) {
+      if (tokenRegex(alias).test(t)) {
+        if (info.ufs.length === 1) {
+          state = info.ufs[0]
+          regionAlias = info.regionLabel ?? null
         } else if (regionHint && REGION_BY_UF[regionHint]) {
           // Região editorial conhecida desambigua multiestado: ex. "Sertão"
           // + região "Nordeste" → não sabemos o estado, então não grava UF.
-          const filtered = ufs.filter((uf) => REGION_BY_UF[uf] === regionHint)
+          const filtered = info.ufs.filter(
+            (uf) => REGION_BY_UF[uf] === regionHint,
+          )
           if (filtered.length === 1) state = filtered[0]
         }
         break
@@ -466,7 +510,7 @@ export function extractLocation(
     }
   }
 
-  const region = state ? (REGION_BY_UF[state] ?? null) : null
+  const region = regionAlias ?? (state ? (REGION_BY_UF[state] ?? null) : null)
 
   // regionHint do classificador ("Brasil"/"Global") NUNCA vira região
   // geográfica (Sudeste/Sul/…): o estado, quando citado, define a região.
