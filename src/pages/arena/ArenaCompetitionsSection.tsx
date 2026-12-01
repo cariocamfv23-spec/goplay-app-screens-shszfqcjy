@@ -7,7 +7,10 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { Loader2 } from "lucide-react"
-import { arenaCompetitionsService } from "@/services/arena-competitions"
+import {
+  arenaCompetitionsService,
+  ARENA_COMPETITION_CURRENT_SITUATIONS,
+} from "@/services/arena-competitions"
 import type {
   ArenaCompetition,
   ArenaCompetitionSituation,
@@ -146,7 +149,9 @@ export default function ArenaCompetitionsSection() {
 
   useEffect(() => {
     let active = true
-    arenaCompetitionsService.list({ verified: true }).then(({ data }) => {
+    // 3.7.4: leitura pública inclui 'Encontrada' (com fonte real) —
+    // o estado de validação é exibido, nada inventado é publicado.
+    arenaCompetitionsService.listAllValid().then((data) => {
       if (!active) return
       setCompetitions(data)
       setLoading(false)
@@ -168,11 +173,26 @@ export default function ArenaCompetitionsSection() {
     return null
   }
 
-  const highlighted = competitions.slice(0, 4)
-  const varzea = competitions.filter(
-    (c) =>
-      c.sport.toLowerCase().includes("várzea") ||
-      c.sport.toLowerCase().includes("amador"),
+  const normalizedSport = (c: ArenaCompetition) => c.sport.toLowerCase()
+  const isVarzea = (c: ArenaCompetition) => {
+    const s = normalizedSport(c)
+    return s.includes("várzea") || s.includes("varzea")
+  }
+  const current = (c: ArenaCompetition) =>
+    ARENA_COMPETITION_CURRENT_SITUATIONS.includes(
+      c.situation as typeof ARENA_COMPETITION_CURRENT_SITUATIONS[number],
+    )
+
+  // Confirmadas = fonte oficial comprova atividade atual — destaque premium.
+  const highlighted = competitions
+    .filter((c) => c.validation_state === "Confirmada")
+    .slice(0, 4)
+  const varzea = competitions.filter(isVarzea)
+  const openEnrollment = competitions.filter(
+    (c) => c.situation === "Inscrições abertas",
+  )
+  const upcoming = competitions.filter(
+    (c) => current(c) && c.situation !== "Inscrições abertas",
   )
   const byRegion = new Map<string, ArenaCompetition[]>()
   for (const c of competitions) {
@@ -198,19 +218,21 @@ export default function ArenaCompetitionsSection() {
         </div>
       </section>
 
-      <section aria-labelledby="varzea-destaque">
-        <h3
-          id="varzea-destaque"
-          className="mb-3 text-xs font-bold uppercase tracking-widest text-amber-600"
-        >
-          Várzea em destaque
-        </h3>
-        <ul className="space-y-2">
-          {varzea.slice(0, 6).map((c) => (
-            <CompetitionRow key={c.id} competition={c} />
-          ))}
-        </ul>
-      </section>
+      {varzea.length > 0 && (
+        <section aria-labelledby="varzea-destaque">
+          <h3
+            id="varzea-destaque"
+            className="mb-3 text-xs font-bold uppercase tracking-widest text-amber-600"
+          >
+            Copas de várzea
+          </h3>
+          <ul className="space-y-2">
+            {varzea.slice(0, 8).map((c) => (
+              <CompetitionRow key={c.id} competition={c} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section aria-labelledby="competicoes-regiao">
         <h3
@@ -234,6 +256,38 @@ export default function ArenaCompetitionsSection() {
           ))}
         </div>
       </section>
+
+      {openEnrollment.length > 0 && (
+        <section aria-labelledby="inscricoes-abertas">
+          <h3
+            id="inscricoes-abertas"
+            className="mb-3 text-xs font-bold uppercase tracking-widest text-amber-600"
+          >
+            Inscrições abertas
+          </h3>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {openEnrollment.map((c) => (
+              <CompetitionCard key={c.id} competition={c} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {upcoming.length > 0 && (
+        <section aria-labelledby="proximas-competicoes">
+          <h3
+            id="proximas-competicoes"
+            className="mb-3 text-xs font-bold uppercase tracking-widest text-sky-700"
+          >
+            Próximas competições
+          </h3>
+          <ul className="space-y-2">
+            {upcoming.slice(0, 6).map((c) => (
+              <CompetitionRow key={c.id} competition={c} />
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   )
 }

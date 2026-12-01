@@ -40,12 +40,32 @@ import type { ArenaCompetition } from "@/types/arena-competitions"
 
 const SITUATION_OPTIONS = [...ARENA_COMPETITION_SITUATIONS, "A confirmar"]
 
+// 3.7.4 — estados de validação da pesquisa nacional (espelham o types.ts).
+const VALIDATION_STATES = [
+  "Encontrada",
+  "Em verificação",
+  "Confirmada",
+  "Aguardando organizador",
+  "Desatualizada",
+  "Encerrada",
+] as const
+
+/** Espelha o retorno de competitionsService.adminStats (indicadores reais). */
 interface Stats {
   total: number
+  found: number
+  confirmed: number
+  awaitingValidation: number
   active: number
   upcoming: number
   ended: number
-  pendingValidation: number
+  statesCount: number
+  citiesCount: number
+  sportsCount: number
+  organizersCount: number
+  states: string[]
+  cities: string[]
+  sports: string[]
 }
 
 function emptyInput(): ArenaCompetitionInput {
@@ -72,10 +92,19 @@ export function AdminArenaCompetitions() {
   const [items, setItems] = useState<ArenaCompetition[]>([])
   const [stats, setStats] = useState<Stats>({
     total: 0,
+    found: 0,
+    confirmed: 0,
+    awaitingValidation: 0,
     active: 0,
     upcoming: 0,
     ended: 0,
-    pendingValidation: 0,
+    statesCount: 0,
+    citiesCount: 0,
+    sportsCount: 0,
+    organizersCount: 0,
+    states: [],
+    cities: [],
+    sports: [],
   })
   const [loading, setLoading] = useState(true)
   const [modalOpen, setModalOpen] = useState(false)
@@ -131,6 +160,7 @@ export function AdminArenaCompetitions() {
       source_url: c.source_url ?? "",
       verified: c.verified,
       validation_status: c.validation_status,
+      validation_state: c.validation_state,
     })
     setModalOpen(true)
   }
@@ -167,10 +197,11 @@ export function AdminArenaCompetitions() {
   }
 
   const toggleValidation = async (c: ArenaCompetition) => {
-    const next = c.validation_status === "validada" ? "pendente" : "validada"
+    const validating = c.validation_status !== "validada"
     const { error } = await competitionsService.adminUpdate(c.id, {
-      validation_status: next,
-      verified: next === "validada",
+      validation_status: validating ? "validada" : "pendente",
+      verified: validating,
+      validation_state: validating ? "Confirmada" : "Encontrada",
     })
     if (error) {
       toast({
@@ -180,25 +211,35 @@ export function AdminArenaCompetitions() {
       })
       return
     }
-    toast({ title: `Competição marcada como ${next}` })
+    toast({
+      title: validating
+        ? `Competição marcada como Confirmada`
+        : `Competição marcada como pendente (Encontrada)`,
+    })
     void load()
   }
 
   const statCards = useMemo(
     () => [
       { label: "Identificadas", value: stats.total },
+      { label: "Encontradas", value: stats.found },
+      { label: "Confirmadas", value: stats.confirmed },
+      { label: "Aguardando validação", value: stats.awaitingValidation },
       { label: "Ativas / Em andamento", value: stats.active },
       { label: "Futuras / Programadas", value: stats.upcoming },
       { label: "Encerradas", value: stats.ended },
-      { label: "Aguardando validação", value: stats.pendingValidation },
+      { label: "Estados contemplados", value: stats.statesCount },
+      { label: "Cidades contempladas", value: stats.citiesCount },
+      { label: "Modalidades identificadas", value: stats.sportsCount },
+      { label: "Organizadores identificados", value: stats.organizersCount },
     ],
     [stats],
   )
 
   return (
     <div className="space-y-4">
-      {/* Indicadores reais */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      {/* Indicadores reais (calculados do banco, sem valores fixos) */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
         {statCards.map((s) => (
           <Card key={s.label}>
             <CardContent className="p-4">
@@ -250,12 +291,14 @@ export function AdminArenaCompetitions() {
                     ) : null}
                     <Badge
                       variant={
-                        c.validation_status === "validada"
+                        c.validation_state === "Confirmada"
                           ? "default"
-                          : "outline"
+                          : c.validation_state === "Encontrada"
+                            ? "secondary"
+                            : "outline"
                       }
                     >
-                      {c.validation_status}
+                      {c.validation_state}
                     </Badge>
                   </div>
                   <p className="text-xs text-muted-foreground">
@@ -474,6 +517,28 @@ export function AdminArenaCompetitions() {
                   setForm({ ...form, official_url: e.target.value })
                 }
               />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="comp-validation-state">Estado de validação</Label>
+              <Select
+                value={form.validation_state ?? "Encontrada"}
+                onValueChange={(v) => setForm({ ...form, validation_state: v })}
+              >
+                <SelectTrigger id="comp-validation-state">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {VALIDATION_STATES.map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {s}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                Reivindicação por organizador é um estado (claim_status) — não
+                concede acesso automático a ninguém.
+              </p>
             </div>
           </div>
           <DialogFooter>

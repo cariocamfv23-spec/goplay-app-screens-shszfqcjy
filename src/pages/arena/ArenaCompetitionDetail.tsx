@@ -79,7 +79,9 @@ export default function ArenaCompetitionDetail() {
             ) : null}
             {comp.verified ? null : (
               <Badge variant="outline" className="text-amber-600">
-                Aguardando validação editorial
+                {comp.validation_state === "Encontrada"
+                  ? "Existência comprovada · temporada a confirmar"
+                  : "Aguardando validação editorial"}
               </Badge>
             )}
           </div>
@@ -141,6 +143,33 @@ export default function ArenaCompetitionDetail() {
             <dd>{comp.disclosure_channel ?? competitionNA}</dd>
           </div>
         </dl>
+
+        {comp.evidences && comp.evidences.length > 0 ? (
+          <section className="rounded-lg border p-4 space-y-2 text-sm">
+            <h2 className="font-semibold">Evidências da pesquisa</h2>
+            <ul className="space-y-2">
+              {comp.evidences.map((e, i) => (
+                <li key={i} className="text-muted-foreground">
+                  {e.url ? (
+                    <a
+                      className="text-primary underline underline-offset-2"
+                      href={e.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {e.text}
+                    </a>
+                  ) : (
+                    e.text
+                  )}
+                  {e.checked_at
+                    ? ` (consultado em ${competitionFmtDate(e.checked_at)})`
+                    : ""}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         <section className="rounded-lg border p-4 space-y-2 text-sm">
           <h2 className="font-semibold">Equipes, calendário e resultados</h2>

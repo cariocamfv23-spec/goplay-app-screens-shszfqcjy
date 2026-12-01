@@ -3,6 +3,18 @@ export type ArenaCompetitionSituation = "Em andamento" | "Inscrições abertas" 
 
 export type ArenaCompetitionValidationStatus = "pendente" | "validada" | "reprovada"
 
+// 3.7.4 — estados de validação da pesquisa nacional (migration 20261201200000):
+// 'Confirmada' = atividade atual comprovada em fonte oficial; 'Encontrada' =
+// existência comprovada, temporada vigente ainda não confirmada.
+export type ArenaCompetitionValidationState = "Encontrada" | "Em verificação" | "Confirmada" | "Aguardando organizador" | "Desatualizada" | "Encerrada"
+
+/** Uma evidência textual com URL da fonte e data da consulta (pesquisa real). */
+export interface ArenaCompetitionEvidence {
+  text: string
+  url: string
+  checked_at?: string
+}
+
 export interface ArenaCompetition {
   id: string
   name: string
@@ -31,6 +43,11 @@ export interface ArenaCompetition {
   description: string | null
   verified: boolean
   validation_status: ArenaCompetitionValidationStatus
+  validation_state: ArenaCompetitionValidationState
+  discovery_source: string | null
+  evidences: ArenaCompetitionEvidence[] | null
+  claim_status: string | null
+  claimed_by: string | null
   last_checked_at: string | null
   created_by: string | null
   created_at: string
@@ -73,4 +90,6 @@ export interface ArenaCompetitionInput {
   source_url?: string
   verified?: boolean
   validation_status?: ArenaCompetitionValidationStatus | string
+  validation_state?: string
+  claim_status?: string
 }

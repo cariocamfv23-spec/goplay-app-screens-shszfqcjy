@@ -6,6 +6,7 @@ import type {
   ArenaCompetitionFilters,
   ArenaCompetitionInput,
   ArenaCompetitionSituation,
+  ArenaCompetitionValidationState,
 } from "@/types/arena-competitions"
 
 /** Parâmetros do upsert — interface nomeada (tipos inline de 1 linha quebram tsc após o formatter). */
@@ -47,6 +48,13 @@ function normalize(text: string): string {
     .toLowerCase()
     .trim()
 }
+
+/** Situações que indicam competição corrente/futura (não encerrada nem suspensa). */
+export const ARENA_COMPETITION_CURRENT_SITUATIONS = [
+  "Em andamento",
+  "Inscrições abertas",
+  "Programada",
+] as const
 
 export const arenaCompetitionsService = {
   async list(filters?: ArenaCompetitionFilters): Promise<{
@@ -155,6 +163,20 @@ export const arenaCompetitionsService = {
     }
   },
 
+  /** Lista plana para facets/indicadores (admin ignora RLS via service role; aqui é público). */
+  async listAllValid(): Promise<ArenaCompetition[]> {
+    try {
+      const { data, error } = await supabase
+        .from("arena_competitions")
+        .select("*")
+        .order("name", { ascending: true })
+      if (error) return []
+      return (data || []) as unknown as ArenaCompetition[]
+    } catch {
+      return []
+    }
+  },
+
   async update(id: string, values: Partial<ArenaCompetition>): Promise<{
     data: ArenaCompetition | null
     error: string | null
@@ -196,17 +218,42 @@ export const competitionsService = {
     }
   },
 
+  /** Indicadores reais calculados do banco (nenhum contador fixo). */
   async adminStats() {
     const items = await this.adminListAll()
+    const states = new Set<string>()
+    const cities = new Set<string>()
+    const sports = new Set<string>()
+    const organizers = new Set<string>()
+    for (const c of items) {
+      if (c.state) states.add(c.state)
+      if (c.city) cities.add(c.city)
+      if (c.sport) sports.add(c.sport)
+      if (c.organizer) organizers.add(c.organizer)
+    }
     return {
       total: items.length,
+      found: items.filter((c) => c.validation_state === "Encontrada").length,
+      confirmed: items.filter((c) => c.validation_state === "Confirmada")
+        .length,
+      awaitingValidation: items.filter(
+        (c) => c.validation_state === "Em verificação" || !c.verified,
+      ).length,
       active: items.filter((c) => c.situation === "Em andamento").length,
-      upcoming: items.filter((c) =>
-        ["Programada", "Inscrições abertas"].includes(c.situation),
+      upcoming: items.filter(
+        (c) =>
+          ARENA_COMPETITION_CURRENT_SITUATIONS.includes(
+            c.situation as typeof ARENA_COMPETITION_CURRENT_SITUATIONS[number],
+          ) && c.situation !== "Em andamento",
       ).length,
       ended: items.filter((c) => c.situation === "Encerrada").length,
-      pendingValidation: items.filter((c) => c.validation_status !== "validada")
-        .length,
+      statesCount: states.size,
+      citiesCount: cities.size,
+      sportsCount: sports.size,
+      organizersCount: organizers.size,
+      states: [...states].sort(),
+      cities: [...cities].sort((a, b) => a.localeCompare(b, "pt-BR")),
+      sports: [...sports].sort((a, b) => a.localeCompare(b, "pt-BR")),
     }
   },
 
