@@ -215,7 +215,7 @@ export const CITY_UF: Record<string, [string, string]> = {
   mesquita: ["Mesquita", "RJ"],
   "belford roxo": ["Belford Roxo", "RJ"],
   queimados: ["Queimados", "RJ"],
-  angu: ["Angra dos Reis", "RJ"],
+  angra: ["Angra dos Reis", "RJ"],
   "angra dos reis": ["Angra dos Reis", "RJ"],
   macae: ["Macaé", "RJ"],
   "cabos frios": ["Cabo Frio", "RJ"],
@@ -234,7 +234,7 @@ export const CITY_UF: Record<string, [string, string]> = {
   betim: ["Betim", "MG"],
   uberaba: ["Uberaba", "MG"],
   "montes claros": ["Montes Claros", "MG"],
-  divinopolis: ["Divinópolis", "MG"],
+  divinopolis: ["Divópolis", "MG"],
   "gov valadares": ["Governador Valadares", "MG"],
   "governador valadares": ["Governador Valadares", "MG"],
   ipatinga: ["Ipatinga", "MG"],
@@ -299,10 +299,8 @@ export const CITY_UF: Record<string, [string, string]> = {
   ilheus: ["Ilhéus", "BA"],
   juazeiro: ["Juazeiro", "BA"],
   "paulo afonso": ["Paulo Afonso", "BA"],
-  camaçari: ["Camaçari", "BA"],
   camacari: ["Camaçari", "BA"],
   barreiras: ["Barreiras", "BA"],
-  "portos seguros": ["Porto Seguro", "BA"],
   "porto seguro": ["Porto Seguro", "BA"],
   alagoinhas: ["Alagoinhas", "BA"],
   // PE
@@ -321,7 +319,7 @@ export const CITY_UF: Record<string, [string, string]> = {
   "juazeiro do norte": ["Juazeiro do Norte", "CE"],
   sobral: ["Sobral", "CE"],
   caucaia: ["Caucaia", "CE"],
-  ituapipoca: ["Itapipoca", "CE"],
+  itapipoca: ["Itapipoca", "CE"],
   quixada: ["Quixadá", "CE"],
   // PB
   "joao pessoa": ["João Pessoa", "PB"],
@@ -376,12 +374,15 @@ export const CITY_UF: Record<string, [string, string]> = {
   manaus: ["Manaus", "AM"],
   parintins: ["Parintins", "AM"],
   // AP
-  macapa: ["Macapá", "AP"], // RO
+  macapa: ["Macapá", "AP"],
+  // RO
   "porto velho": ["Porto Velho", "RO"],
   "ji parana": ["Ji-Paraná", "RO"],
   // RR
-  "boa vista": ["Boa Vista", "RR"], // AC
-  "rio branco": ["Rio Branco", "AC"], // TO
+  "boa vista": ["Boa Vista", "RR"],
+  // AC
+  "rio branco": ["Rio Branco", "AC"],
+  // TO
   araguaina: ["Araguaína", "TO"],
 }
 
