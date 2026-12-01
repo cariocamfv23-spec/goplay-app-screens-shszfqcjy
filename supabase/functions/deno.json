@@ -8,7 +8,7 @@
     "send-mass-email": 14,
     "send-push": 71,
     "mercadopago-webhook": 15,
-    "ingest-news": 26,
+    "ingest-news": 27,
     "create-store-payment": 3
   }
 }
