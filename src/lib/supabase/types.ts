@@ -1,7 +1,11 @@
 // AVOID UPDATING THIS FILE DIRECTLY. It is automatically generated.
-export type Json = string | number | boolean | null | {
-  [key: string]: Json | undefined
-} | Json[]
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
@@ -29,6 +33,7 @@ export type Database = {
           result_summary: string | null
           target_user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           admin_user_id: string
           created_at?: string
@@ -71,6 +76,7 @@ export type Database = {
           granted_by: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           granted_by?: string | null
@@ -88,16 +94,17 @@ export type Database = {
           created_at: string
           event_name: string
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           session_id: string | null
           target_id: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_name: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           session_id?: string | null
           target_id?: string | null
           user_id?: string | null
@@ -106,7 +113,7 @@ export type Database = {
           created_at?: string
           event_name?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           session_id?: string | null
           target_id?: string | null
           user_id?: string | null
@@ -121,6 +128,7 @@ export type Database = {
           value_int: number | null
           value_text: string | null
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           key: string
@@ -157,6 +165,7 @@ export type Database = {
           stream_url: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           access_type?: string | null
           broadcaster?: string | null
@@ -212,6 +221,7 @@ export type Database = {
           updated_at: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           applies_to_area?: string | null
           classification_source?: string
@@ -276,6 +286,7 @@ export type Database = {
           validation_status: string
           verified: boolean
         }
+        ComputedFields: never
         Insert: {
           age_group?: string | null
           category?: string | null
@@ -353,6 +364,7 @@ export type Database = {
           slug: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -388,6 +400,7 @@ export type Database = {
           user_id: string
           wins: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           draws?: number | null
@@ -439,6 +452,7 @@ export type Database = {
           version: number
           width: number | null
         }
+        ComputedFields: never
         Insert: {
           approved_by?: string | null
           created_at?: string
@@ -486,6 +500,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cost_cents?: number | null
           created_at?: string
@@ -522,6 +537,7 @@ export type Database = {
           participant2_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -556,6 +572,7 @@ export type Database = {
           sender_id: string
           story_id: string | null
         }
+        ComputedFields: never
         Insert: {
           content?: string
           conversation_id: string
@@ -582,19 +599,22 @@ export type Database = {
           sender_id?: string
           story_id?: string | null
         }
-        Relationships: [{
-          foreignKeyName: "direct_messages_conversation_id_fkey"
-          columns: ["conversation_id"]
-          isOneToOne: false
-          referencedRelation: "conversations"
-          referencedColumns: ["id"]
-        }, {
-          foreignKeyName: "direct_messages_story_id_fkey"
-          columns: ["story_id"]
-          isOneToOne: false
-          referencedRelation: "stories"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "direct_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "direct_messages_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       email_campaign_recipients: {
         Row: {
@@ -608,6 +628,7 @@ export type Database = {
           sent_at: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           campaign_id: string
           created_at?: string
@@ -630,13 +651,15 @@ export type Database = {
           sent_at?: string | null
           status?: string
         }
-        Relationships: [{
-          foreignKeyName: "email_campaign_recipients_campaign_id_fkey"
-          columns: ["campaign_id"]
-          isOneToOne: false
-          referencedRelation: "email_campaigns"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "email_campaign_recipients_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "email_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       email_campaigns: {
         Row: {
@@ -646,7 +669,7 @@ export type Database = {
           error_message: string | null
           failed_count: number
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           sender_id: string
           sent_count: number
           status: string
@@ -658,6 +681,7 @@ export type Database = {
           total_recipients: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body_html?: string
           body_text?: string
@@ -665,7 +689,7 @@ export type Database = {
           error_message?: string | null
           failed_count?: number
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           sender_id: string
           sent_count?: number
           status?: string
@@ -684,7 +708,7 @@ export type Database = {
           error_message?: string | null
           failed_count?: number
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           sender_id?: string
           sent_count?: number
           status?: string
@@ -696,13 +720,15 @@ export type Database = {
           total_recipients?: number
           updated_at?: string
         }
-        Relationships: [{
-          foreignKeyName: "email_campaigns_target_event_id_fkey"
-          columns: ["target_event_id"]
-          isOneToOne: false
-          referencedRelation: "events"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "email_campaigns_target_event_id_fkey"
+            columns: ["target_event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       event_evaluations: {
         Row: {
@@ -718,6 +744,7 @@ export type Database = {
           updated_at: string
           visible_to_athlete: boolean
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
           club_id: string
@@ -744,13 +771,15 @@ export type Database = {
           updated_at?: string
           visible_to_athlete?: boolean
         }
-        Relationships: [{
-          foreignKeyName: "event_evaluations_event_id_fkey"
-          columns: ["event_id"]
-          isOneToOne: false
-          referencedRelation: "events"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "event_evaluations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       event_registrations: {
         Row: {
@@ -764,6 +793,7 @@ export type Database = {
           status_updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           athlete_status?: string | null
           attendance?: string | null
@@ -786,13 +816,15 @@ export type Database = {
           status_updated_at?: string | null
           user_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "event_registrations_event_id_fkey"
-          columns: ["event_id"]
-          isOneToOne: false
-          referencedRelation: "events"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "event_registrations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       events: {
         Row: {
@@ -819,6 +851,7 @@ export type Database = {
           type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           banner_url?: string | null
@@ -877,6 +910,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           promo_balance_cents?: number
@@ -904,6 +938,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -924,13 +959,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "live_join_requests_live_stream_id_fkey"
-          columns: ["live_stream_id"]
-          isOneToOne: false
-          referencedRelation: "live_streams"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "live_join_requests_live_stream_id_fkey"
+            columns: ["live_stream_id"]
+            isOneToOne: false
+            referencedRelation: "live_streams"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       live_participants: {
         Row: {
@@ -946,6 +983,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -972,13 +1010,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "live_participants_live_stream_id_fkey"
-          columns: ["live_stream_id"]
-          isOneToOne: false
-          referencedRelation: "live_streams"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "live_participants_live_stream_id_fkey"
+            columns: ["live_stream_id"]
+            isOneToOne: false
+            referencedRelation: "live_streams"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       live_streams: {
         Row: {
@@ -997,6 +1037,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cloudflare_video_id?: string | null
           created_at?: string
@@ -1029,13 +1070,15 @@ export type Database = {
           title?: string
           updated_at?: string
         }
-        Relationships: [{
-          foreignKeyName: "live_streams_event_id_fkey"
-          columns: ["event_id"]
-          isOneToOne: false
-          referencedRelation: "events"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "live_streams_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       news_articles: {
         Row: {
@@ -1076,6 +1119,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           age_category?: string
           area?: string
@@ -1152,20 +1196,22 @@ export type Database = {
           title?: string
           updated_at?: string
         }
-        Relationships: [{
-          foreignKeyName: "news_articles_source_id_fkey"
-          columns: ["source_id"]
-          isOneToOne: false
-          referencedRelation: "news_sources"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "news_articles_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "news_sources"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       news_ingestion_runs: {
         Row: {
           completed_at: string | null
           created_at: string
           duration_ms: number | null
-          errors_summary: Json
+          errors_summary: NonNullable<Json>
           failed_sources: number
           id: string
           items_collected: number
@@ -1178,11 +1224,12 @@ export type Database = {
           total_sources: number
           triggered_by: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string
           duration_ms?: number | null
-          errors_summary?: Json
+          errors_summary?: NonNullable<Json>
           failed_sources?: number
           id?: string
           items_collected?: number
@@ -1199,7 +1246,7 @@ export type Database = {
           completed_at?: string | null
           created_at?: string
           duration_ms?: number | null
-          errors_summary?: Json
+          errors_summary?: NonNullable<Json>
           failed_sources?: number
           id?: string
           items_collected?: number
@@ -1231,6 +1278,7 @@ export type Database = {
           source_name: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error?: string | null
@@ -1263,19 +1311,22 @@ export type Database = {
           source_name?: string
           status?: string
         }
-        Relationships: [{
-          foreignKeyName: "news_source_runs_run_id_fkey"
-          columns: ["run_id"]
-          isOneToOne: false
-          referencedRelation: "news_ingestion_runs"
-          referencedColumns: ["id"]
-        }, {
-          foreignKeyName: "news_source_runs_source_id_fkey"
-          columns: ["source_id"]
-          isOneToOne: false
-          referencedRelation: "news_sources"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "news_source_runs_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "news_ingestion_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "news_source_runs_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "news_sources"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       news_sources: {
         Row: {
@@ -1300,6 +1351,7 @@ export type Database = {
           update_frequency_hours: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           approval_status?: string
           auto_publish?: boolean
@@ -1360,6 +1412,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           actor_id?: string | null
           created_at?: string
@@ -1401,6 +1454,7 @@ export type Database = {
           user_id: string
           verified: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           credential_id?: string | null
@@ -1441,6 +1495,7 @@ export type Database = {
           user_id: string
           verified: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date: string
@@ -1480,6 +1535,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -1511,6 +1567,7 @@ export type Database = {
           source_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -1537,6 +1594,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -1551,13 +1609,15 @@ export type Database = {
           post_id?: string
           user_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "post_comments_post_id_fkey"
-          columns: ["post_id"]
-          isOneToOne: false
-          referencedRelation: "posts"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "post_comments_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       post_likes: {
         Row: {
@@ -1566,6 +1626,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1578,13 +1639,15 @@ export type Database = {
           post_id?: string
           user_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "post_likes_post_id_fkey"
-          columns: ["post_id"]
-          isOneToOne: false
-          referencedRelation: "posts"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "post_likes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       posts: {
         Row: {
@@ -1600,6 +1663,7 @@ export type Database = {
           user_id: string
           video_url: string | null
         }
+        ComputedFields: never
         Insert: {
           audio_url?: string | null
           content?: string
@@ -1636,6 +1700,7 @@ export type Database = {
           phone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           contact_info?: string | null
           created_at?: string
@@ -1650,19 +1715,22 @@ export type Database = {
           phone?: string | null
           updated_at?: string
         }
-        Relationships: [{
-          foreignKeyName: "profile_private_info_id_fkey"
-          columns: ["id"]
-          isOneToOne: true
-          referencedRelation: "profiles"
-          referencedColumns: ["id"]
-        }, {
-          foreignKeyName: "profile_private_info_id_fkey"
-          columns: ["id"]
-          isOneToOne: true
-          referencedRelation: "public_profiles"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "profile_private_info_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_private_info_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "public_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profile_unlocks: {
         Row: {
@@ -1674,6 +1742,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accessor_id: string
           athlete_id: string
@@ -1731,6 +1800,7 @@ export type Database = {
           state: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_type?: Database["public"]["Enums"]["account_type_enum"]
           avatar_url?: string | null
@@ -1760,7 +1830,7 @@ export type Database = {
           previous_clubs?: string | null
           pro_info_enabled?: boolean
           referral_code?: string | null
-          search_normalized?: string | null
+          search_normalized?: never
           specialties?: string | null
           sport?: string | null
           sports_goals?: string | null
@@ -1796,7 +1866,7 @@ export type Database = {
           previous_clubs?: string | null
           pro_info_enabled?: boolean
           referral_code?: string | null
-          search_normalized?: string | null
+          search_normalized?: never
           specialties?: string | null
           sport?: string | null
           sports_goals?: string | null
@@ -1816,6 +1886,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -1849,6 +1920,7 @@ export type Database = {
           registered_at: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -1885,6 +1957,7 @@ export type Database = {
           resolved_by: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           content_id?: string | null
           content_type: string
@@ -1923,6 +1996,7 @@ export type Database = {
           order_id: string
           previous_status: string | null
         }
+        ComputedFields: never
         Insert: {
           changed_by?: string | null
           created_at?: string
@@ -1941,13 +2015,15 @@ export type Database = {
           order_id?: string
           previous_status?: string | null
         }
-        Relationships: [{
-          foreignKeyName: "reward_order_history_order_id_fkey"
-          columns: ["order_id"]
-          isOneToOne: false
-          referencedRelation: "reward_orders"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "reward_order_history_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "reward_orders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       reward_orders: {
         Row: {
@@ -1968,6 +2044,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string | null
           created_at?: string
@@ -2004,25 +2081,29 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "reward_orders_point_transaction_id_fkey"
-          columns: ["point_transaction_id"]
-          isOneToOne: false
-          referencedRelation: "point_transactions"
-          referencedColumns: ["id"]
-        }, {
-          foreignKeyName: "reward_orders_refund_transaction_id_fkey"
-          columns: ["refund_transaction_id"]
-          isOneToOne: false
-          referencedRelation: "point_transactions"
-          referencedColumns: ["id"]
-        }, {
-          foreignKeyName: "reward_orders_reward_id_fkey"
-          columns: ["reward_id"]
-          isOneToOne: false
-          referencedRelation: "rewards"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "reward_orders_point_transaction_id_fkey"
+            columns: ["point_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "point_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reward_orders_refund_transaction_id_fkey"
+            columns: ["refund_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "point_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reward_orders_reward_id_fkey"
+            columns: ["reward_id"]
+            isOneToOne: false
+            referencedRelation: "rewards"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       rewards: {
         Row: {
@@ -2039,6 +2120,7 @@ export type Database = {
           stock: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -2079,6 +2161,7 @@ export type Database = {
           user_id: string
           variant_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -2097,19 +2180,22 @@ export type Database = {
           user_id?: string
           variant_id?: string | null
         }
-        Relationships: [{
-          foreignKeyName: "store_cart_items_product_id_fkey"
-          columns: ["product_id"]
-          isOneToOne: false
-          referencedRelation: "store_products"
-          referencedColumns: ["id"]
-        }, {
-          foreignKeyName: "store_cart_items_variant_id_fkey"
-          columns: ["variant_id"]
-          isOneToOne: false
-          referencedRelation: "store_product_variants"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "store_cart_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_cart_items_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "store_product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       store_categories: {
         Row: {
@@ -2119,6 +2205,7 @@ export type Database = {
           slug: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           is_active?: boolean
@@ -2142,6 +2229,7 @@ export type Database = {
           product_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -2154,13 +2242,15 @@ export type Database = {
           product_id?: string
           user_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "store_favorites_product_id_fkey"
-          columns: ["product_id"]
-          isOneToOne: false
-          referencedRelation: "store_products"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "store_favorites_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       store_order_events: {
         Row: {
@@ -2172,6 +2262,7 @@ export type Database = {
           order_id: string
           previous_status: string | null
         }
+        ComputedFields: never
         Insert: {
           changed_by?: string | null
           created_at?: string
@@ -2190,13 +2281,15 @@ export type Database = {
           order_id?: string
           previous_status?: string | null
         }
-        Relationships: [{
-          foreignKeyName: "store_order_events_order_id_fkey"
-          columns: ["order_id"]
-          isOneToOne: false
-          referencedRelation: "store_orders"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "store_order_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "store_orders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       store_order_idempotency: {
         Row: {
@@ -2205,6 +2298,7 @@ export type Database = {
           order_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           idempotency_key: string
@@ -2217,13 +2311,15 @@ export type Database = {
           order_id?: string
           user_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "store_order_idempotency_order_id_fkey"
-          columns: ["order_id"]
-          isOneToOne: false
-          referencedRelation: "store_orders"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "store_order_idempotency_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "store_orders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       store_orders: {
         Row: {
@@ -2253,6 +2349,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           checkout_group_id?: string | null
           created_at?: string
@@ -2307,13 +2404,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "store_orders_product_id_fkey"
-          columns: ["product_id"]
-          isOneToOne: false
-          referencedRelation: "store_products"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "store_orders_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       store_product_variants: {
         Row: {
@@ -2327,6 +2426,7 @@ export type Database = {
           stock: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           color?: string
           created_at?: string
@@ -2349,24 +2449,26 @@ export type Database = {
           stock?: number
           updated_at?: string
         }
-        Relationships: [{
-          foreignKeyName: "store_product_variants_product_id_fkey"
-          columns: ["product_id"]
-          isOneToOne: false
-          referencedRelation: "store_products"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "store_product_variants_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       store_products: {
         Row: {
-          accepted_payment_methods: Json
+          accepted_payment_methods: NonNullable<Json>
           available_from: string | null
           available_until: string | null
           category: string
           created_at: string
           description: string
           id: string
-          images: Json
+          images: NonNullable<Json>
           is_featured: boolean
           min_my_points: number
           modality: string
@@ -2377,15 +2479,16 @@ export type Database = {
           stock: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          accepted_payment_methods?: Json
+          accepted_payment_methods?: NonNullable<Json>
           available_from?: string | null
           available_until?: string | null
           category: string
           created_at?: string
           description?: string
           id?: string
-          images?: Json
+          images?: NonNullable<Json>
           is_featured?: boolean
           min_my_points?: number
           modality?: string
@@ -2397,14 +2500,14 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          accepted_payment_methods?: Json
+          accepted_payment_methods?: NonNullable<Json>
           available_from?: string | null
           available_until?: string | null
           category?: string
           created_at?: string
           description?: string
           id?: string
-          images?: Json
+          images?: NonNullable<Json>
           is_featured?: boolean
           min_my_points?: number
           modality?: string
@@ -2432,6 +2535,7 @@ export type Database = {
           user_id: string
           visibility: string
         }
+        ComputedFields: never
         Insert: {
           caption?: string | null
           created_at?: string
@@ -2469,6 +2573,7 @@ export type Database = {
           story_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -2481,13 +2586,15 @@ export type Database = {
           story_id?: string
           user_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "story_likes_story_id_fkey"
-          columns: ["story_id"]
-          isOneToOne: false
-          referencedRelation: "stories"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "story_likes_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       story_views: {
         Row: {
@@ -2496,6 +2603,7 @@ export type Database = {
           viewed_at: string
           viewer_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           story_id: string
@@ -2508,13 +2616,15 @@ export type Database = {
           viewed_at?: string
           viewer_id?: string
         }
-        Relationships: [{
-          foreignKeyName: "story_views_story_id_fkey"
-          columns: ["story_id"]
-          isOneToOne: false
-          referencedRelation: "stories"
-          referencedColumns: ["id"]
-        }]
+        Relationships: [
+          {
+            foreignKeyName: "story_views_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       unlock_payments: {
         Row: {
@@ -2530,6 +2640,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accessor_id: string
           amount_cents: number
@@ -2565,6 +2676,7 @@ export type Database = {
           created_at: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           blocked_id: string
           blocker_id: string
@@ -2586,6 +2698,7 @@ export type Database = {
           following_id: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           follower_id: string
@@ -2615,6 +2728,7 @@ export type Database = {
           user_id: string
           wallet_kind: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           balance_after_promo_cents?: number | null
@@ -2677,6 +2791,7 @@ export type Database = {
           state: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           account_type?: Database["public"]["Enums"]["account_type_enum"] | null
           avatar_url?: string | null
@@ -2740,34 +2855,30 @@ export type Database = {
     }
     Functions: {
       admin_cancel_store_order: {
-        Args: {
-          p_note?: string
-          p_order_id: string
-        }
+        Args: { p_note?: string; p_order_id: string }
         Returns: Json
-      } // formatter-proof
-      admin_cleanup_referral_test_artifacts: {
-        Args: {
-          p_execution_id?: string
-          p_referred_id?: string
-          p_referrer_id?: string
-        }
-        Returns: Json
-      } | {
-        Args: {
-          p_referred_id: string
-          p_referrer_id: string
-        }
-        Returns: Json
-      } // formatter-proof
+      }
+      admin_cleanup_referral_test_artifacts:
+        | {
+            Args: {
+              p_execution_id?: string
+              p_referred_id?: string
+              p_referrer_id?: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: { p_referred_id: string; p_referrer_id: string }
+            Returns: Json
+          }
       admin_dispatch_referral_test_notification: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Json
-      } // formatter-proof
+      }
       admin_get_referral_notification_payload: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Json
-      } // formatter-proof
+      }
       admin_grant_wallet_credit: {
         Args: {
           p_amount_cents: number
@@ -2777,21 +2888,13 @@ export type Database = {
         Returns: Json
       }
       admin_list_reward_orders: {
-        Args: {
-          p_limit?: number
-          p_offset?: number
-          p_status_filter?: string
-        }
+        Args: { p_limit?: number; p_offset?: number; p_status_filter?: string }
         Returns: Json
-      } // formatter-proof
+      }
       admin_list_store_orders: {
-        Args: {
-          p_limit?: number
-          p_offset?: number
-          p_status_filter?: string
-        }
+        Args: { p_limit?: number; p_offset?: number; p_status_filter?: string }
         Returns: Json
-      } // formatter-proof
+      }
       admin_record_push_test_result: {
         Args: {
           p_execution_id: string
@@ -2802,35 +2905,29 @@ export type Database = {
         Returns: Json
       }
       admin_referral_flow_status: {
-        Args: {
-          p_referred_id: string
-          p_referrer_id: string
-        }
+        Args: { p_referred_id: string; p_referrer_id: string }
         Returns: Json
-      } // formatter-proof
+      }
       admin_referral_notification_payload: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Json
-      } // formatter-proof
+      }
       admin_referral_test_center_enabled: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: boolean
-      } // formatter-proof
+      }
       admin_referral_tests_assert_admin: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: undefined
-      } // formatter-proof
+      }
       admin_refund_store_order: {
-        Args: {
-          p_note?: string
-          p_order_id: string
-        }
+        Args: { p_note?: string; p_order_id: string }
         Returns: Json
-      } // formatter-proof
+      }
       admin_store_indicators: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Json
-      } // formatter-proof
+      }
       admin_update_reward_order_status: {
         Args: {
           p_new_status: string
@@ -2841,26 +2938,18 @@ export type Database = {
         Returns: Json
       }
       award_referral_points: {
-        Args: {
-          p_code: string
-          p_referred_id: string
-        }
+        Args: { p_code: string; p_referred_id: string }
         Returns: Json
-      } // formatter-proof
+      }
       can_manage_email_campaigns: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: boolean
-      } // formatter-proof
-      claim_referral_code: {
-        Args: {
-          p_code: string
-        }
-        Returns: Json
-      } // formatter-proof
+      }
+      claim_referral_code: { Args: { p_code: string }; Returns: Json }
       cleanup_security_test_artifacts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: undefined
-      } // formatter-proof
+      }
       confirm_store_external_payment: {
         Args: {
           p_expected_currency?: string
@@ -2883,30 +2972,27 @@ export type Database = {
         Returns: Json
       }
       decide_event_registration: {
-        Args: {
-          p_new_status: string
-          p_registration_id: string
-        }
+        Args: { p_new_status: string; p_registration_id: string }
         Returns: Json
-      } // formatter-proof
+      }
       execute_full_security_audit: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Json
-      } // formatter-proof
+      }
       generate_reward_order_number: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: string
-      } // formatter-proof
+      }
       generate_store_order_number: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: string
-      } // formatter-proof
+      }
       generate_unique_referral_code: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: string
-      } // formatter-proof
+      }
       get_arena_ingestion_status: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           active_sources_count: number
           auto_publish_sources_count: number
@@ -2922,12 +3008,7 @@ export type Database = {
           total_published_articles: number
         }[]
       }
-      get_athlete_pro_details: {
-        Args: {
-          p_athlete_id: string
-        }
-        Returns: Json
-      } // formatter-proof
+      get_athlete_pro_details: { Args: { p_athlete_id: string }; Returns: Json }
       get_audience_count: {
         Args: {
           p_audience: string
@@ -2936,40 +3017,23 @@ export type Database = {
         }
         Returns: number
       }
-      get_inviter_info: {
-        Args: {
-          p_code: string
-        }
-        Returns: Json
-      } // formatter-proof
-      get_my_points_summary: {
-        Args: never
-        Returns: Json
-      } // formatter-proof
+      get_inviter_info: { Args: { p_code: string }; Returns: Json }
+      get_my_points_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       get_my_private_profile: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Json
-      } // formatter-proof
-      get_my_reward_orders: {
-        Args: never
-        Returns: Json
-      } // formatter-proof
-      get_my_store_orders: {
-        Args: never
-        Returns: Json
-      } // formatter-proof
-      get_my_wallet: {
-        Args: never
-        Returns: Json
-      } // formatter-proof
+      }
+      get_my_reward_orders: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_my_store_orders: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_my_wallet: { Args: Record<PropertyKey, never>; Returns: Json }
       get_or_create_conversation: {
         Args: { other_user_id: string }
         Returns: string
       }
       get_points_conversion_rate: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: number
-      } // formatter-proof
+      }
       get_public_athlete_stats: {
         Args: { p_athlete_id: string }
         Returns: {
@@ -3016,22 +3080,9 @@ export type Database = {
           wins: number
         }[]
       }
-      get_ranking_filters: {
-        Args: {
-          p_sport?: string
-        }
-        Returns: Json
-      } // formatter-proof
-      get_store_catalog: {
-        Args: never
-        Returns: Json
-      } // formatter-proof
-      immutable_unaccent: {
-        Args: {
-          "": string
-        }
-        Returns: string
-      } // formatter-proof
+      get_ranking_filters: { Args: { p_sport?: string }; Returns: Json }
+      get_store_catalog: { Args: Record<PropertyKey, never>; Returns: Json }
+      immutable_unaccent: { Args: { "": string }; Returns: string }
       ingest_news_item: {
         Args: {
           p_author: string
@@ -3055,15 +3106,13 @@ export type Database = {
         Returns: Json
       }
       is_current_user_admin: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: boolean
-      } // formatter-proof
+      }
       populate_campaign_recipients: {
-        Args: {
-          p_campaign_id: string
-        }
+        Args: { p_campaign_id: string }
         Returns: Json
-      } // formatter-proof
+      }
       purchase_store_product: {
         Args: {
           p_external_method?: string
@@ -3091,18 +3140,13 @@ export type Database = {
         Returns: undefined
       }
       record_ingestion_run_start: {
-        Args: {
-          p_triggered_by?: string
-        }
+        Args: { p_triggered_by?: string }
         Returns: string
-      } // formatter-proof
+      }
       redeem_reward: {
-        Args: {
-          p_idempotency_key?: string
-          p_reward_id: string
-        }
+        Args: { p_idempotency_key?: string; p_reward_id: string }
         Returns: Json
-      } // formatter-proof
+      }
       release_reserved_store_order: {
         Args: {
           p_note?: string
@@ -3120,56 +3164,50 @@ export type Database = {
         }
         Returns: Json
       }
-      request_pro_contact: {
-        Args: {
-          p_athlete_id: string
-        }
-        Returns: Json
-      } // formatter-proof
-      request_pro_unlock: {
-        Args: {
-          p_athlete_id: string
-        }
-        Returns: Json
-      } // formatter-proof
+      request_pro_contact: { Args: { p_athlete_id: string }; Returns: Json }
+      request_pro_unlock: { Args: { p_athlete_id: string }; Returns: Json }
       run_birthday_art_security_tests_readonly: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Json
-      } // formatter-proof
+      }
       run_purchase_security_test_suite: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Json
-      } // formatter-proof
+      }
       set_arena_ingestion_frequency: {
-        Args: {
-          p_hours: number
-        }
+        Args: { p_hours: number }
         Returns: number
-      } // formatter-proof
+      }
+      strip_html_pg: { Args: { input: string }; Returns: string }
       test_run_marketplace_concurrency: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Json
-      } // formatter-proof
-      unaccent: {
-        Args: {
-          "": string
-        }
-        Returns: string
-      } // formatter-proof
+      }
+      unaccent: { Args: { "": string }; Returns: string }
       unsubscribe_user_email: {
-        Args: {
-          target_user_id: string
-        }
+        Args: { target_user_id: string }
         Returns: Json
-      } // formatter-proof
+      }
     }
     Enums: {
       account_type_enum: "athlete" | "club" | "coach"
-      live_join_request_status: "pending" | "approved" | "rejected" | "cancelled"
-      live_participant_status: "invited" | "accepted" | "active" | "left" | "removed" | "declined"
+      live_join_request_status:
+        | "pending"
+        | "approved"
+        | "rejected"
+        | "cancelled"
+      live_participant_status:
+        | "invited"
+        | "accepted"
+        | "active"
+        | "left"
+        | "removed"
+        | "declined"
       live_stream_status: "scheduled" | "created" | "live" | "ended" | "failed"
     }
-    CompositeTypes: { [_ in never]: never }
+    CompositeTypes: {
+      [_ in never]: never
+    }
   }
 }
 
@@ -3177,83 +3215,95 @@ type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
 
 type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
-export type Tables<DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] & DefaultSchema["Views"] | {
-  schema: keyof DatabaseWithoutInternals
-},
-TableName extends DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] & DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"]
-  : never = never,> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] & DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"][TableName] extends {
-    Row: infer R
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
   }
-  ? R
-  : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] & DefaultSchema["Views"]
-    ? DefaultSchema["Tables"] & DefaultSchema["Views"][DefaultSchemaTableNameOrOptions] extends {
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
       Row: infer R
     }
     ? R
     : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
     : never
 
-export type TablesInsert<DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | {
-  schema: keyof DatabaseWithoutInternals
-},
-TableName extends DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-  : never = never,> = DefaultSchemaTableNameOrOptions extends {
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-    Insert: infer I
-  }
-  ? I
-  : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
       Insert: infer I
     }
     ? I
     : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
     : never
 
-export type TablesUpdate<DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | {
-  schema: keyof DatabaseWithoutInternals
-},
-TableName extends DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-  : never = never,> = DefaultSchemaTableNameOrOptions extends {
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-    Update: infer U
-  }
-  ? U
-  : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
       Update: infer U
     }
     ? U
     : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
     : never
 
-export type Enums<DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"] | {
-  schema: keyof DatabaseWithoutInternals
-},
-EnumName extends DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-  : never = never,> = DefaultSchemaEnumNameOrOptions extends {
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
@@ -3261,14 +3311,16 @@ EnumName extends DefaultSchemaEnumNameOrOptions extends {
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
     : never
 
-export type CompositeTypes<PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"] | {
-  schema: keyof DatabaseWithoutInternals
-},
-CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-  : never = never,> = PublicCompositeTypeNameOrOptions extends {
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
@@ -3298,3 +3350,4 @@ export const Constants = {
     },
   },
 } as const
+
