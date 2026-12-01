@@ -398,8 +398,26 @@ export function classifyEditorial(
   const amateurHit = firstMatch(text, AMATEUR_HINTS)
   const clubHit = firstMatch(text, CLUB_HINTS)
   const worldHit = firstMatch(text, WORLD_HINTS)
+  // 3.7 fechamento: FRASE amadora forte (inequívoca, ex. "Supercopa de Futebol
+  // Amador de Uberlândia", "elite do futebol amador de Uberlândia-MG") prevalece
+  // sobre a menção isolada de um nome de clube profissional — nesses textos o
+  // "Flamengo"/"América" citado é time amador LOCAL homônimo, não o clube pro.
+  const STRONG_AMATEUR_PHRASES = [
+    "futebol amador",
+    "campeonato amador",
+    "torneio amador",
+    "copa amador",
+    "liga amador",
+    "copa de futebol amador",
+    "supercopa de futebol amador",
+  ]
+  const strongAmateurPhraseHit = STRONG_AMATEUR_PHRASES.find((p) =>
+    text.includes(p),
+  )
   let area: string
-  if (clubHit) {
+  if (strongAmateurPhraseHit) {
+    area = "Amateur"
+  } else if (clubHit) {
     area = "World"
   } else if (amateurHit) {
     area = "Amateur"

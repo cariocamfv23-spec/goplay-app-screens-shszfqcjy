@@ -1,6 +1,6 @@
 {
   "_versions": {
-    "ingest-news": 28,
+    "ingest-news": 29,
     "create-store-payment": 3,
     "end-live": 17,
     "import-lote2-assets": 3,
