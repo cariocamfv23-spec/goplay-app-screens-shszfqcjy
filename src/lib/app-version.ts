@@ -1,3 +1,6 @@
+// v0.0.1443 — rebuild do preview (rodada anterior abortou por timeout da
+//     plataforma, não por erro de build). Sem mudanças funcionais: apenas
+//     alinhamento do APP_VERSION ao package.json (0.0.1443).
 // v0.0.1439 — Arena Go — hotfix de produção: crash "unclassifiedCount is not
 //     defined" ao abrir /arena (tela "Ocorreu um problema" no celular da
 //     usuária). Causa real: ArenaHeroProps declarava unclassifiedCount e o
@@ -67,4 +70,4 @@
 //     auto_publish=true, classificação continua passando pelo editorial.
 // Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
 // use-store-cart-ui.ts.
-export const APP_VERSION: string = "v0.0.1439"
+export const APP_VERSION: string = "v0.0.1443"
