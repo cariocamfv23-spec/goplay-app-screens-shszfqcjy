@@ -1,3 +1,6 @@
+// v0.0.1461 — retry do rebuild do preview: o commit 0.0.1461 passou mas o
+//     rebuild abortou novamente por timeout do pods-manager. Novo ciclo
+//     QA → commit → deploy (rodadas anteriores passaram no 2º/3º try).
 // v0.0.1460 — rodada de rebuild do preview: commit f8ab8e9 já continha a 3.9.1
 //     completa, mas o rebuild abortou por timeout do pods-manager (sintoma
 //     recorrente desde a 0.0.1436) e o preview ficou servindo build antigo.
