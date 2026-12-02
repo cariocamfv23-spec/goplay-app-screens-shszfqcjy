@@ -1,3 +1,7 @@
+// v0.0.1468 — rodada de fechamento: QA + comprovações da 3.9.1 (db, proxy,
+//     código) e nova tentativa de rebuild do preview (timeout pods-manager
+//     recorrente desde 0.0.1436). Sem mudanças funcionais — bump para destravar
+//     o ciclo QA → commit → deploy.
 // v0.0.1467 — rebuild do preview (rodada de verificação): sem mudanças
 //     funcionais — apenas alinhamento do APP_VERSION ao package.json (0.0.1466
 //     já continha toda a 3.9.1 commitada) para destravar o ciclo
@@ -142,4 +146,4 @@
 //     auto_publish=true, classificação continua passando pelo editorial.
 // Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
 // use-store-cart-ui.ts.
-export const APP_VERSION: string = "v0.0.1467"
+export const APP_VERSION: string = "v0.0.1468"
