@@ -1,3 +1,10 @@
+// v0.0.1472 — infra/rebuild do preview: 0.0.1472 (ed2dd91) continha toda a
+//     3.9.1 + correções de imagens já commitadas, mas o preview continuou
+//     servindo v0.0.1468 (comprovado por fetch_url com cachebust; 4 rebuilds
+//     abortaram por timeout pods-manager e 2 deploys de backend não aplicaram
+//     nada). Bump de APP_VERSION para alinhar ao package.json e destravar o
+//     ciclo QA → commit → deploy (precedentes 0.0.1437/0.0.1443/0.0.1460).
+//     Sem mudanças funcionais.
 // v0.0.1468 — rodada de fechamento: QA + comprovações da 3.9.1 (db, proxy,
 //     código) e nova tentativa de rebuild do preview (timeout pods-manager
 //     recorrente desde 0.0.1436). Sem mudanças funcionais — bump para destravar
