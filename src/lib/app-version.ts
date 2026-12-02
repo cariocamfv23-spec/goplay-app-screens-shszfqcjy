@@ -1,3 +1,5 @@
+// v0.0.1462 — 3º try do rebuild do preview: 0.0.1461 e 0.0.1462 abortaram por
+//     timeout do pods-manager. Último retry desta rodada.
 // v0.0.1461 — retry do rebuild do preview: o commit 0.0.1461 passou mas o
 //     rebuild abortou novamente por timeout do pods-manager. Novo ciclo
 //     QA → commit → deploy (rodadas anteriores passaram no 2º/3º try).
