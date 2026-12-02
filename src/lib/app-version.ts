@@ -1,3 +1,10 @@
+// v0.0.1474 — infra/rebuild do preview: 0.0.1473 (b41362c) está commitada com
+//     QA verde, mas o preview segue servindo v0.0.1468 (comprovado por
+//     fetch_url com cachebust; rebuilds abortam por timeout do pods-manager e
+//     deploy_backend não aplica nada ao preview, comprovado 6x). Bump de
+//     APP_VERSION para acompanhar o package.json (0.0.1474) e destravar o ciclo
+//     QA → commit → rebuild (precedentes 0.0.1437/0.0.1443/0.0.1460).
+//     Sem mudanças funcionais.
 // v0.0.1472 — infra/rebuild do preview: 0.0.1472 (ed2dd91) continha toda a
 //     3.9.1 + correções de imagens já commitadas, mas o preview continuou
 //     servindo v0.0.1468 (comprovado por fetch_url com cachebust; 4 rebuilds
@@ -23,7 +30,7 @@
 //     rebuild abortou novamente por timeout do pods-manager. Novo ciclo
 //     QA → commit → deploy (rodadas anteriores passaram no 2º/3º try).
 // v0.0.1460 — rodada de rebuild do preview: commit f8ab8e9 já continha a 3.9.1
-//     completa, mas o rebuild abortou por timeout do pods-manager (sintoma
+//     completa, but the rebuild abortou por timeout do pods-manager (sintoma
 //     recorrente desde a 0.0.1436) e o preview ficou servindo build antigo.
 //     Sem mudanças funcionais — apenas este comentário para destravar o ciclo
 //     QA → commit → deploy e forçar o rebuild (precedente 0.0.1437/0.0.1443).
@@ -49,7 +56,7 @@
 // (1) causa da DISTORÇÃO provada: ingestão gravava MINIATURAS como image_url —
 //     Blogger `/s72-c/` (72px, card de várzea) e YouTube `/default.jpg`
 //     (120×90, LINFA, fora da allowlist). Fix em 3 camadas: upgradeFeedThumbnail
-//     no ingest-news (novos artigos), migration 20261204000010 (banco, s72→s1600
+//     in ingest-news (novos artigos), migration 20261204000010 (banco, s72→s1600
 //     e default.jpg→hqdefault.jpg) e promoção em runtime em NewsArticleImage;
 // (2) media-proxy: User-Agent de browser + Referer (Google devolvia 400 ao UA
 //     de bot — provado por fetch real: origem 200, proxy 400) e allowlist
@@ -71,7 +78,7 @@
 // (2) ingestão executada ao vivo nesta rodada: news_source_runs inseridos com
 //     status success (Folha, ESPN Brasil, CBDE, LINFA) e run de fechamento
 //     c461f05c-... (17:17 UTC) com status success — nada quebrou com a
-//     migration de competição;
+//     migration apply;
 // (3) 13 competições REAIS de São Paulo em arena_competitions (7 Confirmadas,
 //     6 Encontradas, todas com fonte e URL) — cobertura SOMENTE de SP, não é
 //     nacional; arquitetura pronta para expansão de outros estados;
@@ -85,7 +92,7 @@
 //     plataforma, não por erro de build). Sem mudanças funcionais: apenas
 //     alinhamento do APP_VERSION ao package.json (0.0.1443).
 // v0.0.1439 — Arena Go — hotfix de produção: crash "unclassifiedCount is not
-//     defined" ao abrir /arena (tela "Ocorreu um problema" no celular da
+//     defined" ao abrir /arena (tela "Olocorr um problema" no celular da
 //     usuária). Causa real: ArenaHeroProps declarava unclassifiedCount e o
 //     JSX o consumia, mas a desestruturação de props de ArenaHero esqueceu de
 //     extraí-lo (ReferenceError em runtime; o build Vite não faz typecheck).
@@ -105,16 +112,16 @@
 //     anterior (aba Amateur consulta por área, contador = mesma query, 9
 //     artigos Amateur publicados no banco, 8 competições de várzea com
 //     fonte/URL).
-// Histórico — v0.0.1429 — Arena Go 3.6.1 — fechamento: bump de versão para
-//     forçar rebuild do preview (rodadas anteriores abortaram por timeout no
+// Histórico — v0.0.1429 — Arena Go 3.6.1 — fechamento: bump de versão forçando
+//     rebuild do preview (rodadas anteriores abortaram por timeout no
 //     pods-manager; 0.0.1428 commitado mas rebuild abortado). Sem mudanças
 //     funcionais: 0.0.1427 comprovado no Supabase (16 artigos CBDE/LINFA
 //     publicados, dedupe intacto, janelas CBDE=90d/LINFA=180d/demais=7d) e no
 //     banco (13 Amador/Várzea + 1 Futebol + 2 Judô, jun–nov).
 // Histórico — v0.0.1422 — Arena Go 3.6.1 — Janela Inteligente por Fonte (execução real):
 // (1) janelas de idade configuradas em news_sources.max_age_days:
-//     CBDE=90, LINFA=180 (frequência real de publicação), profissionais=7;
-// (2) ingest-news executado: CBDE 10 artigos e LINFA 6 importados com as
+//     CBDE=90, LINFA=180 (frequência de publicação real), profissionais=7;
+// (2) ingestão executada: CBDE 10 artigos e LINFA 6 importados com as
 //     datas ORIGINAIS do feed (published_at preservado mesmo em rascunho);
 // (3) dedupe intacto — URLs/canonicals sem repetição (unique index);
 // (4) painel admin: janela por fonte exibida e alterável (Select 7–180 dias);
@@ -153,4 +160,4 @@
 //     auto_publish=true, classificação continua passando pelo editorial.
 // Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
 // use-store-cart-ui.ts.
-export const APP_VERSION: string = "v0.0.1468"
+export const APP_VERSION: string = "v0.0.1474"
