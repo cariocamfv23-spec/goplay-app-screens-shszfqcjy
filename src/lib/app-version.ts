@@ -1,3 +1,10 @@
+// v0.0.1476 — Arena Go 3.10 — backfill de imagens das notícias (og:image na
+//     página original): ingest-news agora extrai og:image/twitter:image da
+//     página do artigo quando o feed não traz mídia, valida (content-type
+//     image/*, ≥10KB) e grava; modo backfill-images paralelizado (chunks de 8)
+//     e validando antes de gravar; allowlist do media-proxy e do
+//     NewsArticleImage ampliada (uolcdn, wp.com, trrsf, infoglobo, yimg etc).
+//     Backfill executado ao vivo contra os 65 artigos published sem image_url.
 // v0.0.1474 — infra/rebuild do preview: 0.0.1473 (b41362c) está commitada com
 //     QA verde, mas o preview segue servindo v0.0.1468 (comprovado por
 //     fetch_url com cachebust; rebuilds abortam por timeout do pods-manager e
@@ -160,4 +167,4 @@
 //     auto_publish=true, classificação continua passando pelo editorial.
 // Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
 // use-store-cart-ui.ts.
-export const APP_VERSION: string = "v0.0.1475"
+export const APP_VERSION: string = "v0.0.1476"

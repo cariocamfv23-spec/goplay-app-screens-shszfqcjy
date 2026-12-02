@@ -634,18 +634,23 @@ function classifySportAndCategory(
 }
 
 // Arena Go 3.6.1: busca og:image / twitter:image na página do artigo — usada
-// pelo modo backfill-images para artigos cujo feed não traz imagem. Só aceita
-// URL absoluta http(s); nunca inventa nem faz proxy de imagem.
-async function fetchOgImage(pageUrl: string): Promise<string | null> {
+// pela ingestão normal (quando o feed não traz mídia) e pelo modo
+// backfill-images. Só aceita URL absoluta http(s); nunca inventa nem faz
+// proxy de imagem.
+async function fetchArticleHtml(pageUrl: string): Promise<string | null> {
   try {
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), 8000)
     const res = await fetch(pageUrl, {
       signal: controller.signal,
       headers: {
-        "User-Agent": "Goplay-ArenaGo-Aggregator/1.0 (+https://goplay.app)",
+        // UA de navegador real: ESPN/UOL servem HTML completo para bots
+        // sem JS, mas alguns CDNs recusam UA de agregador.
+        "User-Agent":
+          "Mozilla/5.0 (Linux; Android 14; SM-A546B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36",
         Accept: "text/html,application/xhtml+xml",
       },
+      redirect: "follow",
     })
     clearTimeout(timeoutId)
     if (!res.ok) return null
@@ -660,34 +665,109 @@ async function fetchOgImage(pageUrl: string): Promise<string | null> {
       if (done) break
       received += value?.length || 0
       html += decoder.decode(value, { stream: true })
-      if (received > 65536) break
+      // Arena Go 3.10: 256KB — ESPN/UOL têm <head> pesado e og:image pode
+      // ficar além dos 64KB antigos (que fazia o backfill falhar nesses).
+      if (received > 262144) break
     }
     reader.cancel().catch(() => {})
-    const ogMatch =
-      html.match(
-        /<meta\b[^>]*property=["']og:image(?::secure_url)?["'][^>]*content=["']([^"']+)["']/i,
-      ) ||
-      html.match(
-        /<meta\b[^>]*content=["']([^"']+)["'][^>]*property=["']og:image(?::secure_url)?["']/i,
-      ) ||
-      html.match(
-        /<meta\b[^>]*name=["']twitter:image(?::src)?["'][^>]*content=["']([^"']+)["']/i,
-      ) ||
-      html.match(
-        /<meta\b[^>]*content=["']([^"']+)["'][^>]*name=["']twitter:image(?::src)?["']/i,
-      )
-    if (!ogMatch) return null
-    const raw = ogMatch[1].trim()
-    if (!/^https?:\/\//i.test(raw)) {
-      try {
-        return new URL(raw, pageUrl).toString()
-      } catch {
-        return null
-      }
-    }
-    return raw
+    return html
   } catch {
     return null
+  }
+}
+
+// Extrai a PRIMEIRA imagem social válida (og:image → og:image:secure_url →
+// twitter:image) do HTML do artigo. Resolve URLs relativas contra pageUrl.
+export function extractSocialImageFromHtml(
+  html: string,
+  pageUrl: string,
+): string | null {
+  const ogMatch =
+    html.match(
+      /<meta\b[^>]*property=["']og:image(?::secure_url)?["'][^>]*content=["']([^"']+)["']/i,
+    ) ||
+    html.match(
+      /<meta\b[^>]*content=["']([^"']+)["'][^>]*property=["']og:image(?::secure_url)?["']/i,
+    ) ||
+    html.match(
+      /<meta\b[^>]*name=["']twitter:image(?::src)?["'][^>]*content=["']([^"']+)["']/i,
+    ) ||
+    html.match(
+      /<meta\b[^>]*content=["']([^"']+)["'][^>]*name=["']twitter:image(?::src)?["']/i,
+    )
+  if (!ogMatch) return null
+  const raw = ogMatch[1].trim().replace(/&amp;/g, "&")
+  if (!raw || /^(data|blob|javascript):/i.test(raw)) return null
+  if (!/^https?:\/\//i.test(raw)) {
+    try {
+      return new URL(raw, pageUrl).toString()
+    } catch {
+      return null
+    }
+  }
+  return raw
+}
+
+async function fetchOgImage(pageUrl: string): Promise<string | null> {
+  const html = await fetchArticleHtml(pageUrl)
+  if (!html) return null
+  return extractSocialImageFromHtml(html, pageUrl)
+}
+
+// Arena Go 3.10: validação da imagem antes de gravar em image_url —
+// content-type image/* e pelo menos MIN_IMAGE_BYTES (10KB). Evita gravar
+// placeholders, pixels de rastreamento e páginas HTML servidas como imagem.
+const MIN_IMAGE_BYTES = 10 * 1024
+
+async function validateImageUrl(url: string): Promise<boolean> {
+  try {
+    const parsed = new URL(url)
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:")
+      return false
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 8000)
+    let res: Response
+    try {
+      // HEAD primeiro (barato); CDNs que recusam HEAD caem no GET range
+      res = await fetch(url, {
+        method: "HEAD",
+        signal: controller.signal,
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Linux; Android 14; SM-A546B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36",
+        },
+        redirect: "follow",
+      })
+    } finally {
+      clearTimeout(timeoutId)
+    }
+    const contentType = (res.headers.get("content-type") || "").toLowerCase()
+    const contentLength = parseInt(res.headers.get("content-length") || "0", 10)
+    if (res.ok && contentType.startsWith("image/")) {
+      // Sem content-length (chunked): aceita — o proxy revalida na exibição
+      if (!contentLength || contentLength >= MIN_IMAGE_BYTES) return true
+      return false
+    }
+    if (res.status === 405 || res.status === 501) {
+      // HEAD não suportado: GET range de 1 byte só para checar content-type
+      const gController = new AbortController()
+      const gTimeout = setTimeout(() => gController.abort(), 8000)
+      try {
+        const g = await fetch(url, {
+          method: "GET",
+          headers: { Range: "bytes=0-1023" },
+          signal: gController.signal,
+          redirect: "follow",
+        })
+        const gType = (g.headers.get("content-type") || "").toLowerCase()
+        return g.ok && gType.startsWith("image/")
+      } finally {
+        clearTimeout(gTimeout)
+      }
+    }
+    return false
+  } catch {
+    return false
   }
 }
 
@@ -1243,8 +1323,19 @@ Deno.serve(async (req: Request) => {
       let imagesFound = 0
       let scanned = 0
 
-      for (const article of articles || []) {
-        scanned++
+      // Arena Go 3.10: resolução da imagem de UM artigo (feed da fonte →
+      // og:image na página original → validação). Extraída para permitir
+      // execução em paralelo controlado abaixo.
+      interface BackfillArticleRow {
+        id: string
+        title: string
+        source_name: string
+        source_url: string | null
+        canonical_url: string | null
+      }
+      const resolveForArticle = async (
+        article: BackfillArticleRow,
+      ): Promise<string | null> => {
         let imageUrl: string | null = null
 
         // 1) Imagem no feed da própria fonte (caso o feed a forneça hoje)
@@ -1278,13 +1369,35 @@ Deno.serve(async (req: Request) => {
           imageUrl = await fetchOgImage(article.source_url)
         }
 
-        if (imageUrl) {
-          const { error: updErr } = await adminClient
-            .from("news_articles")
-            .update({ image_url: imageUrl })
-            .eq("id", article.id)
-            .is("image_url", null)
-          if (!updErr) imagesFound++
+        // 3) valida (content-type image/*, ≥10KB) antes de gravar
+        if (imageUrl && !(await validateImageUrl(imageUrl))) {
+          return null
+        }
+        return imageUrl
+      }
+
+      // Paralelismo controlado (chunks de 8): o backfill sequencial de 65
+      // artigos estourava o timeout do request (8s por página × 65 = 520s).
+      // O chunk aguarda TUDO terminar antes do próximo — sem estourar o
+      // limite de conexões do runtime.
+      const CHUNK = 8
+      for (let i = 0; i < (articles || []).length; i += CHUNK) {
+        const chunk = (articles || []).slice(i, i + CHUNK)
+        const settled = await Promise.allSettled(
+          chunk.map(async (article) => {
+            scanned++
+            const url = await resolveForArticle(article)
+            if (!url) return false
+            const { error: updErr } = await adminClient
+              .from("news_articles")
+              .update({ image_url: url })
+              .eq("id", article.id)
+              .is("image_url", null)
+            return !updErr
+          }),
+        )
+        for (const r of settled) {
+          if (r.status === "fulfilled" && r.value) imagesFound++
         }
       }
 
@@ -1629,6 +1742,17 @@ Deno.serve(async (req: Request) => {
           const safeDescription = stripReplacementChars(item.description)
           item.title = safeTitle
           item.description = safeDescription
+
+          // Arena Go 3.10: item sem mídia no feed → buscar og:image/twitter:
+          // image na PÁGINA ORIGINAL do artigo. Só aceita imagem validada
+          // (content-type image/*, ≥10KB). Nunca inventa: sem imagem válida,
+          // grava null e o card mantém o comportamento atual.
+          if (!item.imageUrl && item.link) {
+            const socialImage = await fetchOgImage(item.link)
+            if (socialImage && (await validateImageUrl(socialImage))) {
+              item.imageUrl = socialImage
+            }
+          }
 
           // Classificar esporte e categoria (só texto do artigo — sem pistas da fonte)
           const classification = classifySportAndCategory(
