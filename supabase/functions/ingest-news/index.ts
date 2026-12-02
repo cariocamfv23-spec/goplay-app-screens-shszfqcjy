@@ -246,6 +246,63 @@ function normalizeForMatch(title: string): string {
     .trim()
 }
 
+// Arena Go 3.9 (0.0.1459): promoção de MINIATURA para tamanho grande.
+// A ingestão gravava a thumbnail do feed como image_url — Blogger
+// `.../s72-c/...` (72px, causa da distorção do print 3 no A54) e YouTube
+// `.../default.jpg` (120×90, fora da allowlist). A própria origem serve o
+// tamanho grande na MESMA URL trocando o segmento de tamanho — promover na
+// ingestão corrige novos artigos e o backfill; a UI (NewsArticleImage)
+// promove os antigos em runtime.
+function upgradeFeedThumbnail(raw: string | null): string | null {
+  if (!raw) return raw
+  try {
+    const url = new URL(raw)
+    const host = url.hostname.toLowerCase()
+    if (
+      host.endsWith("googleusercontent.com") ||
+      host.endsWith("blogspot.com") ||
+      host.endsWith("ggpht.com")
+    ) {
+      const m = url.pathname.match(
+        /\/(s\d{1,4}(-\w+)*|w\d{1,4}-h\d{1,4}(-\w+)*)\//,
+      )
+      if (m) {
+        const size = parseInt(m[1].replace(/[^\d]/g, ""), 10)
+        if (size < 1600) {
+          url.pathname = url.pathname.replace(m[0], "/s1600/")
+          return url.toString()
+        }
+      }
+      return raw
+    }
+    if (host.endsWith("ytimg.com") || host.endsWith("youtube.com")) {
+      if (/\/default\.jpg$/i.test(url.pathname)) {
+        url.pathname = url.pathname.replace(
+          /\/default\.jpg$/i,
+          "/hqdefault.jpg",
+        )
+        return url.toString()
+      }
+      return raw
+    }
+    return raw
+  } catch {
+    return raw
+  }
+}
+
+// Arena Go 3.9 (0.0.1459): markup "mastigado" — o LINFA gravou resumo
+// começando em `div class="page...">` (SEM o `<`: o strip antigo removeu o
+// colchete mas deixou o fragmento). Nenhuma passada de strip de tags remove
+// isso depois. Detectar e descartar: o card exibe o texto padrão.
+function looksLikeChewedMarkup(text: string): boolean {
+  if (!text) return false
+  return (
+    /^[a-z]+[0-9]?\s+[a-z-]+\s*=\s*["']/i.test(text) ||
+    /\b(div|span|p|img|br|a)\b\s+[a-z-]+\s*=\s*["'][^"']*["']\s*>/i.test(text)
+  )
+}
+
 function cleanCanonicalUrl(rawUrl: string): string {
   if (!rawUrl) return ""
   try {
@@ -685,6 +742,12 @@ function parseXmlFeed(xmlText: string): RssItem[] {
       description = ""
     }
 
+    // Arena Go 3.9 (0.0.1459): markup mastigado (LINFA: `div class="pag…` sem
+    // `<`) — descartar o resumo inteiro (nunca gravar fragmento de tag).
+    if (looksLikeChewedMarkup(description)) {
+      description = ""
+    }
+
     // Limpar resumos muito longos para modelo agregador ético (máx ~300 chars)
     if (description.length > 320) {
       description = description.slice(0, 317).trim() + "..."
@@ -727,7 +790,36 @@ function parseXmlFeed(xmlText: string): RssItem[] {
         block.match(/<media:content\b[^>]*url=["']([^"']+)["'][^>]*>/i) ||
         block.match(/<media:thumbnail\b[^>]*url=["']([^"']+)["'][^>]*>/i)
       if (mediaMatch) {
-        imageUrl = mediaMatch[1]
+        // Arena Go 3.9: media:thumbnail costuma ser a MENOR variante
+        // (ytimg default.jpg 120×90). Preferir a MAIOR thumbnail declarada
+        // no item (multiple media:thumbnail por item é o padrão do YouTube).
+        const thumbMatches = Array.from(
+          block.matchAll(
+            /<(?:media:thumbnail|media:content)\b[^>]*url=["']([^"']+)["'][^>]*>/gi,
+          ),
+        ).map((m) => m[1])
+        const best = thumbMatches
+          .map((u) => {
+            const w = u.match(/[?&]width=(\d+)/i)?.[1]
+            const size =
+              w ??
+              u.match(
+                /\/(mqdefault|hqdefault|sddefault|maxresdefault)\.jpg/i,
+              )?.[1]
+            const rank =
+              w != null
+                ? parseInt(w, 10)
+                : ({
+                    mqdefault: 320,
+                    hqdefault: 480,
+                    sddefault: 640,
+                    maxresdefault: 1280,
+                  }[(size || "").toLowerCase()] ?? 0)
+            return { u, rank }
+          })
+          .sort((a, b) => b.rank - a.rank)[0]
+        // Promover miniatura (default.jpg/s72) para tamanho grande na origem
+        imageUrl = upgradeFeedThumbnail(best?.u || mediaMatch[1])
       }
     }
     if (!imageUrl && isAtom) {
@@ -738,8 +830,11 @@ function parseXmlFeed(xmlText: string): RssItem[] {
         block.match(
           /<link\b[^>]*rel=["']enclosure["'][^>]*href=["']([^"']+)["'][^>]*type=["']image\/[^"']*["']/i,
         )
-      if (atomEnclosure) imageUrl = atomEnclosure[1]
+      if (atomEnclosure) imageUrl = upgradeFeedThumbnail(atomEnclosure[1])
     }
+    // Arena Go 3.9: qualquer imageUrl vinda de feed também passa pela promoção
+    // (Blogger s72 do LINFA) — idempotente para URLs já grandes.
+    if (imageUrl) imageUrl = upgradeFeedThumbnail(imageUrl)
 
     items.push({
       title,

@@ -1,4 +1,21 @@
-// v0.0.1454 — Arena Go 3.8 — fechamento (validação nacional das competições):
+// v0.0.1459 — Arena Go 3.9 — imagens e resumos das notícias (prints do A54):
+// (1) causa da DISTORÇÃO provada: ingestão gravava MINIATURAS como image_url —
+//     Blogger `/s72-c/` (72px, card de várzea) e YouTube `/default.jpg`
+//     (120×90, LINFA, fora da allowlist). Fix em 3 camadas: upgradeFeedThumbnail
+//     no ingest-news (novos artigos), migration 20261204000010 (banco, s72→s1600
+//     e default.jpg→hqdefault.jpg) e promoção em runtime em NewsArticleImage;
+// (2) media-proxy: User-Agent de browser + Referer (Google devolvia 400 ao UA
+//     de bot — provado por fetch real: origem 200, proxy 400) e allowlist
+//     ampliada (i.ytimg.com, img.usecurling.com, blogger, ggpht);
+// (3) NewsArticleImage: cascata proxy→origem direta→fallback (nunca fallback
+//     silencioso quando a URL existe) + miniatura promovida antes de exibir;
+// (4) HTML cru (`div class="pag…` do LINFA, `<p><p` da Agência Brasil): texto
+//     já gravado sem `<`/`>` — migration 20261204000000 anula (summary NOT NULL
+//     → '') e ingest-news ganha looksLikeChewedMarkup para nunca mais gravar;
+// (5) GRANTs reemitidos na migration (convenção). Migration aplicada no banco.
+// Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
+// use-store-cart-ui.ts (arquivo protegido, preventAI).
+// Histórico — v0.0.1454 — Arena Go 3.8 — fechamento (validação nacional das competições):
 // (1) migration 20261201200000 (validation_state, discovery_source, evidences
 //     JSONB, claim_status/claimed_by) REEMITE os GRANTs dentro dela mesma
 //     (convenção do projeto) — provado no banco: service_role com
@@ -89,4 +106,4 @@
 //     auto_publish=true, classificação continua passando pelo editorial.
 // Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
 // use-store-cart-ui.ts.
-export const APP_VERSION: string = "v0.0.1454"
+export const APP_VERSION: string = "v0.0.1459"

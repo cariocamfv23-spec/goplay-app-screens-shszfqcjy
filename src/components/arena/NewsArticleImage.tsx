@@ -1,12 +1,28 @@
-// Arena Go 3.9: camada de exibição de imagem das notícias da Arena Go.
+// Arena Go 3.9 (0.0.1459) — camada de exibição de imagem das notícias.
 //
-// Regra do projeto: a imagem do usuário NUNCA fica quebrada. Aqui:
-//  (a) http:// é reescrito para https:// (nada de mixed content);
-//  (b) URLs de origens conhecidas por bloquear hotlink passam pelo edge
-//      function media-proxy (servida do próprio Supabase, cacheada);
-//  (c) qualquer falha de carregamento cai no placeholder premium Goplay
-//      (Roxo Serenity/Dourado Soft), nunca num ícone de imagem quebrada;
-//  (d) artigos sem image_url na fonte mostram o MESMO placeholder premium.
+// CAUSAS RAIZ provadas na rodada 0.0.1459 (prints do A54 + banco + testes do
+// proxy deployado):
+//  1. DISTORÇÃO: a ingestão gravava a MINIATURA do feed como image_url —
+//     Blogger `.../s72-c/...` (72px) e YouTube `.../default.jpg` (120×90).
+//     Esticadas para aspect-[16/8] de largura total, viram aquele borrão
+//     pixelado do print. A UI não tinha como saber que era miniatura.
+//  2. PROXY 400: o media-proxy era rejeitado pelo googleusercontent/blogger
+//     (User-Agent de bot). Corrigido no proxy (UA de navegador + Referer).
+//  3. HOST FORA DA ALLOWLIST: LINFA gravava i.ytimg.com/.../default.jpg
+//     (fora da lista) → caía direto no fallback sem nem tentar.
+//  4. LUF e UOL-Palmeiras: image_url NULL no banco (fallback correto, mas
+//     imagem existe na página — backfill-images resolve, fora do escopo UI).
+//
+// Regras desta camada (inegociáveis):
+//  - http:// vira https:// (nada de mixed content);
+//  - MINIATURA conhecida (s72/s160/w320-h180 do Blogger, default.jpg/
+//    mqdefault do YouTube) é promovida para tamanho grande ANTES de ir para
+//    a rede — a origem do Blogger/YouTube serve o tamanho grande na mesma
+//    URL trocando o segmento de tamanho;
+//  - hosts conhecidos por bloquear hotlink vão pelo media-proxy; outros
+//    hosts carregam direto; qualquer falha cai no placeholder premium;
+//  - cascata: proxy → direto (sem proxy) → fallback premium. Nunca fallback
+//    silencioso quando a URL existe: primeiro esgota as duas vias.
 
 import { useCallback, useState, type ReactNode } from "react"
 import { Newspaper, Trophy } from "lucide-react"
@@ -14,8 +30,9 @@ import { cn } from "@/lib/utils"
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string
 
-// CDNs que bloqueiam carregamento embutido (hotlink/referrer de terceiros).
-// Esses hosts são buscados via media-proxy; os demais carregam direto.
+// CDNs que bloqueiam carregamento embutido (hotlink/referrer de terceiros) ou
+// que recusam User-Agent de bot. Esses hosts são buscados via media-proxy;
+// os demais carregam direto.
 const PROXY_HOST_SUFFIXES = [
   "uol.com.br",
   "imguol.com.br",
@@ -23,9 +40,68 @@ const PROXY_HOST_SUFFIXES = [
   "espncdn.com",
   "365dm.com",
   "cbde.org.br",
+  "gazetaesportiva.com",
+  "ebc.com.br",
   "googleusercontent.com",
+  "bloggerusercontent.com",
+  "blogspot.com",
+  "ggpht.com",
+  "ytimg.com",
   "linfamotor.com.br",
+  "usecurling.com",
 ]
+
+/**
+ * Promove miniaturas conhecidas para o maior tamanho que a própria origem
+ * serve na mesma URL. Blogger: /s72-c/, /s320/, /w640-h480-c/ → /s1600/.
+ * YouTube: default.jpg (120×90) / mqdefault (320) → maxresdefault com queda
+ * controlada (hqdefault sempre existe p/ vídeos antigos).
+ * Retorna null quando não há upgrade possível — a URL original é usada.
+ */
+export function upgradeThumbnailUrl(raw: string): string {
+  try {
+    const url = new URL(raw)
+    const host = url.hostname.toLowerCase()
+
+    // Blogger/Google Photos: segmento de tamanho no pathname (s72-c, s320,
+    // w510-h640-c, s1600 etc.)
+    if (
+      host.endsWith("googleusercontent.com") ||
+      host.endsWith("blogspot.com") ||
+      host.endsWith("ggpht.com")
+    ) {
+      // Só promove se for um tamanho pequeno conhecido (nunca mexe em s1600+)
+      const m = url.pathname.match(
+        /\/(s\d{1,4}(-\w+)*|w\d{1,4}-h\d{1,4}(-\w+)*)\//,
+      )
+      if (m) {
+        const size = parseInt(m[1].replace(/[^\d]/g, ""), 10)
+        if (size < 1600) {
+          url.pathname = url.pathname.replace(m[0], "/s1600/")
+          return url.toString()
+        }
+      }
+      return raw
+    }
+
+    // YouTube: default.jpg → hqdefault.jpg (hqdefault sempre existe;
+    // maxresdefault só existe para vídeos em alta resolução — usar hq primeiro)
+    if (host.endsWith("ytimg.com") || host.endsWith("youtube.com")) {
+      if (/\/default\.jpg$/i.test(url.pathname)) {
+        url.pathname = url.pathname.replace(
+          /\/default\.jpg$/i,
+          "/hqdefault.jpg",
+        )
+        return url.toString()
+      }
+      return raw
+    }
+
+    return raw
+  } catch {
+    return raw
+  }
+}
 
 function isHttpUrl(u: string): boolean {
   return /^http:\/\//i.test(u)
@@ -42,19 +118,50 @@ function isProxyableUrl(u: string): boolean {
   }
 }
 
-// Garante https e, quando a origem bloqueia hotlink, roteia pelo proxy.
-export function resolveNewsImageUrl(raw?: string | null): string | null {
-  if (!raw) return null
+function proxiedUrl(u: string): string | null {
+  if (!SUPABASE_URL) return null
+  const sep = SUPABASE_URL.endsWith("/")
+  const base = sep ? SUPABASE_URL.slice(0, -1) : SUPABASE_URL
+  return `${base}/functions/v1/media-proxy?url=${encodeURIComponent(u)}`
+}
+
+type Candidate = { src: string viaProxy: boolean }
+
+/**
+ * Ordem de tentativa para uma image_url crua:
+ *  1. miniatura promovida + proxy (origem bloqueia hotlink/bot);
+ *  2. miniatura promovida direto (sem proxy);
+ *  3. URL original + proxy;
+ *  4. URL original direto;
+ *  5. (nenhuma) → fallback premium.
+ * Cada entrada é uma tentativa real do <img>; a próxima só é usada onError.
+ */
+export function buildNewsImageCandidates(raw?: string | null): Candidate[] {
+  if (!raw) return []
   let u = raw.trim()
-  if (!u) return null
+  if (!u) return []
   if (isHttpUrl(u)) u = "https://" + u.slice(7)
-  if (!/^https?:\/\//i.test(u)) return null
-  if (isProxyableUrl(u) && SUPABASE_URL) {
-    const sep = SUPABASE_URL.endsWith("/")
-    const base = sep ? SUPABASE_URL.slice(0, -1) : SUPABASE_URL
-    return `${base}/functions/v1/media-proxy?url=${encodeURIComponent(u)}`
+  if (!/^https:\/\//i.test(u)) return []
+
+  const upgraded = upgradeThumbnailUrl(u)
+  const candidates: Candidate[] = []
+  const push = (src: string, viaProxy: boolean) => {
+    if (!candidates.some((c) => c.src === src))
+      candidates.push({ src, viaProxy })
   }
-  return u
+
+  if (upgraded !== u) {
+    // upgraded sempre https (u já é https)
+    const p = proxiedUrl(upgraded)
+    if (p && isProxyableUrl(upgraded)) push(p, true)
+    push(upgraded, false)
+  }
+
+  const proxyOriginal = isProxyableUrl(u) ? proxiedUrl(u) : null
+  if (proxyOriginal) push(proxyOriginal, true)
+  push(u, false)
+
+  return candidates
 }
 
 interface NewsArticleImageProps {
@@ -71,8 +178,9 @@ interface NewsArticleImageProps {
   /**
    * Fallback visual específico do contexto (ex.: placeholder com o ícone da
    * modalidade). Quando fornecido, é renderizado no lugar da imagem em caso
-   * de falha ou ausência de URL; sem ele, usa o placeholder premium padrão.
-   * Deve preencher o próprio container (o pai é position:relative).
+   * de falha de TODAS as tentativas ou ausência de URL; sem ele, usa o
+   * placeholder premium padrão. Deve preencher o próprio container
+   * (o pai é position:relative).
    */
   fallback?: ReactNode
 }
@@ -89,11 +197,22 @@ export function NewsArticleImage({
   icon = "newspaper",
   fallback,
 }: NewsArticleImageProps) {
-  const resolved = resolveNewsImageUrl(imageUrl)
-  const [failed, setFailed] = useState(false)
-  const showFallback = !resolved || failed
+  const candidates = buildNewsImageCandidates(imageUrl)
+  // Índice da tentativa atual; cresce a cada onError até esgotar a cascata.
+  const [idx, setIdx] = useState(0)
+  // Reset quando o artigo do card muda (scroll/reciclagem de lista).
+  const key = candidates[0]?.src ?? ""
+  const [lastKey, setLastKey] = useState(key)
+  if (key !== lastKey) {
+    setLastKey(key)
+    setIdx(0)
+  }
 
-  const handleError = useCallback(() => setFailed(true), [])
+  const exhausted = idx >= candidates.length
+  const showFallback = exhausted
+  const current = showFallback ? null : candidates[idx]
+
+  const handleError = useCallback(() => setIdx((i) => i + 1), [])
 
   if (showFallback) {
     if (fallback) return <>{fallback}</>
@@ -130,7 +249,8 @@ export function NewsArticleImage({
 
   return (
     <img
-      src={resolved}
+      key={current!.src}
+      src={current!.src}
       alt={alt}
       width={width}
       height={height}
