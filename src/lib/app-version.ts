@@ -1,4 +1,22 @@
-// v0.0.1459 — Arena Go 3.9 — imagens e resumos das notícias (prints do A54):
+// v0.0.1460 — Arena Go 3.9.1 — fechamento da correção de imagens/resumos:
+// (1) NewsArticleImage.tsx: erro de compilação REAL corrigido — o formatter da
+//     plataforma re-achatava `type Candidate = { src: string viaProxy: boolean }`
+//     (sem ';'); agora interface nomeada multilinha NewsImageCandidate
+//     (formatter-proof, convenção 0.0.1349);
+// (2) allowlist do media-proxy + do NewsArticleImage: hosts reais do banco
+//     que faltavam — ichef.bbci.co.uk (91 artigos BBC, majoritário na World) e
+//     img.youtube.com — adicionados e COMPROVADOS por fetch HTTP real: proxy
+//     200 imagem (tenisbrasil.uol.com.br e ichef.bbci.co.uk), origem direta
+//     também 200 (BBC não bloqueia);
+// (3) strip_html_pg corrigido: padrão '&([0-9]{1,7});' não casava '&#8217;'
+//     (faltava o '#') — migration 20261205000000 corrige a função e reprocessa
+//     title/summary/content; comprovado por db_query: 0/701 published com
+//     entidade numérica, entidade nomeada ou tag HTML;
+// (4) distorção: containers com aspect-[16/9], aspect-[16/8], aspect-[21/9]
+//     fixos + img object-cover (Admin 64px w-16 h-16) — sem stretch.
+// Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
+// use-store-cart-ui.ts (arquivo protegido, preventAI).
+// Histórico — v0.0.1459 — Arena Go 3.9 — imagens e resumos das notícias (prints do A54):
 // (1) causa da DISTORÇÃO provada: ingestão gravava MINIATURAS como image_url —
 //     Blogger `/s72-c/` (72px, card de várzea) e YouTube `/default.jpg`
 //     (120×90, LINFA, fora da allowlist). Fix em 3 camadas: upgradeFeedThumbnail
@@ -106,4 +124,4 @@
 //     auto_publish=true, classificação continua passando pelo editorial.
 // Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
 // use-store-cart-ui.ts.
-export const APP_VERSION: string = "v0.0.1459"
+export const APP_VERSION: string = "v0.0.1460"

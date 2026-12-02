@@ -39,6 +39,8 @@ const ALLOWED_HOST_SUFFIXES = [
   "blogspot.com",
   "ggpht.com",
   "ytimg.com",
+  "youtube.com",
+  "bbci.co.uk",
   "linfamotor.com.br",
   "usecurling.com",
 ]

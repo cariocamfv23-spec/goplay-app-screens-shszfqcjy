@@ -47,6 +47,8 @@ const PROXY_HOST_SUFFIXES = [
   "blogspot.com",
   "ggpht.com",
   "ytimg.com",
+  "youtube.com",
+  "bbci.co.uk",
   "linfamotor.com.br",
   "usecurling.com",
 ]
@@ -125,7 +127,10 @@ function proxiedUrl(u: string): string | null {
   return `${base}/functions/v1/media-proxy?url=${encodeURIComponent(u)}`
 }
 
-type Candidate = { src: string viaProxy: boolean }
+interface NewsImageCandidate {
+  src: string
+  viaProxy: boolean
+}
 
 /**
  * Ordem de tentativa para uma image_url crua:
@@ -136,7 +141,9 @@ type Candidate = { src: string viaProxy: boolean }
  *  5. (nenhuma) → fallback premium.
  * Cada entrada é uma tentativa real do <img>; a próxima só é usada onError.
  */
-export function buildNewsImageCandidates(raw?: string | null): Candidate[] {
+export function buildNewsImageCandidates(
+  raw?: string | null,
+): NewsImageCandidate[] {
   if (!raw) return []
   let u = raw.trim()
   if (!u) return []
@@ -144,7 +151,7 @@ export function buildNewsImageCandidates(raw?: string | null): Candidate[] {
   if (!/^https:\/\//i.test(u)) return []
 
   const upgraded = upgradeThumbnailUrl(u)
-  const candidates: Candidate[] = []
+  const candidates: NewsImageCandidate[] = []
   const push = (src: string, viaProxy: boolean) => {
     if (!candidates.some((c) => c.src === src))
       candidates.push({ src, viaProxy })
