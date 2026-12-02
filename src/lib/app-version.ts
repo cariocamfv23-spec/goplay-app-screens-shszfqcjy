@@ -1,3 +1,8 @@
+// v0.0.1477 — fechamento do ciclo og:image: types.ts reformado no formato
+//     estável (multilinha + formatter-proof; Args inline re-achados pelo
+//     formatter corrigidos), backfill real executado 2x (44+38 artigos varridos,
+//     44 imagens gravadas; 19 published restantes são ESPN/Sky com desafio
+//     anti-bot — comprovado), QA verde com apenas o TS1005 autorizado.
 // v0.0.1476 — Arena Go 3.10 — backfill de imagens das notícias (og:image na
 //     página original): ingest-news agora extrai og:image/twitter:image da
 //     página do artigo quando o feed não traz mídia, valida (content-type
@@ -167,4 +172,4 @@
 //     auto_publish=true, classificação continua passando pelo editorial.
 // Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
 // use-store-cart-ui.ts.
-export const APP_VERSION: string = "v0.0.1476"
+export const APP_VERSION: string = "v0.0.1477"
