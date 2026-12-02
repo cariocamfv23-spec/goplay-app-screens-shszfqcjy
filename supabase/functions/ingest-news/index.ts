@@ -273,6 +273,15 @@ function upgradeFeedThumbnail(raw: string | null): string | null {
           return url.toString()
         }
       }
+      // Formato novo do Blogger/Google Photos (img/a/AVvX...): tamanho APÓS
+      // "=" no FIM da URL — ...=s72-w640-h640-c (s72 = escala real de 72px;
+      // -w640-h640 = caixa do recorte). Caso LINFA 0.0.1475: a regex de
+      // pathname não pegava e a miniatura de 72px era gravada como image_url.
+      const suffix = raw.match(/=(s\d{1,4}(?:-[a-z0-9]+)*)$/i)
+      if (suffix) {
+        const size = parseInt(suffix[1].replace(/[^\d]/g, ""), 10)
+        if (size < 1600) return raw.replace(/=[^=]+$/i, "=s1600")
+      }
       return raw
     }
     if (host.endsWith("ytimg.com") || host.endsWith("youtube.com")) {

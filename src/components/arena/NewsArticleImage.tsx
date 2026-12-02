@@ -83,6 +83,17 @@ export function upgradeThumbnailUrl(raw: string): string {
           return url.toString()
         }
       }
+      // Formato novo do Blogger/Google Photos (img/a/AVvX...): o tamanho vem
+      // APÓS "=" no FIM da URL — ex. ...o0SgXWo=s72-w640-h640-c (o -w640-h640
+      // é a caixa do recorte, o s72 é a escala real: 72px). Caso LINFA do
+      // print do A54 (0.0.1474): a regex de pathname não pegava e a miniatura
+      // de 72px ia crua para o card grande. A origem serve a imagem grande na
+      // MESMA URL trocando o sufixo por "=s1600" (medido nesta rodada).
+      const suffix = raw.match(/=(s\d{1,4}(?:-[a-z0-9]+)*)$/i)
+      if (suffix) {
+        const size = parseInt(suffix[1].replace(/[^\d]/g, ""), 10)
+        if (size < 1600) return raw.replace(/=[^=]+$/i, "=s1600")
+      }
       return raw
     }
 
