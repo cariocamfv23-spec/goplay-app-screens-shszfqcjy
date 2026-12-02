@@ -65,6 +65,7 @@ const PROXY_HOST_SUFFIXES = [
   "youtube.com",
   "bbci.co.uk",
   "linfamotor.com.br",
+  "lufamador.com.br",
   "usecurling.com",
 ]
 
