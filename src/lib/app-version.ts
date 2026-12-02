@@ -1,3 +1,8 @@
+// v0.0.1460 — rodada de rebuild do preview: commit f8ab8e9 já continha a 3.9.1
+//     completa, mas o rebuild abortou por timeout do pods-manager (sintoma
+//     recorrente desde a 0.0.1436) e o preview ficou servindo build antigo.
+//     Sem mudanças funcionais — apenas este comentário para destravar o ciclo
+//     QA → commit → deploy e forçar o rebuild (precedente 0.0.1437/0.0.1443).
 // v0.0.1460 — Arena Go 3.9.1 — fechamento da correção de imagens/resumos:
 // (1) NewsArticleImage.tsx: erro de compilação REAL corrigido — o formatter da
 //     plataforma re-achatava `type Candidate = { src: string viaProxy: boolean }`
