@@ -82,8 +82,20 @@ Deno.serve(async (req: Request) => {
     )
   }
 
+  // Autorização: Bearer service-role OU token dedicado via query param
+  // (?token=SEED_ARENA_IMAGES_TOKEN) — permite o disparo remoto único do seed
+  // (pg_net/cron) sem expor a service role key.
   const auth = req.headers.get("authorization") ?? ""
-  if (!auth.startsWith("Bearer ") || !auth.includes(serviceRoleKey)) {
+  let tokenParam = ""
+  try {
+    tokenParam = new URL(req.url).searchParams.get("token") ?? ""
+  } catch {
+    tokenParam = ""
+  }
+  const authorized =
+    (auth.startsWith("Bearer ") && auth.includes(serviceRoleKey)) ||
+    (seedToken !== "" && tokenParam !== "" && tokenParam === seedToken)
+  if (!authorized) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,
       headers: { "Content-Type": "application/json" },
@@ -93,7 +105,21 @@ Deno.serve(async (req: Request) => {
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false },
   })
-  const results: Array<{ sport: string ok: boolean detail: string }> = []
+
+  // Token dedicado do seed: lê de app_configs (fonte única — o trigger pg_net
+  // lê o MESMO valor do banco, sem duplicar env).
+  const { data: tokenRow } = await admin
+    .from("app_configs")
+    .select("value_text")
+    .eq("key", "seed_arena_images_token")
+    .maybeSingle()
+  const seedToken = tokenRow?.value_text ?? ""
+  interface SeedResult {
+    sport: string
+    ok: boolean
+    detail: string
+  }
+  const results: SeedResult[] = []
 
   for (const seed of SPORT_SEEDS) {
     const path = `${FOLDER}/${seed.slug}.jpg`
