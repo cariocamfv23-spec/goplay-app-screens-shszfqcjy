@@ -194,4 +194,9 @@
 //     selo discreto "Ilustração" nos cards que usam acervo.
 // Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
 // use-store-cart-ui.ts.
-export const APP_VERSION: string = "v0.0.1479"
+// v0.0.1481 — infra/rebuild do preview: 0.0.1480 (8cf2ef1) contém toda a
+//     rodada 3.11.1 commitada, mas o rebuild abortou por timeout do
+//     pods-manager (sintoma recorrente) e o preview ficou indisponível.
+//     Sem mudanças funcionais — apenas este bump para disparar um novo
+//     rebuild via ciclo QA → commit (precedente 0.0.1474).
+export const APP_VERSION: string = "v0.0.1481"
