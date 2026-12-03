@@ -212,4 +212,8 @@
 //     pods-manager (0.0.1481–0.0.1488) e o preview segue indisponível.
 //     Sem mudanças funcionais — apenas este bump para disparar um novo
 //     rebuild via ciclo QA → commit (precedentes 0.0.1474 e 0.0.1484).
-export const APP_VERSION: string = "v0.0.1489"
+// v0.0.1490 — Arena Go 3.11: limpeza de logos genéricas em news_articles
+//     (48 artigos UOL/ge.globo/Folha → image_url NULL → acervo por modalidade)
+//     + heurística anti-logo na edge ingest-news (social-image.ts e parse do
+//     feed). Migration 20261205200000_arena_purge_logo_images.
+export const APP_VERSION: string = "v0.0.1490"

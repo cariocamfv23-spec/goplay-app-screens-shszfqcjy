@@ -37,7 +37,30 @@ interface PageFetchResult {
 export interface SocialImageLookupResult {
   imageUrl: string | null
   pageStatus: number
-  reason: "sem-source-url" | "pagina-indisponivel" | "og-image-ausente" | "validacao-falhou" | "ok"
+  reason: "sem-source-url" | "pagina-indisponivel" | "og-image-ausente" | "logo-descartada" | "validacao-falhou" | "ok"
+}
+
+// Arena Go 3.11 — heurística anti-logo: URLs que são logo genérica da fonte /
+// placeholder de compartilhamento, não foto editorial. Caso real comprovado no
+// banco: conteudo.imguol.com.br/c/_layout/v3/logo-30-anos/share-30-anos.png
+// (22 artigos UOL), ge.globo preview-share-min.png (25) e
+// logo-folha-facebook.jpg (1) — todas limpas via migration
+// 20261205200000_arena_purge_logo_images. Falsos positivos avaliados e
+// PRESERVADOS: path Drupal "/default/files/" (Agência Brasil) e
+// hqdefault.jpg (thumbnail real do YouTube, LINFA) — por isso NÃO existe
+// padrão bare "default" nem "share-" genérico aqui.
+const LOGO_URL_PATTERNS: RegExp[] = [
+  /\/_layout\//i, // pastas de layout da fonte (logos, sprites)
+  /logo[-_.]/i, // logo-30-anos, logo-folha-facebook.jpg
+  /[-_.]logo\./i, // foo-logo.png
+  /placeholder/i,
+  /preview-share-/i, // ge.globo preview-share-min.png
+  /share-logo/i,
+]
+
+export function isGenericLogoUrl(url: string | null | undefined): boolean {
+  if (!url) return false
+  return LOGO_URL_PATTERNS.some((re) => re.test(url))
 }
 
 /** Baixa o começo do HTML da página do artigo com UA de navegador real
@@ -189,6 +212,16 @@ export async function resolveSocialImage(
       imageUrl: null,
       pageStatus: page.status,
       reason: "og-image-ausente",
+    }
+  }
+  // Arena Go 3.11: og:image que na verdade é a logo de compartilhamento da
+  // fonte é descartada — artigo nasce sem imagem e cai no acervo por
+  // modalidade (NewsArticleImage), nunca mostra logo genérica no card.
+  if (isGenericLogoUrl(imageUrl)) {
+    return {
+      imageUrl: null,
+      pageStatus: page.status,
+      reason: "logo-descartada",
     }
   }
   const ok = await validateImageUrl(imageUrl)

@@ -2,7 +2,10 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from "npm:@supabase/supabase-js@2"
 import { corsHeaders } from "../_shared/cors.ts"
 import { classifyEditorial } from "../_shared/editorial-classify.ts"
-import { resolveSocialImage } from "../_shared/social-image.ts"
+import {
+  isGenericLogoUrl,
+  resolveSocialImage,
+} from "../_shared/social-image.ts"
 
 interface RssItem {
   title: string
@@ -1163,6 +1166,10 @@ function parseXmlFeed(xmlText: string): RssItem[] {
     // Arena Go 3.9: qualquer imageUrl vinda de feed também passa pela promoção
     // (Blogger s72 do LINFA) — idempotente para URLs já grandes.
     if (imageUrl) imageUrl = upgradeFeedThumbnail(imageUrl)
+    // Arena Go 3.11: logo genérica/placeholder de compartilhamento vindo do
+    // feed é descartada — artigo nasce sem imagem e cai no acervo por
+    // modalidade (mesma heurística do social-image.ts).
+    if (imageUrl && isGenericLogoUrl(imageUrl)) imageUrl = null
 
     items.push({
       title,
