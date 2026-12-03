@@ -92,6 +92,20 @@ Deno.serve(async (req: Request) => {
   } catch {
     tokenParam = ""
   }
+  const admin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false },
+  })
+
+  // Token dedicado do seed: lê de app_configs (fonte única — o trigger pg_net
+  // lê o MESMO valor do banco, sem duplicar env). LIDO ANTES da checagem de
+  // autorização (a v0.0.1478 usava a variável antes de declará-la — TDZ).
+  const { data: tokenRow } = await admin
+    .from("app_configs")
+    .select("value_text")
+    .eq("key", "seed_arena_images_token")
+    .maybeSingle()
+  const seedToken = tokenRow?.value_text ?? ""
+
   const authorized =
     (auth.startsWith("Bearer ") && auth.includes(serviceRoleKey)) ||
     (seedToken !== "" && tokenParam !== "" && tokenParam === seedToken)
@@ -101,19 +115,6 @@ Deno.serve(async (req: Request) => {
       headers: { "Content-Type": "application/json" },
     })
   }
-
-  const admin = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { persistSession: false },
-  })
-
-  // Token dedicado do seed: lê de app_configs (fonte única — o trigger pg_net
-  // lê o MESMO valor do banco, sem duplicar env).
-  const { data: tokenRow } = await admin
-    .from("app_configs")
-    .select("value_text")
-    .eq("key", "seed_arena_images_token")
-    .maybeSingle()
-  const seedToken = tokenRow?.value_text ?? ""
   interface SeedResult {
     sport: string
     ok: boolean

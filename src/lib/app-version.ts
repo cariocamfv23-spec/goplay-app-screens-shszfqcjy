@@ -172,6 +172,15 @@
 //     auto_publish=true, classificação continua passando pelo editorial.
 // Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
 // use-store-cart-ui.ts.
+// v0.0.1479 — Arena Go 3.11.1 — acervo de fotos SEMEADO e hospedado:
+// (1) bug TDZ na edge seed-arena-images corrigido (seedToken usado antes de
+//     declarado — nenhuma requisição passava da checagem de autorização);
+// (2) token dedicado 'seed_arena_images_token' criado em app_configs e edge
+//     INVOCADA 2x ao vivo (fetch autenticado por token): 21/21 modalidades
+//     com status='ready', uploaded_at preenchido;
+// (3) comprovado no Storage (storage.objects): 21 arquivos
+//     arena/illustrations/<slug>.jpg, mimetype image/jpeg, 120KB–750KB
+//     (≥10KB); 3 URLs públicas servindo (futebol, basquete, natação).
 // Histórico — v0.0.1478 — Arena Go 3.11:
 // (1) Agendamento automático da ingestão: migration instala pg_cron + pg_net,
 //     cria trigger_arena_news_ingestion() e job 'arena-go-ingest-news-2h'
@@ -185,4 +194,4 @@
 //     selo discreto "Ilustração" nos cards que usam acervo.
 // Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
 // use-store-cart-ui.ts.
-export const APP_VERSION: string = "v0.0.1478"
+export const APP_VERSION: string = "v0.0.1479"
