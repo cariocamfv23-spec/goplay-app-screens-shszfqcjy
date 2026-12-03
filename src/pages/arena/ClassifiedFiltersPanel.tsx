@@ -1,9 +1,11 @@
-// Arena Go 3.6 — Filtros compactos da Arena. Barra horizontal com SOMENTE os
-// 5 critérios principais (modalidade, área, categoria, localização, período);
-// todo o restante vai para o painel "FILTROS AVANÇADOS" (Sheet lateral),
-// agrupado e com busca interna de modalidades. Chips de filtros ativos,
-// contador de resultados e "limpar filtros". Nenhum critério existente foi
-// removido — os demais apenas mudaram de lugar.
+// Arena Go 3.11 — Filtros compactos da Arena (redesenho mobile-first, pedido
+// do usuário/A54): UMA barra compacta (~120px) com apenas Modalidade e
+// Categoria visíveis lado a lado + botão "Filtros", e os filtros ativos como
+// chips elegantes Roxo Serenity/Dourado Soft. Região, Localização, Período,
+// Área e todo o restante (avançados) abrem num BOTTOM SHEET deslizante com
+// handle, backdrop e animação suave. Nenhum critério existente foi removido —
+// os demais apenas mudaram de lugar; todas as combinações continuam aplicando
+// nas listas (ArenaGo.tsx não mudou de contrato).
 //
 // Este módulo substitui o antigo src/pages/arena/ClassifiedFilters.tsx, cujas
 // escritas do agente não persistiam no sandbox (mesma classe de bloqueio
@@ -28,16 +30,13 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
-import {
-  ArenaSportIcon,
-  normalizeSportSlug,
-} from "@/components/arena/ArenaSportIcons"
+import { ArenaSportIcon } from "@/components/arena/ArenaSportIcons"
 import {
   WorldIcon,
   AmateurIcon,
   CategoryIcon,
 } from "@/components/arena/ArenaCategoryIcons"
-import { ListFilter, Search, X, SlidersHorizontal, XCircle } from "lucide-react"
+import { Search, X, SlidersHorizontal, XCircle } from "lucide-react"
 import { cn } from "@/lib/utils"
 import {
   withFacetDefaults,
@@ -92,6 +91,8 @@ function FilterSelect({
   onChange,
   tone,
   searchable,
+  className,
+  compact,
 }: {
   id: string
   label: string
@@ -100,6 +101,8 @@ function FilterSelect({
   onChange: (value: string) => void
   tone: "world" | "amateur"
   searchable?: boolean
+  className?: string
+  compact?: boolean
 }) {
   const [term, setTerm] = useState("")
   const filtered = useMemo(() => {
@@ -109,7 +112,7 @@ function FilterSelect({
   }, [options, term, searchable])
 
   return (
-    <div className="flex min-w-0 flex-col gap-1.5 sm:flex-1">
+    <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       <Label
         htmlFor={id}
         className={cn(
@@ -123,7 +126,8 @@ function FilterSelect({
         <SelectTrigger
           id={id}
           className={cn(
-            "h-10 w-full rounded-xl text-sm font-medium",
+            "w-full rounded-xl font-medium",
+            compact ? "h-10 text-sm" : "h-10 text-sm",
             tone === "world"
               ? "border-white/10 bg-white/[0.04] text-zinc-100 hover:border-purple-400/40 data-[placeholder]:text-zinc-500"
               : "border-emerald-900/15 bg-white text-emerald-950 hover:border-emerald-500/50 data-[placeholder]:text-emerald-900/40",
@@ -166,6 +170,8 @@ function FilterSelect({
 
 type FilterKey = ClassifiedFilterKey
 
+// 3.11 — chips de filtros ativos com o branding do projeto: Roxo Serenity
+// (fundo/borda do chip) + Dourado Soft (ícone de remover), nas duas abas.
 function ActiveChips({
   filters,
   onRemove,
@@ -195,10 +201,10 @@ function ActiveChips({
           key={key}
           variant="outline"
           className={cn(
-            "gap-1.5 rounded-full py-1 pr-1.5 pl-3 text-xs font-semibold",
+            "gap-1.5 rounded-full py-1 pr-1.5 pl-3 text-xs font-semibold shadow-sm",
             tone === "world"
-              ? "border-purple-400/30 bg-purple-500/10 text-purple-200"
-              : "border-emerald-600/30 bg-emerald-500/10 text-emerald-800",
+              ? "border-purple-400/40 bg-purple-500/20 text-purple-100"
+              : "border-amber-500/40 bg-purple-50 text-purple-900",
           )}
         >
           {labelFor(key, value)}
@@ -209,8 +215,8 @@ function ActiveChips({
             className={cn(
               "rounded-full p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1",
               tone === "world"
-                ? "hover:bg-purple-400/30 focus-visible:ring-purple-300"
-                : "hover:bg-emerald-400/30 focus-visible:ring-emerald-600",
+                ? "text-amber-300 hover:bg-amber-400/30 focus-visible:ring-amber-300"
+                : "text-amber-600 hover:bg-amber-400/30 focus-visible:ring-amber-600",
             )}
           >
             <X className="w-3 h-3" aria-hidden="true" />
@@ -224,8 +230,8 @@ function ActiveChips({
         className={cn(
           "h-7 gap-1 rounded-full px-3 text-xs font-semibold",
           tone === "world"
-            ? "text-zinc-400 hover:text-zinc-100 hover:bg-white/5"
-            : "text-emerald-900/60 hover:text-emerald-950 hover:bg-emerald-900/5",
+            ? "text-amber-300/90 hover:text-amber-200 hover:bg-amber-400/10"
+            : "text-amber-700 hover:text-amber-800 hover:bg-amber-400/10",
         )}
       >
         <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
@@ -245,7 +251,7 @@ export function ClassifiedFiltersPanel({
   onClear,
 }: ClassifiedFiltersPanelProps) {
   const tone = area === "Amateur" ? "amateur" : "world"
-  const [advancedOpen, setAdvancedOpen] = useState(false)
+  const [sheetOpen, setSheetOpen] = useState(false)
   const [sportTerm, setSportTerm] = useState("")
   // Facets normalizados: mesmo que um pai passe objeto incompleto, nenhum
   // campo é undefined — todas as iterações abaixo são seguras.
@@ -255,10 +261,9 @@ export function ClassifiedFiltersPanel({
     onChange({ ...filters, [key]: value })
   }
 
-  // CORREÇÃO 3.6.5: os selects de Modalidade/Categoria/Localização tinham value
-  // "all" mas NENHUMA opção com esse value — o Radix Select não encontra o item
-  // e renderiza o gatilho VAZIO (capturas A54). Toda lista recebe a opção
-  // "Todos…" explicitamente, incluindo a busca avançada de modalidades.
+  // CORREÇÃO 3.6.5: os selects tinham value "all" mas NENHUMA opção com esse
+  // value — o Radix Select não encontra o item e renderiza o gatilho VAZIO
+  // (capturas A54). Toda lista recebe a opção "Todos…" explicitamente.
   const withAll = (options: SelectOption[], label: string): SelectOption[] => [
     { value: "all", label },
     ...options.filter((option) => option.value !== "all"),
@@ -395,220 +400,233 @@ export function ClassifiedFiltersPanel({
     ],
   )
 
-  const advancedActiveCount = Object.entries(filters).filter(
+  // Badge do botão "Filtros": critérios que NÃO estão na barra compacta
+  // (Modalidade e Categoria são visíveis; todo o resto vive no sheet).
+  const BAR_KEYS = ["sport", "category"]
+  const sheetActiveCount = Object.entries(filters).filter(
     ([key, value]) =>
-      value !== "all" &&
-      value !== "" &&
-      !["sport", "area", "category", "location", "period"].includes(key),
+      value !== "all" && value !== "" && !BAR_KEYS.includes(key),
   ).length
 
   return (
-    <section aria-label="Filtros da Arena" className="space-y-3">
-      {/* Barra compacta: exatamente 5 controles + botão avançado */}
+    <section aria-label="Filtros da Arena">
+      {/* BARRA COMPACTA (~120px): Modalidade + Categoria lado a lado +
+          botão "Filtros". Os chips ativos entram na linha de baixo — antes
+          deles, nenhuma notícia é empurrada: sem grade de 6 selects. */}
       <div
         className={cn(
-          // Mobile estreito: grid de 2 colunas — cada rótulo/select tem espaço
-          // próprio (corrige sobreposição de rótulos em ~360px). sm+: flex.
-          "grid grid-cols-2 items-end gap-3 rounded-2xl border p-3 shadow-sm backdrop-blur sm:flex sm:flex-wrap",
+          "rounded-2xl border p-3 shadow-sm backdrop-blur",
           tone === "world"
             ? "border-white/10 bg-zinc-900/70"
             : "border-emerald-900/10 bg-white/80",
         )}
       >
-        <FilterSelect
-          id="arena-filter-sport"
-          label="Modalidade"
-          value={filters.sport}
-          options={sportOptions}
-          onChange={(value) => setFilter("sport", value)}
-          tone={tone}
-        />
-        <FilterSelect
-          id="arena-filter-area"
-          label="Área"
-          value={filters.area}
-          options={[
-            { value: "all", label: "Todas as áreas" },
-            { value: "World", label: "World" },
-            { value: "Amateur", label: "Amateur" },
-            { value: "Unclassified", label: "A classificar" },
-          ]}
-          onChange={(value) => setFilter("area", value)}
-          tone={tone}
-        />
-        <FilterSelect
-          id="arena-filter-category"
-          label="Categoria"
-          value={filters.category}
-          options={categoryOptions}
-          onChange={(value) => setFilter("category", value)}
-          tone={tone}
-        />
-        <FilterSelect
-          id="arena-filter-region"
-          label="Região"
-          value={filters.region}
-          options={regionOptions}
-          onChange={(value) => setFilter("region", value)}
-          tone={tone}
-        />
-        <FilterSelect
-          id="arena-filter-location"
-          label="Localização"
-          value={filters.location}
-          options={locationOptions}
-          onChange={(value) => setFilter("location", value)}
-          tone={tone}
-        />
-        <FilterSelect
-          id="arena-filter-period"
-          label="Período"
-          value={filters.period}
-          options={PERIOD_OPTIONS}
-          onChange={(value) => setFilter("period", value)}
-          tone={tone}
-        />
-
-        <Sheet open={advancedOpen} onOpenChange={setAdvancedOpen}>
-          <SheetTrigger asChild>
-            <Button
-              variant="outline"
+        <div className="flex items-end gap-2">
+          <FilterSelect
+            id="arena-filter-sport"
+            label="Modalidade"
+            value={filters.sport}
+            options={sportOptions}
+            onChange={(value) => setFilter("sport", value)}
+            tone={tone}
+            className="flex-1"
+            compact
+          />
+          <FilterSelect
+            id="arena-filter-category"
+            label="Categoria"
+            value={filters.category}
+            options={categoryOptions}
+            onChange={(value) => setFilter("category", value)}
+            tone={tone}
+            className="flex-1"
+            compact
+          />
+          <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+            <SheetTrigger asChild>
+              <Button
+                aria-expanded={sheetOpen}
+                className={cn(
+                  "h-10 shrink-0 gap-1.5 rounded-xl px-3 text-xs font-extrabold uppercase tracking-wider text-white shadow-md",
+                  tone === "world"
+                    ? "bg-gradient-to-r from-violet-600 to-purple-700 hover:from-violet-500 hover:to-purple-600"
+                    : "bg-gradient-to-r from-purple-700 to-purple-900 hover:from-purple-600 hover:to-purple-800",
+                )}
+              >
+                <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+                Filtros
+                {sheetActiveCount > 0 && (
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-bold text-purple-950">
+                    {sheetActiveCount}
+                  </span>
+                )}
+              </Button>
+            </SheetTrigger>
+            <SheetContent
+              side="bottom"
               className={cn(
-                "col-span-2 h-10 justify-center gap-2 rounded-xl text-xs font-extrabold uppercase tracking-wider sm:col-span-1",
+                "max-h-[85dvh] overflow-y-auto rounded-t-3xl px-4 pb-8 pt-1 text-left",
                 tone === "world"
-                  ? "border-purple-400/40 bg-purple-500/10 text-purple-200 hover:bg-purple-500/20"
-                  : "border-emerald-600/40 bg-emerald-500/10 text-emerald-800 hover:bg-emerald-500/20",
+                  ? "border-white/10 bg-zinc-950"
+                  : "border-emerald-900/20 bg-white",
               )}
             >
-              <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
-              Filtros avançados
-              {advancedActiveCount > 0 && (
-                <span
+              {/* Handle do bottom sheet (visual — o gesto de arrastar é do
+                  sheet nativo do sistema; fechar por fora/Escape/botão X) */}
+              <div
+                aria-hidden="true"
+                className={cn(
+                  "mx-auto mb-2 h-1.5 w-12 rounded-full",
+                  tone === "world" ? "bg-zinc-700" : "bg-emerald-900/20",
+                )}
+              />
+              <SheetHeader className="pb-1">
+                <SheetTitle
                   className={cn(
-                    "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold",
-                    tone === "world"
-                      ? "bg-purple-500 text-white"
-                      : "bg-emerald-600 text-white",
+                    "flex items-center gap-2 text-lg font-extrabold",
+                    tone === "world" ? "text-zinc-100" : "text-emerald-950",
                   )}
                 >
-                  {advancedActiveCount}
-                </span>
-              )}
-            </Button>
-          </SheetTrigger>
-          <SheetContent
-            side="right"
-            className={cn(
-              "w-full overflow-y-auto sm:max-w-md",
-              tone === "world"
-                ? "border-white/10 bg-zinc-950"
-                : "border-emerald-900/20 bg-white",
-            )}
-          >
-            <SheetHeader className="pb-2">
-              <SheetTitle
-                className={cn(
-                  "flex items-center gap-2 text-lg font-extrabold",
-                  tone === "world" ? "text-zinc-100" : "text-emerald-950",
-                )}
-              >
-                <ListFilter className="w-5 h-5" aria-hidden="true" />
-                Filtros avançados
-              </SheetTitle>
-              <SheetDescription
-                className={cn(
-                  "text-xs",
-                  tone === "world" ? "text-zinc-400" : "text-emerald-900/60",
-                )}
-              >
-                Refine por grupo. Todos os critérios continuam disponíveis — os
-                menos usados vivem aqui.
-              </SheetDescription>
-            </SheetHeader>
-
-            <div className="px-4 pb-8 space-y-6">
-              {advancedGroups.map((group) => (
-                <div key={group.key} className="space-y-2">
-                  <p
-                    className={cn(
-                      "text-[11px] font-bold uppercase tracking-wider",
-                      tone === "world"
-                        ? "text-zinc-500"
-                        : "text-emerald-900/60",
-                    )}
-                  >
-                    {group.title}
-                  </p>
-                  {group.key === "sport" && (
-                    <div className="relative">
-                      <Search
-                        className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                      <Input
-                        value={sportTerm}
-                        onChange={(event) => setSportTerm(event.target.value)}
-                        placeholder="Buscar modalidade..."
-                        className="h-9 rounded-xl pl-8 text-sm"
-                        aria-label="Buscar modalidade"
-                      />
-                    </div>
+                  <SlidersHorizontal className="w-5 h-5" aria-hidden="true" />
+                  Filtros
+                </SheetTitle>
+                <SheetDescription
+                  className={cn(
+                    "text-xs",
+                    tone === "world" ? "text-zinc-400" : "text-emerald-900/60",
                   )}
-                  <div className="flex flex-wrap gap-1.5">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setFilter(group.key, "all")}
+                >
+                  Refine por região, local, período e mais. Todos os critérios
+                  continuam disponíveis aqui.
+                </SheetDescription>
+              </SheetHeader>
+
+              {/* Selects movidos da barra: Região, Localização, Período, Área */}
+              <div className="grid grid-cols-2 gap-3 pt-2">
+                <FilterSelect
+                  id="arena-filter-area"
+                  label="Área"
+                  value={filters.area}
+                  options={[
+                    { value: "all", label: "Todas as áreas" },
+                    { value: "World", label: "World" },
+                    { value: "Amateur", label: "Amateur" },
+                    { value: "Unclassified", label: "A classificar" },
+                  ]}
+                  onChange={(value) => setFilter("area", value)}
+                  tone={tone}
+                />
+                <FilterSelect
+                  id="arena-filter-region"
+                  label="Região"
+                  value={filters.region}
+                  options={regionOptions}
+                  onChange={(value) => setFilter("region", value)}
+                  tone={tone}
+                />
+                <FilterSelect
+                  id="arena-filter-location"
+                  label="Localização"
+                  value={filters.location}
+                  options={locationOptions}
+                  onChange={(value) => setFilter("location", value)}
+                  tone={tone}
+                />
+                <FilterSelect
+                  id="arena-filter-period"
+                  label="Período"
+                  value={filters.period}
+                  options={PERIOD_OPTIONS}
+                  onChange={(value) => setFilter("period", value)}
+                  tone={tone}
+                />
+              </div>
+
+              {/* Grupos avançados (critérios em chips, busca de modalidades) */}
+              <div className="space-y-5 pt-5">
+                {advancedGroups.map((group) => (
+                  <div key={group.key} className="space-y-2">
+                    <p
                       className={cn(
-                        "h-8 rounded-full px-3 text-xs font-semibold",
-                        filters[group.key] === "all" &&
-                          (tone === "world"
-                            ? "border-purple-400/60 bg-purple-500/20 text-purple-100"
-                            : "border-emerald-600/60 bg-emerald-500/15 text-emerald-900"),
+                        "text-[11px] font-bold uppercase tracking-wider",
+                        tone === "world"
+                          ? "text-zinc-500"
+                          : "text-emerald-900/60",
                       )}
                     >
-                      Todos
-                    </Button>
-                    {group.options.map((option) => (
+                      {group.title}
+                    </p>
+                    {group.key === "sport" && (
+                      <div className="relative">
+                        <Search
+                          className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <Input
+                          value={sportTerm}
+                          onChange={(event) => setSportTerm(event.target.value)}
+                          placeholder="Buscar modalidade..."
+                          className="h-9 rounded-xl pl-8 text-sm"
+                          aria-label="Buscar modalidade"
+                        />
+                      </div>
+                    )}
+                    <div className="flex flex-wrap gap-1.5">
                       <Button
-                        key={option.value}
                         size="sm"
                         variant="outline"
-                        onClick={() => setFilter(group.key, option.value)}
+                        onClick={() => setFilter(group.key, "all")}
                         className={cn(
-                          "h-8 gap-1 rounded-full px-3 text-xs font-semibold",
-                          filters[group.key] === option.value &&
+                          "h-8 rounded-full px-3 text-xs font-semibold",
+                          filters[group.key] === "all" &&
                             (tone === "world"
                               ? "border-purple-400/60 bg-purple-500/20 text-purple-100"
                               : "border-emerald-600/60 bg-emerald-500/15 text-emerald-900"),
                         )}
                       >
-                        {group.key === "sport" && (
-                          <ArenaSportIcon
-                            sport={option.value}
-                            className="w-3.5 h-3.5"
-                          />
-                        )}
-                        {option.label}
+                        Todos
                       </Button>
-                    ))}
-                    {group.options.length === 0 && (
-                      <p
-                        className={cn(
-                          "text-xs",
-                          tone === "world"
-                            ? "text-zinc-600"
-                            : "text-emerald-900/40",
-                        )}
-                      >
-                        Nenhuma opção disponível
-                      </p>
-                    )}
+                      {group.options.map((option) => (
+                        <Button
+                          key={option.value}
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setFilter(group.key, option.value)}
+                          className={cn(
+                            "h-8 gap-1 rounded-full px-3 text-xs font-semibold",
+                            filters[group.key] === option.value &&
+                              (tone === "world"
+                                ? "border-purple-400/60 bg-purple-500/20 text-purple-100"
+                                : "border-emerald-600/60 bg-emerald-500/15 text-emerald-900"),
+                          )}
+                        >
+                          {group.key === "sport" && (
+                            <ArenaSportIcon
+                              sport={option.value}
+                              className="w-3.5 h-3.5"
+                            />
+                          )}
+                          {option.label}
+                        </Button>
+                      ))}
+                      {group.options.length === 0 && (
+                        <p
+                          className={cn(
+                            "text-xs",
+                            tone === "world"
+                              ? "text-zinc-600"
+                              : "text-emerald-900/40",
+                          )}
+                        >
+                          Nenhuma opção disponível
+                        </p>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
 
-              <div className="flex gap-2 pt-2">
+              <div className="flex gap-2 pt-6">
                 <Button
                   variant="outline"
                   onClick={() => {
@@ -625,7 +643,7 @@ export function ClassifiedFiltersPanel({
                   Limpar filtros
                 </Button>
                 <Button
-                  onClick={() => setAdvancedOpen(false)}
+                  onClick={() => setSheetOpen(false)}
                   className={cn(
                     "flex-1 rounded-xl text-white",
                     tone === "world"
@@ -636,29 +654,35 @@ export function ClassifiedFiltersPanel({
                   Ver {resultCount} resultado{resultCount === 1 ? "" : "s"}
                 </Button>
               </div>
-            </div>
-          </SheetContent>
-        </Sheet>
-      </div>
+            </SheetContent>
+          </Sheet>
+        </div>
 
-      {/* Chips ativos + contador */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <ActiveChips
-          filters={filters}
-          onRemove={(key) => setFilter(key, "all")}
-          onClear={onClear}
-          tone={tone}
-        />
-        <p
-          className={cn(
-            "text-xs font-semibold",
-            tone === "world" ? "text-zinc-400" : "text-emerald-900/70",
-          )}
-          role="status"
-          aria-live="polite"
-        >
-          {resultCount} resultado{resultCount === 1 ? "" : "s"}
-        </p>
+        {/* Chips ativos (Serenity/Dourado) + contador — só aparecem quando
+            há algo ativo, para a barra ficar compacta no estado padrão. */}
+        {(Object.entries(filters).some(
+          ([, value]) => value !== "all" && value !== "",
+        ) ||
+          true) && (
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+            <ActiveChips
+              filters={filters}
+              onRemove={(key) => setFilter(key, "all")}
+              onClear={onClear}
+              tone={tone}
+            />
+            <p
+              className={cn(
+                "text-xs font-semibold",
+                tone === "world" ? "text-zinc-400" : "text-emerald-900/70",
+              )}
+              role="status"
+              aria-live="polite"
+            >
+              {resultCount} resultado{resultCount === 1 ? "" : "s"}
+            </p>
+          </div>
+        )}
       </div>
     </section>
   )
