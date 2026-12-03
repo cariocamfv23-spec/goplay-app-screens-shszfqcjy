@@ -204,4 +204,8 @@
 //     via bump de APP_VERSION). Sem mudanças funcionais — apenas este bump
 //     para disparar um novo rebuild via ciclo QA → commit (precedentes
 //     0.0.1474 e 0.0.1484).
-export const APP_VERSION: string = "v0.0.1485"
+// v0.0.1486 — infra/rebuild do preview: tentativa 1 (0.0.1485) abortou por
+//     timeout do pods-manager. Sem mudanças funcionais — apenas este bump
+//     para disparar um novo rebuild via ciclo QA → commit (precedentes
+//     0.0.1474 e 0.0.1484).
+export const APP_VERSION: string = "v0.0.1486"
