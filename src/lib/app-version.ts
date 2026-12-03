@@ -216,4 +216,10 @@
 //     (48 artigos UOL/ge.globo/Folha → image_url NULL → acervo por modalidade)
 //     + heurística anti-logo na edge ingest-news (social-image.ts e parse do
 //     feed). Migration 20261205200000_arena_purge_logo_images.
-export const APP_VERSION: string = "v0.0.1490"
+// v0.0.1491 — Arena Go 3.12 — redesenho compacto dos filtros (World e Amateur):
+//     barra única (~120px) com só Modalidade + Categoria visíveis + botão
+//     "Filtros" que abre bottom sheet (Região, Localização, Período, Área e
+//     avançados) + chips ativos Roxo Serenity/Dourado Soft. Correções da rodada
+//     anterior: `|| true` residual removido (no-constant-binary-expression),
+//     imports mortos e helpers fantasma eliminados.
+export const APP_VERSION: string = "v0.0.1491"

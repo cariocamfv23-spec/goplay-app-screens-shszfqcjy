@@ -31,11 +31,6 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { ArenaSportIcon } from "@/components/arena/ArenaSportIcons"
-import {
-  WorldIcon,
-  AmateurIcon,
-  CategoryIcon,
-} from "@/components/arena/ArenaCategoryIcons"
 import { Search, X, SlidersHorizontal, XCircle } from "lucide-react"
 import { cn } from "@/lib/utils"
 import {
@@ -92,7 +87,6 @@ function FilterSelect({
   tone,
   searchable,
   className,
-  compact,
 }: {
   id: string
   label: string
@@ -102,7 +96,6 @@ function FilterSelect({
   tone: "world" | "amateur"
   searchable?: boolean
   className?: string
-  compact?: boolean
 }) {
   const [term, setTerm] = useState("")
   const filtered = useMemo(() => {
@@ -126,8 +119,7 @@ function FilterSelect({
         <SelectTrigger
           id={id}
           className={cn(
-            "w-full rounded-xl font-medium",
-            compact ? "h-10 text-sm" : "h-10 text-sm",
+            "w-full rounded-xl font-medium h-10 text-sm",
             tone === "world"
               ? "border-white/10 bg-white/[0.04] text-zinc-100 hover:border-purple-400/40 data-[placeholder]:text-zinc-500"
               : "border-emerald-900/15 bg-white text-emerald-950 hover:border-emerald-500/50 data-[placeholder]:text-emerald-900/40",
@@ -430,7 +422,6 @@ export function ClassifiedFiltersPanel({
             onChange={(value) => setFilter("sport", value)}
             tone={tone}
             className="flex-1"
-            compact
           />
           <FilterSelect
             id="arena-filter-category"
@@ -440,7 +431,6 @@ export function ClassifiedFiltersPanel({
             onChange={(value) => setFilter("category", value)}
             tone={tone}
             className="flex-1"
-            compact
           />
           <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
             <SheetTrigger asChild>
@@ -660,10 +650,9 @@ export function ClassifiedFiltersPanel({
 
         {/* Chips ativos (Serenity/Dourado) + contador — só aparecem quando
             há algo ativo, para a barra ficar compacta no estado padrão. */}
-        {(Object.entries(filters).some(
+        {Object.entries(filters).some(
           ([, value]) => value !== "all" && value !== "",
-        ) ||
-          true) && (
+        ) && (
           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
             <ActiveChips
               filters={filters}
@@ -686,12 +675,4 @@ export function ClassifiedFiltersPanel({
       </div>
     </section>
   )
-}
-
-// normalizações de apoio (reuso interno futuro)
-export const arenaFilterHelpers = {
-  normalizeSportSlug,
-  WorldIcon,
-  AmateurIcon,
-  CategoryIcon,
 }
