@@ -199,4 +199,9 @@
 //     pods-manager (sintoma recorrente) e o preview ficou indisponível.
 //     Sem mudanças funcionais — apenas este bump para disparar um novo
 //     rebuild via ciclo QA → commit (precedente 0.0.1474).
-export const APP_VERSION: string = "v0.0.1481"
+// v0.0.1485 — infra/rebuild do preview: 8 builds abortaram por timeout do
+//     pods-manager (0.0.1481–0.0.1483 abortaram; 0.0.1484 subiu recentemente
+//     via bump de APP_VERSION). Sem mudanças funcionais — apenas este bump
+//     para disparar um novo rebuild via ciclo QA → commit (precedentes
+//     0.0.1474 e 0.0.1484).
+export const APP_VERSION: string = "v0.0.1485"
