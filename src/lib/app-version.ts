@@ -208,8 +208,8 @@
 //     timeout do pods-manager. Sem mudanças funcionais — apenas este bump
 //     para disparar um novo rebuild via ciclo QA → commit (precedentes
 //     0.0.1474 e 0.0.1484).
-// v0.0.1487 — infra/rebuild do preview: tentativas 1 e 2 (0.0.1485 e 0.0.1486)
-//     abortaram por timeout do pods-manager (sync GitHub também sem resposta).
-//     3ª e última tentativa desta rodada. Sem mudanças funcionais — apenas
-//     este bump para disparar um novo rebuild via ciclo QA → commit.
-export const APP_VERSION: string = "v0.0.1487"
+// v0.0.1489 — infra/rebuild do preview: 11 rebuilds abortaram por timeout do
+//     pods-manager (0.0.1481–0.0.1488) e o preview segue indisponível.
+//     Sem mudanças funcionais — apenas este bump para disparar um novo
+//     rebuild via ciclo QA → commit (precedentes 0.0.1474 e 0.0.1484).
+export const APP_VERSION: string = "v0.0.1489"
