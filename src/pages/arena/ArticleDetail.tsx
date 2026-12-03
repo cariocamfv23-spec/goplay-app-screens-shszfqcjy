@@ -239,6 +239,7 @@ export function ArticleDetail({
           imageUrl={article.image_url}
           alt={article.title}
           caption={article.sport || "Arena Go"}
+          sport={article.sport}
           loading="eager"
           width={1280}
           height={548}

@@ -205,6 +205,7 @@ function ArticleCard({
             alt={article.title}
             caption={article.sport}
             icon="trophy"
+            sport={article.sport}
             width={800}
             height={featured ? 450 : 400}
             loading="lazy"

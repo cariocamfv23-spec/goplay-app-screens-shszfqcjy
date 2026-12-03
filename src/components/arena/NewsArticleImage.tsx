@@ -24,9 +24,14 @@
 //  - cascata: proxy → direto (sem proxy) → fallback premium. Nunca fallback
 //    silencioso quando a URL existe: primeiro esgota as duas vias.
 
-import { useCallback, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useState, type ReactNode } from "react"
 import { Newspaper, Trophy } from "lucide-react"
 import { cn } from "@/lib/utils"
+import {
+  arenaSportImagePublicUrl,
+  hasArenaSportFallback,
+  resolveArenaSportFallback,
+} from "./arena-sport-fallback"
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string
 
@@ -210,11 +215,17 @@ interface NewsArticleImageProps {
   loading?: "lazy" | "eager"
   icon?: "newspaper" | "trophy"
   /**
+   * Modalidade do artigo (classificador editorial). Com ela, o componente
+   * busca a FOTO DO ACERVO da modalidade antes de cair no gradiente+ícone.
+   */
+  sport?: string | null
+  /**
    * Fallback visual específico do contexto (ex.: placeholder com o ícone da
    * modalidade). Quando fornecido, é renderizado no lugar da imagem em caso
    * de falha de TODAS as tentativas ou ausência de URL; sem ele, usa o
    * placeholder premium padrão. Deve preencher o próprio container
-   * (o pai é position:relative).
+   * (o pai é position:relative). Com `sport`, a foto do acervo é tentada
+   * ANTES deste fallback (selo "Ilustração" incluído).
    */
   fallback?: ReactNode
 }
@@ -229,9 +240,31 @@ export function NewsArticleImage({
   height,
   loading = "lazy",
   icon = "newspaper",
+  sport,
   fallback,
 }: NewsArticleImageProps) {
   const candidates = buildNewsImageCandidates(imageUrl)
+  // Acervo da modalidade: foto ilustrativa hospedada no Storage do projeto,
+  // tentada quando a matéria não tem image_url (ou ela falha) e ANTES do
+  // gradiente+ícone (último recurso, conforme direção de produto 3.11).
+  const hasCollection = hasArenaSportFallback(sport)
+  const [collectionSrc, setCollectionSrc] = useState<string | null>(null)
+  useEffect(() => {
+    let alive = true
+    if (!hasCollection) {
+      setCollectionSrc(null)
+      return
+    }
+    resolveArenaSportFallback(sport).then((hit) => {
+      if (alive) {
+        setCollectionSrc(hit ? arenaSportImagePublicUrl(hit.slug) : null)
+      }
+    })
+    return () => {
+      alive = false
+    }
+  }, [sport, hasCollection])
+
   // Índice da tentativa atual; cresce a cada onError até esgotar a cascata.
   const [idx, setIdx] = useState(0)
   // Reset quando o artigo do card muda (scroll/reciclagem de lista).
@@ -242,9 +275,18 @@ export function NewsArticleImage({
     setIdx(0)
   }
 
-  const exhausted = idx >= candidates.length
+  const libraryCandidates: NewsImageCandidate[] = collectionSrc
+    ? [{ src: collectionSrc, viaProxy: false }]
+    : []
+  const allCandidates = [...candidates, ...libraryCandidates]
+  const totalAttempts = allCandidates.length
+  // 'exhausted' = esgotou a cascata da fonte E do acervo.
+  const exhausted = idx >= totalAttempts
   const showFallback = exhausted
-  const current = showFallback ? null : candidates[idx]
+  const current = showFallback ? null : allCandidates[idx]
+  // A tentativa atual é a foto do acervo (para desenhar o selo "Ilustração").
+  const isCollectionImage =
+    !!current && libraryCandidates.some((c) => c.src === current.src)
 
   const handleError = useCallback(() => setIdx((i) => i + 1), [])
 
@@ -282,17 +324,27 @@ export function NewsArticleImage({
   }
 
   return (
-    <img
-      key={current!.src}
-      src={current!.src}
-      alt={alt}
-      width={width}
-      height={height}
-      loading={loading}
-      decoding="async"
-      referrerPolicy="no-referrer"
-      onError={handleError}
-      className={cn("w-full h-full object-cover", imgClassName, className)}
-    />
+    <span className={cn("relative block w-full h-full", className)}>
+      <img
+        key={current!.src}
+        src={current!.src}
+        alt={alt}
+        width={width}
+        height={height}
+        loading={loading}
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onError={handleError}
+        className={cn("w-full h-full object-cover", imgClassName)}
+      />
+      {isCollectionImage && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-1.5 right-1.5 z-10 rounded-full bg-zinc-950/55 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-zinc-100/90 backdrop-blur-[2px] motion-reduce:backdrop-blur-none"
+        >
+          Ilustração
+        </span>
+      )}
+    </span>
   )
 }

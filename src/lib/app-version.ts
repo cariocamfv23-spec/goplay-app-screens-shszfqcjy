@@ -172,4 +172,17 @@
 //     auto_publish=true, classificação continua passando pelo editorial.
 // Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
 // use-store-cart-ui.ts.
-export const APP_VERSION: string = "v0.0.1477"
+// Histórico — v0.0.1478 — Arena Go 3.11:
+// (1) Agendamento automático da ingestão: migration instala pg_cron + pg_net,
+//     cria trigger_arena_news_ingestion() e job 'arena-go-ingest-news-2h'
+//     (0 */2 * * *) chamando a edge ingest-news sem disparo manual; falhas
+//     ficam em app_configs + telemetria existente e re-tentam na janela
+//     seguinte. Ingestão (dedupe, janelas, classificação) INTOCADA.
+// (2) Acervo de fotos por modalidade: tabela arena_sport_images + edge
+//     seed-arena-images hospeda 1 foto por modalidade no bucket público
+//     'public-assets' (arena/illustrations/<slug>.jpg, sem hotlink);
+//     NewsArticleImage tenta a foto do acervo ANTES do gradiente+ícone, com
+//     selo discreto "Ilustração" nos cards que usam acervo.
+// Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
+// use-store-cart-ui.ts.
+export const APP_VERSION: string = "v0.0.1478"

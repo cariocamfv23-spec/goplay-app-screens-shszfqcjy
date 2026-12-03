@@ -153,6 +153,7 @@ export function ArenaHighlights({ limit = 4 }: ArenaHighlightsProps) {
               alt={lead.title}
               caption={lead.sport}
               icon="trophy"
+              sport={lead.sport}
               width={640}
               height={360}
               loading="lazy"
@@ -197,6 +198,7 @@ export function ArenaHighlights({ limit = 4 }: ArenaHighlightsProps) {
                   <NewsArticleImage
                     imageUrl={a.image_url}
                     alt={a.title}
+                    sport={a.sport}
                     width={80}
                     height={64}
                     loading="lazy"
