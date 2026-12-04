@@ -228,4 +228,10 @@
 //     peneiras, notificações, chat, admin, RLS, parceiros, compartilhamento,
 //     migrations, rotas, PWA, preview, filtros compactos). Nenhuma mudança
 //     funcional — apenas o documento + este bump.
-export const APP_VERSION: string = "v0.0.1496"
+// v0.0.1498 — Fase C1 concluída: serviço completo da Central de Oportunidades
+//     (OPPORTUNITY_TYPE_OPTIONS / OPPORTUNITY_LEVEL_OPTIONS, mySubmissions,
+//     canSubmit — porta de elegibilidade via organizer_profiles — e submit,
+//     que cria rascunho e envia para verificação via RPC SECURITY DEFINER),
+//     correção do tipo do runRpc na aba admin (OpportunityMutationResult) e
+//     rota /oportunidades/enviar confirmada em App.tsx.
+export const APP_VERSION: string = "v0.0.1498"

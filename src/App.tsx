@@ -533,6 +533,10 @@ const App = () => {
                               path="/arena/organizador"
                               element={<OrganizerSignupPage />}
                             />
+                            <Route
+                              path="/oportunidades/enviar"
+                              element={<OpportunitySubmitPage />}
+                            />
                             <Route path="/food-sport" element={<FoodSport />} />
                             <Route
                               path="/contracts"

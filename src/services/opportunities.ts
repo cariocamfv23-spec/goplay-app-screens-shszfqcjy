@@ -108,10 +108,53 @@ export interface OpportunityMutationResult {
   data: SportOpportunity | null
 }
 
+/** Interface nomeada multilinha — formatter-proof (convenção 0.0.1349). */
+export interface OpportunityEligibility {
+  eligible: boolean
+  reason: string
+}
+
+/** Payload do formulário de envio — interface nomeada, campos opcionais separados. */
+export interface OpportunitySubmitInput {
+  title: string
+  description: string
+  opportunity_type: string
+  opportunity_type_other: string | null
+  sport: string
+  category: string | null
+  level: string
+  organizer_profile_id: string | null
+  age_min: number | null
+  age_max: number | null
+  gender: string | null
+  country: string | null
+  state: string | null
+  city: string | null
+  organization_name: string
+  requirements: string | null
+  application_instructions: string | null
+  application_url: string | null
+  application_deadline: string | null
+  source: string | null
+  legitimacy_evidence: string
+  image_urls: string[]
+  document_urls: string[]
+}
+
 export interface OpportunityHistoryResult {
   data: OpportunityDecisionHistoryEntry[]
   error: string | null
 }
+
+export const OPPORTUNITY_TYPE_OPTIONS: readonly OpportunityType[] = [
+  "peneira",
+  "bolsa_esportiva",
+  "recrutamento_atletas",
+  "vaga_profissional",
+  "patrocinio",
+  "projeto_esportivo",
+  "outra",
+] as const
 
 export const OPPORTUNITY_TYPES: readonly OpportunityType[] = [
   "peneira",
@@ -132,6 +175,15 @@ export const OPPORTUNITY_TYPE_LABELS: Record<OpportunityType, string> = {
   projeto_esportivo: "Projeto esportivo",
   outra: "Outra",
 }
+
+export const OPPORTUNITY_LEVEL_OPTIONS: readonly OpportunityLevel[] = [
+  "profissional",
+  "semiprofissional",
+  "amador",
+  "recreativo",
+  "escolar",
+  "universitario",
+] as const
 
 export const OPPORTUNITY_LEVELS: readonly OpportunityLevel[] = [
   "profissional",
@@ -391,6 +443,86 @@ export const opportunityService = {
     } catch {
       return []
     }
+  },
+
+  // ======================= PÁGINA DE ENVIO (/oportunidades/enviar) =======================
+
+  /** Histórico do usuário autenticado — alias semântico de listMine(). */
+  async mySubmissions(): Promise<SportOpportunity[]> {
+    return this.listMine()
+  },
+
+  /** Porta de elegibilidade: exige sessão ativa e perfil de organizador validado. */
+  async canSubmit(): Promise<OpportunityEligibility> {
+    try {
+      const { data: sessionData } = await supabase.auth.getUser()
+      const uid = sessionData?.user?.id
+      if (!uid) {
+        return {
+          eligible: false,
+          reason: "Faça login para cadastrar uma oportunidade esportiva.",
+        }
+      }
+      const { data, error } = await supabase
+        .from("organizer_profiles")
+        .select("id, validation_status")
+        .eq("profile_id", uid)
+        .maybeSingle()
+      if (error || !data) {
+        return {
+          eligible: false,
+          reason:
+            "Somente organizadores com cadastro ativo podem enviar oportunidades. Crie seu perfil de organizador em /arena/organizador.",
+        }
+      }
+      interface OrganizerProfileRef {
+        id: string
+        validation_state: string | null
+      }
+      const record = data as OrganizerProfileRef
+      if (
+        record.validation_state !== "validado" &&
+        record.validation_state !== "iniciado" &&
+        record.validation_state !== "aguardando_validacao"
+      ) {
+        return {
+          eligible: false,
+          reason:
+            "Seu perfil de organizador está rejeitado ou suspenso — a validação pela administração é necessária antes de enviar oportunidades.",
+        }
+      }
+      return { eligible: true, reason: "" }
+    } catch {
+      return {
+        eligible: false,
+        reason: "Não foi possível verificar sua elegibilidade agora.",
+      }
+    }
+  },
+
+  /**
+   * Envia uma oportunidade: nasce rascunho (RLS exige dono) e, na mesma
+   * operação, vai para verificação via RPC SECURITY DEFINER — nada é
+   * publicado automaticamente.
+   */
+  async submit(
+    values: OpportunitySubmitInput,
+  ): Promise<OpportunityMutationResult> {
+    const created = await this.create(
+      values as unknown as SportOpportunityInput,
+    )
+    if (!created.ok || !created.data) return created
+    const sent = await this.submitForValidation(created.data.id)
+    if (!sent.ok) {
+      return {
+        ok: false,
+        error:
+          sent.error ??
+          "A oportunidade foi salva como rascunho, mas não foi possível enviá-la para verificação.",
+        data: created.data,
+      }
+    }
+    return { ok: true, error: null, data: created.data }
   },
 
   /** Lista as publicadas e não expiradas (visão de visitante — RLS filtra). */

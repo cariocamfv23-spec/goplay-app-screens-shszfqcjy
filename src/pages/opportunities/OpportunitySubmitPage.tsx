@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { useToast } from "@/hooks/use-toast"
+import { organizerService } from "@/services/organizers"
 import {
   OPPORTUNITY_GENDER_OPTIONS,
   OPPORTUNITY_LEVEL_LABELS,
@@ -106,6 +107,9 @@ export default function OpportunitySubmitPage() {
   } | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [loadingMine, setLoadingMine] = useState(true)
+  const [organizerProfileId, setOrganizerProfileId] = useState<string | null>(
+    null,
+  )
 
   const update = useCallback(
     <K extends keyof FormState>(key: K, value: FormState[K]) => {
@@ -116,12 +120,14 @@ export default function OpportunitySubmitPage() {
 
   const loadMine = useCallback(async () => {
     setLoadingMine(true)
-    const [list, allowed] = await Promise.all([
+    const [list, allowed, profile] = await Promise.all([
       opportunityService.mySubmissions(),
       opportunityService.canSubmit(),
+      organizerService.getMine(),
     ])
     setMine(list)
     setEligibility(allowed)
+    setOrganizerProfileId(profile.data?.id ?? null)
     setLoadingMine(false)
   }, [])
 
@@ -213,10 +219,13 @@ export default function OpportunitySubmitPage() {
           ? form.opportunityTypeOther.trim()
           : null,
       sport: form.sport,
-      level: form.level || null,
+      category: null,
+      level: (form.level ||
+        "amador") as typeof OPPORTUNITY_LEVEL_OPTIONS[number],
+      organizer_profile_id: organizerProfileId ?? null,
       age_min: form.ageMin ? Number(form.ageMin) : null,
       age_max: form.ageMax ? Number(form.ageMax) : null,
-      gender: form.gender || null,
+      gender: form.gender && form.gender !== "qualquer" ? form.gender : null,
       country: form.country.trim() || "Brasil",
       state: form.state.trim() || null,
       city: form.city.trim() || null,
@@ -252,7 +261,7 @@ export default function OpportunitySubmitPage() {
         variant: "destructive",
       })
     }
-  }, [form, loadMine, toast])
+  }, [form, loadMine, organizerProfileId, toast])
 
   const canSubmitNow = eligibility?.eligible ?? false
 

@@ -33,6 +33,7 @@ import {
   OPPORTUNITY_TYPE_LABELS,
   opportunityService,
   type OpportunityAdminStats,
+  type OpportunityMutationResult,
   type OpportunityStatus,
   type SportOpportunity,
 } from "@/services/opportunities"
@@ -202,7 +203,7 @@ export function OpportunityAdminTab() {
 
   const runRpc = useCallback(
     async (
-      fn: () => Promise<{ ok: boolean error: string | null }>,
+      fn: () => Promise<OpportunityMutationResult>,
       successMessage: string,
     ) => {
       setBusy(true)
@@ -446,8 +447,7 @@ export function OpportunityAdminTab() {
                         Iniciar análise
                       </Button>
                     )}
-                    {(item.status === "em_analise" ||
-                      item.status === "correcao_solicitada") && (
+                    {item.status === "em_analise" && (
                       <Button
                         size="sm"
                         disabled={busy}
