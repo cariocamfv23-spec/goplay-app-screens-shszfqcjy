@@ -1,3 +1,14 @@
+// v0.0.1501 — correção pós-validação do usuário (print A54) na Central de
+//     Oportunidades / Arena Go 3.9:
+// (1) organizer_profiles/organizer_validation_history estavam SEM GRANT para
+//     authenticated (só service_role) — "permission denied for table
+//     organizer_profiles" ao enviar o cadastro em /arena/organizador.
+//     Migration 20261206130000 reemite SELECT/INSERT/UPDATE ao authenticated
+//     (perfil) e SELECT ao histórico; policies RLS da Fase 1 intactas (dono
+//     cria só em 'iniciado', nunca altera validation_state, sem auto-aprovação).
+// (2) card "Enviar oportunidade" movido do fim das notícias da ArenaGo para a
+//     aba Painel (/organizer), em destaque acima dos KPIs — visível só para
+//     organizador elegível via canSubmit() do serviço (comportamento inalterado).
 // v0.0.1477 — fechamento do ciclo og:image: types.ts reformado no formato
 //     estável (multilinha + formatter-proof; Args inline re-achados pelo
 //     formatter corrigidos), backfill real executado 2x (44+38 artigos varridos,
@@ -239,4 +250,4 @@
 //     só para quem passa em canSubmit) + correção de canSubmit, que lia a
 //     coluna inexistente validation_status em vez de validation_state —
 //     isso rejeitava até organizadores válidos.
-export const APP_VERSION: string = "v0.0.1500"
+export const APP_VERSION: string = "v0.0.1501"

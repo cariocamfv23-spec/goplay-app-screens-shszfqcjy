@@ -42,6 +42,7 @@ import {
   type AttendanceStatus,
   type AthleteEvaluationStatus,
 } from "@/services/events"
+import { OpportunityEntryCard } from "@/pages/arena/OpportunityEntryCard"
 import { TryoutEvaluationModal } from "@/components/organizer/TryoutEvaluationModal"
 import MassEmailManager from "@/components/organizer/MassEmailManager"
 import { Mail } from "lucide-react"
@@ -373,6 +374,14 @@ export default function ChampionshipsList() {
           </Button>
         </div>
       )}
+
+      {/* Central de Oportunidades — destaque na aba Painel (pedido do usuário:
+          a função estava escondida no fim das notícias da Arena Go). O card
+          decide sozinho a visibilidade via canSubmit() do serviço: só aparece
+          para organizador elegível (não rejeitado/suspenso). */}
+      <div className="mb-6">
+        <OpportunityEntryCard />
+      </div>
 
       {/* KPI Stats Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
