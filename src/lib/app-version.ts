@@ -222,4 +222,4 @@
 //     avançados) + chips ativos Roxo Serenity/Dourado Soft. Correções da rodada
 //     anterior: `|| true` residual removido (no-constant-binary-expression),
 //     imports mortos e helpers fantasma eliminados.
-export const APP_VERSION: string = "v0.0.1492"
+export const APP_VERSION: string = "v0.0.1493"

@@ -44,6 +44,8 @@ import { useToast } from "@/hooks/use-toast"
 import { AdminArenaIngestionTab } from "./AdminArenaIngestionTab"
 import { NewsArticleImage } from "@/components/arena/NewsArticleImage"
 import { AdminArenaCompetitions } from "./AdminArenaCompetitions"
+import { OrganizerAdminTab } from "./OrganizerAdminTab"
+import { UsersRound } from "lucide-react"
 import {
   arenaService,
   ARENA_CATEGORIES,
@@ -63,7 +65,9 @@ import {
 export function AdminArenaManager() {
   const { toast } = useToast()
   const [activeTab, setActiveTab] =
-    useState<"articles" | "sources" | "ingestion" | "competitions">("articles")
+    useState<"articles" | "sources" | "ingestion" | "competitions" | "organizers">(
+      "articles",
+    )
   const [loading, setLoading] = useState(true)
 
   // Artigos
@@ -556,7 +560,7 @@ export function AdminArenaManager() {
           )
         }
       >
-        <TabsList className="grid grid-cols-4 max-w-2xl">
+        <TabsList className="grid grid-cols-5 max-w-2xl">
           <TabsTrigger value="articles" className="gap-2">
             <Newspaper className="w-4 h-4" />
             Notícias ({articles.length})
@@ -575,6 +579,10 @@ export function AdminArenaManager() {
           <TabsTrigger value="competitions" className="gap-2">
             <Trophy className="w-4 h-4" />
             Competições
+          </TabsTrigger>
+          <TabsTrigger value="organizers" className="gap-2">
+            <UsersRound className="w-4 h-4" />
+            Organizadores
           </TabsTrigger>
         </TabsList>
 
@@ -973,6 +981,13 @@ export function AdminArenaManager() {
         {/* ================================================================== */}
         <TabsContent value="competitions" className="mt-4">
           <AdminArenaCompetitions />
+        </TabsContent>
+
+        {/* ================================================================== */}
+        {/* ABA ORGANIZADORES (Fase 1 — Arena Go 3.9) */}
+        {/* ================================================================== */}
+        <TabsContent value="organizers" className="mt-4">
+          <OrganizerAdminTab />
         </TabsContent>
       </Tabs>
 

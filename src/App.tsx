@@ -74,6 +74,9 @@ const InfinityHub = lazy(() => import("./pages/infinity-hub/InfinityHub"))
 
 // Arena Go
 const ArenaGo = lazy(() => import("./pages/arena/ArenaGo"))
+const OrganizerSignupPage = lazy(
+  () => import("./pages/arena/OrganizerSignupPage"),
+)
 const ArenaCompetitionDetail = lazy(
   () => import("./pages/arena/ArenaCompetitionDetail"),
 )
@@ -522,6 +525,10 @@ const App = () => {
                             <Route
                               path="/arena/competicao/:id"
                               element={<ArenaCompetitionDetail />}
+                            />
+                            <Route
+                              path="/arena/organizador"
+                              element={<OrganizerSignupPage />}
                             />
                             <Route path="/food-sport" element={<FoodSport />} />
                             <Route

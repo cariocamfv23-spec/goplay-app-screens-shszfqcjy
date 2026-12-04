@@ -22,6 +22,7 @@ import { ClassifiedNews } from "@/pages/arena/ClassifiedNews"
 import { ArticleDetail } from "@/pages/arena/ArticleDetail"
 import { ArenaBroadcastsSection } from "@/pages/arena/ArenaBroadcastsSection"
 import ArenaCompetitionsSection from "@/pages/arena/ArenaCompetitionsSection"
+import { OrganizerEntryCard } from "@/pages/arena/OrganizerEntryCard"
 import { cn } from "@/lib/utils"
 import { UNCLASSIFIED } from "@/types/arena-taxonomy"
 
@@ -289,6 +290,8 @@ export default function ArenaGo() {
         />
 
         {area === "Amateur" && <ArenaCompetitionsSection />}
+
+        <OrganizerEntryCard area={area} />
 
         <ArenaBroadcastsSection
           broadcasts={broadcasts}
