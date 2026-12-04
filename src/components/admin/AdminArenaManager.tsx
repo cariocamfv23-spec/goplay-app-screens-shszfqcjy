@@ -45,7 +45,8 @@ import { AdminArenaIngestionTab } from "./AdminArenaIngestionTab"
 import { NewsArticleImage } from "@/components/arena/NewsArticleImage"
 import { AdminArenaCompetitions } from "./AdminArenaCompetitions"
 import { OrganizerAdminTab } from "./OrganizerAdminTab"
-import { UsersRound } from "lucide-react"
+import { OpportunityAdminTab } from "./OpportunityAdminTab"
+import { UsersRound, Target } from "lucide-react"
 import {
   arenaService,
   ARENA_CATEGORIES,
@@ -65,7 +66,7 @@ import {
 export function AdminArenaManager() {
   const { toast } = useToast()
   const [activeTab, setActiveTab] =
-    useState<"articles" | "sources" | "ingestion" | "competitions" | "organizers">(
+    useState<"articles" | "sources" | "ingestion" | "competitions" | "organizers" | "opportunities">(
       "articles",
     )
   const [loading, setLoading] = useState(true)
@@ -556,11 +557,11 @@ export function AdminArenaManager() {
         value={activeTab}
         onValueChange={(v) =>
           setActiveTab(
-            v as "articles" | "sources" | "ingestion" | "competitions",
+            v as "articles" | "sources" | "ingestion" | "competitions" | "organizers" | "opportunities",
           )
         }
       >
-        <TabsList className="grid grid-cols-5 max-w-2xl">
+        <TabsList className="grid grid-cols-6 max-w-3xl">
           <TabsTrigger value="articles" className="gap-2">
             <Newspaper className="w-4 h-4" />
             Notícias ({articles.length})
@@ -583,6 +584,10 @@ export function AdminArenaManager() {
           <TabsTrigger value="organizers" className="gap-2">
             <UsersRound className="w-4 h-4" />
             Organizadores
+          </TabsTrigger>
+          <TabsTrigger value="opportunities" className="gap-2">
+            <Target className="w-4 h-4" />
+            Oportunidades
           </TabsTrigger>
         </TabsList>
 
@@ -988,6 +993,13 @@ export function AdminArenaManager() {
         {/* ================================================================== */}
         <TabsContent value="organizers" className="mt-4">
           <OrganizerAdminTab />
+        </TabsContent>
+
+        {/* ================================================================== */}
+        {/* ABA OPORTUNIDADES (Fase C1 — Central de Oportunidades) */}
+        {/* ================================================================== */}
+        <TabsContent value="opportunities" className="mt-4">
+          <OpportunityAdminTab />
         </TabsContent>
       </Tabs>
 

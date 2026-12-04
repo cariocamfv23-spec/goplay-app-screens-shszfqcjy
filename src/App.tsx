@@ -77,6 +77,9 @@ const ArenaGo = lazy(() => import("./pages/arena/ArenaGo"))
 const OrganizerSignupPage = lazy(
   () => import("./pages/arena/OrganizerSignupPage"),
 )
+const OpportunitySubmitPage = lazy(
+  () => import("./pages/opportunities/OpportunitySubmitPage"),
+)
 const ArenaCompetitionDetail = lazy(
   () => import("./pages/arena/ArenaCompetitionDetail"),
 )
