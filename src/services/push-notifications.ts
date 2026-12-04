@@ -27,6 +27,35 @@ export async function pruneLegacyClientCaches(): Promise<void> {
   }
 }
 
+// Correção do relato "o card Enviar oportunidade continua no fim da Arena Go"
+// (A54, v0.0.1501): o card JÁ estava removido da ArenaGo e montado no topo do
+// Painel (/organizer) no código — mas o service worker (public/sw.js, protegido
+// contra escrita) serve o index.html com StaleWhileRevalidate. Assim, na
+// primeira abertura após cada deploy o PWA mostra o HTML/bundle ANTIGO da
+// memória (goplay-index-v20 / goplay-assets-v20) e o novo só chega na carga
+// seguinte — exatamente o "continua igual" que o usuário viu. Este purge roda
+// no boot de TODA carga (não só no controllerchange) e apaga os caches de HTML
+// e bundles da versão anterior, garantindo que a versão recém-deployada seja
+// buscada da rede já na primeira reabertura do app.
+export async function purgeStaleAppCaches(): Promise<void> {
+  if (typeof window === "undefined" || !("caches" in window)) return
+  try {
+    const cacheKeys = await caches.keys()
+    await Promise.all(
+      cacheKeys
+        .filter(
+          (key) =>
+            key === "goplay-index-v20" ||
+            key === "goplay-assets-v20" ||
+            key === "goplay-manifest-v20",
+        )
+        .map((key) => caches.delete(key)),
+    )
+  } catch {
+    /* ignore cache deletion errors */
+  }
+}
+
 // Auto-update handler: when new service worker takes control (via skipWaiting + clients.claim),
 // clear old caches and reload the client once so it immediately receives fresh CSS/bundles
 if (typeof window !== "undefined" && "serviceWorker" in navigator) {
