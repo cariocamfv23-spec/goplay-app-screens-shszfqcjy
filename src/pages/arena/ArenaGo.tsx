@@ -23,6 +23,7 @@ import { ArticleDetail } from "@/pages/arena/ArticleDetail"
 import { ArenaBroadcastsSection } from "@/pages/arena/ArenaBroadcastsSection"
 import ArenaCompetitionsSection from "@/pages/arena/ArenaCompetitionsSection"
 import { OrganizerEntryCard } from "@/pages/arena/OrganizerEntryCard"
+import { OpportunityEntryCard } from "@/pages/arena/OpportunityEntryCard"
 import { cn } from "@/lib/utils"
 import { UNCLASSIFIED } from "@/types/arena-taxonomy"
 
@@ -292,6 +293,10 @@ export default function ArenaGo() {
         {area === "Amateur" && <ArenaCompetitionsSection />}
 
         <OrganizerEntryCard area={area} />
+
+        {/* Central de Oportunidades — visível apenas para organizador apto
+            (porta canSubmit do serviço; usuários comuns/visitantes não veem). */}
+        <OpportunityEntryCard />
 
         <ArenaBroadcastsSection
           broadcasts={broadcasts}

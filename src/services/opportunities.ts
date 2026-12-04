@@ -465,7 +465,7 @@ export const opportunityService = {
       }
       const { data, error } = await supabase
         .from("organizer_profiles")
-        .select("id, validation_status")
+        .select("id, validation_state")
         .eq("profile_id", uid)
         .maybeSingle()
       if (error || !data) {
@@ -475,11 +475,10 @@ export const opportunityService = {
             "Somente organizadores com cadastro ativo podem enviar oportunidades. Crie seu perfil de organizador em /arena/organizador.",
         }
       }
-      interface OrganizerProfileRef {
-        id: string
-        validation_state: string | null
-      }
-      const record = data as OrganizerProfileRef
+      // A coluna real é validation_state (enum organizer_validation_state);
+      // a leitura antes apontava para validation_status, que não existe —
+      // isso rejeitava até organizadores válidos.
+      const record = data as { validation_state: string | null }
       if (
         record.validation_state !== "validado" &&
         record.validation_state !== "iniciado" &&

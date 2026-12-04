@@ -234,4 +234,9 @@
 //     que cria rascunho e envia para verificação via RPC SECURITY DEFINER),
 //     correção do tipo do runRpc na aba admin (OpportunityMutationResult) e
 //     rota /oportunidades/enviar confirmada em App.tsx.
-export const APP_VERSION: string = "v0.0.1498"
+// v0.0.1500 — Correção do relato "não acho a Central de Oportunidades":
+//     entrada "Enviar oportunidade" na Arena Go (card OpportunityEntryCard,
+//     só para quem passa em canSubmit) + correção de canSubmit, que lia a
+//     coluna inexistente validation_status em vez de validation_state —
+//     isso rejeitava até organizadores válidos.
+export const APP_VERSION: string = "v0.0.1500"
