@@ -222,4 +222,10 @@
 //     avançados) + chips ativos Roxo Serenity/Dourado Soft. Correções da rodada
 //     anterior: `|| true` residual removido (no-constant-binary-expression),
 //     imports mortos e helpers fantasma eliminados.
-export const APP_VERSION: string = "v0.0.1493"
+// v0.0.1496 — Auditoria somente leitura "Fase de Crescimento 1.0 — Central de
+//     Oportunidades Esportivas" (AUDITORIA-CENTRAL-OPORTUNIDADES.md na raiz):
+//     16 áreas auditadas (perfis, passaporte, busca, clubes/técnicos, eventos/
+//     peneiras, notificações, chat, admin, RLS, parceiros, compartilhamento,
+//     migrations, rotas, PWA, preview, filtros compactos). Nenhuma mudança
+//     funcional — apenas o documento + este bump.
+export const APP_VERSION: string = "v0.0.1496"
