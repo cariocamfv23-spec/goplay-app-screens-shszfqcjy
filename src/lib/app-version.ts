@@ -250,4 +250,12 @@
 //     só para quem passa em canSubmit) + correção de canSubmit, que lia a
 //     coluna inexistente validation_status em vez de validation_state —
 //     isso rejeitava até organizadores válidos.
-export const APP_VERSION: string = "v0.0.1501"
+// v0.0.1503 — Correção do "erro ao enviar" no cadastro de organizador
+//     (/arena/organizador): migration 20261206140000 recarrega o plano do
+//     PostgREST (NOTIFY pgrst), reemite GRANTs e endurece o RPC
+//     organizer_submit_for_validation com mensagens de erro claras por estado
+//     (0 cadastros, duplicidade, já enviado) — sem brecha de auto-aprovação
+//     (transição 'iniciado' -> 'aguardando_validacao' continua a única via do
+//     dono; 'validado' segue admin-only) e política UPDATE com nome de coluna
+//     qualificado (evita ambiguidade na RLS).
+export const APP_VERSION: string = "v0.0.1503"
