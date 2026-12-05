@@ -2,14 +2,11 @@ import { useChampionshipStore } from "@/stores/useChampionshipStore"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
-  Plus,
   Trophy,
   Calendar,
-  Users,
   Search,
   CheckCircle,
   XCircle,
-  Clock,
   ExternalLink,
   Check,
   X,
@@ -21,9 +18,8 @@ import {
 } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
+import { Tabs, TabsContent } from "@/components/ui/tabs"
 import {
   Select,
   SelectContent,
@@ -57,6 +53,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import {
+  CreateEventHeroButton,
+  PanelKpiCard,
+  PanelTabPill,
+  PanelSearchField,
+  PanelEmptyCard,
+  PanelLoading,
+} from "./panel-visuals"
 
 export default function ChampionshipsList() {
   const { championships } = useChampionshipStore()
@@ -315,24 +319,45 @@ export default function ChampionshipsList() {
     }
   }
 
+  const searchPlaceholder =
+    activeTab === "peneiras"
+      ? "Buscar atleta ou peneira pelo nome..."
+      : activeTab === "registrations"
+        ? "Buscar atleta, modalidade, cidade ou evento..."
+        : activeTab === "events"
+          ? "Buscar por título, modalidade ou cidade..."
+          : "Buscar campeonato..."
+
   return (
-    <div className="min-h-screen bg-background pb-20 animate-fade-in p-4 max-w-4xl mx-auto">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-primary/10 text-primary">
-              <Trophy className="h-6 w-6 text-gold" />
+    <div className="min-h-dvh bg-background pb-24 animate-fade-in p-4 pt-6 max-w-4xl mx-auto">
+      {/* ======================= Header ======================= */}
+      <header className="mb-6 animate-slide-up">
+        <div className="relative overflow-hidden rounded-3xl border border-purple-500/25 bg-gradient-to-br from-[#1b1133] via-[#171029] to-[#120d1f] p-5 shadow-[0_8px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.06)]">
+          {/* Luz de fundo — estática, sem custo de animação */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-16 -right-10 h-44 w-44 rounded-full bg-purple-600/25 blur-3xl"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-14 -left-8 h-32 w-32 rounded-full bg-amber-500/10 blur-3xl"
+          />
+          <div className="relative z-10 flex items-start gap-3 min-w-0">
+            <div
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-gold/50 bg-gradient-to-br from-purple-700/80 to-indigo-900/80 text-2xl shadow-[0_4px_22px_rgba(124,58,237,0.5),0_0_14px_rgba(245,158,11,0.25)]"
+              aria-hidden="true"
+            >
+              🏆
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-bold flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-xl sm:text-2xl font-black leading-tight">
                   {t("organizer.title")}
                 </h1>
                 {profile?.account_type && (
                   <Badge
                     variant="outline"
-                    className="text-[10px] uppercase font-bold border-primary/30 text-primary"
+                    className="shrink-0 rounded-full border-gold/40 bg-gold/10 px-2.5 text-[10px] font-bold uppercase tracking-wide text-amber-300"
                   >
                     {profile.account_type === "club"
                       ? t("profile.typeClub")
@@ -342,32 +367,36 @@ export default function ChampionshipsList() {
                   </Badge>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                 {t("organizer.subtitle")}
               </p>
             </div>
           </div>
+
+          {/* Botão-herói: Criar Peneira ou Evento */}
+          <div className="relative z-10 mt-4">
+            <CreateEventHeroButton
+              onClick={() => navigate("/organizer/create")}
+            />
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            onClick={() => navigate("/organizer/create")}
-            className="gap-2 bg-primary text-white shadow-md rounded-xl h-10 px-4 text-xs font-semibold"
-          >
-            <Plus className="h-4 w-4" /> {t("organizer.createAction")}
-          </Button>
-        </div>
-      </div>
+      </header>
 
       {/* Helpful banner if user is currently logged in as athlete */}
       {user && profile && profile.account_type === "athlete" && (
-        <div className="mb-6 p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="text-xs text-amber-800 dark:text-amber-200">
-            {t("organizer.athleteWarning", { name: profile.full_name || "" })}
+        <div className="mb-6 rounded-2xl border border-amber-400/30 bg-gradient-to-br from-amber-500/10 to-transparent p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
+          <div className="flex items-start gap-3">
+            <span aria-hidden="true" className="text-lg leading-none">
+              💡
+            </span>
+            <div className="flex-1 text-xs leading-relaxed text-amber-200/90">
+              {t("organizer.athleteWarning", { name: profile.full_name || "" })}
+            </div>
           </div>
           <Button
             size="sm"
             variant="outline"
-            className="text-xs border-amber-500/40 text-amber-600 hover:bg-amber-500/10 shrink-0 self-start sm:self-auto"
+            className="mt-3 rounded-full border-amber-400/40 text-amber-300 hover:bg-amber-400/10"
             onClick={() => navigate("/profile/me")}
           >
             {t("profile.editProfile")}
@@ -383,145 +412,145 @@ export default function ChampionshipsList() {
         <OpportunityEntryCard />
       </div>
 
-      {/* KPI Stats Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-        <Card className="border border-border/50 bg-secondary/20 shadow-xs">
-          <CardContent className="p-3.5 flex items-center justify-between">
-            <div>
-              <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider block">
-                {t("organizer.myEventsCount")}
-              </span>
-              <span className="text-2xl font-black text-foreground">
-                {totalEventsCount}
-              </span>
-            </div>
-            <div className="p-2 rounded-xl bg-primary/10 text-primary">
-              <Calendar className="w-5 h-5" />
-            </div>
-          </CardContent>
-        </Card>
+      {/* ======================= KPIs ======================= */}
+      <section
+        aria-label="Resumo do painel"
+        className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6"
+      >
+        <PanelKpiCard
+          label={t("organizer.myEventsCount")}
+          value={totalEventsCount}
+          emoji="📅"
+          tone="neutral"
+        />
+        <PanelKpiCard
+          label={t("organizer.pendingRegistrations")}
+          value={pendingCount}
+          emoji="⏳"
+          tone="gold"
+        />
+        <PanelKpiCard
+          label={t("organizer.approvedRegistrations")}
+          value={approvedCount}
+          emoji="✅"
+          tone="emerald"
+        />
+        <PanelKpiCard
+          label={t("organizer.rejectedRegistrations")}
+          value={rejectedCount}
+          emoji="🚫"
+          tone="rose"
+        />
+      </section>
 
-        <Card className="border border-amber-500/20 bg-amber-500/5 shadow-xs">
-          <CardContent className="p-3.5 flex items-center justify-between">
-            <div>
-              <span className="text-[10px] text-amber-600 dark:text-amber-400 font-bold uppercase tracking-wider block">
-                {t("organizer.pendingRegistrations")}
-              </span>
-              <span className="text-2xl font-black text-amber-600 dark:text-amber-400">
-                {pendingCount}
-              </span>
-            </div>
-            <div className="p-2 rounded-xl bg-amber-500/20 text-amber-600">
-              <Clock className="w-5 h-5" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border border-emerald-500/20 bg-emerald-500/5 shadow-xs">
-          <CardContent className="p-3.5 flex items-center justify-between">
-            <div>
-              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold uppercase tracking-wider block">
-                {t("organizer.approvedRegistrations")}
-              </span>
-              <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
-                {approvedCount}
-              </span>
-            </div>
-            <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-600">
-              <CheckCircle className="w-5 h-5" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border border-red-500/20 bg-red-500/5 shadow-xs">
-          <CardContent className="p-3.5 flex items-center justify-between">
-            <div>
-              <span className="text-[10px] text-red-600 dark:text-red-400 font-bold uppercase tracking-wider block">
-                {t("organizer.rejectedRegistrations")}
-              </span>
-              <span className="text-2xl font-black text-red-600 dark:text-red-400">
-                {rejectedCount}
-              </span>
-            </div>
-            <div className="p-2 rounded-xl bg-red-500/20 text-red-600">
-              <XCircle className="w-5 h-5" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Tabs */}
+      {/* ======================= Tabs ======================= */}
       <Tabs
         value={activeTab}
         onValueChange={(val) => setActiveTab(val as any)}
         className="w-full"
       >
-        <TabsList className="w-full h-auto p-1 bg-secondary/50 rounded-xl mb-4 grid grid-cols-2 sm:grid-cols-5 gap-1">
-          <TabsTrigger
-            value="peneiras"
-            className="rounded-lg text-xs font-semibold py-2 data-[state=active]:bg-background data-[state=active]:shadow-xs text-amber-500 font-bold"
-          >
-            {t("organizer.tabTryouts")}
-          </TabsTrigger>
-          <TabsTrigger
-            value="events"
-            className="rounded-lg text-xs font-semibold py-2 data-[state=active]:bg-background data-[state=active]:shadow-xs"
-          >
-            {t("organizer.tabEvents", { count: realEvents.length })}
-          </TabsTrigger>
-          <TabsTrigger
-            value="registrations"
-            className="rounded-lg text-xs font-semibold py-2 data-[state=active]:bg-background data-[state=active]:shadow-xs"
-          >
-            {t("organizer.tabRegistrations", {
+        {/* Abas — pills flutuantes premium (mesmos values/handlers da página).
+            Botões diretos com role="tab"/aria-selected: Radix asChild não
+            repassa props a um componente sem spread de props. */}
+        <div
+          role="tablist"
+          aria-label="Seções do painel"
+          className="mb-4 hidden w-full grid-cols-5 gap-1.5 rounded-2xl border border-border/40 bg-secondary/30 p-1.5 sm:grid"
+        >
+          <PanelTabPill
+            active={activeTab === "peneiras"}
+            emoji="⭐"
+            label={t("organizer.tabTryouts")}
+            onClick={() => setActiveTab("peneiras")}
+          />
+          <PanelTabPill
+            active={activeTab === "events"}
+            emoji="📅"
+            label={t("organizer.tabEvents", { count: realEvents.length })}
+            onClick={() => setActiveTab("events")}
+          />
+          <PanelTabPill
+            active={activeTab === "registrations"}
+            emoji="📋"
+            label={t("organizer.tabRegistrations", {
               count: realRegistrations.length,
             })}
-          </TabsTrigger>
-          <TabsTrigger
-            value="emails"
-            className="rounded-lg text-xs font-semibold py-2 data-[state=active]:bg-background data-[state=active]:shadow-xs text-primary font-bold flex items-center justify-center gap-1"
-          >
-            <Mail className="w-3.5 h-3.5" />
-            {t("organizer.tabEmails")}
-          </TabsTrigger>
-          <TabsTrigger
-            value="tournaments"
-            className="rounded-lg text-xs font-semibold py-2 data-[state=active]:bg-background data-[state=active]:shadow-xs"
-          >
-            {t("organizer.tabTournaments")} ({championships.length})
-          </TabsTrigger>
-        </TabsList>
+            onClick={() => setActiveTab("registrations")}
+          />
+          <PanelTabPill
+            active={activeTab === "emails"}
+            emoji="✉️"
+            label={t("organizer.tabEmails")}
+            onClick={() => setActiveTab("emails")}
+          />
+          <PanelTabPill
+            active={activeTab === "tournaments"}
+            emoji="🏟️"
+            label={t("organizer.tabTournaments")}
+            count={championships.length}
+            onClick={() => setActiveTab("tournaments")}
+          />
+        </div>
 
-        {/* Search bar */}
-        <div className="relative mb-4">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder={
-              activeTab === "peneiras"
-                ? "Buscar atleta ou peneira pelo nome..."
-                : activeTab === "registrations"
-                  ? "Buscar atleta pelo nome, modalidade, cidade ou evento..."
-                  : activeTab === "events"
-                    ? "Buscar por título, modalidade ou cidade..."
-                    : "Buscar campeonato..."
-            }
-            className="pl-9 bg-secondary/50 border border-border/40 rounded-xl h-10 text-xs sm:text-sm"
+        {/* Abas mobile (pills flutuantes, mesmos values) */}
+        <div
+          role="tablist"
+          aria-label="Seções do painel"
+          className="mb-4 grid w-full grid-cols-2 gap-1.5 rounded-2xl border border-border/40 bg-secondary/30 p-1.5 sm:hidden"
+        >
+          <PanelTabPill
+            active={activeTab === "peneiras"}
+            emoji="⭐"
+            label="Peneiras"
+            onClick={() => setActiveTab("peneiras")}
+          />
+          <PanelTabPill
+            active={activeTab === "events"}
+            emoji="📅"
+            label={`Eventos (${realEvents.length})`}
+            onClick={() => setActiveTab("events")}
+          />
+          <PanelTabPill
+            active={activeTab === "registrations"}
+            emoji="📋"
+            label={`Inscrições (${realRegistrations.length})`}
+            onClick={() => setActiveTab("registrations")}
+          />
+          <PanelTabPill
+            active={activeTab === "emails"}
+            emoji="✉️"
+            label="E-mails"
+            onClick={() => setActiveTab("emails")}
+          />
+          <PanelTabPill
+            active={activeTab === "tournaments"}
+            emoji="🏟️"
+            label="Campeonatos Legados"
+            count={championships.length}
+            onClick={() => setActiveTab("tournaments")}
+            className="col-span-2"
+          />
+        </div>
+
+        {/* Busca */}
+        <div className="mb-4">
+          <PanelSearchField
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={setSearch}
+            placeholder={searchPlaceholder}
           />
         </div>
 
         {/* TAB 0: Peneiras Operantes (Presença, Status do Atleta e Avaliação Técnica) */}
-        <TabsContent value="peneiras" className="space-y-4">
+        <TabsContent value="peneiras" className="space-y-4 animate-fade-in">
           {/* Tryout filter dropdown */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-secondary/30 rounded-xl border border-border/40">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-border/40 bg-gradient-to-br from-secondary/50 to-secondary/20 p-3.5">
             <div className="space-y-0.5">
               <span className="text-xs font-bold text-foreground">
-                Selecione a Peneira / Evento
+                🎯 Selecione a peneira ou evento
               </span>
               <p className="text-[11px] text-muted-foreground">
-                Gerencie presença, notas técnicas e status de aprovação de cada
-                candidato
+                Gerencie presença, notas técnicas e status de cada candidato
               </p>
             </div>
             <div className="w-full sm:w-64">
@@ -529,7 +558,7 @@ export default function ChampionshipsList() {
                 value={selectedTryoutId}
                 onValueChange={(val) => setSelectedTryoutId(val)}
               >
-                <SelectTrigger className="h-9 text-xs bg-background">
+                <SelectTrigger className="h-9 rounded-xl text-xs bg-background border-border/60">
                   <SelectValue placeholder="Todas as minhas peneiras" />
                 </SelectTrigger>
                 <SelectContent>
@@ -545,12 +574,7 @@ export default function ChampionshipsList() {
           </div>
 
           {loading ? (
-            <div className="py-12 flex flex-col items-center justify-center gap-2">
-              <Loader2 className="w-6 h-6 animate-spin text-primary" />
-              <span className="text-xs text-muted-foreground">
-                Carregando atletas inscritos na seletiva...
-              </span>
-            </div>
+            <PanelLoading label="Carregando atletas inscritos na seletiva..." />
           ) : (
             (() => {
               const tryoutRegistrations = realRegistrations.filter((r) => {
@@ -574,20 +598,11 @@ export default function ChampionshipsList() {
 
               if (tryoutRegistrations.length === 0) {
                 return (
-                  <Card className="border-dashed border-border/60 bg-secondary/20">
-                    <CardContent className="py-10 text-center space-y-2">
-                      <Award className="h-10 w-10 mx-auto text-amber-500/40" />
-                      <p className="font-semibold text-sm">
-                        Nenhum atleta inscrito nesta peneira ainda.
-                      </p>
-                      <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                        Divulgue sua peneira para receber inscrições. Quando os
-                        atletas se inscreverem, você poderá marcar presença,
-                        avaliar nota técnica de 1 a 10 e definir se foi aprovado
-                        ou convocado.
-                      </p>
-                    </CardContent>
-                  </Card>
+                  <PanelEmptyCard
+                    emoji="📋"
+                    title="Nenhum atleta inscrito nesta peneira ainda."
+                    description="Divulgue sua peneira para receber inscrições. Quando os atletas se inscreverem, você poderá marcar presença, avaliar nota técnica de 1 a 10 e definir se foi aprovado ou convocado."
+                  />
                 )
               }
 
@@ -611,14 +626,14 @@ export default function ChampionshipsList() {
                     return (
                       <Card
                         key={r.id}
-                        className="border border-border/40 shadow-xs hover:border-border/80 transition-all overflow-hidden"
+                        className="overflow-hidden rounded-2xl border border-border/40 bg-card/60 shadow-[0_4px_16px_rgba(0,0,0,0.3)] transition-all duration-200 hover:border-purple-400/40 active:scale-[0.99] motion-reduce:transition-none"
                       >
                         <CardContent className="p-4 space-y-3">
                           {/* Top row: Athlete identity and Quick Info */}
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div className="flex items-start gap-3 min-w-0">
                               <Avatar
-                                className="w-12 h-12 border border-border cursor-pointer hover:opacity-85 shrink-0"
+                                className="h-12 w-12 shrink-0 cursor-pointer border border-gold/30 ring-2 ring-purple-500/20 transition-opacity hover:opacity-85"
                                 onClick={() => navigate(`/profile/${r.userId}`)}
                               >
                                 <AvatarImage src={r.participant?.avatar} />
@@ -639,13 +654,13 @@ export default function ChampionshipsList() {
 
                                   {/* Attendance badge */}
                                   {r.attendance === "present" && (
-                                    <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/30 text-[10px] font-bold">
+                                    <Badge className="rounded-full border-emerald-500/30 bg-emerald-500/10 text-emerald-500 text-[10px] font-bold">
                                       <UserCheck className="w-3 h-3 mr-1" />
                                       Presente
                                     </Badge>
                                   )}
                                   {r.attendance === "absent" && (
-                                    <Badge className="bg-red-500/10 text-red-600 border-red-500/30 text-[10px] font-bold">
+                                    <Badge className="rounded-full border-red-500/30 bg-red-500/10 text-red-500 text-[10px] font-bold">
                                       <UserX className="w-3 h-3 mr-1" />
                                       Ausente
                                     </Badge>
@@ -658,11 +673,11 @@ export default function ChampionshipsList() {
                                       className={
                                         r.athleteStatus === "aprovado" ||
                                         r.athleteStatus === "convocado"
-                                          ? "bg-amber-500/10 text-amber-500 border-amber-500/40 text-[10px] font-bold"
+                                          ? "rounded-full border-gold/40 bg-gold/10 text-[10px] font-bold text-amber-300"
                                           : r.athleteStatus ===
                                               "nao_selecionado"
-                                            ? "bg-zinc-500/10 text-zinc-500 border-zinc-500/30 text-[10px]"
-                                            : "bg-blue-500/10 text-blue-500 border-blue-500/30 text-[10px]"
+                                            ? "rounded-full border-zinc-500/30 bg-zinc-500/10 text-[10px] text-zinc-400"
+                                            : "rounded-full border-blue-500/30 bg-blue-500/10 text-[10px] text-blue-400"
                                       }
                                     >
                                       {athleteStatusLabel}
@@ -680,8 +695,8 @@ export default function ChampionshipsList() {
                                     ` • ${r.participant.city}/${r.participant.state || ""}`}
                                 </p>
 
-                                <p className="text-[11px] text-primary truncate font-medium mt-0.5">
-                                  Peneira: {r.eventTitle}
+                                <p className="text-[11px] text-amber-300/90 truncate font-medium mt-0.5">
+                                  ⭐ Peneira: {r.eventTitle}
                                 </p>
                               </div>
                             </div>
@@ -691,7 +706,7 @@ export default function ChampionshipsList() {
                               <Button
                                 size="sm"
                                 variant="outline"
-                                className="h-8 text-xs"
+                                className="h-8 rounded-full text-xs"
                                 onClick={() => navigate(`/profile/${r.userId}`)}
                               >
                                 Ver Perfil
@@ -699,7 +714,7 @@ export default function ChampionshipsList() {
                               <Button
                                 size="sm"
                                 variant="secondary"
-                                className="h-8 text-xs"
+                                className="h-8 rounded-full text-xs"
                                 onClick={() =>
                                   navigate(`/messages/user-${r.userId}`)
                                 }
@@ -711,7 +726,7 @@ export default function ChampionshipsList() {
                           </div>
 
                           {/* Interactive Controls Row: Attendance + Status + Evaluation */}
-                          <div className="pt-2 border-t border-border/40 grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-center">
+                          <div className="rounded-xl border border-border/30 bg-background/40 p-2.5 pt-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-center">
                             {/* Attendance toggle buttons */}
                             <div className="flex items-center gap-1.5">
                               <span className="text-[11px] font-bold text-muted-foreground shrink-0 w-16">
@@ -729,10 +744,10 @@ export default function ChampionshipsList() {
                                   onClick={() =>
                                     handleAttendanceChange(r, "present")
                                   }
-                                  className={`h-8 flex-1 text-xs ${
+                                  className={`h-8 flex-1 rounded-full text-xs ${
                                     r.attendance === "present"
                                       ? "bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
-                                      : "border-border/60 hover:bg-emerald-500/10 hover:text-emerald-600"
+                                      : "border-border/60 hover:bg-emerald-500/10 hover:text-emerald-500"
                                   }`}
                                 >
                                   <UserCheck className="w-3.5 h-3.5 mr-1" />
@@ -749,10 +764,10 @@ export default function ChampionshipsList() {
                                   onClick={() =>
                                     handleAttendanceChange(r, "absent")
                                   }
-                                  className={`h-8 flex-1 text-xs ${
+                                  className={`h-8 flex-1 rounded-full text-xs ${
                                     r.attendance === "absent"
                                       ? "bg-red-600 hover:bg-red-700 text-white font-bold"
-                                      : "border-border/60 hover:bg-red-500/10 hover:text-red-600"
+                                      : "border-border/60 hover:bg-red-500/10 hover:text-red-500"
                                   }`}
                                 >
                                   <UserX className="w-3.5 h-3.5 mr-1" />
@@ -777,7 +792,7 @@ export default function ChampionshipsList() {
                                     )
                                   }
                                 >
-                                  <SelectTrigger className="h-8 text-xs bg-background">
+                                  <SelectTrigger className="h-8 rounded-full text-xs bg-background">
                                     <SelectValue />
                                   </SelectTrigger>
                                   <SelectContent>
@@ -810,7 +825,7 @@ export default function ChampionshipsList() {
                                   setEvaluationModalReg(r)
                                   setIsEvaluationOpen(true)
                                 }}
-                                className="w-full sm:w-auto h-8 text-xs font-bold border-amber-500/40 text-amber-500 hover:bg-amber-500/10 gap-1.5"
+                                className="w-full sm:w-auto h-8 rounded-full text-xs font-bold border-gold/40 text-amber-300 hover:bg-gold/10 gap-1.5"
                               >
                                 <Award className="w-3.5 h-3.5" />
                                 Avaliação Técnica (1–10)
@@ -828,43 +843,33 @@ export default function ChampionshipsList() {
         </TabsContent>
 
         {/* TAB 1: Peneiras & Eventos Oficiais */}
-        <TabsContent value="events" className="space-y-3">
+        <TabsContent value="events" className="space-y-3 animate-fade-in">
           {loading ? (
-            <div className="py-12 flex flex-col items-center justify-center gap-2">
-              <Loader2 className="w-6 h-6 animate-spin text-primary" />
-              <span className="text-xs text-muted-foreground">
-                Carregando eventos do clube...
-              </span>
-            </div>
+            <PanelLoading label="Carregando eventos do clube..." />
           ) : filteredRealEvents.length === 0 ? (
-            <Card className="border-dashed border-border/60 bg-secondary/20">
-              <CardContent className="py-10 text-center space-y-3">
-                <Trophy className="h-12 w-12 mx-auto text-muted-foreground/30" />
-                <div>
-                  <p className="font-semibold text-sm">
-                    {search
-                      ? "Nenhum evento encontrado para esta busca."
-                      : "Nenhum evento ou peneira criado ainda."}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Crie sua primeira peneira oficial para receber inscrições de
-                    atletas pelo Goplay.
-                  </p>
-                </div>
+            <PanelEmptyCard
+              emoji="🏟️"
+              title={
+                search
+                  ? "Nenhum evento encontrado para esta busca."
+                  : "Nenhum evento ou peneira criado ainda."
+              }
+              description="Crie sua primeira peneira oficial para receber inscrições de atletas pelo Goplay."
+              action={
                 <Button
                   onClick={() => navigate("/organizer/create")}
-                  className="bg-primary text-white text-xs"
+                  className="rounded-full bg-gradient-to-r from-purple-700 to-indigo-600 text-white text-xs font-bold shadow-[0_4px_16px_rgba(124,58,237,0.4)]"
                   size="sm"
                 >
-                  <Plus className="w-4 h-4 mr-1" /> Criar Peneira Oficial
+                  ➕ Criar Peneira Oficial
                 </Button>
-              </CardContent>
-            </Card>
+              }
+            />
           ) : (
             filteredRealEvents.map((ev) => (
               <Card
                 key={ev.id}
-                className="border border-border/40 shadow-xs hover:border-primary/40 transition-all overflow-hidden"
+                className="overflow-hidden rounded-2xl border border-border/40 bg-card/60 shadow-[0_4px_16px_rgba(0,0,0,0.3)] transition-all duration-200 hover:border-purple-400/40 active:scale-[0.99] motion-reduce:transition-none"
               >
                 <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-start gap-3 min-w-0">
@@ -874,7 +879,9 @@ export default function ChampionshipsList() {
                         "https://img.usecurling.com/p/800/400?q=sports%20stadium"
                       }
                       alt={ev.title}
-                      className="w-16 h-16 rounded-xl object-cover shrink-0 border border-border/40"
+                      width={64}
+                      height={64}
+                      className="h-16 w-16 rounded-xl object-cover shrink-0 border border-gold/25 ring-1 ring-purple-500/20"
                     />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5 mb-1">
@@ -882,15 +889,18 @@ export default function ChampionshipsList() {
                           variant="outline"
                           className={
                             ev.type === "tryout"
-                              ? "bg-amber-500/10 text-amber-500 border-amber-500/30 text-[10px] font-bold"
-                              : "bg-primary/10 text-primary border-primary/30 text-[10px]"
+                              ? "rounded-full border-gold/40 bg-gold/10 text-[10px] font-bold text-amber-300"
+                              : "rounded-full border-purple-400/30 bg-purple-500/10 text-[10px] text-purple-300"
                           }
                         >
                           {ev.type === "tryout"
                             ? "⭐ Peneira Oficial"
                             : "Torneio / Evento"}
                         </Badge>
-                        <Badge variant="secondary" className="text-[10px]">
+                        <Badge
+                          variant="secondary"
+                          className="rounded-full text-[10px]"
+                        >
                           {ev.sport}
                         </Badge>
                         <span className="text-[11px] text-muted-foreground">
@@ -912,7 +922,7 @@ export default function ChampionshipsList() {
 
                   <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2 pt-2 sm:pt-0 border-t sm:border-0 border-border/40 shrink-0">
                     <div className="text-left sm:text-right">
-                      <span className="text-xs font-semibold text-primary block">
+                      <span className="text-xs font-bold text-amber-300 block">
                         {ev.registrationsCount || 0} candidatos
                       </span>
                       {ev.maxParticipants && (
@@ -925,7 +935,7 @@ export default function ChampionshipsList() {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-8 text-xs gap-1 border-primary/30 text-primary"
+                        className="h-8 rounded-full text-xs gap-1 border-purple-400/40 text-purple-300 hover:bg-purple-500/10"
                         onClick={() => navigate(`/events/${ev.id}`)}
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
@@ -940,13 +950,16 @@ export default function ChampionshipsList() {
         </TabsContent>
 
         {/* TAB 2: Inscrições e Candidatos Reais */}
-        <TabsContent value="registrations" className="space-y-3">
+        <TabsContent
+          value="registrations"
+          className="space-y-3 animate-fade-in"
+        >
           {/* Status filter chips */}
           <div className="flex flex-wrap items-center gap-1.5 pb-1">
             <Button
               size="sm"
               variant={statusFilter === "all" ? "default" : "outline"}
-              className="h-7 text-xs rounded-full"
+              className="h-7 rounded-full text-xs"
               onClick={() => setStatusFilter("all")}
             >
               Todas ({realRegistrations.length})
@@ -954,62 +967,63 @@ export default function ChampionshipsList() {
             <Button
               size="sm"
               variant={statusFilter === "pending" ? "default" : "outline"}
-              className="h-7 text-xs rounded-full border-amber-500/40 text-amber-500 hover:bg-amber-500/10"
+              className={`h-7 rounded-full text-xs ${
+                statusFilter === "pending"
+                  ? "bg-gradient-to-r from-purple-700 to-indigo-600 text-white border-transparent"
+                  : "border-amber-500/40 text-amber-400 hover:bg-amber-500/10"
+              }`}
               onClick={() => setStatusFilter("pending")}
             >
-              Pendentes ({pendingCount})
+              ⏳ Pendentes ({pendingCount})
             </Button>
             <Button
               size="sm"
               variant={statusFilter === "approved" ? "default" : "outline"}
-              className="h-7 text-xs rounded-full border-emerald-500/40 text-emerald-500 hover:bg-emerald-500/10"
+              className={`h-7 rounded-full text-xs ${
+                statusFilter === "approved"
+                  ? "bg-gradient-to-r from-purple-700 to-indigo-600 text-white border-transparent"
+                  : "border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10"
+              }`}
               onClick={() => setStatusFilter("approved")}
             >
-              Aprovadas ({approvedCount})
+              ✅ Aprovadas ({approvedCount})
             </Button>
             <Button
               size="sm"
               variant={statusFilter === "rejected" ? "default" : "outline"}
-              className="h-7 text-xs rounded-full border-red-500/40 text-red-500 hover:bg-red-500/10"
+              className={`h-7 rounded-full text-xs ${
+                statusFilter === "rejected"
+                  ? "bg-gradient-to-r from-purple-700 to-indigo-600 text-white border-transparent"
+                  : "border-red-500/40 text-red-400 hover:bg-red-500/10"
+              }`}
               onClick={() => setStatusFilter("rejected")}
             >
-              Recusadas ({rejectedCount})
+              🚫 Recusadas ({rejectedCount})
             </Button>
           </div>
 
           {loading ? (
-            <div className="py-12 flex flex-col items-center justify-center gap-2">
-              <Loader2 className="w-6 h-6 animate-spin text-primary" />
-              <span className="text-xs text-muted-foreground">
-                Buscando candidatos inscritos...
-              </span>
-            </div>
+            <PanelLoading label="Buscando candidatos inscritos..." />
           ) : filteredRegistrations.length === 0 ? (
-            <Card className="border-dashed border-border/60 bg-secondary/20">
-              <CardContent className="py-10 text-center space-y-2">
-                <Users className="h-10 w-10 mx-auto text-muted-foreground/30" />
-                <p className="font-semibold text-sm">
-                  {statusFilter !== "all"
-                    ? `Nenhuma inscrição com status "${statusFilter}".`
-                    : "Nenhuma inscrição registrada ainda."}
-                </p>
-                <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                  Quando atletas se inscreverem nas suas peneiras e torneios,
-                  eles aparecerão aqui com dados completos de perfil para
-                  aprovação.
-                </p>
-              </CardContent>
-            </Card>
+            <PanelEmptyCard
+              emoji="👥"
+              title={
+                statusFilter !== "all"
+                  ? `Nenhuma inscrição com status "${statusFilter}".`
+                  : "Nenhuma inscrição registrada ainda."
+              }
+              description="Quando atletas se inscreverem nas suas peneiras e torneios, eles aparecerão aqui com dados completos de perfil para aprovação."
+            />
           ) : (
             filteredRegistrations.map((r) => (
               <Card
                 key={r.id}
-                className="border border-border/40 shadow-xs hover:border-border/80 transition-colors"
+                className="rounded-2xl border border-border/40 bg-card/60 shadow-[0_4px_16px_rgba(0,0,0,0.3)] transition-all duration-200 hover:border-purple-400/40 active:scale-[0.99] motion-reduce:transition-none"
               >
                 <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-start gap-3 min-w-0">
                     <Avatar
-                      className="w-11 h-11 border border-border cursor-pointer hover:opacity-85"
+                      className="h-11 w-11 cursor-pointer border border-gold/30 ring-2 ring-purple-500/20 transition-opacity hover:opacity-85"
                       onClick={() => navigate(`/profile/${r.userId}`)}
                     >
                       <AvatarImage src={r.participant?.avatar} />
@@ -1030,10 +1044,10 @@ export default function ChampionshipsList() {
                           variant="outline"
                           className={
                             r.status === "approved" || r.status === "confirmed"
-                              ? "text-[10px] text-emerald-600 border-emerald-500/40 bg-emerald-500/10"
+                              ? "rounded-full text-[10px] text-emerald-400 border-emerald-500/40 bg-emerald-500/10"
                               : r.status === "rejected"
-                                ? "text-[10px] text-red-600 border-red-500/40 bg-red-500/10"
-                                : "text-[10px] text-amber-500 border-amber-500/40 bg-amber-500/10"
+                                ? "rounded-full text-[10px] text-red-400 border-red-500/40 bg-red-500/10"
+                                : "rounded-full text-[10px] text-amber-300 border-gold/40 bg-gold/10"
                           }
                         >
                           {r.status === "approved"
@@ -1057,7 +1071,7 @@ export default function ChampionshipsList() {
                       </p>
 
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground mt-1">
-                        <span className="text-primary font-medium truncate">
+                        <span className="text-amber-300/90 font-medium truncate">
                           Evento: {r.eventTitle}
                         </span>
                         <span>•</span>
@@ -1074,7 +1088,7 @@ export default function ChampionshipsList() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-8 text-xs gap-1"
+                      className="h-8 rounded-full text-xs gap-1"
                       onClick={() => navigate(`/profile/${r.userId}`)}
                     >
                       Ver Perfil
@@ -1083,7 +1097,7 @@ export default function ChampionshipsList() {
                     <Button
                       size="sm"
                       variant="secondary"
-                      className="h-8 text-xs gap-1 bg-secondary hover:bg-secondary/80 text-foreground"
+                      className="h-8 rounded-full text-xs gap-1"
                       onClick={() => navigate(`/messages/user-${r.userId}`)}
                       title="Enviar mensagem direta ao atleta"
                     >
@@ -1097,7 +1111,7 @@ export default function ChampionshipsList() {
                       disabled={
                         r.status === "approved" || r.status === "confirmed"
                       }
-                      className="h-8 px-3 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                      className="h-8 rounded-full px-3 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-[0_3px_12px_rgba(16,185,129,0.35)]"
                       onClick={() =>
                         setDecisionItem({ item: r, action: "approved" })
                       }
@@ -1110,7 +1124,7 @@ export default function ChampionshipsList() {
                       size="sm"
                       variant="outline"
                       disabled={r.status === "rejected"}
-                      className="h-8 px-3 text-xs text-red-600 border-red-500/30 hover:bg-red-500/10 font-semibold"
+                      className="h-8 rounded-full px-3 text-xs text-red-400 border-red-500/30 hover:bg-red-500/10 font-semibold"
                       onClick={() =>
                         setDecisionItem({ item: r, action: "rejected" })
                       }
@@ -1126,48 +1140,47 @@ export default function ChampionshipsList() {
         </TabsContent>
 
         {/* TAB: E-mails em Massa */}
-        <TabsContent value="emails" className="space-y-4">
+        <TabsContent value="emails" className="space-y-4 animate-fade-in">
           <MassEmailManager />
         </TabsContent>
 
         {/* TAB 3: Torneios e Chaveamentos */}
-        <TabsContent value="tournaments" className="space-y-4">
+        <TabsContent value="tournaments" className="space-y-4 animate-fade-in">
           <div className="flex justify-between items-center mb-2">
             <p className="text-xs text-muted-foreground">
-              Estruturas de ligas e chaves de mata-mata
+              🏟️ Estruturas de ligas e chaves de mata-mata
             </p>
             <Button
               size="sm"
               variant="outline"
-              className="text-xs h-8"
+              className="rounded-full text-xs h-8 border-purple-400/40 text-purple-300 hover:bg-purple-500/10"
               onClick={() => navigate("/organizer/create")}
             >
-              Novo Torneio
+              ➕ Novo Torneio
             </Button>
           </div>
 
           {filteredTournaments.length === 0 ? (
-            <div className="text-center py-10 opacity-60">
-              <Trophy className="h-16 w-16 mx-auto mb-4 text-muted-foreground/30" />
-              <p className="text-muted-foreground">
-                Nenhum campeonato encontrado.
-              </p>
-            </div>
+            <PanelEmptyCard
+              emoji="🏆"
+              title="Nenhum campeonato encontrado."
+              description="Os campeonatos legados aparecem aqui quando existirem no seu clube."
+            />
           ) : (
             filteredTournaments.map((champ) => (
               <Card
                 key={champ.id}
-                className="border border-border/40 shadow-md cursor-pointer hover:scale-[1.01] transition-transform overflow-hidden"
+                className="overflow-hidden rounded-2xl border border-border/40 bg-card/60 shadow-[0_4px_16px_rgba(0,0,0,0.3)] cursor-pointer transition-all duration-200 hover:border-purple-400/40 hover:shadow-[0_6px_24px_rgba(124,58,237,0.25)] active:scale-[0.99] motion-reduce:transition-none"
                 onClick={() => navigate(`/organizer/${champ.id}`)}
               >
-                <div className="h-1.5 bg-gradient-to-r from-primary to-purple-600" />
+                <div className="h-1.5 bg-gradient-to-r from-purple-700 via-purple-500 to-amber-400" />
                 <CardContent className="p-4">
-                  <div className="flex justify-between items-start mb-2">
+                  <div className="flex justify-between items-start mb-2 gap-2">
                     <h3 className="font-bold text-base leading-tight">
                       {champ.name}
                     </h3>
                     <Badge
-                      className={`${getStatusColor(champ.status)} text-white border-none text-[10px]`}
+                      className={`${getStatusColor(champ.status)} text-white border-none text-[10px] rounded-full font-bold`}
                     >
                       {getStatusLabel(champ.status)}
                     </Badge>

@@ -573,8 +573,8 @@ export const ptBR = {
   organizer: {
     title: "Painel do Clube & Organizador",
     subtitle:
-      "Administre eventos, peneiras oficiais e inscrições com dados reais do Supabase",
-    createAction: "Criar Evento / Peneira",
+      "Eventos, peneiras oficiais e inscrições em um só comando — dados reais do Supabase",
+    createAction: "Criar Peneira ou Evento",
     athleteWarning:
       "Você está conectado com o perfil de {{name}} (Atleta). Para gerenciar seletivas oficiais completas como Clube ou Treinador, você pode alterar seu tipo no perfil ou usar uma das contas demo oficiais.",
     myEventsCount: "Meus Eventos",
@@ -586,6 +586,51 @@ export const ptBR = {
     tabRegistrations: "Inscrições ({{count}})",
     tabEmails: "E-mails",
     tabTournaments: "Campeonatos Legados",
+    kpiHint: "Tudo em tempo real — atualiza a cada inscrição",
+    tryoutFilterTitle: "🎯 Qual peneira você avalia agora?",
+    tryoutFilterHint:
+      "Escolha a seletiva e gerencie presença, notas e convocação de cada atleta",
+    tryoutEmptyTitle: "Nenhum atleta nesta peneira ainda",
+    tryoutEmptyDesc:
+      "Divulgue a seletiva para receber inscrições. Ao entrarem, você marca presença, dá a nota técnica e convoca direto por aqui.",
+    createFirstBtn: "➕ Criar minha primeira peneira",
+    eventsEmptyTitle: "Nenhum evento criado ainda",
+    eventsEmptyDesc:
+      "Sua primeira peneira ou torneio aparece aqui — com inscrições de atletas em tempo real.",
+    createTryoutBtn: "➕ Criar Peneira Oficial",
+    regsEmptyFilteredTitle: "Nada com esse filtro",
+    regsEmptyTitle: "Nenhuma inscrição por enquanto",
+    regsEmptyDesc:
+      "Assim que atletas se inscreverem nas suas peneiras, o perfil completo de cada um aparece aqui para aprovação.",
+    tournamentsEmptyTitle: "Nenhum campeonato encontrado",
+    tournamentsEmptyDesc:
+      "Os campeonatos legados do clube aparecem aqui quando existirem.",
+    tournamentsHint: "🏟️ Ligas e chaves de mata-mata",
+    newTournamentBtn: "➕ Novo Torneio",
+    loadingTryouts: "Carregando atletas da seletiva...",
+    loadingEvents: "Carregando eventos do clube...",
+    loadingRegs: "Buscando candidatos...",
+    searchTryout: "Buscar atleta ou peneira...",
+    searchRegs: "Buscar atleta, modalidade ou cidade...",
+    searchEvents: "Buscar título, modalidade ou cidade...",
+    searchTournaments: "Buscar campeonato...",
+    viewProfile: "Ver Perfil",
+    message: "Mensagem",
+    technicalEval: "Avaliação (1–10)",
+    candidates: "candidatos",
+    maxSlots: "máx. {{count}} vagas",
+    officialTryout: "⭐ Peneira Oficial",
+    tournamentEvent: "Torneio / Evento",
+    presenceLabel: "Presença:",
+    statusLabel: "Status:",
+    register: "Aprovar",
+    reject: "Recusar",
+    confirmApproveTitle: "Aprovar este atleta?",
+    confirmRejectTitle: "Recusar esta inscrição?",
+    confirmApproveDesc:
+      '{{name}} no evento "{{event}}": a vaga será oficializada e o atleta recebe notificação na hora.',
+    confirmRejectDesc:
+      '{{name}} no evento "{{event}}": o atleta é notificado com respeito e o histórico fica guardado.',
     evalModalTitle: "Avaliação Técnica de Peneira",
     markPresent: "Confirmar Presença",
     markAbsent: "Marcar Ausente",

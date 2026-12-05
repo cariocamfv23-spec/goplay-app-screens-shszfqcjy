@@ -250,6 +250,15 @@
 //     só para quem passa em canSubmit) + correção de canSubmit, que lia a
 //     coluna inexistente validation_status em vez de validation_state —
 //     isso rejeitava até organizadores válidos.
+// v0.0.1504 — Redesign visual completo da aba "Painel Clube & Organizador"
+//     (/organizer): novo kit visual premium em src/pages/organizer/
+//     panel-visuals.tsx — botão-herói "Criar Peneira ou Evento" com gradiente
+//     Roxo Serenity + sweep dourado, KPIs com número gigante em degradê e
+//     número-fantasma de fundo, abas em pills flutuantes com emoji e glow
+//     quando ativa, busca com foco luminoso, estados vazios e loading
+//     coerentes. Copy revisada (verbos de ação, rótulos curtos) e índices
+//     traduzidos (en/es/fr/de). Zero mudança funcional: handlers, hooks,
+//     consultas, rotas e o card "Enviar oportunidade" intocados.
 // v0.0.1503 — Correção do "erro ao enviar" no cadastro de organizador
 //     (/arena/organizador): migration 20261206140000 recarrega o plano do
 //     PostgREST (NOTIFY pgrst), reemite GRANTs e endurece o RPC
@@ -258,4 +267,4 @@
 //     (transição 'iniciado' -> 'aguardando_validacao' continua a única via do
 //     dono; 'validado' segue admin-only) e política UPDATE com nome de coluna
 //     qualificado (evita ambiguidade na RLS).
-export const APP_VERSION: string = "v0.0.1503"
+export const APP_VERSION: string = "v0.0.1504"
