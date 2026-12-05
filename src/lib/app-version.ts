@@ -267,4 +267,11 @@
 //     (transição 'iniciado' -> 'aguardando_validacao' continua a única via do
 //     dono; 'validado' segue admin-only) e política UPDATE com nome de coluna
 //     qualificado (evita ambiguidade na RLS).
-export const APP_VERSION: string = "v0.0.1504"
+// v0.0.1505 — Fechamento do redesign da aba "Painel Clube & Organizador"
+//     (/organizer): correção dos TS1005 em src/lib/supabase/types.ts causados
+//     pelo re-achatamento do formatter em tipos inline, kit visual premium
+//     (panel-visuals.tsx) confirmado plugado em ChampionshipsList.tsx (herói,
+//     KPIs, pílulas de abas, busca, vazios/loading) e card "Enviar oportunidade"
+//     (OpportunityEntryCard) preservado no topo da aba. Nenhuma mudança
+//     funcional: handlers, hooks, consultas e rotas intocados.
+export const APP_VERSION: string = "v0.0.1505"
