@@ -46,7 +46,8 @@ import { NewsArticleImage } from "@/components/arena/NewsArticleImage"
 import { AdminArenaCompetitions } from "./AdminArenaCompetitions"
 import { OrganizerAdminTab } from "./OrganizerAdminTab"
 import { OpportunityAdminTab } from "./OpportunityAdminTab"
-import { UsersRound, Target } from "lucide-react"
+import MatchModerationAdminTab from "./MatchModerationAdminTab"
+import { UsersRound, Target, Handshake } from "lucide-react"
 import {
   arenaService,
   ARENA_CATEGORIES,
@@ -66,7 +67,7 @@ import {
 export function AdminArenaManager() {
   const { toast } = useToast()
   const [activeTab, setActiveTab] =
-    useState<"articles" | "sources" | "ingestion" | "competitions" | "organizers" | "opportunities">(
+    useState<"articles" | "sources" | "ingestion" | "competitions" | "organizers" | "opportunities" | "match">(
       "articles",
     )
   const [loading, setLoading] = useState(true)
@@ -557,11 +558,11 @@ export function AdminArenaManager() {
         value={activeTab}
         onValueChange={(v) =>
           setActiveTab(
-            v as "articles" | "sources" | "ingestion" | "competitions" | "organizers" | "opportunities",
+            v as "articles" | "sources" | "ingestion" | "competitions" | "organizers" | "opportunities" | "match",
           )
         }
       >
-        <TabsList className="grid grid-cols-6 max-w-3xl">
+        <TabsList className="grid grid-cols-7 max-w-4xl">
           <TabsTrigger value="articles" className="gap-2">
             <Newspaper className="w-4 h-4" />
             Notícias ({articles.length})
@@ -588,6 +589,10 @@ export function AdminArenaManager() {
           <TabsTrigger value="opportunities" className="gap-2">
             <Target className="w-4 h-4" />
             Oportunidades
+          </TabsTrigger>
+          <TabsTrigger value="match" className="gap-2">
+            <Handshake className="w-4 h-4" />
+            Match
           </TabsTrigger>
         </TabsList>
 
@@ -1000,6 +1005,13 @@ export function AdminArenaManager() {
         {/* ================================================================== */}
         <TabsContent value="opportunities" className="mt-4">
           <OpportunityAdminTab />
+        </TabsContent>
+
+        {/* ================================================================== */}
+        {/* ABA MATCH (Onda 1 — moderação do Goplay Match Esportivo)           */}
+        {/* ================================================================== */}
+        <TabsContent value="match" className="mt-4">
+          <MatchModerationAdminTab />
         </TabsContent>
       </Tabs>
 
