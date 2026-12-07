@@ -9,6 +9,7 @@ import {
   User,
   Utensils,
   Flame,
+  Handshake,
 } from "lucide-react"
 import { COPA_2026_ENABLED } from "@/lib/features"
 
@@ -87,6 +88,12 @@ const ALL_GOPLAY_NAV_ITEMS: readonly ConfigurableNavItem[] = [
     label: "Food",
     translationKey: "nav.food",
     path: "/food-sport",
+  },
+  {
+    icon: Handshake,
+    label: "Oportunidades",
+    translationKey: "nav.opportunities",
+    path: "/oportunidades",
   },
   {
     icon: Flame,

@@ -12,6 +12,7 @@ export const en: TranslationSchema = {
     profile: "Profile",
     food: "Food",
     arenaGo: "Arena Go",
+    opportunities: "Opportunities",
     copa26: "World Cup 26",
     copaHub: "World Cup 26 Hub",
     copaTablesStats: "Tables & Statistics",

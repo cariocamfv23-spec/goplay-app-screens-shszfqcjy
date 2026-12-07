@@ -80,6 +80,24 @@ const OrganizerSignupPage = lazy(
 const OpportunitySubmitPage = lazy(
   () => import("./pages/opportunities/OpportunitySubmitPage"),
 )
+
+// Central de Oportunidades + Goplay Match — Onda 2
+const OpportunitiesHub = lazy(
+  () => import("./pages/opportunities/OpportunitiesHub"),
+)
+const OpportunitiesListPage = lazy(
+  () => import("./pages/opportunities/OpportunitiesListPage"),
+)
+const OpportunityDetailPage = lazy(
+  () => import("./pages/opportunities/OpportunityDetailPage"),
+)
+const TeamSeekingFormPage = lazy(
+  () => import("./pages/opportunities/TeamSeekingFormPage"),
+)
+const AthleteSeekingFormPage = lazy(
+  () => import("./pages/opportunities/AthleteSeekingFormPage"),
+)
+const MyMatchesPage = lazy(() => import("./pages/opportunities/MyMatchesPage"))
 const ArenaCompetitionDetail = lazy(
   () => import("./pages/arena/ArenaCompetitionDetail"),
 )
@@ -536,6 +554,31 @@ const App = () => {
                             <Route
                               path="/oportunidades/enviar"
                               element={<OpportunitySubmitPage />}
+                            />
+                            {/* Central de Oportunidades + Goplay Match — Onda 2 */}
+                            <Route
+                              path="/oportunidades"
+                              element={<OpportunitiesHub />}
+                            />
+                            <Route
+                              path="/oportunidades/lista"
+                              element={<OpportunitiesListPage />}
+                            />
+                            <Route
+                              path="/oportunidades/v/:id"
+                              element={<OpportunityDetailPage />}
+                            />
+                            <Route
+                              path="/oportunidades/meu-time-procura"
+                              element={<TeamSeekingFormPage />}
+                            />
+                            <Route
+                              path="/oportunidades/procurando-equipe"
+                              element={<AthleteSeekingFormPage />}
+                            />
+                            <Route
+                              path="/oportunidades/meus-matches"
+                              element={<MyMatchesPage />}
                             />
                             <Route path="/food-sport" element={<FoodSport />} />
                             <Route
