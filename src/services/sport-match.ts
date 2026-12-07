@@ -82,13 +82,13 @@ export interface SportAthleteSeeking {
   updated_at: string
 }
 
+// Colunas REAIS da tabela (migration 20261207000000): position + position_label.
 export interface SportPosition {
   id: string
   modality: string
-  name: string
-  slug: string
+  position: string
+  position_label: string
   is_custom: boolean
-  display_order: number
 }
 
 export interface MatchMotivos {
@@ -350,24 +350,23 @@ function mapAthleteRow(row: Record<string, unknown>): SportAthleteSeeking {
 }
 
 export const seekingService = {
-  /** Posições padronizadas por modalidade (fallback: função livre). */
+  /** Posições padronizadas por modalidade (colunas reais: position/position_label). */
   async listPositions(modality: string): Promise<SportPosition[]> {
     try {
       const { data, error } = await supabase
         .from("sport_positions")
-        .select("id, modality, name, slug, is_custom, display_order")
+        .select("id, modality, position, position_label, is_custom")
         .eq("modality", modality)
-        .order("display_order", { ascending: true })
+        .order("position", { ascending: true })
       if (error) return []
       return (data || []).map((r) => {
         const row = r as Record<string, unknown>
         return {
           id: String(row.id),
           modality: String(row.modality),
-          name: String(row.name),
-          slug: String(row.slug),
+          position: String(row.position),
+          position_label: String(row.position_label),
           is_custom: row.is_custom === true,
-          display_order: Number(row.display_order ?? 0),
         }
       })
     } catch {

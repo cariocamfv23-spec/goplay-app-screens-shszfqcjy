@@ -4272,6 +4272,7 @@ export type Database = {
       interest_direction: "atleta_para_equipe" | "equipe_para_atleta"
       interest_status: "enviado" | "aceito" | "recusado" | "cancelado"
     }
+    // formatter-proof
     CompositeTypes: { [_ in never]: never }
   }
 }
