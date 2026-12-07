@@ -78,6 +78,122 @@ export function CreateEventHeroButton({ onClick }: { onClick: () => void }) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Botão mágico de OPORTUNIDADE — o destaque máximo da página.          */
+/* Moldura dourada luminosa + degradê roxo profundo, glow pulsante      */
+/* SUAVE (2 ciclos curtos ao carregar, sem loop infinito), varredura    */
+/* de luz dourada no hover/toque e sparkles ✨ em CSS puro.             */
+/* ------------------------------------------------------------------ */
+export interface PanelMagicButtonProps {
+  onClick: () => void
+  icon: ReactNode
+  title: string
+  subtitle: string
+  sparkleTop: string
+  sparkleBottom: string
+  ariaLabel: string
+  className?: string
+} // formatter-proof
+
+export function PanelMagicButton({
+  onClick,
+  icon,
+  title,
+  subtitle,
+  sparkleTop,
+  sparkleBottom,
+  ariaLabel,
+  className,
+}: PanelMagicButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={ariaLabel}
+      className={cn(
+        "group relative block w-full overflow-hidden rounded-2xl p-[2px] text-left",
+        "bg-gradient-to-r from-purple-500/70 via-amber-400/90 to-purple-500/70",
+        "shadow-[0_8px_36px_rgba(245,158,11,0.28),0_6px_28px_rgba(124,58,237,0.45)]",
+        "outline-none transition-transform duration-200 ease-out",
+        "hover:shadow-[0_10px_44px_rgba(245,158,11,0.45),0_8px_36px_rgba(124,58,237,0.6)]",
+        "active:scale-[0.97] active:shadow-[0_3px_14px_rgba(245,158,11,0.35)]",
+        "focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "motion-reduce:transition-none motion-reduce:active:scale-100",
+        className,
+      )}
+      style={{
+        animation: "goplay-magic-glow 2.4s ease-in-out 2",
+        animationDelay: "0.4s",
+      }}
+    >
+      {/* Miolo: degradê profundo roxo -> dourado */}
+      <span
+        className={cn(
+          "relative flex items-center gap-3.5 overflow-hidden rounded-[14px] px-4 py-4 sm:px-5",
+          "bg-gradient-to-br from-[#241646] via-[#2b1a54] to-[#3d2a12]",
+        )}
+      >
+        {/* Varredura de luz dourada no hover/toque (movimento único) */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-amber-300/30 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full group-active:translate-x-full motion-reduce:hidden"
+        />
+        {/* Reflexo de vidro superior */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 left-4 right-4 h-[3px] rounded-full bg-gradient-to-r from-transparent via-white/50 to-transparent opacity-70"
+        />
+        {/* Sparkles ✨ em CSS puro (gêmeos espelhados no hover) */}
+        <span
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute h-2 w-2 text-lg leading-none",
+            "-top-1.5 right-8 rotate-12 opacity-0 transition-all duration-500",
+            "group-hover:opacity-100 group-hover:-translate-y-1 group-hover:translate-x-1",
+            "motion-reduce:hidden",
+          )}
+        >
+          {sparkleTop}
+        </span>
+        <span
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute h-2 w-2 text-base leading-none",
+            "bottom-0.5 left-1/3 -rotate-12 opacity-0 transition-all duration-500 delay-100",
+            "group-hover:opacity-100 group-hover:translate-y-1",
+            "motion-reduce:hidden",
+          )}
+        >
+          {sparkleBottom}
+        </span>
+        {/* Chip do ícone */}
+        <span
+          aria-hidden="true"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-amber-300/50 bg-gradient-to-br from-amber-400/30 to-purple-500/20 text-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_0_18px_rgba(245,158,11,0.35)]"
+        >
+          {icon}
+        </span>
+        {/* Textos */}
+        <span className="relative z-10 flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="bg-gradient-to-r from-white via-amber-100 to-amber-200 bg-clip-text text-base font-black leading-tight text-transparent sm:text-lg">
+            {title}
+          </span>
+          <span className="text-xs font-medium leading-snug text-purple-100/70 sm:text-[13px]">
+            {subtitle}
+          </span>
+        </span>
+        {/* Setinha de ação */}
+        <span
+          aria-hidden="true"
+          className="ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-amber-300/40 bg-white/10 text-amber-200 transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none"
+        >
+          →
+        </span>
+      </span>
+    </button>
+  )
+}
+
+/* ------------------------------------------------------------------ */
 /* KPI — card com número gigante em degradê roxo/dourado e ícone chip  */
 /* ------------------------------------------------------------------ */
 export type PanelKpiTone = "neutral" | "gold" | "emerald" | "rose"

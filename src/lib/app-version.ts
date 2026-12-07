@@ -274,4 +274,13 @@
 //     KPIs, pílulas de abas, busca, vazios/loading) e card "Enviar oportunidade"
 //     (OpportunityEntryCard) preservado no topo da aba. Nenhuma mudança
 //     funcional: handlers, hooks, consultas e rotas intocados.
-export const APP_VERSION: string = "v0.0.1505"
+// v0.0.1506 — Botão mágico de OPORTUNIDADE na aba Painel Clube
+//     (/organizer): "Enviar Oportunidade" virou botão-herói premium
+//     (PanelMagicButton no kit panel-visuals.tsx) — moldura dourada
+//     luminosa em degradê roxo→dourado, glow pulsante SUAVE (2 ciclos,
+//     motion-reduce respeitado), varredura de luz no hover/toque e
+//     sparkles ✨ em CSS puro. Copy nova ("Conecte atletas à próxima
+//     grande chance") e novo keyframe goplay-magic-glow em main.css.
+//     Comportamento intacto: canSubmit() continua a porta de exibição e
+//     o toque segue para /oportunidades/enviar.
+export const APP_VERSION: string = "v0.0.1506"

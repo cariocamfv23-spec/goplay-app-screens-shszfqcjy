@@ -815,6 +815,19 @@
   }
 }
 
+/* Botão mágico de OPORTUNIDADE (panel-visuals.tsx) — glow pulsante SUAVE.
+   Executado apenas 2x ao carregar (animation-iteration-count: 2 no estilo
+   inline do botão), nunca em loop infinito. */
+@keyframes goplay-magic-glow {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.22) saturate(1.15);
+  }
+}
+
 @keyframes ring-aura-pulse {
   0%,
   100% {
