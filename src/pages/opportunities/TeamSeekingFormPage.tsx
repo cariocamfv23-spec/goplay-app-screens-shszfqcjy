@@ -28,6 +28,8 @@ import {
   CATEGORY_OPTIONS,
   COMPENSATION_OPTIONS,
   GENDER_OPTIONS,
+  LEVEL_OPTIONS,
+  SPORT_OPTIONS,
   TEAM_TYPE_OPTIONS,
   MatchPageShell,
 } from "./match-shared"
@@ -96,39 +98,6 @@ const EMPTY_FORM: TeamFormState = {
   responsibleContact: "",
   activityEvidence: "",
 }
-
-const LEVEL_OPTIONS = [
-  { value: "profissional", label: "Profissional" },
-  { value: "semiprofissional", label: "Semiprofissional" },
-  { value: "amador", label: "Amador" },
-  { value: "recreativo", label: "Recreativo" },
-  { value: "escolar", label: "Escolar" },
-  { value: "universitario", label: "Universitário" },
-] as const
-
-const SPORT_OPTIONS = [
-  "Futebol",
-  "Futsal",
-  "Basquete",
-  "Vôlei",
-  "Vôlei de praia",
-  "Handebol",
-  "Rugby",
-  "Beach tênis",
-  "Padel",
-  "Natação",
-  "Atletismo",
-  "Tênis",
-  "Judô",
-  "Jiu-Jitsu",
-  "Artes marciais",
-  "Ciclismo",
-  "Ginástica",
-  "Esportes paralímpicos",
-] as const
-
-/** Modalidade da outra etapa (catálogo OPPORTUNITY_SPORT_OPTIONS). */
-const OPPORTUNITY_SPORTS: readonly string[] = SPORT_OPTIONS
 
 export default function TeamSeekingFormPage() {
   const navigate = useNavigate()
@@ -341,7 +310,7 @@ export default function TeamSeekingFormPage() {
                   <SelectValue placeholder="Selecione…" />
                 </SelectTrigger>
                 <SelectContent>
-                  {OPPORTUNITY_SPORTS.map((sport) => (
+                  {SPORT_OPTIONS.map((sport) => (
                     <SelectItem key={sport} value={sport}>
                       {sport}
                     </SelectItem>

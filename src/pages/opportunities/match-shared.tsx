@@ -85,6 +85,36 @@ export function InterestStatusBadge({ status }: { status: InterestStatus }) {
   )
 }
 
+export const LEVEL_OPTIONS = [
+  { value: "profissional", label: "Profissional" },
+  { value: "semiprofissional", label: "Semiprofissional" },
+  { value: "amador", label: "Amador" },
+  { value: "recreativo", label: "Recreativo" },
+  { value: "escolar", label: "Escolar" },
+  { value: "universitario", label: "Universitário" },
+] as const
+
+export const SPORT_OPTIONS = [
+  "Futebol",
+  "Futsal",
+  "Basquete",
+  "Vôlei",
+  "Vôlei de praia",
+  "Handebol",
+  "Rugby",
+  "Beach tênis",
+  "Padel",
+  "Natação",
+  "Atletismo",
+  "Tênis",
+  "Judô",
+  "Jiu-Jitsu",
+  "Artes marciais",
+  "Ciclismo",
+  "Ginástica",
+  "Esportes paralímpicos",
+] as const
+
 export const CATEGORY_OPTIONS = [
   { value: "sub_13", label: "Sub-13" },
   { value: "sub_15", label: "Sub-15" },

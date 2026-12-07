@@ -37,7 +37,13 @@ interface OpportunityRow {
   source_url: string | null
 }
 
-function ShareActions({ url, title }: { url: string title: string }) {
+interface ShareActionsProps {
+  url: string
+  title: string
+}
+
+function ShareActions(props: ShareActionsProps) {
+  const { url, title } = props
   const [copied, setCopied] = useState(false)
 
   const share = async () => {
