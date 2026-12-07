@@ -34,6 +34,8 @@ import {
   MatchPageShell,
 } from "./match-shared"
 import { usePositionOptions } from "./use-position-options"
+import { GoldPillButton } from "./opportunity-visuals"
+import { Loader2, Send } from "lucide-react"
 
 interface TeamFormState {
   teamName: string
@@ -238,8 +240,8 @@ export default function TeamSeekingFormPage() {
 
   return (
     <MatchPageShell
-      title="Meu time está procurando atletas"
-      subtitle="Publicação gratuita — sem cobrança alguma. O anúncio passa por verificação antes de aparecer nas buscas."
+      title="Meu time procura atletas"
+      subtitle="Gratuito. O anúncio passa por verificação antes de aparecer nas buscas."
     >
       <Card className="border-white/10 bg-white/5">
         <CardContent className="pt-4 space-y-4">
@@ -654,14 +656,24 @@ export default function TeamSeekingFormPage() {
         </Badge>
       </div>
 
-      <Button
-        className="w-full"
-        size="lg"
-        onClick={() => void submit()}
-        disabled={submitting}
-      >
-        {submitting ? "Enviando…" : "Enviar anúncio para verificação"}
-      </Button>
+      {submitting ? (
+        <GoldPillButton disabled className="w-full justify-center">
+          <Loader2
+            className="h-4 w-4 animate-spin text-amber-200"
+            aria-hidden
+          />
+          Enviando…
+        </GoldPillButton>
+      ) : (
+        <GoldPillButton
+          className="w-full justify-center"
+          onClick={() => void submit()}
+          ariaLabel="Enviar anúncio para verificação do Goplay"
+        >
+          <Send className="h-4 w-4 text-amber-200" aria-hidden />
+          Enviar anúncio
+        </GoldPillButton>
+      )}
       <p className="text-center text-xs text-muted-foreground">
         Ao enviar, o anúncio entra como <strong>aguardando verificação</strong>.
         Nada é publicado automaticamente e você pode pausar ou encerrar a

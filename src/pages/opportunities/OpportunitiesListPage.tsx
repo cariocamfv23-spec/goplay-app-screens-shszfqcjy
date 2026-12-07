@@ -18,6 +18,7 @@ import {
   type OpportunityFilters,
   EMPTY_OPPORTUNITY_FILTERS,
 } from "./opportunities-shared"
+import { GoldMagicButton, GoldResultCard } from "./opportunity-visuals"
 
 export default function OpportunitiesListPage() {
   const navigate = useNavigate()
@@ -121,10 +122,9 @@ export default function OpportunitiesListPage() {
 
         <Collapsible open={filtersOpen} onOpenChange={setFiltersOpen}>
           <CollapsibleTrigger asChild>
-            <Button
-              variant="outline"
-              size="sm"
+            <GoldMagicButton
               className="mt-4 w-full sm:w-auto"
+              ariaLabel="Abrir filtros de oportunidades"
             >
               Filtros
               <ChevronDown
@@ -134,7 +134,7 @@ export default function OpportunitiesListPage() {
                 }
                 aria-hidden
               />
-            </Button>
+            </GoldMagicButton>
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="mt-3">
@@ -165,10 +165,7 @@ export default function OpportunitiesListPage() {
             filtered.map((row) => {
               const id = String(row.id)
               return (
-                <Card
-                  key={id}
-                  className="overflow-hidden border-border/60 transition-shadow hover:shadow-md"
-                >
+                <GoldResultCard key={id}>
                   <CardContent className="p-4">
                     <OpportunityBadges
                       opportunity={
@@ -218,7 +215,7 @@ export default function OpportunitiesListPage() {
                       </span>
                     </div>
                   </CardContent>
-                </Card>
+                </GoldResultCard>
               )
             })}
         </div>

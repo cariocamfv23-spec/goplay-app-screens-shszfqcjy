@@ -6,7 +6,6 @@
 // a procura via athlete_seeking_set_status.
 import { useCallback, useEffect, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
-import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
@@ -35,6 +34,12 @@ import {
   SPORT_OPTIONS,
 } from "./match-shared"
 import { usePositionOptions } from "./use-position-options"
+import {
+  GoldGradientText,
+  GoldPillButton,
+  GoldSoftButton,
+} from "./opportunity-visuals"
+import { Loader2, Send } from "lucide-react"
 
 interface AthleteFormState {
   sport: string
@@ -251,16 +256,22 @@ export default function AthleteSeekingFormPage() {
             Para publicar que você está procurando uma equipe, entre na sua
             conta Goplay. É gratuito.
           </p>
-          <Button asChild className="mt-6 w-full">
-            <Link to="/login">Entrar</Link>
-          </Button>
-          <Button
-            asChild
-            variant="ghost"
-            className="mt-2 w-full text-purple-200"
+          <GoldPillButton
+            className="mt-6 w-full justify-center"
+            ariaLabel="Entrar na sua conta"
+            onClick={() => navigate("/login")}
           >
-            <Link to="/oportunidades">Voltar à Central</Link>
-          </Button>
+            Entrar
+          </GoldPillButton>
+          <div className="mt-2">
+            <GoldSoftButton
+              className="w-full justify-center"
+              onClick={() => navigate("/oportunidades")}
+              ariaLabel="Voltar à Central de Oportunidades"
+            >
+              Voltar à Central
+            </GoldSoftButton>
+          </div>
         </div>
       </div>
     )
@@ -275,9 +286,12 @@ export default function AthleteSeekingFormPage() {
         >
           ← Central de Oportunidades
         </Link>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight">
-          Estou procurando uma equipe
-        </h1>
+        <GoldGradientText
+          as="h1"
+          className="mt-2 text-2xl font-bold tracking-tight"
+        >
+          Buscando equipe
+        </GoldGradientText>
         <p className="mt-1 text-sm text-purple-200/80">
           Gratuito. Usamos os dados do seu perfil como base — você só completa o
           que falta. Telefone, endereço e documentos nunca são publicados.
@@ -303,33 +317,32 @@ export default function AthleteSeekingFormPage() {
               <div className="flex flex-wrap gap-2">
                 {existing.status === "ativa" && (
                   <>
-                    <Button
-                      size="sm"
-                      variant="outline"
+                    <GoldSoftButton
                       disabled={actionBusy}
                       onClick={() => changeStatus("pausada")}
+                      ariaLabel="Pausar minha procura"
                     >
                       Pausar
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
+                    </GoldSoftButton>
+                    <GoldSoftButton
                       disabled={actionBusy}
                       onClick={() => changeStatus("encerrada")}
+                      ariaLabel="Encerrar minha procura"
+                      className="border-rose-400/30 text-rose-100 hover:border-rose-300/60 hover:bg-rose-500/15 hover:text-rose-50"
                     >
                       Encerrar
-                    </Button>
+                    </GoldSoftButton>
                   </>
                 )}
                 {(existing.status === "pausada" ||
                   existing.status === "encerrada") && (
-                  <Button
-                    size="sm"
+                  <GoldSoftButton
                     disabled={actionBusy}
                     onClick={() => changeStatus("ativa")}
+                    ariaLabel="Reativar minha procura"
                   >
                     Reativar
-                  </Button>
+                  </GoldSoftButton>
                 )}
               </div>
             </CardContent>
@@ -602,13 +615,21 @@ export default function AthleteSeekingFormPage() {
             </div>
           </div>
 
-          <Button
+          <GoldPillButton
             type="submit"
             disabled={submitting}
-            className="w-full bg-amber-400 text-purple-950 hover:bg-amber-300"
+            className="w-full justify-center"
           >
-            {submitting ? "Enviando..." : "Publicar minha procura (gratuito)"}
-          </Button>
+            {submitting ? (
+              <Loader2
+                className="h-4 w-4 animate-spin text-amber-200"
+                aria-hidden
+              />
+            ) : (
+              <Send className="h-4 w-4 text-amber-200" aria-hidden />
+            )}
+            {submitting ? "Enviando…" : "Publicar procura"}
+          </GoldPillButton>
           <p className="text-center text-xs text-purple-200/60">
             Ao publicar, você concorda em receber interesses de equipes
             verificadas. Nunca enviamos seus dados pessoais.
@@ -616,13 +637,12 @@ export default function AthleteSeekingFormPage() {
         </form>
 
         <div className="mt-6 text-center">
-          <Button
-            variant="ghost"
+          <GoldSoftButton
             onClick={() => navigate("/oportunidades/meus-matches")}
-            className="text-purple-200 hover:text-white"
+            ariaLabel="Ir para Meus Matches"
           >
-            Ver Meus Matches →
-          </Button>
+            Ver Meus Matches
+          </GoldSoftButton>
         </div>
       </div>
     </div>

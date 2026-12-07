@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
+import { GoldPillButton, GoldSoftButton } from "./opportunity-visuals"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -214,19 +215,22 @@ function MatchCard(props: MatchCardProps) {
               Interesse já enviado
             </Badge>
           ) : (
-            <Button
-              size="sm"
+            <GoldPillButton
               disabled={props.busy}
               onClick={() => props.onSend(match)}
-              className="bg-amber-400 text-purple-950 hover:bg-amber-300"
+              ariaLabel="Enviar interesse para este match"
+              className="flex-1 min-w-40"
             >
               {props.busy ? (
-                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />
+                <Loader2
+                  className="h-4 w-4 animate-spin text-amber-200"
+                  aria-hidden
+                />
               ) : (
-                <Send className="mr-1.5 h-4 w-4" aria-hidden />
+                <Send className="h-4 w-4 text-amber-200" aria-hidden />
               )}
               Enviar interesse
-            </Button>
+            </GoldPillButton>
           )}
         </div>
       </CardContent>
@@ -258,38 +262,36 @@ function InterestRow(props: InterestRowProps) {
         <p className="mt-1 text-xs text-purple-100/80">“{interest.message}”</p>
       ) : null}
       {props.mine && pending ? (
-        <Button
-          size="sm"
-          variant="outline"
+        <GoldSoftButton
           disabled={props.busy}
           onClick={() => props.onCancel(interest)}
-          className="mt-2 text-purple-100 hover:text-white"
+          ariaLabel="Retirar interesse enviado"
+          className="mt-2"
         >
-          <UserMinus className="mr-1.5 h-3.5 w-3.5" aria-hidden />
-          Retirar interesse
-        </Button>
+          <UserMinus className="h-3.5 w-3.5" aria-hidden />
+          Retirar
+        </GoldSoftButton>
       ) : null}
       {!props.mine && pending ? (
         <div className="mt-2 flex flex-wrap gap-2">
-          <Button
-            size="sm"
+          <GoldSoftButton
             disabled={props.busy}
             onClick={() => props.onAccept(interest)}
-            className="bg-emerald-500/90 text-white hover:bg-emerald-500"
+            ariaLabel="Aceitar interesse"
+            className="border-emerald-400/40 bg-emerald-500/15 text-emerald-100 hover:border-emerald-300/70 hover:bg-emerald-500/25"
           >
-            <Check className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+            <Check className="h-3.5 w-3.5" aria-hidden />
             Aceitar
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
+          </GoldSoftButton>
+          <GoldSoftButton
             disabled={props.busy}
             onClick={() => props.onRecuse(interest)}
-            className="text-rose-200 hover:text-rose-100"
+            ariaLabel="Recusar interesse"
+            className="border-rose-400/40 bg-rose-500/10 text-rose-200 hover:border-rose-300/70 hover:bg-rose-500/20 hover:text-rose-100"
           >
-            <X className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+            <X className="h-3.5 w-3.5" aria-hidden />
             Recusar
-          </Button>
+          </GoldSoftButton>
         </div>
       ) : null}
       {interest.status === "aceito" ? (
@@ -563,12 +565,13 @@ export default function MyMatchesPage() {
               O Goplay Match cruza as suas procuras com as do resto da
               comunidade — isso requer sua conta (gratuita).
             </p>
-            <Button
-              asChild
-              className="w-full bg-amber-400 text-purple-950 hover:bg-amber-300"
+            <GoldPillButton
+              className="w-full justify-center"
+              ariaLabel="Entrar na sua conta"
+              onClick={() => navigate("/login")}
             >
-              <Link to="/login">Entrar</Link>
-            </Button>
+              Entrar
+            </GoldPillButton>
           </CardContent>
         </Card>
       ) : null}
@@ -596,26 +599,22 @@ export default function MyMatchesPage() {
               </h2>
               <div className="flex flex-wrap gap-2">
                 {!anyTeamSeeking ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
+                  <GoldSoftButton
                     onClick={() => navigate("/oportunidades/meu-time-procura")}
-                    className="text-purple-100 hover:text-white"
+                    ariaLabel="Criar anúncio: meu time procura atletas"
                   >
-                    <Square className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+                    <Square className="h-3.5 w-3.5" aria-hidden />
                     Meu time procura
-                  </Button>
+                  </GoldSoftButton>
                 ) : null}
                 {!anyAthleteSeeking ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
+                  <GoldSoftButton
                     onClick={() => navigate("/oportunidades/procurando-equipe")}
-                    className="text-purple-100 hover:text-white"
+                    ariaLabel="Criar anúncio: estou procurando equipe"
                   >
-                    <Sparkles className="mr-1.5 h-3.5 w-3.5" aria-hidden />
-                    Estou procurando equipe
-                  </Button>
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden />
+                    Buscar equipe
+                  </GoldSoftButton>
                 ) : null}
               </div>
             </div>
@@ -632,25 +631,22 @@ export default function MyMatchesPage() {
                     você buscando uma equipe.
                   </p>
                   <div className="flex flex-wrap justify-center gap-2 pt-1">
-                    <Button
-                      size="sm"
+                    <GoldSoftButton
                       onClick={() =>
                         navigate("/oportunidades/meu-time-procura")
                       }
-                      className="bg-purple-600 text-white hover:bg-purple-500"
+                      ariaLabel="Criar anúncio: meu time procura atletas"
                     >
                       Meu time procura
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
+                    </GoldSoftButton>
+                    <GoldSoftButton
                       onClick={() =>
                         navigate("/oportunidades/procurando-equipe")
                       }
-                      className="text-purple-100 hover:text-white"
+                      ariaLabel="Criar anúncio: estou procurando equipe"
                     >
-                      Estou procurando equipe
-                    </Button>
+                      Buscar equipe
+                    </GoldSoftButton>
                   </div>
                 </CardContent>
               </Card>
@@ -682,9 +678,7 @@ export default function MyMatchesPage() {
                   </p>
                   {seeking.status === "ativa" ? (
                     <div className="mt-2 flex flex-wrap gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
+                      <GoldSoftButton
                         disabled={actions.busyKey === seeking.id}
                         onClick={() =>
                           setActions((prev) => ({
@@ -696,10 +690,11 @@ export default function MyMatchesPage() {
                             },
                           }))
                         }
-                        className="text-purple-100 hover:text-white"
+                        ariaLabel="Encerrar procura do time"
+                        className="border-rose-400/30 text-rose-100 hover:border-rose-300/60 hover:bg-rose-500/15 hover:text-rose-50"
                       >
                         Encerrar procura
-                      </Button>
+                      </GoldSoftButton>
                     </div>
                   ) : null}
                   {seeking.verification_state !== "verificada" &&
@@ -729,9 +724,7 @@ export default function MyMatchesPage() {
                   </p>
                   {seeking.status === "ativa" ? (
                     <div className="mt-2 flex flex-wrap gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
+                      <GoldSoftButton
                         disabled={actions.busyKey === seeking.id}
                         onClick={() =>
                           setActions((prev) => ({
@@ -743,10 +736,11 @@ export default function MyMatchesPage() {
                             },
                           }))
                         }
-                        className="text-purple-100 hover:text-white"
+                        ariaLabel="Encerrar procura de equipe"
+                        className="border-rose-400/30 text-rose-100 hover:border-rose-300/60 hover:bg-rose-500/15 hover:text-rose-50"
                       >
                         Encerrar procura
-                      </Button>
+                      </GoldSoftButton>
                     </div>
                   ) : null}
                 </li>

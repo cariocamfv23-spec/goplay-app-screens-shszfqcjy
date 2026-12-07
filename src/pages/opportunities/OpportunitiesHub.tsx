@@ -16,6 +16,7 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { supabase } from "@/lib/supabase/client"
+import { GoldLinkCard, GoldSoftButton } from "./opportunity-visuals"
 
 interface PublicStats {
   oportunidades: number
@@ -63,35 +64,26 @@ export default function OpportunitiesHub() {
     {
       to: "/oportunidades/lista",
       icon: Search,
-      title: "Encontrar oportunidades esportivas",
-      description:
-        "Peneiras, bolsas, recrutamento, vagas, patrocínios, projetos e programas de formação — em todos os esportes, verificadas pela equipe Goplay.",
+      title: "Buscar vagas",
+      description: "Peneiras, bolsas e vagas verificadas pelo Goplay.",
       count: stats?.oportunidades,
       countLabel: "oportunidades publicadas",
-      tone: "from-purple-600/90 to-purple-900",
-      ring: "ring-amber-300/40",
     },
     {
       to: "/oportunidades/meu-time-procura",
       icon: Users,
-      title: "Meu time está procurando atletas",
-      description:
-        "Publique gratuitamente a necessidade do seu elenco: modalidade, posição correta, categoria, treinos e o que o time oferece.",
+      title: "Meu time busca atletas",
+      description: "Publique grátis a vaga do elenco em segundos.",
       count: stats?.equipes,
       countLabel: "equipes procurando",
-      tone: "from-amber-500/90 to-amber-700",
-      ring: "ring-purple-400/40",
     },
     {
       to: "/oportunidades/meus-matches",
       icon: Target,
-      title: "Encontrar equipes e atletas pelo Goplay Match",
-      description:
-        "O motor de compatibilidade cruza modalidade, posição, categoria, nível, cidade e disponibilidade — e mostra os motivos de cada sugestão.",
+      title: "Goplay Match",
+      description: "Sugestões compatíveis, com o motivo de cada match.",
       count: stats?.atletas,
       countLabel: "atletas se oferecendo",
-      tone: "from-purple-800/90 to-amber-800",
-      ring: "ring-amber-300/40",
     },
   ]
 
@@ -104,12 +96,11 @@ export default function OpportunitiesHub() {
             Central de Oportunidades
           </p>
           <h1 className="text-2xl font-bold leading-tight sm:text-3xl">
-            Conectando atletas, equipes, técnicos e organizações em{" "}
+            Oportunidades em{" "}
             <span className="text-amber-300">todos os esportes</span>
           </h1>
           <p className="mx-auto max-w-xl text-sm text-purple-200/80">
-            Escolha um caminho abaixo. Anúncios verificados pela equipe Goplay,
-            gratuitos para atletas e equipes amadoras.
+            Escolha um caminho. Anúncios verificados e gratuitos.
           </p>
         </header>
 
@@ -118,31 +109,21 @@ export default function OpportunitiesHub() {
           className="mt-8 space-y-4"
         >
           {paths.map((p) => (
-            <Link
+            <GoldLinkCard
               key={p.to}
               to={p.to}
-              className={`block rounded-2xl bg-gradient-to-br ${p.tone} p-5 ring-1 ${p.ring} shadow-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 hover:brightness-110 motion-safe:transition`}
-              aria-label={p.title}
+              icon={
+                <p.icon className="h-5 w-5 text-amber-200" aria-hidden="true" />
+              }
+              title={p.title}
+              subtitle={p.description}
+              ariaLabel={p.title}
+              className="motion-safe:hover:-translate-y-0.5"
             >
-              <div className="flex items-start gap-4">
-                <span className="rounded-xl bg-white/10 p-3" aria-hidden="true">
-                  <p.icon className="h-6 w-6 text-white" />
-                </span>
-                <div className="flex-1 space-y-1">
-                  <h2 className="flex items-center gap-2 font-bold text-white">
-                    {p.title}
-                    <ArrowRight
-                      className="h-4 w-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                  </h2>
-                  <p className="text-sm text-white/85">{p.description}</p>
-                  <p className="pt-1 text-xs font-semibold text-white/70">
-                    {typeof p.count === "number" ? p.count : "…"} {p.countLabel}
-                  </p>
-                </div>
-              </div>
-            </Link>
+              <span className="pt-1 text-xs font-semibold text-amber-200/90">
+                {typeof p.count === "number" ? p.count : "…"} {p.countLabel}
+              </span>
+            </GoldLinkCard>
           ))}
         </section>
 
@@ -172,13 +153,12 @@ export default function OpportunitiesHub() {
         </section>
 
         <div className="mt-8 text-center">
-          <Button
-            variant="ghost"
+          <GoldSoftButton
             onClick={() => navigate("/")}
-            className="text-purple-200 hover:text-white"
+            ariaLabel="Voltar ao Goplay"
           >
             Voltar ao Goplay
-          </Button>
+          </GoldSoftButton>
         </div>
       </main>
     </div>

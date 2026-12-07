@@ -2,7 +2,6 @@ import { useEffect, useState } from "react"
 import { Link, useParams } from "react-router-dom"
 import { supabase } from "@/lib/supabase/client"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import {
   Share2,
@@ -15,6 +14,7 @@ import {
   ClipboardList,
 } from "lucide-react"
 import { OpportunityBadges } from "./opportunities-shared"
+import { GoldSoftButton } from "./opportunity-visuals"
 
 interface OpportunityRow {
   id: string
@@ -68,18 +68,22 @@ function ShareActions(props: ShareActionsProps) {
 
   return (
     <div className="flex flex-wrap gap-2">
-      <Button size="sm" onClick={share}>
-        <Share2 className="mr-2 h-4 w-4" aria-hidden />
+      <GoldSoftButton
+        onClick={() => void share()}
+        ariaLabel="Compartilhar oportunidade"
+      >
+        <Share2 className="h-4 w-4 text-amber-200" aria-hidden />
         Compartilhar
-      </Button>
-      <Button size="sm" variant="outline" asChild>
-        <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-          WhatsApp
-        </a>
-      </Button>
-      <Button
-        size="sm"
-        variant="outline"
+      </GoldSoftButton>
+      <GoldSoftButton
+        onClick={() =>
+          window.open(whatsappUrl, "_blank", "noopener,noreferrer")
+        }
+        ariaLabel="Compartilhar no WhatsApp"
+      >
+        WhatsApp
+      </GoldSoftButton>
+      <GoldSoftButton
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(url)
@@ -89,19 +93,20 @@ function ShareActions(props: ShareActionsProps) {
             // clipboard indisponível
           }
         }}
+        ariaLabel={copied ? "Link copiado" : "Copiar link da oportunidade"}
       >
         {copied ? (
           <>
-            <Check className="mr-2 h-4 w-4" aria-hidden />
+            <Check className="h-4 w-4 text-emerald-300" aria-hidden />
             Copiado
           </>
         ) : (
           <>
-            <Copy className="mr-2 h-4 w-4" aria-hidden />
+            <Copy className="h-4 w-4 text-amber-200" aria-hidden />
             Copiar link
           </>
         )}
-      </Button>
+      </GoldSoftButton>
     </div>
   )
 }
@@ -153,9 +158,12 @@ export default function OpportunityDetailPage() {
           <p className="mt-2 text-sm text-muted-foreground">
             Ela pode ter sido encerrada, expirada ou ainda estar em verificação.
           </p>
-          <Button asChild className="mt-4">
-            <Link to="/oportunidades/lista">Ver todas as oportunidades</Link>
-          </Button>
+          <Link
+            to="/oportunidades/lista"
+            className="mt-4 inline-block rounded-xl px-4 py-2 text-sm font-bold text-amber-200 no-underline transition-colors hover:text-amber-100"
+          >
+            ← Ver oportunidades
+          </Link>
         </div>
       </div>
     )
