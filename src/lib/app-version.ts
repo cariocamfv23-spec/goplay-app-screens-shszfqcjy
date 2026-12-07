@@ -298,4 +298,12 @@
 //     hook use-position-options alinhado via positionsForSport(); TS1005 em
 //     MyMatchesPage.tsx corrigido com a convenção formatter-proof (interface
 //     SeekingRow nomeada). Zero mudança funcional nas telas da Onda 2.
-export const APP_VERSION: string = "v0.0.1515"
+// v0.0.1519 — Kit visual dourado da Central de Oportunidades no ar: botão
+//     mágico Filtros e cards de resultado na lista (MagicGoldButton/
+//     GoldResultCard), 3 cards-caminho do hub (GoldLinkCard), ShareActions
+//     premium no detalhe (GoldSoftButton) e CTAs dourados nos formulários e
+//     Meus Matches (GoldPillButton/GoldSoftButton) — módulo próprio
+//     opportunity-visuals.tsx, sem tocar handlers/rotas/serviços. Correção do
+//     MISSING_EXPORT do build anterior: o kit exporta MagicGoldButton (não
+//     GoldMagicButton) e o uso na lista foi alinhado às props do kit.
+export const APP_VERSION: string = "v0.0.1519"

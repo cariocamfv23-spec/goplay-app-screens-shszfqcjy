@@ -5,16 +5,8 @@
 // Estados vazios HONESTOS: indicadores vêm do banco (hoje: zero) — nada
 // fictício. Sem alterar o logotipo Goplay.
 import { useEffect, useState } from "react"
-import { Link, useNavigate } from "react-router-dom"
-import {
-  ArrowRight,
-  Search,
-  Users,
-  Target,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { useNavigate } from "react-router-dom"
+import { Search, Users, Target, ShieldCheck, Sparkles } from "lucide-react"
 import { supabase } from "@/lib/supabase/client"
 import { GoldLinkCard, GoldSoftButton } from "./opportunity-visuals"
 

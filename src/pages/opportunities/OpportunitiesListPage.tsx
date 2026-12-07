@@ -1,14 +1,8 @@
 import { useEffect, useMemo, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { supabase } from "@/lib/supabase/client"
-import { Card, CardContent } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible"
+import { CardContent } from "@/components/ui/card"
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
 import { ChevronDown, MapPin, CalendarClock, ShieldCheck } from "lucide-react"
 import {
   OpportunitiesFilterPanel,
@@ -18,7 +12,7 @@ import {
   type OpportunityFilters,
   EMPTY_OPPORTUNITY_FILTERS,
 } from "./opportunities-shared"
-import { GoldMagicButton, GoldResultCard } from "./opportunity-visuals"
+import { MagicGoldButton, GoldResultCard } from "./opportunity-visuals"
 
 export default function OpportunitiesListPage() {
   const navigate = useNavigate()
@@ -121,21 +115,23 @@ export default function OpportunitiesListPage() {
         </p>
 
         <Collapsible open={filtersOpen} onOpenChange={setFiltersOpen}>
-          <CollapsibleTrigger asChild>
-            <GoldMagicButton
-              className="mt-4 w-full sm:w-auto"
+          <div className="mt-4">
+            <MagicGoldButton
+              className="w-full sm:w-auto"
+              onClick={() => setFiltersOpen((open) => !open)}
+              icon={
+                <ChevronDown
+                  className={
+                    "h-5 w-5 transition-transform " +
+                    (filtersOpen ? "rotate-180" : "")
+                  }
+                  aria-hidden
+                />
+              }
+              title="Filtros"
               ariaLabel="Abrir filtros de oportunidades"
-            >
-              Filtros
-              <ChevronDown
-                className={
-                  "ml-2 h-4 w-4 transition-transform " +
-                  (filtersOpen ? "rotate-180" : "")
-                }
-                aria-hidden
-              />
-            </GoldMagicButton>
-          </CollapsibleTrigger>
+            />
+          </div>
           <CollapsibleContent>
             <div className="mt-3">
               <OpportunitiesFilterPanel

@@ -8,8 +8,7 @@
 // mobile-first (Galaxy A54 / PWA). Interfaces nomeadas multilinha —
 // formatter-proof (0.0.1349).
 import { useCallback, useEffect, useState } from "react"
-import { Link, useNavigate } from "react-router-dom"
-import { Button } from "@/components/ui/button"
+import { useNavigate } from "react-router-dom"
 import { GoldPillButton, GoldSoftButton } from "./opportunity-visuals"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
