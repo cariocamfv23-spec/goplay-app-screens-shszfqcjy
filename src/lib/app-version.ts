@@ -291,4 +291,11 @@
 //     grande chance") e novo keyframe goplay-magic-glow em main.css.
 //     Comportamento intacto: canSubmit() continua a porta de exibição e
 //     o toque segue para /oportunidades/enviar.
-export const APP_VERSION: string = "v0.0.1514"
+// v0.0.1515 — Correção do build da Onda 2: SPORT_POSITIONS_CATALOG exportado
+//     de src/services/sport-positions-catalog.ts na forma consumida pela
+//     Central (array {sport, sportLabel, positions} com posições REAIS por
+//     modalidade — natação/atletismo etc. com lista vazia por design) e
+//     hook use-position-options alinhado via positionsForSport(); TS1005 em
+//     MyMatchesPage.tsx corrigido com a convenção formatter-proof (interface
+//     SeekingRow nomeada). Zero mudança funcional nas telas da Onda 2.
+export const APP_VERSION: string = "v0.0.1515"

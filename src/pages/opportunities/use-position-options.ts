@@ -3,13 +3,13 @@
 // quando houver linhas cadastradas para a modalidade.
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase/client"
-import { SPORT_POSITIONS_CATALOG } from "@/services/sport-positions-catalog"
+import { positionsForSport } from "@/services/sport-positions-catalog"
 import type { PositionOption } from "./match-form-controls"
 
 function catalogFor(modality: string): PositionOption[] {
-  return (SPORT_POSITIONS_CATALOG[modality] ?? []).map((entry) => ({
-    value: entry.position,
-    label: entry.position_label ?? entry.position,
+  return positionsForSport(modality).map((option) => ({
+    value: option.value,
+    label: option.label,
   }))
 }
 

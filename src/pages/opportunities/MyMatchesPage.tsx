@@ -84,6 +84,12 @@ interface MatchActionState {
   } | null
 }
 
+/** Interface nomeada multilinha — formatter-proof (tipos inline re-achatados). */
+interface SeekingRow {
+  id: string
+  status: SeekingStatus
+}
+
 function displayName(match: MatchMotivos): string {
   if (match.full_name) return match.full_name
   if (match.team_name) return match.team_name
@@ -325,7 +331,7 @@ export default function MyMatchesPage() {
   const loadMatchesFor = useCallback(
     async (
       kind: "team" | "athlete",
-      seekings: { id: string status: SeekingStatus }[],
+      seekings: SeekingRow[],
       fallbackUser: string | null,
     ) => {
       const collected: MatchMotivos[] = []

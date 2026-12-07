@@ -92,6 +92,13 @@ const DUPLAS_VOLEI: SportPositionOption[] = [
   { value: "fundo", label: "Fundo" },
 ]
 
+/** Interface nomeada multilinha — formatter-proof (0.0.1349). */
+interface SportCatalogEntry {
+  sport: string
+  sportLabel: string
+  positions: string[]
+}
+
 /** Catálogo local — fallback e base para novas modalidades. */
 export const POSITIONS_BY_SPORT: Record<string, SportPositionOption[]> = {
   Futebol: FUTEBOL,
@@ -104,6 +111,39 @@ export const POSITIONS_BY_SPORT: Record<string, SportPositionOption[]> = {
   "Beach tênis": BEACH_TENNIS,
   Padel: PADEL,
 }
+
+export const SPORT_CATALOG_ORDER = [
+  "Futebol",
+  "Futsal",
+  "Basquete",
+  "Vôlei",
+  "Vôlei de praia",
+  "Handebol",
+  "Rugby",
+  "Beach tênis",
+  "Padel",
+  "Natação",
+  "Atletismo",
+  "Tênis",
+  "Judô",
+  "Jiu-Jitsu",
+  "Artes marciais",
+  "Ciclismo",
+  "Ginástica",
+  "Esportes paralímpicos",
+] as const
+
+/**
+ * Catálogo por modalidade na forma consumida pela Central de Oportunidades:
+ * uma ENTRADA por modalidade (sport/sportLabel/positions) — as posições
+ * individuais (sem lista fixa) entram com array vazio.
+ */
+export const SPORT_POSITIONS_CATALOG: SportCatalogEntry[] =
+  SPORT_CATALOG_ORDER.map((sport) => ({
+    sport,
+    sportLabel: sport,
+    positions: positionsForSport(sport).map((option) => option.value),
+  }))
 
 /** Modalidades individuais — posição/função livre, sem lista fixa. */
 export const INDIVIDUAL_SPORTS = new Set([
