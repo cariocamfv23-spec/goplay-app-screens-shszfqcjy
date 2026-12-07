@@ -2450,6 +2450,346 @@ export type Database = {
         }
         Relationships: []
       }
+      sport_athlete_seekings: {
+        Row: {
+          additional_info: string | null
+          availability_games: string | null
+          availability_trainings: string | null
+          category: string | null
+          city: string | null
+          created_at: string
+          experience: string | null
+          gender: string | null
+          id: string
+          level: string | null
+          max_distance_km: number | null
+          owner_id: string
+          passport_linked: boolean
+          position_other: string | null
+          position_sought: string
+          preferred_team_types: string | null
+          sport: string
+          state: string | null
+          status: Database["public"]["Enums"]["seeking_status"]
+          updated_at: string
+        }
+        Insert: {
+          additional_info?: string | null
+          availability_games?: string | null
+          availability_trainings?: string | null
+          category?: string | null
+          city?: string | null
+          created_at?: string
+          experience?: string | null
+          gender?: string | null
+          id?: string
+          level?: string | null
+          max_distance_km?: number | null
+          owner_id: string
+          passport_linked?: boolean
+          position_other?: string | null
+          position_sought: string
+          preferred_team_types?: string | null
+          sport: string
+          state?: string | null
+          status?: Database["public"]["Enums"]["seeking_status"]
+          updated_at?: string
+        }
+        Update: {
+          additional_info?: string | null
+          availability_games?: string | null
+          availability_trainings?: string | null
+          category?: string | null
+          city?: string | null
+          created_at?: string
+          experience?: string | null
+          gender?: string | null
+          id?: string
+          level?: string | null
+          max_distance_km?: number | null
+          owner_id?: string
+          passport_linked?: boolean
+          position_other?: string | null
+          position_sought?: string
+          preferred_team_types?: string | null
+          sport?: string
+          state?: string | null
+          status?: Database["public"]["Enums"]["seeking_status"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      sport_interests: {
+        Row: {
+          athlete_seeking_id: string
+          created_at: string
+          direction: Database["public"]["Enums"]["interest_direction"]
+          from_user: string
+          id: string
+          message: string | null
+          responded_at: string | null
+          status: Database["public"]["Enums"]["interest_status"]
+          team_seeking_id: string
+          to_user: string
+        }
+        Insert: {
+          athlete_seeking_id: string
+          created_at?: string
+          direction: Database["public"]["Enums"]["interest_direction"]
+          from_user: string
+          id?: string
+          message?: string | null
+          responded_at?: string | null
+          status?: Database["public"]["Enums"]["interest_status"]
+          team_seeking_id: string
+          to_user: string
+        }
+        Update: {
+          athlete_seeking_id?: string
+          created_at?: string
+          direction?: Database["public"]["Enums"]["interest_direction"]
+          from_user?: string
+          id?: string
+          message?: string | null
+          responded_at?: string | null
+          status?: Database["public"]["Enums"]["interest_status"]
+          team_seeking_id?: string
+          to_user?: string
+        }
+        Relationships: []
+      }
+      sport_listing_reports: {
+        Row: {
+          created_at: string
+          details: string | null
+          entity_id: string
+          entity_type: string
+          id: string
+          reason: string
+          reporter_id: string
+          resolution_note: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          details?: string | null
+          entity_id: string
+          entity_type: string
+          id?: string
+          reason: string
+          reporter_id: string
+          resolution_note?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          details?: string | null
+          entity_id?: string
+          entity_type?: string
+          id?: string
+          reason?: string
+          reporter_id?: string
+          resolution_note?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
+      sport_positions: {
+        Row: {
+          display_order: number
+          id: string
+          is_custom: boolean
+          modality: string
+          name: string
+          slug: string
+        }
+        Insert: {
+          display_order?: number
+          id?: string
+          is_custom?: boolean
+          modality: string
+          name: string
+          slug: string
+        }
+        Update: {
+          display_order?: number
+          id?: string
+          is_custom?: boolean
+          modality?: string
+          name?: string
+          slug?: string
+        }
+        Relationships: []
+      }
+      sport_seeking_history: {
+        Row: {
+          action: string
+          created_at: string
+          entity_id: string
+          entity_type: string
+          id: string
+          justification: string | null
+          new_state: string | null
+          performed_by: string | null
+          previous_state: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          entity_id: string
+          entity_type: string
+          id?: string
+          justification?: string | null
+          new_state?: string | null
+          performed_by?: string | null
+          previous_state?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          entity_id?: string
+          entity_type?: string
+          id?: string
+          justification?: string | null
+          new_state?: string | null
+          performed_by?: string | null
+          previous_state?: string | null
+        }
+        Relationships: []
+      }
+      sport_team_seekings: {
+        Row: {
+          accepts_beginners: boolean
+          activity_evidence: string
+          additional_info: string | null
+          age_max: number | null
+          age_min: number | null
+          category: string | null
+          city: string | null
+          compensation_notes: string | null
+          compensation_type: string
+          correction_requested: string | null
+          created_at: string
+          desired_experience: string | null
+          game_availability: string | null
+          gender: string | null
+          id: string
+          level: string | null
+          owner_id: string
+          position_other: string | null
+          position_sought: string
+          quantity: number
+          requirements: string | null
+          responsible_contact: string
+          responsible_name: string
+          responsible_role: string
+          review_justification: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          sport: string
+          state: string | null
+          status: Database["public"]["Enums"]["seeking_status"]
+          team_identification: string | null
+          team_name: string
+          team_type: string
+          training_days: string | null
+          training_location: string | null
+          training_time: string | null
+          updated_at: string
+          valid_until: string | null
+          verification_state: Database["public"]["Enums"]["team_verification_state"]
+        }
+        Insert: {
+          accepts_beginners?: boolean
+          activity_evidence: string
+          additional_info?: string | null
+          age_max?: number | null
+          age_min?: number | null
+          category?: string | null
+          city?: string | null
+          compensation_notes?: string | null
+          compensation_type?: string
+          correction_requested?: string | null
+          created_at?: string
+          desired_experience?: string | null
+          game_availability?: string | null
+          gender?: string | null
+          id?: string
+          level?: string | null
+          owner_id: string
+          position_other?: string | null
+          position_sought: string
+          quantity?: number
+          requirements?: string | null
+          responsible_contact: string
+          responsible_name: string
+          responsible_role: string
+          review_justification?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          sport: string
+          state?: string | null
+          status?: Database["public"]["Enums"]["seeking_status"]
+          team_identification?: string | null
+          team_name: string
+          team_type: string
+          training_days?: string | null
+          training_location?: string | null
+          training_time?: string | null
+          updated_at?: string
+          valid_until?: string | null
+          verification_state?: Database["public"]["Enums"]["team_verification_state"]
+        }
+        Update: {
+          accepts_beginners?: boolean
+          activity_evidence?: string
+          additional_info?: string | null
+          age_max?: number | null
+          age_min?: number | null
+          category?: string | null
+          city?: string | null
+          compensation_notes?: string | null
+          compensation_type?: string
+          correction_requested?: string | null
+          created_at?: string
+          desired_experience?: string | null
+          game_availability?: string | null
+          gender?: string | null
+          id?: string
+          level?: string | null
+          max_distance_km?: number | null
+          owner_id?: string
+          position_other?: string | null
+          position_sought?: string
+          quantity?: number
+          requirements?: string | null
+          responsible_contact?: string
+          responsible_name?: string
+          responsible_role?: string
+          review_justification?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          sport?: string
+          state?: string | null
+          status?: Database["public"]["Enums"]["seeking_status"]
+          team_identification?: string | null
+          team_name?: string
+          team_type?: string
+          training_days?: string | null
+          training_location?: string | null
+          training_time?: string | null
+          updated_at?: string
+          valid_until?: string | null
+          verification_state?: Database["public"]["Enums"]["team_verification_state"]
+        }
+        Relationships: []
+      }
       sport_opportunities: {
         Row: {
           age_max: number | null
@@ -3774,8 +4114,107 @@ export type Database = {
         }
         Returns: Json
       }
+      report_resolve: {
+        // formatter-proof
+        Args: {
+          p_entity_type: string
+          p_entity_id: string
+          p_note?: string
+          p_report_id: string
+          p_status: string
+        }
+        Returns: Json
+      }
+      report_submit: {
+        // formatter-proof
+        Args: {
+          p_details?: string
+          p_entity_id: string
+          p_entity_type: string
+          p_reason: string
+        }
+        Returns: Json
+      }
       run_birthday_art_security_tests_readonly: {
         Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      athlete_seeking_set_status: {
+        // formatter-proof
+        Args: {
+          p_seeking_id: string
+          p_status: string
+        }
+        Returns: Json
+      }
+      athlete_seeking_submit: {
+        // formatter-proof
+        Args: {
+          p_payload: Json
+        }
+        Returns: Json
+      }
+      interest_cancel: {
+        // formatter-proof
+        Args: {
+          p_interest_id: string
+        }
+        Returns: Json
+      }
+      interest_respond: {
+        // formatter-proof
+        Args: {
+          p_accept: boolean
+          p_interest_id: string
+        }
+        Returns: Json
+      }
+      interest_send: {
+        // formatter-proof
+        Args: {
+          p_athlete_seeking_id: string
+          p_direction: string
+          p_message?: string
+          p_team_seeking_id: string
+        }
+        Returns: Json
+      }
+      match_find: {
+        // formatter-proof
+        Args: {
+          p_kind: string
+          p_limit?: number
+          p_seeking_id: string
+        }
+        Returns: Json
+      }
+      seeking_admin_decide: {
+        // formatter-proof
+        Args: {
+          p_action: string
+          p_entity_id: string
+          p_entity_type: string
+          p_justification?: string
+        }
+        Returns: Json
+      }
+      sport_match_admin_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      team_seeking_set_status: {
+        // formatter-proof
+        Args: {
+          p_seeking_id: string
+          p_status: string
+        }
+        Returns: Json
+      }
+      team_seeking_submit: {
+        // formatter-proof
+        Args: {
+          p_payload: Json
+        }
         Returns: Json
       }
       run_purchase_security_test_suite: {
@@ -3828,6 +4267,10 @@ export type Database = {
       opportunity_status: "rascunho" | "aguardando_verificacao" | "em_analise" | "verificada" | "publicada" | "rejeitada" | "expirada" | "suspensa"
       opportunity_type: "peneira" | "bolsa_esportiva" | "recrutamento_atletas" | "vaga_profissional" | "patrocinio" | "projeto_esportivo" | "outra"
       organizer_validation_state: "iniciado" | "aguardando_validacao" | "validado" | "rejeitado" | "suspenso"
+      seeking_status: "ativa" | "pausada" | "encerrada" | "expirada"
+      team_verification_state: "aguardando_verificacao" | "verificada" | "rejeitada" | "suspensa"
+      interest_direction: "atleta_para_equipe" | "equipe_para_atleta"
+      interest_status: "enviado" | "aceito" | "recusado" | "cancelado"
     }
     CompositeTypes: { [_ in never]: never }
   }
