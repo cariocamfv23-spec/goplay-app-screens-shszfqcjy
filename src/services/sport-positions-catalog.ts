@@ -128,10 +128,16 @@ export function usesPositions(sport: string): boolean {
   return !INDIVIDUAL_SPORTS.has(sport)
 }
 
+/** Interface nomeada multilinha — formatter-proof (inline types re-achatados). */
+interface SportPositionDbRow {
+  position: string
+  position_label: string
+}
+
 /** Mescla as posições do banco (fonte canônica) com o fallback local. */
 export function mergePositions(
   sport: string,
-  dbRows: Array<{ position: string position_label: string }>,
+  dbRows: SportPositionDbRow[],
 ): SportPositionOption[] {
   if (!usesPositions(sport)) return []
   if (!dbRows.length) return positionsForSport(sport)

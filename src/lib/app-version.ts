@@ -274,6 +274,14 @@
 //     KPIs, pílulas de abas, busca, vazios/loading) e card "Enviar oportunidade"
 //     (OpportunityEntryCard) preservado no topo da aba. Nenhuma mudança
 //     funcional: handlers, hooks, consultas e rotas intocados.
+// v0.0.1514 — Onda 2 fechada: "Meus Matches" (/oportunidades/meus-matches) no
+//     ar — matches sugeridos com os motivos EXATOS do RPC match_find (nenhuma
+//     precisão estatística inventada), interesses enviados/recebidos com
+//     aceitar/recusar/cancelar, conexões aceitas e encerramento de procura —
+//     tudo via seekingService (sem dado fictício; vazios convidam à ação).
+//     Fonte única de LEVEL_OPTIONS/SPORT_OPTIONS em match-shared.tsx,
+//     consumida também pelos formulários "Meu time procura" e "Estou
+//     procurando equipe" (TS2305 eliminado). Rotas registradas no App.tsx.
 // v0.0.1506 — Botão mágico de OPORTUNIDADE na aba Painel Clube
 //     (/organizer): "Enviar Oportunidade" virou botão-herói premium
 //     (PanelMagicButton no kit panel-visuals.tsx) — moldura dourada
@@ -283,4 +291,4 @@
 //     grande chance") e novo keyframe goplay-magic-glow em main.css.
 //     Comportamento intacto: canSubmit() continua a porta de exibição e
 //     o toque segue para /oportunidades/enviar.
-export const APP_VERSION: string = "v0.0.1506"
+export const APP_VERSION: string = "v0.0.1514"
