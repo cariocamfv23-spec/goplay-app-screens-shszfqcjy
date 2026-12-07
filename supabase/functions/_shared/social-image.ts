@@ -37,7 +37,13 @@ interface PageFetchResult {
 export interface SocialImageLookupResult {
   imageUrl: string | null
   pageStatus: number
-  reason: "sem-source-url" | "pagina-indisponivel" | "og-image-ausente" | "logo-descartada" | "validacao-falhou" | "ok"
+  reason:
+    | "sem-source-url"
+    | "pagina-indisponivel"
+    | "og-image-ausente"
+    | "logo-descartada"
+    | "validacao-falhou"
+    | "ok"
 }
 
 // Arena Go 3.11 — heurística anti-logo: URLs que são logo genérica da fonte /

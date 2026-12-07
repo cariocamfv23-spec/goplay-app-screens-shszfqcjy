@@ -187,13 +187,9 @@ Deno.serve(async (req) => {
     note:
       "Preferência MP criada no servidor (pref " +
       (pref.id ?? "?") +
-      ", ref " +
-      externalReference +
-      ", R$ " +
-      (o.total_cents / 100).toFixed(2) +
-      ", " +
-      (o.external_payment_method ?? "?") +
-      ").",
+      ", ref " + externalReference + ", R$ " +
+      (o.total_cents / 100).toFixed(2) + ", " +
+      (o.external_payment_method ?? "?") + ").",
   })
 
   return json({

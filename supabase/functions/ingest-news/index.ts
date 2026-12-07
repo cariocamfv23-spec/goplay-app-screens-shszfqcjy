@@ -2,10 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from "npm:@supabase/supabase-js@2"
 import { corsHeaders } from "../_shared/cors.ts"
 import { classifyEditorial } from "../_shared/editorial-classify.ts"
-import {
-  isGenericLogoUrl,
-  resolveSocialImage,
-} from "../_shared/social-image.ts"
+import { isGenericLogoUrl, resolveSocialImage } from "../_shared/social-image.ts"
 
 interface RssItem {
   title: string
