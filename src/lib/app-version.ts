@@ -336,4 +336,14 @@
 //     usava <a href> cru; agora <Link> do react-router (SPA real) e as 7 rotas
 //     da Central entraram no prefetch de janela ociosa (prefetch-routes.ts),
 //     eliminando o fallback de chunk no 1º toque. Visual dourado intacto.
-export const APP_VERSION: string = "v0.0.1523"
+// v0.0.1525 — C2.1 concluída: INTEGRAÇÃO REAL CHAT+NOTIFICAÇÕES no aceite de
+//     interesse e EXPIRAÇÃO AUTOMÁTICA agendada. No aceite (interest_respond),
+//     conversa privada canônica criada/reutilizada (participant1<participant2,
+//     UNIQUE — nunca duplica) e notificações 'connection'/'interest'
+//     idempotentes no sistema existente; botão "Conversar" em Meus Matches
+//     navega via SPA (/messages/user-{id}) sem recarregar o app. Expiração:
+//     cron job goplay-match-expire-hourly (0 * * * *) chamando
+//     opportunity_auto_expire + sport_seeking_auto_expire — histórico
+//     preservado, não toca cancelado/encerrado/sem prazo, conexões aceitas
+//     permanecem. Menores seguem bloqueados no interest_send.
+export const APP_VERSION: string = "v0.0.1525"
