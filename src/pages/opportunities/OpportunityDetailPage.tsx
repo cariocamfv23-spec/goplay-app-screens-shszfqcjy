@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Link, useParams } from "react-router-dom"
+import { Link, useNavigate, useParams } from "react-router-dom"
 import { supabase } from "@/lib/supabase/client"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
@@ -14,7 +14,11 @@ import {
   ClipboardList,
 } from "lucide-react"
 import { OpportunityBadges } from "./opportunities-shared"
-import { GoldSoftButton, MagicGoldButton } from "./opportunity-visuals"
+import {
+  GoldSoftButton,
+  MagicGoldButton,
+  OpportunityActionButton,
+} from "./opportunity-visuals"
 import { ApplicationModal } from "@/components/opportunities/ApplicationModal"
 import { applicationService } from "@/services/sport-applications"
 import { useAuth } from "@/hooks/use-auth"
