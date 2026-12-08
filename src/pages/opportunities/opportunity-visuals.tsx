@@ -5,6 +5,7 @@
 // Otimizado para PWA mobile (Samsung A54 e navegadores modernos), sem loops infinitos
 // e com suporte integral a reduced-motion.
 import type { ReactNode } from "react"
+import { Link } from "react-router-dom"
 import { cn } from "@/lib/utils"
 
 /* ------------------------------------------------------------------ */
@@ -35,6 +36,7 @@ export function OpportunityMagicButton({
   ariaLabel,
   className,
   arrow = true,
+  children,
 }: OpportunityMagicButtonProps) {
   return (
     <button
@@ -328,9 +330,11 @@ export function GoldLinkCard({
   className,
   children,
 }: GoldLinkCardProps) {
+  // Navegação SPA obrigatória: <Link> do router (nunca <a href> cru, que
+  // recarrega o documento inteiro e reapresenta o splash de boot do app).
   return (
-    <a
-      href={to}
+    <Link
+      to={to}
       aria-label={ariaLabel}
       className={cn(
         "group relative block w-full overflow-hidden rounded-2xl p-[2px] text-left no-underline",
@@ -395,7 +399,7 @@ export function GoldLinkCard({
           →
         </span>
       </span>
-    </a>
+    </Link>
   )
 }
 
@@ -495,13 +499,15 @@ export function GoldPillButton({
   )
 }
 
+interface OpportunityGoldTextProps {
+  children: ReactNode
+  className?: string
+} // formatter-proof
+
 export function OpportunityGoldText({
   children,
   className,
-}: {
-  children: ReactNode
-  className?: string
-}) {
+}: OpportunityGoldTextProps) {
   return (
     <span
       className={cn(

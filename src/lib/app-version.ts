@@ -317,4 +317,14 @@
 //     compartilhar (Compartilhar, WhatsApp, Copiar link) no detalhe da
 //     oportunidade. Textos enxutos e diretos para visualização mobile.
 //     Preservação integral de regras de negócio, canSubmit, rotas e tabelas.
-export const APP_VERSION: string = "v0.0.1520"
+// v0.0.1522 — Dois bugs da Central corrigidos na causa raiz: (1) "children is
+//     not defined" ao abrir "Buscar vagas" — OpportunityMagicButton renderizava
+//     {children} sem recebê-lo nas props (agora desestruturado, tipo
+//     OpportunityMagicButtonProps com children?: ReactNode; GoldGradientText
+//     com interface nomeada formatter-proof e uso sem a prop inexistente
+//     as="h1" no formulário de atleta, agora <h1> real envolvendo o texto).
+//     (2) Navegação com recarga do app inteiro (splash de boot) — GoldLinkCard
+//     usava <a href> cru; agora <Link> do react-router (SPA real) e as 7 rotas
+//     da Central entraram no prefetch de janela ociosa (prefetch-routes.ts),
+//     eliminando o fallback de chunk no 1º toque. Visual dourado intacto.
+export const APP_VERSION: string = "v0.0.1522"

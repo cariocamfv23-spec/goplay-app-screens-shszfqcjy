@@ -44,5 +44,13 @@ export function prefetchMainRoutes() {
     void import("@/pages/settings/Settings").catch(() => {})
     void import("@/pages/messages/MessagesList").catch(() => {})
     void import("@/pages/marketplace/Marketplace").catch(() => {})
+    // Central de Oportunidades + Goplay Match: clique → tela, sem fallback.
+    void import("@/pages/opportunities/OpportunitiesHub").catch(() => {})
+    void import("@/pages/opportunities/OpportunitiesListPage").catch(() => {})
+    void import("@/pages/opportunities/OpportunityDetailPage").catch(() => {})
+    void import("@/pages/opportunities/OpportunitySubmitPage").catch(() => {})
+    void import("@/pages/opportunities/TeamSeekingFormPage").catch(() => {})
+    void import("@/pages/opportunities/AthleteSeekingFormPage").catch(() => {})
+    void import("@/pages/opportunities/MyMatchesPage").catch(() => {})
   })
 }

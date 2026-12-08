@@ -287,12 +287,9 @@ export default function AthleteSeekingFormPage() {
         >
           ← Central de Oportunidades
         </Link>
-        <GoldGradientText
-          as="h1"
-          className="mt-2 text-2xl font-bold tracking-tight"
-        >
-          Buscando equipe
-        </GoldGradientText>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight">
+          <GoldGradientText>Buscando equipe</GoldGradientText>
+        </h1>
         <p className="mt-1 text-sm text-purple-200/80">
           Gratuito. Usamos os dados do seu perfil como base — você só completa o
           que falta. Telefone, endereço e documentos nunca são publicados.
