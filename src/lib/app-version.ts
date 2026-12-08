@@ -306,4 +306,15 @@
 //     opportunity-visuals.tsx, sem tocar handlers/rotas/serviços. Correção do
 //     MISSING_EXPORT do build anterior: o kit exporta MagicGoldButton (não
 //     GoldMagicButton) e o uso na lista foi alinhado às props do kit.
-export const APP_VERSION: string = "v0.0.1519"
+// v0.0.1520 — Redesign dourado mágico da Central de Oportunidades: botões e
+//     cards com visual de ouro (moldura degradê roxo→dourado, glow suave,
+//     varredura de luz, sparkles ✨ e resposta tátil). Aplicado nos 6 pontos
+//     mapeados: (1) 3 cards do hub (/oportunidades) via OpportunityGoldCard,
+//     (2) botão "Interesse ✨" e (3) botões "Aceitar" / "Recusar" em Meus
+//     Matches (/oportunidades/meus-matches) via OpportunityActionButton,
+//     (4) CTA "Enviar vaga ✨" no formulário de time, (5) CTA "Publicar vaga ✨"
+//     no formulário de atleta via OpportunityHeroButton, e (6) botões de
+//     compartilhar (Compartilhar, WhatsApp, Copiar link) no detalhe da
+//     oportunidade. Textos enxutos e diretos para visualização mobile.
+//     Preservação integral de regras de negócio, canSubmit, rotas e tabelas.
+export const APP_VERSION: string = "v0.0.1520"

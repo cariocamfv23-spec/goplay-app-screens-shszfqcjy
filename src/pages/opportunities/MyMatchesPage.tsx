@@ -9,7 +9,11 @@
 // formatter-proof (0.0.1349).
 import { useCallback, useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { GoldPillButton, GoldSoftButton } from "./opportunity-visuals"
+import {
+  GoldPillButton,
+  GoldSoftButton,
+  OpportunityActionButton,
+} from "./opportunity-visuals"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -209,27 +213,28 @@ function MatchCard(props: MatchCardProps) {
           {alreadySent ? (
             <Badge
               variant="outline"
-              className="border-sky-400/40 bg-sky-500/15 text-sky-200"
+              className="border-sky-400/40 bg-sky-500/15 text-sky-200 text-xs"
             >
-              Interesse já enviado
+              Interesse enviado ✨
             </Badge>
           ) : (
-            <GoldPillButton
+            <OpportunityActionButton
               disabled={props.busy}
               onClick={() => props.onSend(match)}
               ariaLabel="Enviar interesse para este match"
-              className="flex-1 min-w-40"
+              tone="gold"
+              className="flex-1 min-w-36"
             >
               {props.busy ? (
                 <Loader2
-                  className="h-4 w-4 animate-spin text-amber-200"
+                  className="h-4 w-4 animate-spin text-white"
                   aria-hidden
                 />
               ) : (
-                <Send className="h-4 w-4 text-amber-200" aria-hidden />
+                <Send className="h-4 w-4 text-amber-100" aria-hidden />
               )}
-              Enviar interesse
-            </GoldPillButton>
+              Interesse ✨
+            </OpportunityActionButton>
           )}
         </div>
       </CardContent>
@@ -273,24 +278,26 @@ function InterestRow(props: InterestRowProps) {
       ) : null}
       {!props.mine && pending ? (
         <div className="mt-2 flex flex-wrap gap-2">
-          <GoldSoftButton
+          <OpportunityActionButton
             disabled={props.busy}
             onClick={() => props.onAccept(interest)}
             ariaLabel="Aceitar interesse"
-            className="border-emerald-400/40 bg-emerald-500/15 text-emerald-100 hover:border-emerald-300/70 hover:bg-emerald-500/25"
+            tone="emerald"
+            size="sm"
           >
-            <Check className="h-3.5 w-3.5" aria-hidden />
+            <Check className="h-3.5 w-3.5 text-emerald-100" aria-hidden />
             Aceitar
-          </GoldSoftButton>
-          <GoldSoftButton
+          </OpportunityActionButton>
+          <OpportunityActionButton
             disabled={props.busy}
             onClick={() => props.onRecuse(interest)}
             ariaLabel="Recusar interesse"
-            className="border-rose-400/40 bg-rose-500/10 text-rose-200 hover:border-rose-300/70 hover:bg-rose-500/20 hover:text-rose-100"
+            tone="rose"
+            size="sm"
           >
-            <X className="h-3.5 w-3.5" aria-hidden />
+            <X className="h-3.5 w-3.5 text-rose-100" aria-hidden />
             Recusar
-          </GoldSoftButton>
+          </OpportunityActionButton>
         </div>
       ) : null}
       {interest.status === "aceito" ? (

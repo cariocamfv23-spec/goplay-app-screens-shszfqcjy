@@ -99,19 +99,26 @@ async function handleStoreOrderPayment(
   mpPayment: any,
 ): Promise<Response> {
   const mpStatus: string = mpPayment.status
-  const paidCents = Math.round((Number(mpPayment.transaction_amount) || 0) * 100)
+  const paidCents = Math.round(
+    (Number(mpPayment.transaction_amount) || 0) * 100,
+  )
   const currency = (mpPayment.currency_id || "BRL").toUpperCase()
 
   // Referência esperada: store_order:<order_number>
   const expectedOrderNumber = externalReference.slice("store_order:".length)
   const { data: orders, error: lookupErr } = await adminDb
     .from("store_orders")
-    .select("id, order_number, status, external_payment_status, total_cents, external_payment_ref")
+    .select(
+      "id, order_number, status, external_payment_status, total_cents, external_payment_ref",
+    )
     .eq("order_number", expectedOrderNumber)
     .limit(2)
 
   if (lookupErr) {
-    console.error("[mercadopago-webhook][store] Erro ao buscar pedido:", lookupErr)
+    console.error(
+      "[mercadopago-webhook][store] Erro ao buscar pedido:",
+      lookupErr,
+    )
     return new Response(JSON.stringify({ error: "Database lookup error" }), {
       status: 500,
       headers: { "Content-Type": "application/json", ...corsHeaders },
@@ -143,7 +150,10 @@ async function handleStoreOrderPayment(
         ignored: true,
         reason: "external_reference_mismatch",
       }),
-      { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } },
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      },
     )
   }
 
@@ -163,10 +173,16 @@ async function handleStoreOrderPayment(
       },
     )
     if (confirmErr) {
-      console.error("[mercadopago-webhook][store] Falha na confirmação:", confirmErr)
+      console.error(
+        "[mercadopago-webhook][store] Falha na confirmação:",
+        confirmErr,
+      )
       return new Response(
         JSON.stringify({ error: "Failed to confirm store order" }),
-        { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } },
+        {
+          status: 500,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
       )
     }
     if (!confirmRes?.success) {
@@ -180,11 +196,18 @@ async function handleStoreOrderPayment(
           reason: confirmRes?.error || "confirmation_refused",
           detail: confirmRes?.message || null,
         }),
-        { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } },
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
       )
     }
     console.log(
-      `[mercadopago-webhook][store] Pedido ${order.order_number}: ${confirmRes.already_confirmed ? "já confirmado (idempotente)" : "confirmado"}.`,
+      `[mercadopago-webhook][store] Pedido ${order.order_number}: ${
+        confirmRes.already_confirmed
+          ? "já confirmado (idempotente)"
+          : "confirmado"
+      }.`,
     )
     return new Response(
       JSON.stringify({
@@ -196,7 +219,10 @@ async function handleStoreOrderPayment(
         order_number: confirmRes.order_number,
         idempotent: !!confirmRes.already_confirmed,
       }),
-      { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } },
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      },
     )
   }
 
@@ -215,10 +241,16 @@ async function handleStoreOrderPayment(
       },
     )
     if (releaseErr) {
-      console.error("[mercadopago-webhook][store] Falha ao liberar pedido:", releaseErr)
+      console.error(
+        "[mercadopago-webhook][store] Falha ao liberar pedido:",
+        releaseErr,
+      )
       return new Response(
         JSON.stringify({ error: "Failed to release store order" }),
-        { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } },
+        {
+          status: 500,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
       )
     }
     if (!releaseRes?.success) {
@@ -231,7 +263,10 @@ async function handleStoreOrderPayment(
           rejected: true,
           reason: releaseRes?.error || "release_refused",
         }),
-        { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } },
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
       )
     }
     return new Response(
@@ -243,7 +278,10 @@ async function handleStoreOrderPayment(
         order_id: releaseRes.order_id,
         idempotent: !!releaseRes.already_cancelled,
       }),
-      { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } },
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      },
     )
   }
 
@@ -251,7 +289,10 @@ async function handleStoreOrderPayment(
   //    automaticamente pelo webhook — estorno é decisão administrativa
   //    (admin_refund_store_order). Apenas evento de rastreabilidade é gravado.
   if (mpStatus === "refunded" || mpStatus === "charged_back") {
-    if (order.status === "confirmado" && order.external_payment_status === "paid") {
+    if (
+      order.status === "confirmado" &&
+      order.external_payment_status === "paid"
+    ) {
       await adminDb.from("store_order_events").insert({
         order_id: order.id,
         previous_status: "confirmado",
@@ -265,7 +306,10 @@ async function handleStoreOrderPayment(
         action: "store_order_refund_reported",
         note: "Estorno administrativo manual; pedido preservado.",
       }),
-      { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } },
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      },
     )
   }
 
@@ -277,7 +321,10 @@ async function handleStoreOrderPayment(
       action: "store_order_pending_retained",
       mp_status: mpStatus,
     }),
-    { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } },
+    {
+      status: 200,
+      headers: { "Content-Type": "application/json", ...corsHeaders },
+    },
   )
 }
 

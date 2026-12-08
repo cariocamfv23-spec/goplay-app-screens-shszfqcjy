@@ -38,6 +38,7 @@ import {
   GoldGradientText,
   GoldPillButton,
   GoldSoftButton,
+  OpportunityHeroButton,
 } from "./opportunity-visuals"
 import { Loader2, Send } from "lucide-react"
 
@@ -615,21 +616,22 @@ export default function AthleteSeekingFormPage() {
             </div>
           </div>
 
-          <GoldPillButton
+          <OpportunityHeroButton
             type="submit"
             disabled={submitting}
             className="w-full justify-center"
+            ariaLabel="Publicar procura de equipe"
           >
             {submitting ? (
               <Loader2
-                className="h-4 w-4 animate-spin text-amber-200"
+                className="h-4 w-4 animate-spin text-white"
                 aria-hidden
               />
             ) : (
-              <Send className="h-4 w-4 text-amber-200" aria-hidden />
+              <Send className="h-4 w-4 text-amber-100" aria-hidden />
             )}
-            {submitting ? "Enviando…" : "Publicar procura"}
-          </GoldPillButton>
+            {submitting ? "Publicando…" : "Publicar vaga ✨"}
+          </OpportunityHeroButton>
           <p className="text-center text-xs text-purple-200/60">
             Ao publicar, você concorda em receber interesses de equipes
             verificadas. Nunca enviamos seus dados pessoais.

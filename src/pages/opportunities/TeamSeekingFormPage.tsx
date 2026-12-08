@@ -34,7 +34,7 @@ import {
   MatchPageShell,
 } from "./match-shared"
 import { usePositionOptions } from "./use-position-options"
-import { GoldPillButton } from "./opportunity-visuals"
+import { OpportunityHeroButton } from "./opportunity-visuals"
 import { Loader2, Send } from "lucide-react"
 
 interface TeamFormState {
@@ -657,22 +657,19 @@ export default function TeamSeekingFormPage() {
       </div>
 
       {submitting ? (
-        <GoldPillButton disabled className="w-full justify-center">
-          <Loader2
-            className="h-4 w-4 animate-spin text-amber-200"
-            aria-hidden
-          />
-          Enviando…
-        </GoldPillButton>
+        <OpportunityHeroButton disabled className="w-full justify-center">
+          <Loader2 className="h-4 w-4 animate-spin text-white" aria-hidden />
+          Enviando anúncio…
+        </OpportunityHeroButton>
       ) : (
-        <GoldPillButton
+        <OpportunityHeroButton
           className="w-full justify-center"
           onClick={() => void submit()}
           ariaLabel="Enviar anúncio para verificação do Goplay"
         >
-          <Send className="h-4 w-4 text-amber-200" aria-hidden />
-          Enviar anúncio
-        </GoldPillButton>
+          <Send className="h-4 w-4 text-amber-100" aria-hidden />
+          Enviar vaga ✨
+        </OpportunityHeroButton>
       )}
       <p className="text-center text-xs text-muted-foreground">
         Ao enviar, o anúncio entra como <strong>aguardando verificação</strong>.

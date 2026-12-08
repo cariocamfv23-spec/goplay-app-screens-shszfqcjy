@@ -14,7 +14,7 @@ import {
   ClipboardList,
 } from "lucide-react"
 import { OpportunityBadges } from "./opportunities-shared"
-import { GoldSoftButton } from "./opportunity-visuals"
+import { GoldSoftButton, OpportunityActionButton } from "./opportunity-visuals"
 
 interface OpportunityRow {
   id: string
@@ -68,22 +68,26 @@ function ShareActions(props: ShareActionsProps) {
 
   return (
     <div className="flex flex-wrap gap-2">
-      <GoldSoftButton
+      <OpportunityActionButton
         onClick={() => void share()}
         ariaLabel="Compartilhar oportunidade"
+        tone="gold"
+        size="sm"
       >
-        <Share2 className="h-4 w-4 text-amber-200" aria-hidden />
+        <Share2 className="h-3.5 w-3.5 text-amber-100" aria-hidden />
         Compartilhar
-      </GoldSoftButton>
-      <GoldSoftButton
+      </OpportunityActionButton>
+      <OpportunityActionButton
         onClick={() =>
           window.open(whatsappUrl, "_blank", "noopener,noreferrer")
         }
         ariaLabel="Compartilhar no WhatsApp"
+        tone="emerald"
+        size="sm"
       >
         WhatsApp
-      </GoldSoftButton>
-      <GoldSoftButton
+      </OpportunityActionButton>
+      <OpportunityActionButton
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(url)
@@ -94,19 +98,21 @@ function ShareActions(props: ShareActionsProps) {
           }
         }}
         ariaLabel={copied ? "Link copiado" : "Copiar link da oportunidade"}
+        tone="purple"
+        size="sm"
       >
         {copied ? (
           <>
-            <Check className="h-4 w-4 text-emerald-300" aria-hidden />
-            Copiado
+            <Check className="h-3.5 w-3.5 text-emerald-200" aria-hidden />
+            Copiado!
           </>
         ) : (
           <>
-            <Copy className="h-4 w-4 text-amber-200" aria-hidden />
+            <Copy className="h-3.5 w-3.5 text-amber-100" aria-hidden />
             Copiar link
           </>
         )}
-      </GoldSoftButton>
+      </OpportunityActionButton>
     </div>
   )
 }
