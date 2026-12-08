@@ -1,3 +1,10 @@
+// v0.0.1523 — sync do espelho GitHub: sem mudanças funcionais — apenas
+//     alinhamento do APP_VERSION ao package.json (0.0.1523, cujo commit vazio
+//     já existe) para gravar um commit e disparar o push do espelho GitHub,
+//     que estava desatualizado (timeouts recorrentes do pods-manager nas
+//     rodadas anteriores). Precedentes: 0.0.1474 / 0.0.1472. Todo o conteúdo
+//     das versões 0.0.1499–0.0.1522 segue intacto — nada de código alterado.
+//     [nota de sync] tentativa 1.
 // v0.0.1501 — correção pós-validação do usuário (print A54) na Central de
 //     Oportunidades / Arena Go 3.9:
 // (1) organizer_profiles/organizer_validation_history estavam SEM GRANT para
@@ -327,4 +334,4 @@
 //     usava <a href> cru; agora <Link> do react-router (SPA real) e as 7 rotas
 //     da Central entraram no prefetch de janela ociosa (prefetch-routes.ts),
 //     eliminando o fallback de chunk no 1º toque. Visual dourado intacto.
-export const APP_VERSION: string = "v0.0.1522"
+export const APP_VERSION: string = "v0.0.1523"
