@@ -14,7 +14,11 @@ import {
   ClipboardList,
 } from "lucide-react"
 import { OpportunityBadges } from "./opportunities-shared"
-import { GoldSoftButton, OpportunityActionButton } from "./opportunity-visuals"
+import { GoldSoftButton, MagicGoldButton } from "./opportunity-visuals"
+import { ApplicationModal } from "@/components/opportunities/ApplicationModal"
+import { applicationService } from "@/services/sport-applications"
+import { useAuth } from "@/hooks/use-auth"
+import { Sparkles } from "lucide-react"
 
 interface OpportunityRow {
   id: string
@@ -119,9 +123,65 @@ function ShareActions(props: ShareActionsProps) {
 
 export default function OpportunityDetailPage() {
   const { id } = useParams<{ id: string }>()
+  const { user } = useAuth()
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [row, setRow] = useState<OpportunityRow | null>(null)
+  const [hasActiveApplication, setHasActiveApplication] = useState(false)
+  const [isAuthor, setIsAuthor] = useState(false)
+  const [modalOpen, setModalOpen] = useState(false)
+  const [justApplied, setJustApplied] = useState(false)
+
+  // Candidatura ativa do usuário nesta oportunidade (esconde o botão).
+  useEffect(() => {
+    let active = true
+    if (!user || !id) {
+      setHasActiveApplication(false)
+      setIsAuthor(false)
+      return
+    }
+    supabase
+      .from("opportunity_applications")
+      .select("id, status")
+      .eq("opportunity_id", id)
+      .eq("applicant_id", user.id)
+      .then(({ data }) => {
+        if (!active) return
+        const rows = (data ?? []) as { status: string }[]
+        setHasActiveApplication(
+          rows.some(
+            (r) => r.status !== "cancelada" && r.status !== "nao_selecionada",
+          ),
+        )
+      })
+    return () => {
+      active = false
+    }
+  }, [id, user])
+
+  // O autor da oportunidade (organizador) não se candidata à própria vaga.
+  useEffect(() => {
+    let active = true
+    if (!user || !row) {
+      setIsAuthor(false)
+      return
+    }
+    supabase
+      .from("sport_opportunities")
+      .select("organizer_profile_id, organizer_profiles!inner(profile_id)")
+      .eq("id", row.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!active) return
+        const nested = data as {
+          organizer_profiles?: { profile_id?: string } | null
+        } | null
+        setIsAuthor(nested?.organizer_profiles?.profile_id === user.id)
+      })
+    return () => {
+      active = false
+    }
+  }, [row, user])
 
   useEffect(() => {
     let active = true
@@ -287,6 +347,29 @@ export default function OpportunityDetailPage() {
               {row.instructions}
             </p>
           </section>
+        ) : null}
+
+        <Separator className="my-5" />
+
+        {/* C3 — Candidatura com Passaporte. Oculto para o autor da vaga ou
+            quando já existe candidatura ativa. */}
+        {user && !isAuthor ? (
+          hasActiveApplication || justApplied ? (
+            <p className="flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-200">
+              <Sparkles className="h-4 w-4 shrink-0" aria-hidden />
+              {justApplied
+                ? "Candidatura enviada! Acompanhe o status em Minhas candidaturas."
+                : "Você já tem uma candidatura ativa nesta oportunidade."}
+            </p>
+          ) : (
+            <MagicGoldButton
+              onClick={() => setModalOpen(true)}
+              icon={<Sparkles className="h-5 w-5" aria-hidden />}
+              title="Candidatar-me ✨"
+              subtitle="Envie sua candidatura com os dados do seu Passaporte Esportivo."
+              ariaLabel="Candidatar-me a esta oportunidade"
+            />
+          )
         ) : null}
 
         <Separator className="my-5" />
