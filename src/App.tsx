@@ -98,6 +98,9 @@ const AthleteSeekingFormPage = lazy(
   () => import("./pages/opportunities/AthleteSeekingFormPage"),
 )
 const MyMatchesPage = lazy(() => import("./pages/opportunities/MyMatchesPage"))
+const MyApplicationsPage = lazy(
+  () => import("./pages/opportunities/MyApplicationsPage"),
+)
 const ArenaCompetitionDetail = lazy(
   () => import("./pages/arena/ArenaCompetitionDetail"),
 )
@@ -579,6 +582,11 @@ const App = () => {
                             <Route
                               path="/oportunidades/meus-matches"
                               element={<MyMatchesPage />}
+                            />
+                            {/* C3 — Minhas Candidaturas */}
+                            <Route
+                              path="/oportunidades/candidaturas"
+                              element={<MyApplicationsPage />}
                             />
                             <Route path="/food-sport" element={<FoodSport />} />
                             <Route

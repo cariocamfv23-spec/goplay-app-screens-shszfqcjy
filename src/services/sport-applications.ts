@@ -38,11 +38,13 @@ export const APPLICATION_STATUS_BADGE: Record<ApplicationStatus, string> = {
 }
 
 /** Status em que o atleta ainda pode cancelar (espelha application_cancel). */
-export const CANCELABLE_STATUSES: readonly ApplicationStatus[] = [
+export const ATHLETE_CANCELLABLE_STATUSES: readonly ApplicationStatus[] = [
   "enviada",
   "em_analise",
   "pre_selecionada",
 ]
+/** Alias legado — não remover: páginas podem importar qualquer um dos dois. */
+export const CANCELABLE_STATUSES = ATHLETE_CANCELLABLE_STATUSES
 
 /**
  * Transições que o ORGANIZADOR pode pedir (espelha o CASE da RPC
@@ -289,8 +291,14 @@ export const applicationService = {
   },
 
   /** Cancela a candidatura do atleta via RPC application_cancel. */
-  async cancel(applicationId: string): Promise<ApplicationActionResult> {
+  async cancel(
+    applicationId: string,
+    _reason?: string | null,
+  ): Promise<ApplicationActionResult> {
     try {
+      // application_cancel(uuid) recebe APENAS o id — o motivo não é enviado
+      // (RPC do banco não o aceita; confirmado em show_schema, 2026-12-08).
+      void _reason
       const { error } = await supabase.rpc("application_cancel", {
         p_application_id: applicationId,
       })

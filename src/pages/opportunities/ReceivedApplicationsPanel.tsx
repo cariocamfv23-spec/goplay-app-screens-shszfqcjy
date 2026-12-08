@@ -41,7 +41,10 @@ import {
   type ApplicationStatus,
   type OpportunityApplication,
 } from "@/services/sport-applications"
-import { OpportunityActionButton } from "./opportunity-visuals"
+import {
+  OpportunityActionButton,
+  OpportunityHeroButton,
+} from "./opportunity-visuals"
 
 interface OrganizerProfileRow {
   id: string

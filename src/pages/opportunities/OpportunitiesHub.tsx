@@ -6,7 +6,14 @@
 // fictício. Sem alterar o logotipo Goplay.
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { Search, Users, Target, ShieldCheck, Sparkles } from "lucide-react"
+import {
+  Search,
+  Users,
+  Target,
+  ShieldCheck,
+  Sparkles,
+  FileText,
+} from "lucide-react"
 import { supabase } from "@/lib/supabase/client"
 import { GoldLinkCard, GoldSoftButton } from "./opportunity-visuals"
 
@@ -53,6 +60,14 @@ export default function OpportunitiesHub() {
   }, [])
 
   const paths = [
+    {
+      to: "/oportunidades/candidaturas",
+      icon: FileText,
+      title: "Minhas Candidaturas",
+      description: "Acompanhe o status e o histórico do que você enviou.",
+      count: undefined as number | undefined,
+      countLabel: "candidaturas suas",
+    },
     {
       to: "/oportunidades/lista",
       icon: Search,

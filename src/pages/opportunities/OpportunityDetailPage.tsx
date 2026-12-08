@@ -14,13 +14,8 @@ import {
   ClipboardList,
 } from "lucide-react"
 import { OpportunityBadges } from "./opportunities-shared"
-import {
-  GoldSoftButton,
-  MagicGoldButton,
-  OpportunityActionButton,
-} from "./opportunity-visuals"
+import { MagicGoldButton, OpportunityActionButton } from "./opportunity-visuals"
 import { ApplicationModal } from "@/components/opportunities/ApplicationModal"
-import { applicationService } from "@/services/sport-applications"
 import { useAuth } from "@/hooks/use-auth"
 import { Sparkles } from "lucide-react"
 
@@ -28,7 +23,7 @@ interface OpportunityRow {
   id: string
   title: string | null
   description: string | null
-  type: string | null
+  opportunity_type: string | null
   sport: string | null
   level: string | null
   category: string | null
@@ -39,9 +34,8 @@ interface OpportunityRow {
   state: string | null
   organization_name: string | null
   requirements: string | null
-  instructions: string | null
+  application_instructions: string | null
   expires_at: string | null
-  published_at: string | null
   source_url: string | null
 }
 
@@ -196,7 +190,6 @@ export default function OpportunityDetailPage() {
       .select("*")
       .eq("id", id ?? "")
       .eq("status", "publicada")
-      .eq("verification_state", "verificada")
       .maybeSingle()
       .then(({ data }) => {
         if (!active) return
@@ -254,7 +247,7 @@ export default function OpportunityDetailPage() {
         <div className="mt-3">
           <OpportunityBadges
             opportunity={{
-              type: row.type ?? "",
+              type: row.opportunity_type ?? "",
               modality: row.sport,
               level: row.level,
             }}
@@ -344,11 +337,11 @@ export default function OpportunityDetailPage() {
           </section>
         ) : null}
 
-        {row.instructions ? (
+        {row.application_instructions ? (
           <section className="mt-4 rounded-2xl border border-border/60 bg-card/60 p-4">
             <h2 className="text-sm font-semibold">Como participar</h2>
             <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">
-              {row.instructions}
+              {row.application_instructions}
             </p>
           </section>
         ) : null}
@@ -357,7 +350,15 @@ export default function OpportunityDetailPage() {
 
         {/* C3 — Candidatura com Passaporte. Oculto para o autor da vaga ou
             quando já existe candidatura ativa. */}
-        {user && !isAuthor ? (
+        {!user ? (
+          <Link
+            to="/login"
+            className="flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-purple-800 via-amber-600 to-amber-500 px-5 text-sm font-bold text-white shadow-[0_4px_18px_rgba(245,158,11,0.35)] transition-transform motion-safe:hover:-translate-y-0.5"
+          >
+            <Sparkles className="h-4 w-4" aria-hidden />
+            Entrar para se candidatar
+          </Link>
+        ) : !isAuthor ? (
           hasActiveApplication || justApplied ? (
             <p className="flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-200">
               <Sparkles className="h-4 w-4 shrink-0" aria-hidden />
@@ -375,6 +376,18 @@ export default function OpportunityDetailPage() {
             />
           )
         ) : null}
+
+        {/* C3 — Modal de candidatura com revisão do Passaporte */}
+        <ApplicationModal
+          open={modalOpen}
+          onOpenChange={setModalOpen}
+          opportunityId={row.id}
+          opportunityTitle={row.title ?? "Oportunidade"}
+          opportunitySport={row.sport}
+          onSubmitted={(result) => {
+            if (result.ok) setJustApplied(true)
+          }}
+        />
 
         <Separator className="my-5" />
 

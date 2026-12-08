@@ -61,6 +61,7 @@ import {
   PanelEmptyCard,
   PanelLoading,
 } from "./panel-visuals"
+import ReceivedApplicationsPanel from "@/pages/opportunities/ReceivedApplicationsPanel"
 
 export default function ChampionshipsList() {
   const { championships } = useChampionshipStore()
@@ -69,7 +70,7 @@ export default function ChampionshipsList() {
   const navigate = useNavigate()
   const [search, setSearch] = useState("")
   const [activeTab, setActiveTab] =
-    useState<"peneiras" | "events" | "registrations" | "emails" | "tournaments">(
+    useState<"peneiras" | "events" | "registrations" | "emails" | "tournaments" | "applications">(
       "peneiras",
     )
   const [statusFilter, setStatusFilter] =
@@ -490,6 +491,12 @@ export default function ChampionshipsList() {
             count={championships.length}
             onClick={() => setActiveTab("tournaments")}
           />
+          <PanelTabPill
+            active={activeTab === "applications"}
+            emoji="📨"
+            label="Candidaturas"
+            onClick={() => setActiveTab("applications")}
+          />
         </div>
 
         {/* Abas mobile (pills flutuantes, mesmos values) */}
@@ -528,6 +535,13 @@ export default function ChampionshipsList() {
             label="Campeonatos Legados"
             count={championships.length}
             onClick={() => setActiveTab("tournaments")}
+            className="col-span-2"
+          />
+          <PanelTabPill
+            active={activeTab === "applications"}
+            emoji="📨"
+            label="Candidaturas"
+            onClick={() => setActiveTab("applications")}
             className="col-span-2"
           />
         </div>
@@ -1204,6 +1218,11 @@ export default function ChampionshipsList() {
               </Card>
             ))
           )}
+        </TabsContent>
+
+        {/* TAB: Candidaturas recebidas às oportunidades publicadas (C3) */}
+        <TabsContent value="applications" className="space-y-4 animate-fade-in">
+          <ReceivedApplicationsPanel isActive={activeTab === "applications"} />
         </TabsContent>
       </Tabs>
 
