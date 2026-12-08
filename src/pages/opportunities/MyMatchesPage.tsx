@@ -32,6 +32,7 @@ import {
   Handshake,
   Inbox,
   Loader2,
+  MessagesSquare,
   Send,
   Sparkles,
   Square,
@@ -251,6 +252,7 @@ interface InterestRowProps {
   onAccept: (interest: SportInterest) => void
   onRecuse: (interest: SportInterest) => void
   onCancel: (interest: SportInterest) => void
+  onChat: (interest: SportInterest) => void
 }
 
 function InterestRow(props: InterestRowProps) {
@@ -301,9 +303,24 @@ function InterestRow(props: InterestRowProps) {
         </div>
       ) : null}
       {interest.status === "aceito" ? (
-        <p className="mt-2 text-xs font-semibold text-emerald-300">
-          Conexão aceita — o chat privado entre vocês foi liberado no Goplay.
-        </p>
+        <div className="mt-2 space-y-2">
+          <p className="text-xs font-semibold text-emerald-300">
+            Conexão aceita — o chat privado entre vocês foi liberado no Goplay.
+          </p>
+          <OpportunityActionButton
+            disabled={props.busy}
+            onClick={() => props.onChat(interest)}
+            ariaLabel="Conversar pelo chat privado"
+            tone="gold"
+            size="sm"
+          >
+            <MessagesSquare
+              className="h-3.5 w-3.5 text-amber-100"
+              aria-hidden
+            />
+            Conversar
+          </OpportunityActionButton>
+        </div>
       ) : null}
     </li>
   )
@@ -495,6 +512,22 @@ export default function MyMatchesPage() {
     })
     void reload()
   }
+
+  /** Rota de chat existente do app: /messages/user-{id} resolve/cria a
+   * conversa canônica (idempotente) via chatService — navegação SPA, sem
+   * recarregar o app (nunca <a href> nem window.location). */
+  const openChat = useCallback(
+    (interest: SportInterest) => {
+      if (!base.userId) return
+      const counterpart =
+        interest.from_user === base.userId
+          ? interest.to_user
+          : interest.from_user
+      if (!counterpart) return
+      navigate(`/messages/user-${counterpart}`)
+    },
+    [base.userId, navigate],
+  )
 
   const cancelOne = async (interest: SportInterest) => {
     setActions((prev) => ({ ...prev, busyKey: interest.id }))
@@ -874,6 +907,7 @@ export default function MyMatchesPage() {
                     onAccept={(i) => respondTo(i, true)}
                     onRecuse={(i) => respondTo(i, false)}
                     onCancel={cancelOne}
+                    onChat={openChat}
                   />
                 ))}
               </ul>
@@ -919,6 +953,7 @@ export default function MyMatchesPage() {
                     onAccept={(i) => respondTo(i, true)}
                     onRecuse={(i) => respondTo(i, false)}
                     onCancel={cancelOne}
+                    onChat={openChat}
                   />
                 ))}
               </ul>
@@ -962,9 +997,23 @@ export default function MyMatchesPage() {
                     <span className="text-sm font-semibold">
                       {counterpartName(interest)}
                     </span>
-                    <Badge className="bg-emerald-500/90 text-white hover:bg-emerald-500">
-                      Conexão ativa
-                    </Badge>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge className="bg-emerald-500/90 text-white hover:bg-emerald-500">
+                        Conexão ativa
+                      </Badge>
+                      <OpportunityActionButton
+                        ariaLabel="Conversar pelo chat privado"
+                        onClick={() => openChat(interest)}
+                        tone="gold"
+                        size="sm"
+                      >
+                        <MessagesSquare
+                          className="h-3.5 w-3.5 text-amber-100"
+                          aria-hidden
+                        />
+                        Conversar
+                      </OpportunityActionButton>
+                    </div>
                   </li>
                 ))}
               </ul>
