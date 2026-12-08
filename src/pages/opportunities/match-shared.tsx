@@ -5,13 +5,15 @@ import type { ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { ArrowLeft } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import type {
+  InterestStatus,
+  SeekingStatus,
+  TeamVerificationState,
+} from "@/services/sport-match"
 import {
   INTEREST_STATUS_LABELS,
   SEEKING_STATUS_LABELS,
   VERIFICATION_LABELS,
-  type InterestStatus,
-  type SeekingStatus,
-  type TeamVerificationState,
 } from "@/services/sport-match"
 
 export function MatchPageShell(props: {

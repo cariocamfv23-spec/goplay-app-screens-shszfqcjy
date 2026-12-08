@@ -133,18 +133,6 @@ export const SPORT_CATALOG_ORDER = [
   "Esportes paralímpicos",
 ] as const
 
-/**
- * Catálogo por modalidade na forma consumida pela Central de Oportunidades:
- * uma ENTRADA por modalidade (sport/sportLabel/positions) — as posições
- * individuais (sem lista fixa) entram com array vazio.
- */
-export const SPORT_POSITIONS_CATALOG: SportCatalogEntry[] =
-  SPORT_CATALOG_ORDER.map((sport) => ({
-    sport,
-    sportLabel: sport,
-    positions: positionsForSport(sport).map((option) => option.value),
-  }))
-
 /** Modalidades individuais — posição/função livre, sem lista fixa. */
 export const INDIVIDUAL_SPORTS = new Set([
   "Natação",
@@ -157,6 +145,21 @@ export const INDIVIDUAL_SPORTS = new Set([
   "Ginástica",
   "Esportes paralímpicos",
 ])
+
+/**
+ * Catálogo por modalidade na forma consumida pela Central de Oportunidades:
+ * uma ENTRADA por modalidade (sport/sportLabel/positions) — as posições
+ * individuais (sem lista fixa) entram com array vazio.
+ * INDIVIDUAL_SPORTS vem ANTES deste inicializador: ele chama positionsForSport(),
+ * que lê INDIVIDUAL_SPORTS — ordem invertida causava TDZ em runtime
+ * ("Cannot access 'INDIVIDUAL_SPORTS' before initialization", v0.0.1520).
+ */
+export const SPORT_POSITIONS_CATALOG: SportCatalogEntry[] =
+  SPORT_CATALOG_ORDER.map((sport) => ({
+    sport,
+    sportLabel: sport,
+    positions: positionsForSport(sport).map((option) => option.value),
+  }))
 
 /** Config da modalidade: posições do catálogo local ou lista vazia (individual). */
 export function positionsForSport(sport: string): SportPositionOption[] {
