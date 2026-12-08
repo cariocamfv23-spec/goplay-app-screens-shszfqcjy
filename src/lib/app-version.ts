@@ -4,7 +4,9 @@
 //     que estava desatualizado (timeouts recorrentes do pods-manager nas
 //     rodadas anteriores). Precedentes: 0.0.1474 / 0.0.1472. Todo o conteúdo
 //     das versões 0.0.1499–0.0.1522 segue intacto — nada de código alterado.
-//     [nota de sync] tentativa 1.
+//     [nota de sync] tentativa 1 falhou: push ao GitHub abortou por timeout
+//     do pods-manager (comet 0.0.1524/1e33e99 salvo no Skip). Esta é a
+//     tentativa 2 — única, conforme instrução da dona.
 // v0.0.1501 — correção pós-validação do usuário (print A54) na Central de
 //     Oportunidades / Arena Go 3.9:
 // (1) organizer_profiles/organizer_validation_history estavam SEM GRANT para
