@@ -4401,6 +4401,33 @@ export type Database = {
         }
         Returns: Json
       }
+      food_editorial_admin_list: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_status?: string
+        }
+        Returns: Json
+      }
+      food_editorial_feed: {
+        Args: {
+          p_categories?: string[] | null
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+          p_sport?: string
+        }
+        Returns: Json
+      }
+      food_editorial_review: {
+        Args: {
+          p_action: string
+          p_article_id: string
+          p_summary?: string
+          p_title?: string
+        }
+        Returns: Json
+      }
       is_current_user_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean

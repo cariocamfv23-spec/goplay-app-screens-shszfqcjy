@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from "npm:@supabase/supabase-js@2"
 import { corsHeaders } from "../_shared/cors.ts"
 import { classifyEditorial } from "../_shared/editorial-classify.ts"
+import { classifyFoodArticle } from "../_shared/food-classify.ts"
 import {
   isGenericLogoUrl,
   resolveSocialImage,
@@ -2058,6 +2059,19 @@ Deno.serve(async (req: Request) => {
             },
           )
 
+          // FOOD SPORT F3: classificação editorial de nutrição (aditiva — a
+          // classificação da Arena Go acima permanece intacta). Só marca o hub
+          // food_sport quando o texto é essencialmente de nutrição (relevância
+          // 'principal'); menção superficial fica relevance='mencao' e NUNCA
+          // aparece no feed editorial da FOOD SPORT.
+          const foodClassification = classifyFoodArticle(
+            item.title,
+            item.description,
+            source.name,
+          )
+          const isFoodSportHub =
+            foodClassification.food_relevance === "principal"
+
           // Regra de publicação: se fonte for auto_publish=true e dados válidos, publica automaticamente
           const shouldPublish = source.auto_publish === true
           const articleStatus = shouldPublish ? "published" : "draft"
@@ -2098,6 +2112,13 @@ Deno.serve(async (req: Request) => {
             competition: editorial.competition,
             team_name: editorial.team_name,
             content_type: editorial.content_type,
+            // F3: identificação editorial FOOD SPORT (não mexe nas colunas
+            // da Arena Go acima) — marca o hub e a taxonomia nutricional
+            editorial_hub: isFoodSportHub ? "food_sport" : "arena_go",
+            food_relevance: foodClassification.food_relevance,
+            food_categories: foodClassification.food_categories,
+            food_editorial_type: foodClassification.food_editorial_type,
+            food_sports: foodClassification.food_sports,
           }
 
           const { error: insertErr } = await adminClient

@@ -4,6 +4,7 @@
 // comentários e favoritos ficam desabilitados ("em preparação") até a F4.
 // Identidade visual aprovada (cores, cards, espaçamentos) preservada.
 // Convenções: interfaces nomeadas multilinha — formatter-proof (0.0.1349).
+// F3: área editorial real (notícias de nutrição) em components/food-sport/.
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useAuth } from "@/hooks/use-auth"
@@ -24,6 +25,7 @@ import { Badge } from "@/components/ui/badge"
 import { FoodHighlights } from "@/components/food-sport/FoodHighlights"
 import { FoodPostCard } from "@/components/food-sport/FoodPostCard"
 import { CreateFoodPostFab } from "@/components/food-sport/CreateFoodPostFab"
+import { FoodEditorialSection } from "@/components/food-sport/FoodEditorialSection"
 import { Card, CardContent } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -267,6 +269,10 @@ export default function FoodSport() {
           {/* Highlights: espaço preservado — sem dados com origem comprovada,
               nada é apresentado (o componente retorna null). */}
           {activeCategory === "Todos" && <FoodHighlights items={[]} />}
+
+          {/* F3: área editorial real — só conteúdo publicado pelo hub food_sport.
+              Separada do feed da comunidade, sempre visível em "Todos". */}
+          {activeCategory === "Todos" && <FoodEditorialSection />}
 
           {/* Create Post Inline */}
           <Card className="border-none shadow-sm rounded-2xl bg-card overflow-hidden">

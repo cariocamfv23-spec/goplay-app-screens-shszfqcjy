@@ -59,6 +59,9 @@ const ALLOWED_HOST_SUFFIXES = [
   "linfamotor.com.br",
   "lufamador.com.br",
   "usecurling.com",
+  // FOOD SPORT F3 — fontes de nutrição (Agência Brasil EBC: agenciabrasil.ebc.com.br)
+  "agenciabrasil.ebc.com.br",
+  "who.int",
 ]
 
 const MAX_BYTES = 8 * 1024 * 1024 // 8MB
