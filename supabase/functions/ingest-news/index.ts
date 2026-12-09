@@ -359,6 +359,11 @@ async function computeDedupeHash(
     .slice(0, 32)
 }
 
+// FOOD SPORT F3.1: fórmula do dedupe em SQL (mesma da edge: SHA-256 dos
+// primeiros 16 bytes em hex) — usada pela migration que conserta
+// source_url/canonical_url relativos dos rascunhos CFN já ingeridos, sem
+// violar a constraint única de dedupe_hash.
+
 function classifySportAndCategory(
   title: string,
   summary: string,
@@ -1025,11 +1030,27 @@ async function validateImageUrl(url: string): Promise<boolean> {
 
    fim do bloco residual desativado — o parseXmlFeed real está abaixo. */
 
-function parseXmlFeed(xmlText: string): RssItem[] {
+// FOOD SPORT F3.1: feeds de fonte institucional (CFN) podem emitir <link>
+// RELATIVO (/slug/). Absolutizar contra a URL do feed — sem isso o artigo é
+// gravado com source_url/canonical_url relativos: o "Ver fonte original"
+// quebra na UI e o resolveSocialImage nunca acha a página (URL inválida).
+// Idempotente para feeds que já emitem link absoluto.
+function absolutizeLink(link: string, feedUrl: string): string {
+  const trimmed = (link || "").trim()
+  if (!trimmed || /^https?:\/\//i.test(trimmed)) return trimmed
+  try {
+    return new URL(trimmed, feedUrl).toString()
+  } catch {
+    return trimmed
+  }
+}
+
+function parseXmlFeed(xmlText: string, feedUrl?: string): RssItem[] {
   const items: RssItem[] = []
 
   // Suporte a RSS 2.0 (<item>) e Atom (<entry>)
   const isAtom = xmlText.includes("<feed") && xmlText.includes("<entry")
+  const resolveLink = (l: string) => (feedUrl ? absolutizeLink(l, feedUrl) : l)
   const blockRegex = isAtom
     ? /<entry\b[^>]*>(.*?)<\/entry>/gis
     : /<item\b[^>]*>(.*?)<\/item>/gis
@@ -1071,6 +1092,8 @@ function parseXmlFeed(xmlText: string): RssItem[] {
       const linkMatch = block.match(/<link\b[^>]*>(.*?)<\/link>/is)
       if (linkMatch) link = stripHtml(linkMatch[1])
     }
+    // F3.1: absolutizar o link contra a URL do feed (CFN emite link relativo)
+    link = resolveLink(link)
 
     // Description / Summary / Content
     const descMatch =
@@ -1440,7 +1463,10 @@ Deno.serve(async (req: Request) => {
           .maybeSingle()
         if (!src?.feed_url) continue
         try {
-          const parsedItems = parseXmlFeed(await fetchFeedText(src.feed_url))
+          const parsedItems = parseXmlFeed(
+            await fetchFeedText(src.feed_url),
+            src.feed_url,
+          )
           for (const item of parsedItems) {
             const safeTitle = stripReplacementChars(item.title).trim()
             if (!safeTitle) continue
@@ -1621,7 +1647,7 @@ Deno.serve(async (req: Request) => {
               // Arena Go 3.6.4: fetchFeedText respeita o encoding do feed
               // (ISO-8859-1 etc.) — res.text() corrompia os títulos usados
               // no casamento por link/canonical_url.
-              items = parseXmlFeed(await fetchFeedText(feedUrl))
+              items = parseXmlFeed(await fetchFeedText(feedUrl), feedUrl)
             } catch {
               items = undefined
             }
@@ -1956,7 +1982,7 @@ Deno.serve(async (req: Request) => {
         // respeita o encoding declarado (ISO-8859-1 do UOL/Folha) e aplica
         // timeout próprio. O fetch duplicado anterior desperdiçava a resposta.
         const xmlText = await fetchFeedText(feedUrl)
-        const parsedItems = parseXmlFeed(xmlText)
+        const parsedItems = parseXmlFeed(xmlText, feedUrl)
         sourceResult.totalParsed = parsedItems.length
 
         const limitedItems = parsedItems.slice(0, maxItemsPerFeed)

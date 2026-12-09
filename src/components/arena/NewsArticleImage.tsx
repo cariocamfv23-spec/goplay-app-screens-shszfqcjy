@@ -75,6 +75,8 @@ const PROXY_HOST_SUFFIXES = [
   // FOOD SPORT F3 — fontes de nutrição (Agência Brasil EBC: agenciabrasil.ebc.com.br)
   "agenciabrasil.ebc.com.br",
   "who.int",
+  // FOOD SPORT F3.1 — CFN (Conselho Federal de Nutrição): cfn.org.br/feed/
+  "cfn.org.br",
 ]
 
 /**
