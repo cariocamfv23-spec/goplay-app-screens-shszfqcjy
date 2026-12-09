@@ -1139,8 +1139,11 @@ function parseXmlFeed(xmlText: string, feedUrl?: string): RssItem[] {
       block.match(/<author\b[^>]*>(.*?)<\/author>/is)
     const author = authorMatch ? stripHtml(authorMatch[1]) : null
 
-    // Imagem: apenas se fornecida no próprio feed (<enclosure>, <media:content>,
-    // <media:thumbnail>, link rel="enclosure" em Atom)
+    // Imagem: mídia declarada no próprio feed (<enclosure>, <media:content>,
+    // <media:thumbnail>, link rel="enclosure" em Atom) OU, na falta dela,
+    // a primeira <img> do conteúdo cru do item (FOOD SPORT F3.1: o feed do
+    // WordPress do CFN não emite enclosure/media — a imagem ilustrativa oficial
+    // da notícia vem como <img> dentro do content:encoded).
     let imageUrl: string | null = null
     const enclosureMatch =
       block.match(
@@ -1197,6 +1200,25 @@ function parseXmlFeed(xmlText: string, feedUrl?: string): RssItem[] {
           /<link\b[^>]*rel=["']enclosure["'][^>]*href=["']([^"']+)["'][^>]*type=["']image\/[^"']*["']/i,
         )
       if (atomEnclosure) imageUrl = upgradeFeedThumbnail(atomEnclosure[1])
+    }
+    // FOOD SPORT F3.1: sem enclosure/media no feed → primeira <img> do bloco
+    // cru (content:encoded). Extrai do HTML ORIGINAL (antes do strip), pula
+    // lixo conhecido (gravatar/emoji/favicon) e absolutiza contra o feed —
+    // o CFN emite caminhos relativos tanto no <link> quanto nas imagens.
+    if (!imageUrl) {
+      const imgMatch = block.match(/<img\b[^>]*src=["']([^"']+)["']/i)
+      if (imgMatch) {
+        const rawImg = imgMatch[1].trim().replace(/&amp;/g, "&")
+        const junk =
+          /^(data|blob|javascript):/i.test(rawImg) ||
+          /gravatar|\/emoji\/|smilies|favicon/i.test(rawImg)
+        if (rawImg && !junk) {
+          const absImg = resolveLink(rawImg)
+          if (absImg && !isGenericLogoUrl(absImg)) {
+            imageUrl = absImg
+          }
+        }
+      }
     }
     // Arena Go 3.9: qualquer imageUrl vinda de feed também passa pela promoção
     // (Blogger s72 do LINFA) — idempotente para URLs já grandes.
@@ -1575,11 +1597,33 @@ Deno.serve(async (req: Request) => {
     }
 
     if (modeParam === "backfill-images") {
-      const { data: sourcesForImages } = await adminClient
+      // FOOD SPORT F3.1: ?hub=food_sport restringe o backfill ao hub editorial
+      // correspondente — roda dirigido (poucos artigos), sem tocar em Arena Go
+      // e sem estourar o tempo do request. Sem o parâmetro, comportamento
+      // original (todos os hubs).
+      const hubParam = new URL(req.url).searchParams.get("hub")
+      const hubFilter = hubParam === "food_sport" ? "food_sport" : null
+      const sourcesQuery = adminClient
         .from("news_sources")
         .select("id, name, feed_url")
         .eq("is_active", true)
         .eq("approval_status", "approved")
+      const articlesQuery = adminClient
+        .from("news_articles")
+        .select("id, title, source_name, source_url, canonical_url")
+        .or("image_url.is.null,image_url.eq.")
+        .order("published_at", { ascending: false })
+        .limit(300)
+      if (hubFilter) {
+        sourcesQuery.eq(
+          "name",
+          hubFilter === "food_sport"
+            ? "CFN — Conselho Federal de Nutrição"
+            : "",
+        )
+        articlesQuery.eq("editorial_hub", hubFilter)
+      }
+      const { data: sourcesForImages } = await sourcesQuery
       const sourceFeeds = new Map<string, string>()
       for (const s of sourcesForImages || []) {
         if (s.feed_url && s.feed_url.trim())
@@ -1589,12 +1633,16 @@ Deno.serve(async (req: Request) => {
       // Arena Go 3.10.2: pegar TAMBÉM image_url = '' (string vazia) —
       // comprovado no banco: os 19 published sem imagem estavam assim
       // (invisíveis para o filtro .is("image_url", null) antigo).
-      const { data: articles, error: articlesErr } = await adminClient
-        .from("news_articles")
-        .select("id, title, source_name, source_url, canonical_url")
-        .or("image_url.is.null,image_url.eq.")
-        .order("published_at", { ascending: false })
-        .limit(300)
+      // FOOD SPORT F3.1: com hubFilter, o select já veio filtrado por
+      // editorial_hub acima (articlesQuery).
+      const { data: articles, error: articlesErr } = hubFilter
+        ? await articlesQuery
+        : await adminClient
+            .from("news_articles")
+            .select("id, title, source_name, source_url, canonical_url")
+            .or("image_url.is.null,image_url.eq.")
+            .order("published_at", { ascending: false })
+            .limit(300)
 
       if (articlesErr) {
         return new Response(

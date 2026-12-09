@@ -120,8 +120,20 @@ export function extractSocialImageFromHtml(
     html.match(
       /<meta\b[^>]*content=["']([^"']+)["'][^>]*name=["']twitter:image(?::src)?["']/i,
     )
-  if (!ogMatch) return null
-  const raw = ogMatch[1].trim().replace(/&amp;/g, "&")
+  // FOOD SPORT F3.1: fallback WordPress — fontes cujas páginas não emitem
+  // og:image/twitter:image (caso CFN) publicam a imagem ilustrativa oficial
+  // como a primeira <img> em /wp-content/uploads/. Metadado padrão da própria
+  // página publicada pela fonte, não scraping de conteúdo. Sem fallback
+  // válido, devolve null (artigo gravado sem imagem, como hoje).
+  const raw = (
+    ogMatch
+      ? ogMatch[1]
+      : (html.match(
+          /<img\b[^>]*src=["']([^"']*\/wp-content\/uploads\/[^"']+\.(?:jpe?g|png|webp|gif))["']/i,
+        )?.[1] ?? "")
+  )
+    .trim()
+    .replace(/&amp;/g, "&")
   if (!raw || /^(data|blob|javascript):/i.test(raw)) return null
   if (!/^https?:\/\//i.test(raw)) {
     try {
