@@ -253,7 +253,7 @@ export default function AdminDashboard() {
       </div>
 
       <Tabs defaultValue={initialTab} className="w-full space-y-6">
-        <TabsList className="bg-secondary/60 p-1 rounded-xl grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 h-auto w-full gap-1">
+        <TabsList className="bg-secondary/60 p-1 rounded-xl grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-9 h-auto w-full gap-1">
           <TabsTrigger
             value="metrics"
             className="gap-1.5 text-xs font-semibold py-2 px-2 h-auto justify-center"
@@ -316,6 +316,13 @@ export default function AdminDashboard() {
           >
             <Newspaper className="w-4 h-4 text-primary shrink-0" />
             <span className="truncate">Arena Go</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="food-editorial"
+            className="gap-1.5 text-xs font-semibold py-2 px-2 h-auto justify-center text-orange-600 bg-orange-500/5 border border-orange-500/20 data-[state=active]:bg-orange-500/20"
+          >
+            <Newspaper className="w-4 h-4 text-orange-600 shrink-0" />
+            <span className="truncate">FOOD SPORT</span>
           </TabsTrigger>
         </TabsList>
 
@@ -815,6 +822,14 @@ export default function AdminDashboard() {
         {/* Tab 8: Gestão Editorial Arena Go (Etapa 3.5-A) */}
         <TabsContent value="arena" className="space-y-4 animate-fade-in">
           <AdminArenaManager />
+        </TabsContent>
+
+        {/* Tab 9: Moderação Editorial FOOD SPORT (F3) */}
+        <TabsContent
+          value="food-editorial"
+          className="space-y-4 animate-fade-in"
+        >
+          <FoodEditorialAdminSection />
         </TabsContent>
 
         {/* Tab 3: Usuários Registrados */}

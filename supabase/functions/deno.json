@@ -1,5 +1,6 @@
 {
   "_versions": {
+    "create-live": 19,
     "send-push": 71,
     "get-live-status": 19,
     "media-proxy": 7,
@@ -7,10 +8,9 @@
     "create-unlock-payment": 14,
     "send-mass-email": 14,
     "end-live": 17,
-    "ingest-news": 36,
+    "ingest-news": 37,
     "import-lote2-assets": 3,
     "mercadopago-webhook": 15,
-    "seed-arena-images": 4,
-    "create-live": 19
+    "seed-arena-images": 4
   }
 }

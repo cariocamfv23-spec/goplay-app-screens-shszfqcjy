@@ -372,4 +372,18 @@
 //     frontend src/services/opportunities-intelligence.ts (wrappers
 //     tipados, formatter-proof). Nenhuma tela alterada — frontend C4 vem
 //     na parte 2.
-export const APP_VERSION: string = "v0.0.1535"
+// v0.0.1544 — FOOD SPORT F3 — fechamento (parte 2):
+// (1) aba "FOOD SPORT" montada no AdminDashboard (TabsTrigger orange +
+//     TabsContent com FoodEditorialAdminSection — aprovar/publicar, rejeitar,
+//     arquivar, editar título/resumo editorial), separada da Arena Go;
+// (2) ingestão editorial disparada manualmente: causa raiz de ZERO linhas
+//     food_sport era classifySportAndCategory SEM retorno de fallback —
+//     texto sem palavra-chave esportiva (todo o feed de saúde/OMS) retornava
+//     undefined e a fonte inteira abortava ("Cannot read properties of
+//     undefined (reading 'category')"). Fallback adicionado (sport=Outros,
+//     category=Geral) e deploy da edge; Agência Brasil — Saúde e OMS agora
+//     ingerem (rascunhos inseridos); publicação no hub food_sport continua
+//     condicionada a food_relevance='principal' do classificador.
+// Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
+// use-store-cart-ui.ts (arquivo protegido, preventAI).
+export const APP_VERSION: string = "v0.0.1544"

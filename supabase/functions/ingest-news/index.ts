@@ -24,8 +24,8 @@ interface SourceCatMeta {
 }
 
 interface SportCategoryClassification {
-  sport: ValidSport
-  category: ValidCategory
+  sport: ValidSport | "Outros"
+  category: ValidCategory | "Geral"
   isRegional: boolean
   regionalScope: string | null
 }
@@ -628,6 +628,17 @@ function classifySportAndCategory(
       isRegional,
       regionalScope,
     }
+  }
+
+  // Fallback F3: texto sem nenhuma palavra-chave esportiva (ex.: feeds de
+  // nutrição/saúde). Antes a função retornava undefined e a fonte INTEIRA
+  // morria com "Cannot read properties of undefined (reading 'category')"
+  // — era o motivo de Agência Brasil — Saúde e OMS nunca ingerirem.
+  return {
+    sport: "Outros",
+    category: "Geral",
+    isRegional,
+    regionalScope,
   }
 }
 

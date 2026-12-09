@@ -256,7 +256,12 @@ const CORE_FOOD_TERMS = [
 ]
 
 // Evidência de modalidade NO PRÓPRIO TEXTO — nunca inferida da fonte
-const SPORT_EVIDENCE: { sport: string terms: string[] }[] = [
+interface FoodSportEvidence {
+  sport: string
+  terms: string[]
+}
+
+const SPORT_EVIDENCE: FoodSportEvidence[] = [
   {
     sport: "Corrida",
     terms: ["corrida", "corredor", "maratona", "meia maratona", "running"],
