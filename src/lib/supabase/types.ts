@@ -3063,6 +3063,187 @@ export type Database = {
         }
         Relationships: []
       }
+      food_post_comments: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          is_deleted: boolean
+          parent_id: string | null
+          post_id: string
+          status: Database["public"]["Enums"]["food_moderation_status"]
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          is_deleted?: boolean
+          parent_id?: string | null
+          post_id: string
+          status?: Database["public"]["Enums"]["food_moderation_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          is_deleted?: boolean
+          parent_id?: string | null
+          post_id?: string
+          status?: Database["public"]["Enums"]["food_moderation_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [{
+          foreignKeyName: "food_post_comments_parent_id_fkey"
+          columns: ["parent_id"]
+          isOneToOne: false
+          referencedRelation: "food_post_comments"
+          referencedColumns: ["id"]
+        }, {
+          foreignKeyName: "food_post_comments_post_id_fkey"
+          columns: ["post_id"]
+          isOneToOne: false
+          referencedRelation: "food_posts"
+          referencedColumns: ["id"]
+        }, {
+          foreignKeyName: "food_post_comments_user_id_fkey"
+          columns: ["user_id"]
+          isOneToOne: false
+          referencedRelation: "profiles"
+          referencedColumns: ["id"]
+        }]
+      }
+      food_post_favorites: {
+        Row: {
+          created_at: string
+          id: string
+          post_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [{
+          foreignKeyName: "food_post_favorites_post_id_fkey"
+          columns: ["post_id"]
+          isOneToOne: false
+          referencedRelation: "food_posts"
+          referencedColumns: ["id"]
+        }, {
+          foreignKeyName: "food_post_favorites_user_id_fkey"
+          columns: ["user_id"]
+          isOneToOne: false
+          referencedRelation: "profiles"
+          referencedColumns: ["id"]
+        }]
+      }
+      food_post_reactions: {
+        Row: {
+          created_at: string
+          id: string
+          post_id: string
+          reaction_type: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          post_id: string
+          reaction_type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          post_id?: string
+          reaction_type?: string
+          user_id?: string
+        }
+        Relationships: [{
+          foreignKeyName: "food_post_reactions_post_id_fkey"
+          columns: ["post_id"]
+          isOneToOne: false
+          referencedRelation: "food_posts"
+          referencedColumns: ["id"]
+        }, {
+          foreignKeyName: "food_post_reactions_user_id_fkey"
+          columns: ["user_id"]
+          isOneToOne: false
+          referencedRelation: "profiles"
+          referencedColumns: ["id"]
+        }]
+      }
+      food_posts: {
+        Row: {
+          author_id: string
+          category: string | null
+          content: string
+          content_type: Database["public"]["Enums"]["food_content_type"]
+          created_at: string
+          id: string
+          is_deleted: boolean
+          media_urls: string[]
+          source_type: string | null
+          source_url: string | null
+          sport: string | null
+          status: Database["public"]["Enums"]["food_moderation_status"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          category?: string | null
+          content?: string
+          content_type?: Database["public"]["Enums"]["food_content_type"]
+          created_at?: string
+          id?: string
+          is_deleted?: boolean
+          media_urls?: string[]
+          source_type?: string | null
+          source_url?: string | null
+          sport?: string | null
+          status?: Database["public"]["Enums"]["food_moderation_status"]
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          category?: string | null
+          content?: string
+          content_type?: Database["public"]["Enums"]["food_content_type"]
+          created_at?: string
+          id?: string
+          is_deleted?: boolean
+          media_urls?: string[]
+          source_type?: string | null
+          source_url?: string | null
+          sport?: string | null
+          status?: Database["public"]["Enums"]["food_moderation_status"]
+          updated_at?: string
+        }
+        Relationships: [{
+          foreignKeyName: "food_posts_author_id_fkey"
+          columns: ["author_id"]
+          isOneToOne: false
+          referencedRelation: "profiles"
+          referencedColumns: ["id"]
+        }]
+      }
       store_cart_items: {
         Row: {
           created_at: string
@@ -4142,6 +4323,74 @@ export type Database = {
         }
         Returns: Json
       }
+      food_comment_create: {
+        // formatter-proof: bloco mantido multilinha
+        Args: {
+          p_content: string
+          p_parent_id?: string
+          p_post_id: string
+        }
+        Returns: undefined
+      }
+      food_comment_delete: {
+        Args: { p_comment_id: string }
+        Returns: boolean
+      }
+      food_favorite_add: {
+        Args: { p_post_id: string }
+        Returns: boolean
+      }
+      food_favorite_remove: {
+        Args: { p_post_id: string }
+        Returns: boolean
+      }
+      food_post_archive: {
+        Args: { p_post_id: string }
+        Returns: boolean
+      }
+      food_post_create: {
+        // formatter-proof: bloco mantido multilinha
+        Args: {
+          p_category?: string
+          p_content: string
+          p_content_type?: Database["public"]["Enums"]["food_content_type"]
+          p_media_urls?: string[]
+          p_sport?: string
+          p_source_type?: string
+          p_source_url?: string
+        }
+        Returns: string
+      }
+      food_post_delete: {
+        Args: { p_post_id: string }
+        Returns: boolean
+      }
+      food_post_react: {
+        // formatter-proof: bloco mantido multilinha
+        Args: {
+          p_post_id: string
+          p_reaction_type: string
+        }
+        Returns: undefined
+      }
+      food_post_unreact: {
+        Args: { p_post_id: string }
+        Returns: boolean
+      }
+      food_post_update: {
+        // formatter-proof: bloco mantido multilinha
+        Args: {
+          p_category?: string | null
+          p_content?: string
+          p_content_type?: Database["public"]["Enums"]["food_content_type"]
+          p_media_urls?: string[] | null
+          p_post_id: string
+          p_sport?: string | null
+          p_source_type?: string | null
+          p_source_url?: string | null
+        }
+        Returns: boolean
+      }
       is_current_user_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -4415,6 +4664,8 @@ export type Database = {
       }
     }
     Enums: {
+      food_content_type: "texto" | "imagem" | "video" | "receita" | "noticia" | "estudo" | "experiencia"
+      food_moderation_status: "publicado" | "em_analise" | "rejeitado" | "removido" | "arquivado"
       account_type_enum: "athlete" | "club" | "coach"
       application_status: "rascunho" | "enviada" | "em_analise" | "aprovada" | "reprovada" | "cancelada" | "pre_selecionada" | "convocada" | "selecionada" | "nao_selecionada" | "encerrada"
       live_join_request_status: "pending" | "approved" | "rejected" | "cancelled"
@@ -4536,6 +4787,22 @@ CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
 export const Constants = {
   public: {
     Enums: {
+      food_content_type: [
+        "texto",
+        "imagem",
+        "video",
+        "receita",
+        "noticia",
+        "estudo",
+        "experiencia",
+      ],
+      food_moderation_status: [
+        "publicado",
+        "em_analise",
+        "rejeitado",
+        "removido",
+        "arquivado",
+      ],
       account_type_enum: ["athlete", "club", "coach"],
       application_status: [
         "rascunho",
