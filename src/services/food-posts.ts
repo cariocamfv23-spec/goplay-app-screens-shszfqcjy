@@ -104,13 +104,20 @@ function toView(row: FoodPostRow): FoodPostView {
   }
 }
 
-/** Página do feed real. O filtro de status reforça a RLS (nunca a contorna). */
-export async function fetchFoodPosts(options: {
+/** Opções do fetch do feed — interface nomeada multilinha (formatter-proof). */
+export interface FoodFeedFetchOptions {
   offset: number
   limit?: number
-}): Promise<FoodFeedPage> {
+  /** Categoria da UI (ex.: "Receita"). null/"Todos" não filtra. */
+  category?: string | null
+}
+
+/** Página do feed real. O filtro de status reforça a RLS (nunca a contorna). */
+export async function fetchFoodPosts(
+  options: FoodFeedFetchOptions,
+): Promise<FoodFeedPage> {
   const limit = options.limit || FOOD_PAGE_SIZE
-  const { data, error } = await supabase
+  let query = supabase
     .from("food_posts")
     .select(
       [
@@ -127,6 +134,18 @@ export async function fetchFoodPosts(options: {
     )
     .eq("status", "publicado")
     .eq("is_deleted", false)
+
+  const category =
+    options.category &&
+    options.category !== "Todos" &&
+    options.category !== "Todas"
+      ? options.category
+      : null
+  if (category) {
+    query = query.eq("category", category)
+  }
+
+  const { data, error } = await query
     .order("created_at", { ascending: false })
     .range(options.offset, options.offset + limit)
 
@@ -152,9 +171,15 @@ export interface FoodCreateInput {
  * food_post_create(p_content text, p_content_type text, p_sport text,
  *   p_category text, p_media_urls text[], p_source_url text, p_source_type text)
  * O autor é SEMPRE auth.uid() no servidor (RPC security definer). */
+export interface FoodMutationResult {
+  ok: boolean
+  id?: string
+  error?: string
+}
+
 export async function createFoodPost(
   input: FoodCreateInput,
-): Promise<{ ok: boolean id?: string error?: string }> {
+): Promise<FoodMutationResult> {
   const { data, error } = await supabase.rpc("food_post_create", {
     p_content: input.content,
     p_content_type: input.contentType,
@@ -165,7 +190,8 @@ export async function createFoodPost(
     p_source_type: null,
   })
   if (error) return { ok: false, error: error.message }
-  const result = data as { ok: boolean error?: string id?: string }
+  // formatter-proof — o formatter re-achata blocos inline de tipos.
+  const result = data as FoodMutationResult
   if (!result || !result.ok) {
     return {
       ok: false,
@@ -178,12 +204,12 @@ export async function createFoodPost(
 /** Exclusão lógica via RPC da F1: food_post_delete(p_post_id uuid). */
 export async function deleteFoodPost(
   postId: string,
-): Promise<{ ok: boolean error?: string }> {
+): Promise<FoodMutationResult> {
   const { data, error } = await supabase.rpc("food_post_delete", {
     p_post_id: postId,
   })
   if (error) return { ok: false, error: error.message }
-  const result = data as { ok: boolean error?: string }
+  const result = data as FoodMutationResult
   if (!result || !result.ok) {
     return { ok: false, error: (result && result.error) || "Falha ao excluir." }
   }
