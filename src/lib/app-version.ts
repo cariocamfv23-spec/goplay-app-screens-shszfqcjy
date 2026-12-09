@@ -346,4 +346,12 @@
 //     opportunity_auto_expire + sport_seeking_auto_expire — histórico
 //     preservado, não toca cancelado/encerrado/sem prazo, conexões aceitas
 //     permanecem. Menores seguem bloqueados no interest_send.
-export const APP_VERSION: string = "v0.0.1527"
+// v0.0.1533 — C3 (Candidatura Inteligente) FECHADA no frontend: detalhe da
+//     oportunidade com query nas colunas reais (status='publicada', sem
+//     verification_state em sport_opportunities), ApplicationModal renderizado
+//     e ligado via applicationService (RPCs application_submit / application_cancel
+//     — duplicata amigável ALREADY_APPLIED, nunca erro cru), CTA "Entrar para se
+//     candidatar" para não logados, rota /oportunidades/candidaturas registrada,
+//     card Minhas Candidaturas na Central e ReceivedApplicationsPanel na aba
+//     Candidaturas do painel do organizador (organizer_profiles.profile_id).
+export const APP_VERSION: string = "v0.0.1533"
