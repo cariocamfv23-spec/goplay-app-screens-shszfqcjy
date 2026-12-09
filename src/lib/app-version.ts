@@ -354,4 +354,22 @@
 //     candidatar" para não logados, rota /oportunidades/candidaturas registrada,
 //     card Minhas Candidaturas na Central e ReceivedApplicationsPanel na aba
 //     Candidaturas do painel do organizador (organizer_profiles.profile_id).
-export const APP_VERSION: string = "v0.0.1533"
+// v0.0.1535 — C4 — PARTE 1 (BACKEND) — Inteligência da Central de
+//     Oportunidades no banco: migration 20261210000000 com (a)
+//     sport_opportunity_favorites (UNIQUE por usuário/oportunidade, RLS
+//     dono-only), (b) sport_alert_preferences (RLS dono-only), (c) RPC
+//     opportunities_for_you (recomendação com motivos legíveis, SEM
+//     percentuais — reutiliza os princípios do match_find), (d)
+//     opportunity_favorite_toggle / opportunity_favorites_list, (e)
+//     alert_preferences_get / alert_preferences_upsert, (f)
+//     alert_notify_new_opportunity (padrão opportunity_notify_once +
+//     UNIQUE anti-duplicata, nunca notifica o próprio organizador), (g)
+//     opportunity_track_event → analytics_events ('opportunity_view',
+//     'opportunity_click', 'recommendation_shown' — recomendação exibida
+//     NUNCA conta como candidatura/conversão) e (h)
+//     admin_opportunity_dashboard (admin-only, indicadores REAIS —
+//     eventos de interação separados das métricas de negócio). Serviço
+//     frontend src/services/opportunities-intelligence.ts (wrappers
+//     tipados, formatter-proof). Nenhuma tela alterada — frontend C4 vem
+//     na parte 2.
+export const APP_VERSION: string = "v0.0.1535"
