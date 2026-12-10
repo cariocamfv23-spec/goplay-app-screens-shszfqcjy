@@ -1,12 +1,14 @@
-// GOPLAY FOOD SPORT — F2: feed real conectado ao Supabase (tabela food_posts).
-// Substitui o feed de demonstração (mockData.ts, preservado só como referência
-// de desenvolvimento) por dados reais. Nenhum contador fictício: reações,
-// comentários e favoritos ficam desabilitados ("em preparação") até a F4.
-// Identidade visual aprovada (cores, cards, espaçamentos) preservada.
+// GOPLAY FOOD SPORT — F4: feed real + interações reais entre usuários.
+// F2: feed real conectado ao Supabase (tabela food_posts) substituiu o
+// mockData.ts (preservado só como referência de desenvolvimento).
+// F4: contadores REAIS via RPC food_post_stats (reativo/comentários/favorito),
+// salvos, compartilhamento com deep-link /food-sport?post=<id>.
+// Nenhum contador fictício. Identidade visual aprovada preservada.
 // Convenções: interfaces nomeadas multilinha — formatter-proof (0.0.1349).
 // F3: área editorial real (notícias de nutrição) em components/food-sport/.
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import { useAuth } from "@/hooks/use-auth"
 import { toast } from "sonner"
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
@@ -20,6 +22,7 @@ import {
   Sparkles,
   Loader2,
   RefreshCw,
+  Bookmark,
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { FoodHighlights } from "@/components/food-sport/FoodHighlights"
@@ -46,6 +49,11 @@ import {
   validateFoodMedia,
   type FoodPostView,
 } from "@/services/food-posts"
+import {
+  fetchFoodPostStats,
+  type FoodPostStatsEntry,
+} from "@/services/food-interactions"
+import { FoodSavedSheet } from "@/components/food-sport/FoodSavedSheet"
 
 /** "Receita" é a única categoria da interface que casa com um valor real do
  * enum food_content_type (texto,imagem,video,receita,noticia,estudo,
@@ -64,6 +72,10 @@ export default function FoodSport() {
   const [error, setError] = useState<string | null>(null)
   const [hasMore, setHasMore] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
+  const [stats, setStats] = useState<Record<string, FoodPostStatsEntry>>({})
+  const [savedOpen, setSavedOpen] = useState(false)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const deepLinkPostId = searchParams.get("post")
 
   // ---- publicação (inline) ----
   const [newPostContent, setNewPostContent] = useState("")
@@ -91,6 +103,20 @@ export default function FoodSport() {
         setPosts((prev) => (append ? [...prev, ...page.posts] : page.posts))
         setHasMore(page.hasMore)
         if (!append && page.posts.length === 0) setPosts([])
+        // F4: contadores reais da página carregada (RPC food_post_stats).
+        const ids = page.posts.map((p) => p.id)
+        if (ids.length > 0) {
+          const statsResult = await fetchFoodPostStats(ids)
+          if (statsResult.ok && statsResult.stats) {
+            setStats((prev) => {
+              const next = { ...prev }
+              for (const entry of statsResult.stats || []) {
+                next[entry.post_id] = entry
+              }
+              return next
+            })
+          }
+        }
       } catch (err) {
         const message =
           err instanceof Error ? err.message : "Falha ao carregar o feed."
@@ -108,7 +134,28 @@ export default function FoodSport() {
     void loadFeed(activeCategory, 0, false)
   }, [loadFeed, activeCategory, reloadKey])
 
+  // F4: deep-link /food-sport?post=<id> — aberto via compartilhamento.
+  // Quando o post do link aparece no feed (só publicado é carregado), abre
+  // o painel de comentários nele e limpa o parâmetro da URL.
+  const [openedDeepLink, setOpenedDeepLink] = useState<string | null>(null)
+  useEffect(() => {
+    if (!deepLinkPostId) return
+    const target = posts.find((p) => p.id === deepLinkPostId)
+    if (target && openedDeepLink !== deepLinkPostId) {
+      setOpenedDeepLink(deepLinkPostId)
+      setSearchParams({}, { replace: true })
+      toast.success("Publicação encontrada no feed.")
+    }
+  }, [deepLinkPostId, posts, openedDeepLink, setSearchParams])
+
   const handleRetry = () => setReloadKey((k) => k + 1)
+
+  const handleStatsChange = useCallback(
+    (postId: string, entry: FoodPostStatsEntry) => {
+      setStats((prev) => ({ ...prev, [postId]: entry }))
+    },
+    [],
+  )
 
   const handleLoadMore = () => {
     if (loadingMore || !hasMore) return
@@ -227,16 +274,27 @@ export default function FoodSport() {
               </Badge>
             </div>
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 text-muted-foreground hover:text-orange-500"
-            onClick={handleRetry}
-            disabled={loading}
-            aria-label="Recarregar feed"
-          >
-            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-muted-foreground hover:text-orange-500"
+              onClick={() => setSavedOpen(true)}
+              aria-label="Publicações salvas"
+            >
+              <Bookmark className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-muted-foreground hover:text-orange-500"
+              onClick={handleRetry}
+              disabled={loading}
+              aria-label="Recarregar feed"
+            >
+              <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+            </Button>
+          </div>
         </div>
 
         {/* Categories Scroll — mesmas categorias aprovadas da interface */}
@@ -492,7 +550,13 @@ export default function FoodSport() {
           )}
 
           {posts.map((post) => (
-            <FoodPostCard key={post.id} post={post} onDeleted={handleRetry} />
+            <FoodPostCard
+              key={post.id}
+              post={post}
+              onDeleted={handleRetry}
+              stats={stats[post.id]}
+              onStatsChange={handleStatsChange}
+            />
           ))}
 
           {!loading && !error && hasMore && (
@@ -530,6 +594,13 @@ export default function FoodSport() {
 
       {/* Floating Action Button */}
       <CreateFoodPostFab onPosted={handleRetry} canPublish={canPublish} />
+
+      {/* F4: Salvos — posts favoritados pelo usuário */}
+      <FoodSavedSheet
+        open={savedOpen}
+        onOpenChange={setSavedOpen}
+        onChanged={handleRetry}
+      />
     </div>
   )
 }

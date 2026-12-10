@@ -4192,7 +4192,11 @@ export type Database = {
       }
       food_comment_create: {
         // formatter-proof
-        Args: { p_content: string p_parent_id?: string p_post_id: string }
+        Args: {
+          p_content: string
+          p_parent_id?: string | null
+          p_post_id: string
+        }
         Returns: Json
       }
       food_comment_delete: {
@@ -4200,8 +4204,41 @@ export type Database = {
         Args: { p_comment_id: string }
         Returns: Json
       }
+      food_comment_update: {
+        // formatter-proof
+        Args: {
+          p_comment_id: string
+          p_content: string
+        }
+        Returns: Json
+      }
+      food_notify_once: {
+        // formatter-proof
+        Args: {
+          p_user_id: string
+          p_actor_id: string
+          p_type: string
+          p_title: string
+          p_message: string
+          p_link: string
+          p_source_id: string
+          p_reason: string
+        }
+        Returns: Json
+      }
+      food_post_stats: {
+        // formatter-proof
+        Args: {
+          p_post_ids: string[] | null
+        }
+        Returns: Json
+      }
       food_editorial_admin_list: {
-        Args: { p_limit?: number p_offset?: number p_status?: string }
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_status?: string
+        }
         Returns: {
           author: string
           content: string
@@ -4281,7 +4318,10 @@ export type Database = {
       }
       food_post_react: {
         // formatter-proof
-        Args: { p_post_id: string p_reaction_type: string }
+        Args: {
+          p_post_id: string
+          p_reaction_type: string
+        }
         Returns: Json
       }
       food_post_unreact: {
@@ -4672,8 +4712,16 @@ export type Database = {
         }
         Returns: Json
       }
-      request_pro_contact: { Args: { p_athlete_id: string } Returns: Json }
-      request_pro_unlock: { Args: { p_athlete_id: string } Returns: Json }
+      request_pro_contact: {
+        // formatter-proof
+        Args: { p_athlete_id: string }
+        Returns: Json
+      }
+      request_pro_unlock: {
+        // formatter-proof
+        Args: { p_athlete_id: string }
+        Returns: Json
+      }
       run_birthday_art_security_tests_readonly: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -4715,7 +4763,11 @@ export type Database = {
         }
         Returns: Json
       }
-      team_seeking_submit: { Args: { p_payload: Json } Returns: Json }
+      team_seeking_submit: {
+        // formatter-proof
+        Args: { p_payload: Json }
+        Returns: Json
+      }
       test_run_marketplace_concurrency: {
         Args: Record<PropertyKey, never>
         Returns: Json
