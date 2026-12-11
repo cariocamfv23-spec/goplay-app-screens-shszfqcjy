@@ -4372,7 +4372,12 @@ export type Database = {
           total_published_articles: number
         }[]
       }
-      get_athlete_pro_details: { Args: { p_athlete_id: string } Returns: Json }
+      get_athlete_pro_details: {
+        Args: {
+          p_athlete_id: string
+        } // formatter-proof
+        Returns: Json
+      }
       get_audience_count: {
         Args: {
           p_audience: string
@@ -4418,7 +4423,9 @@ export type Database = {
         Returns: number
       }
       get_public_athlete_stats: {
-        Args: { p_athlete_id: string }
+        Args: {
+          p_athlete_id: string
+        } // formatter-proof
         Returns: {
           created_at: string
           draws: number

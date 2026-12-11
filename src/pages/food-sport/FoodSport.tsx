@@ -54,6 +54,7 @@ import {
   type FoodPostStatsEntry,
 } from "@/services/food-interactions"
 import { FoodSavedSheet } from "@/components/food-sport/FoodSavedSheet"
+import { FoodTribesSection } from "@/components/food-sport/FoodTribesSection"
 
 /** "Receita" é a única categoria da interface que casa com um valor real do
  * enum food_content_type (texto,imagem,video,receita,noticia,estudo,
@@ -331,6 +332,15 @@ export default function FoodSport() {
           {/* F3: área editorial real — só conteúdo publicado pelo hub food_sport.
               Separada do feed da comunidade, sempre visível em "Todos". */}
           {activeCategory === "Todos" && <FoodEditorialSection />}
+
+          {/* F5: tribos da comunidade — 9 tribos temáticas com contagens reais
+              do banco; bloco adicional, feed e editorial preservados. A
+              modalidade ativa do catálogo tem prioridade sobre a categoria. */}
+          {activeCategory === "Todos" && (
+            <FoodTribesSection
+              sport={newPostSport === "none" ? null : newPostSport}
+            />
+          )}
 
           {/* Create Post Inline */}
           <Card className="border-none shadow-sm rounded-2xl bg-card overflow-hidden">

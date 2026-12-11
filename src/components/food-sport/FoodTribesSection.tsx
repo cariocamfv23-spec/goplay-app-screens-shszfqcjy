@@ -290,13 +290,6 @@ export function FoodTribesSection({ sport }: FoodTribesSectionProps) {
             </p>
           </div>
         )}
-
-      {total_undefined_guard()}
     </section>
   )
-}
-
-/** Evita variável não usada em builds estritos (total calculado por card). */
-function total_undefined_guard(): null {
-  return null
 }

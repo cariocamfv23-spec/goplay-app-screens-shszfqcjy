@@ -384,6 +384,14 @@
 //     category=Geral) e deploy da edge; Agência Brasil — Saúde e OMS agora
 //     ingerem (rascunhos inseridos); publicação no hub food_sport continua
 //     condicionada a food_relevance='principal' do classificador.
+// v0.0.1553 — FOOD SPORT F5 — fechamento (tribos): fix do TS1005 em
+//     src/lib/supabase/types.ts:4375 (bloco de função formatter re-achatado,
+//     reescrito formatter-proof multilinha), resíduo total_undefined_guard
+//     removido de FoodTribesSection.tsx, novo FoodTribeDetailPanel.tsx
+//     (detalhe da tribo com posts F2 + editorial F3, contagens reais,
+//     filtro de modalidade do catálogo oficial — modalidade ativa tem
+//     prioridade sobre a categoria da tribo, compartilhamento padrão F4),
+//     e FoodTribesSection montado na página FoodSport. F1–F4 preservadas.
 // Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
 // use-store-cart-ui.ts (arquivo protegido, preventAI).
-export const APP_VERSION: string = "v0.0.1544"
+export const APP_VERSION: string = "v0.0.1553"
