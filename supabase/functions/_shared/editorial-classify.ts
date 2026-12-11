@@ -356,7 +356,13 @@ const CONTENT_TYPE_HINTS: ContentTypeHint[] = [
   },
   { pattern: /\b(record|recorde|marca hist[óo]rica)\b/i, type: "Recorde" },
   {
-    pattern: /\b(escalacao|escala[çc][ãa]o|convo[çc][ãa]o|relacionados)\b/i,
+    // F7: 'convocação' sozinha gerava falso positivo em textos NÃO esportivos
+    // (ex.: CFN 'convocando' nutricionistas / 'convocar a sociedade' para um
+    // tema de saúde). Exige pista REAL de escalação/convocação de equipe:
+    // 'convocação da seleção', 'lista de relacionados', 'escalação do time' —
+    // ou 'convocados' (plural, time convocado de fato).
+    pattern:
+      /\b(escalacao|escala[çc][ãa]o|relacionados|convo[çc][ãa]o\s+(d[ao]s?\s+)?(sele[çc][ãa]o|equipe|time|clube)|convocados)\b/i,
     type: "Escalação/Convocação",
   },
   {
