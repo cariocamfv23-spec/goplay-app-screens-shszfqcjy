@@ -5,12 +5,14 @@
 // Convenções: interfaces nomeadas multilinha — formatter-proof (0.0.1349).
 
 import { useState } from "react"
-import { ExternalLink, Newspaper, CalendarDays, User } from "lucide-react"
+import { ExternalLink, Newspaper, CalendarDays, User, Flag } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { NewsArticleImage } from "@/components/arena/NewsArticleImage"
 import type { FoodEditorialItem } from "@/services/food-editorial"
+import { useAuth } from "@/hooks/use-auth"
+import { FoodReportSheet } from "./FoodReportSheet"
 
 interface FoodEditorialCardProps {
   item: FoodEditorialItem
@@ -30,7 +32,9 @@ function formatarData(iso: string | null): string | null {
 }
 
 export function FoodEditorialCard({ item }: FoodEditorialCardProps) {
+  const { user } = useAuth()
   const [expanded, setExpanded] = useState(false)
+  const [reportOpen, setReportOpen] = useState(false)
   const data = formatarData(item.published_at)
   const categorias = item.food_categories ?? []
   const resumo = item.summary ?? ""
@@ -134,25 +138,47 @@ export function FoodEditorialCard({ item }: FoodEditorialCardProps) {
             )}
           </div>
 
-          {item.source_url && (
-            <Button
-              asChild
-              variant="outline"
-              size="sm"
-              className="rounded-full text-xs border-orange-500/30 text-orange-600 hover:bg-orange-500/10 hover:text-orange-700"
-            >
-              <a
-                href={item.source_url}
-                target="_blank"
-                rel="noopener noreferrer"
+          <div className="flex flex-wrap items-center gap-2">
+            {item.source_url && (
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="rounded-full text-xs border-orange-500/30 text-orange-600 hover:bg-orange-500/10 hover:text-orange-700"
               >
-                <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
-                Ver fonte original
-              </a>
-            </Button>
-          )}
+                <a
+                  href={item.source_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
+                  Ver fonte original
+                </a>
+              </Button>
+            )}
+
+            {user && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="rounded-full text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                onClick={() => setReportOpen(true)}
+                aria-label="Denunciar conteúdo editorial"
+              >
+                <Flag className="w-3.5 h-3.5 mr-1.5" />
+                Denunciar
+              </Button>
+            )}
+          </div>
         </div>
       </CardContent>
+
+      <FoodReportSheet
+        open={reportOpen}
+        onOpenChange={setReportOpen}
+        contentId={item.id}
+        contentType="editorial"
+      />
     </Card>
   )
 }
