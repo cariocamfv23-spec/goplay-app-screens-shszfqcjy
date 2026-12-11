@@ -87,10 +87,16 @@ interface FoodReportCreateArgs {
   description?: string
 }
 
+// formatter-proof: retorno nomeado multilinha (inline re-achatado gera TS1005)
+export interface FoodReportResult {
+  ok: boolean
+  error?: string
+}
+
 /** Cria uma denúncia (usuário autenticado). Anti-duplicidade tratado no banco. */
 export async function createFoodReport(
   args: FoodReportCreateArgs,
-): Promise<{ ok: boolean error?: string }> {
+): Promise<FoodReportResult> {
   const { data, error } = await supabase.rpc("food_report_create", {
     p_content_id: args.contentId,
     p_content_type: args.contentType,
@@ -155,18 +161,21 @@ function toAdminRow(raw: FoodReportAdminListEntry): FoodReportAdminRow {
       raw.action === "remover" ||
       raw.action === "descartar" ||
       raw.action === "restaurar"
-        ? raw.action
+        ? raw.action as FoodModerationAction
         : null,
     justification: raw.justification,
   }
 }
 
-/** Lista de denúncias para o painel admin (RPC SECURITY DEFINER). */
-export async function listFoodReportsAdmin(): Promise<{
+// formatter-proof: retorno nomeado multilinha (inline re-achatado gera TS1005)
+export interface FoodReportAdminListResult {
   ok: boolean
   reports: FoodReportAdminRow[]
   error?: string
-}> {
+}
+
+/** Lista de denúncias para o painel admin (RPC SECURITY DEFINER). */
+export async function listFoodReportsAdmin(): Promise<FoodReportAdminListResult> {
   const { data, error } = await supabase.rpc("food_reports_admin_list")
   if (error) {
     return {
@@ -184,7 +193,7 @@ export async function decideFoodReport(
   reportId: string,
   action: FoodModerationAction,
   justification: string,
-): Promise<{ ok: boolean error?: string }> {
+): Promise<FoodReportResult> {
   const { data, error } = await supabase.rpc("food_report_decide", {
     p_report_id: reportId,
     p_action: action,
@@ -200,15 +209,18 @@ export async function decideFoodReport(
   return { ok: true }
 }
 
+// formatter-proof: retorno nomeado multilinha (inline re-achatado gera TS1005)
+export interface FoodReportContentResult {
+  ok: boolean
+  content?: FoodReportContentDetail
+  error?: string
+}
+
 /** Detalhe do conteúdo denunciado (somente admin, via RPC). */
 export async function fetchFoodReportContent(
   contentId: string,
   contentType: FoodReportContentType,
-): Promise<{
-  ok: boolean
-  content?: FoodReportContentDetail
-  error?: string
-}> {
+): Promise<FoodReportContentResult> {
   const { data, error } = await supabase.rpc("food_report_content", {
     p_content_id: contentId,
     p_content_type: contentType,

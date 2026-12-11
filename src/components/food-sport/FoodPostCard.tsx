@@ -44,6 +44,7 @@ import {
   foodTimeLabel,
   type FoodPostView,
 } from "@/services/food-posts"
+import { FoodReportSheet } from "./FoodReportSheet"
 import {
   FOOD_REACTIONS,
   foodReactionEmoji,
@@ -82,6 +83,7 @@ export function FoodPostCard({
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [commentsOpen, setCommentsOpen] = useState(false)
+  const [reportOpen, setReportOpen] = useState(false)
   const [pendingReaction, setPendingReaction] = useState(false)
   const [pendingFavorite, setPendingFavorite] = useState(false)
   const [sharing, setSharing] = useState(false)
@@ -304,6 +306,14 @@ export function FoodPostCard({
                 >
                   Compartilhar / Copiar link
                 </DropdownMenuItem>
+                {!isOwnPost && (
+                  <DropdownMenuItem
+                    className="text-destructive focus:text-destructive"
+                    onSelect={() => setReportOpen(true)}
+                  >
+                    Denunciar
+                  </DropdownMenuItem>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
@@ -506,6 +516,13 @@ export function FoodPostCard({
         onOpenChange={setCommentsOpen}
         postId={post.id}
         onCountChange={handleCountChange}
+      />
+
+      <FoodReportSheet
+        open={reportOpen}
+        onOpenChange={setReportOpen}
+        contentId={post.id}
+        contentType="post"
       />
 
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>

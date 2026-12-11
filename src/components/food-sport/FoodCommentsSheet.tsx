@@ -17,11 +17,20 @@ import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
-import { Loader2, Send, Pencil, Trash2, X, MessageCircle } from "lucide-react"
+import {
+  Loader2,
+  Send,
+  Pencil,
+  Trash2,
+  X,
+  MessageCircle,
+  Flag,
+} from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/hooks/use-auth"
 import { foodTimeLabel } from "@/services/food-posts"
+import { FoodReportSheet } from "./FoodReportSheet"
 import {
   createFoodComment,
   deleteFoodComment,
@@ -56,6 +65,7 @@ export function FoodCommentsSheet({
   const [editText, setEditText] = useState("")
   const [savingEdit, setSavingEdit] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [reportTarget, setReportTarget] = useState<string | null>(null)
   const listEndRef = useRef<HTMLDivElement>(null)
 
   const load = useCallback(async () => {
@@ -281,6 +291,20 @@ export function FoodCommentsSheet({
                         </p>
                       </div>
                     )}
+                    {!isOwn && (
+                      <div className="mt-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 px-2 text-[11px] text-muted-foreground hover:text-destructive rounded-full"
+                          onClick={() => setReportTarget(comment.id)}
+                          aria-label={`Denunciar comentário de ${comment.author.name}`}
+                        >
+                          <Flag className="h-3 w-3 mr-1" />
+                          Denunciar
+                        </Button>
+                      </div>
+                    )}
                     {isOwn && !isEditing && (
                       <div className="flex items-center gap-1 mt-1">
                         <Button
@@ -355,6 +379,15 @@ export function FoodCommentsSheet({
             </p>
           )}
         </div>
+
+        <FoodReportSheet
+          open={reportTarget !== null}
+          onOpenChange={(next) => {
+            if (!next) setReportTarget(null)
+          }}
+          contentId={reportTarget ?? ""}
+          contentType="comment"
+        />
       </SheetContent>
     </Sheet>
   )
