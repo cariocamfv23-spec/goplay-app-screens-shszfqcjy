@@ -4327,6 +4327,46 @@ export type Database = {
         } // formatter-proof
         Returns: Json
       }
+      food_report_content: {
+        Args: {
+          p_content_id: string
+          p_content_type: string
+        } // formatter-proof
+        Returns: Json
+      }
+      food_report_create: {
+        Args: {
+          p_content_id: string
+          p_content_type: string
+          p_description?: string
+          p_reason: string
+        } // formatter-proof
+        Returns: Json
+      }
+      food_report_decide: {
+        Args: {
+          p_action: string
+          p_justification: string
+          p_report_id: string
+        } // formatter-proof
+        Returns: Json
+      }
+      food_reports_admin_list: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          action: string | null
+          content_id: string
+          content_type: string
+          created_at: string
+          description: string | null
+          id: string
+          justification: string | null
+          reason: string
+          reporter_name: string | null
+          resolved_at: string | null
+          status: string
+        }[]
+      }
       food_post_unreact: {
         Args: {
           p_post_id: string
