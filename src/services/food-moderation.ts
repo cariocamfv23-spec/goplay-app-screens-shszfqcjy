@@ -216,6 +216,76 @@ export interface FoodReportContentResult {
   error?: string
 }
 
+// formatter-proof: interface nomeada multilinha (inline re-achatado gera TS1005)
+export interface FoodModerationLogEntry {
+  id: string
+  action: FoodModerationAction
+  justification: string
+  created_at: string
+  admin_name: string | null
+}
+
+// formatter-proof: retorno nomeado multilinha (inline re-achatado gera TS1005)
+export interface FoodReportHistoryResult {
+  ok: boolean
+  entries: FoodModerationLogEntry[]
+  error?: string
+}
+
+/**
+ * Histórico de moderação de uma denúncia (append-only em food_moderation_log).
+ * Leitura direta por SELECT — policy admin de SELECT já permite; cada redecisão
+ * é uma nova linha (nunca UPDATE do log).
+ */
+export async function fetchFoodReportHistory(
+  reportId: string,
+): Promise<FoodReportHistoryResult> {
+  const { data, error } = await supabase
+    .from("food_moderation_log")
+    .select("id, action, justification, created_at, admin:admin_id(full_name)")
+    .eq("report_id", reportId)
+    .order("created_at", { ascending: false })
+  if (error) {
+    return {
+      ok: false,
+      entries: [],
+      error: "Não foi possível carregar o histórico.",
+    }
+  }
+  const entries: FoodModerationLogEntry[] = ((data ?? []) as unknown[]).map(
+    (raw) => {
+      const row = raw as {
+        id?: unknown
+        action?: unknown
+        justification?: unknown
+        created_at?: unknown
+        admin?: { full_name?: unknown } | null
+      }
+      const actions: FoodModerationAction[] = [
+        "aprovar",
+        "ocultar",
+        "remover",
+        "descartar",
+        "restaurar",
+      ]
+      const action = actions.find((a) => a === row.action)
+      return {
+        id: typeof row.id === "string" ? row.id : "",
+        action: action ?? "aprovar",
+        justification:
+          typeof row.justification === "string" ? row.justification : "",
+        created_at:
+          typeof row.created_at === "string"
+            ? row.created_at
+            : new Date(0).toISOString(),
+        admin_name:
+          typeof row.admin?.full_name === "string" ? row.admin.full_name : null,
+      }
+    },
+  )
+  return { ok: true, entries }
+}
+
 /** Detalhe do conteúdo denunciado (somente admin, via RPC). */
 export async function fetchFoodReportContent(
   contentId: string,

@@ -36,6 +36,7 @@ import {
   Gift,
   ShoppingBag,
   Newspaper,
+  Flag,
 } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { format } from "date-fns"
@@ -54,6 +55,7 @@ import { AdminReferralTestCenter } from "@/components/admin/AdminReferralTestCen
 import { AdminRewardsManager } from "@/components/admin/AdminRewardsManager"
 import AdminStoreManager from "@/components/admin/AdminStoreManager"
 import { AdminArenaManager } from "@/components/admin/AdminArenaManager"
+import { FoodReportsAdminSection } from "@/components/admin/FoodReportsAdminSection"
 import { useT } from "@/context/LanguageContext"
 import { toast } from "sonner"
 
@@ -323,6 +325,13 @@ export default function AdminDashboard() {
           >
             <Newspaper className="w-4 h-4 text-orange-600 shrink-0" />
             <span className="truncate">FOOD SPORT</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="food-reports"
+            className="gap-1.5 text-xs font-semibold py-2 px-2 h-auto justify-center text-violet-600 bg-violet-500/5 border border-violet-500/20 data-[state=active]:bg-violet-500/20"
+          >
+            <Flag className="w-4 h-4 text-violet-600 shrink-0" />
+            <span className="truncate">Denúncias Food Sport</span>
           </TabsTrigger>
         </TabsList>
 
@@ -830,6 +839,11 @@ export default function AdminDashboard() {
           className="space-y-4 animate-fade-in"
         >
           <FoodEditorialAdminSection />
+        </TabsContent>
+
+        {/* Tab 10: Denúncias FOOD SPORT (F6) */}
+        <TabsContent value="food-reports" className="space-y-4 animate-fade-in">
+          <FoodReportsAdminSection />
         </TabsContent>
 
         {/* Tab 3: Usuários Registrados */}

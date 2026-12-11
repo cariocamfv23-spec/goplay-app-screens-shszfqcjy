@@ -392,6 +392,15 @@
 //     filtro de modalidade do catálogo oficial — modalidade ativa tem
 //     prioridade sobre a categoria da tribo, compartilhamento padrão F4),
 //     e FoodTribesSection montado na página FoodSport. F1–F4 preservadas.
+// v0.0.1557 — FOOD SPORT F6 — fechamento final (denúncias no admin):
+//     novo FoodReportsAdminSection.tsx (lista via food_reports_admin_list,
+//     filtros tipo/motivo/status, conteúdo denunciado via food_report_content,
+//     decisões aprovar/ocultar/remover/descartar/restaurar via
+//     food_report_decide com justificativa obrigatória, histórico
+//     append-only em food_moderation_log), aba "Denúncias Food Sport"
+//     integrada ao AdminDashboard ao lado da aba FOOD SPORT, e migration
+//     suplementar 20261213140000: food_report_decide aceita redecisão sobre
+//     denúncia já decidida (reabrir/reverter), log continua append-only.
 // Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
 // use-store-cart-ui.ts (arquivo protegido, preventAI).
-export const APP_VERSION: string = "v0.0.1553"
+export const APP_VERSION: string = "v0.0.1557"
