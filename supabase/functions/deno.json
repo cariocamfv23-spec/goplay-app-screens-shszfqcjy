@@ -1,16 +1,16 @@
 {
   "_versions": {
-    "send-push": 71,
-    "send-mass-email": 14,
-    "media-proxy": 8,
+    "create-store-payment": 3,
+    "ingest-news": 41,
+    "create-unlock-payment": 14,
     "mercadopago-webhook": 15,
     "create-live": 19,
-    "create-store-payment": 3,
+    "send-mass-email": 14,
+    "send-push": 71,
+    "media-proxy": 8,
     "import-lote2-assets": 3,
-    "ingest-news": 40,
-    "seed-arena-images": 4,
     "get-live-status": 19,
-    "create-unlock-payment": 14,
+    "seed-arena-images": 4,
     "end-live": 17
   }
 }

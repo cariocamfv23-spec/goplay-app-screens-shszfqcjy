@@ -342,6 +342,42 @@ function cleanCanonicalUrl(rawUrl: string): string {
   }
 }
 
+// F7.1: variantes de barra final de uma canonical_url para o dedupe.
+// Preserva protocolo/domínio/caminho/parâmetros; adiciona/remove apenas a
+// barra final do caminho. Retorna 1 variante quando não há caminho além da
+// raiz (a raiz "/" não ganha variante sem barra) — evita falsos positivos
+// entre artigos diferentes.
+function canonicalUrlVariants(url: string): string[] {
+  const base = url.trim()
+  if (!base) return []
+  const without = base.endsWith("/") ? base.slice(0, -1) : base
+  const withSlash = base.endsWith("/") ? base : `${base}/`
+  const variants = [without, withSlash]
+  try {
+    const parsed = new URL(base)
+    if (parsed.pathname === "/" && base.endsWith("/")) {
+      return [base]
+    }
+  } catch {
+    // URL não parseável: mantém as duas variantes textuais (comportamento
+    // conservador do casamento textual anterior).
+  }
+  return Array.from(new Set(variants))
+}
+
+// F7.1: gravação determinística — canonical_url SEM barra final (mesma
+// normalização do cleanCanonicalUrl para o pathname). Não toca em nada além
+// da barra final.
+function stripTrailingSlash(url: string): string {
+  try {
+    const parsed = new URL(url.trim())
+    if (parsed.pathname === "/") return parsed.toString()
+    return url.trim().replace(/\/+$/, "")
+  } catch {
+    return url.trim()
+  }
+}
+
 async function computeDedupeHash(
   canonicalUrl: string,
   title: string,
@@ -1527,7 +1563,8 @@ Deno.serve(async (req: Request) => {
                 sport: classification.sport,
                 source_name: name,
                 source_url: item.link || null,
-                canonical_url: item.link || null,
+                // F7.1: mesma normalização de barra final da inserção nova.
+                canonical_url: item.link ? stripTrailingSlash(item.link) : null,
                 dedupe_hash: dedupeHash,
                 raw_guid: item.guid,
                 author: item.author || name,
@@ -2092,7 +2129,13 @@ Deno.serve(async (req: Request) => {
           }
 
           // Se tiver link canonical, checar também por canonical_url
+          // F7.1: a mesma matéria chega no feed com a URL com E sem a barra
+          // final (causa real dos 7 pares gêmeos CFN). Depois do casamento
+          // exato, testar as DUAS variantes da barra final — sem tocar em
+          // protocolo/domínio/caminho/parâmetros, sem falsos positivos entre
+          // artigos diferentes e sem alterar registros históricos.
           if (item.link) {
+            const variants = canonicalUrlVariants(item.link)
             const { data: existingByUrl } = await adminClient
               .from("news_articles")
               .select("id")
@@ -2103,6 +2146,18 @@ Deno.serve(async (req: Request) => {
               sourceResult.duplicates++
               totalItemsDuplicated++
               continue
+            }
+            if (variants.length > 1) {
+              const { data: existingByVariant } = await adminClient
+                .from("news_articles")
+                .select("id")
+                .in("canonical_url", variants)
+                .maybeSingle()
+              if (existingByVariant) {
+                sourceResult.duplicates++
+                totalItemsDuplicated++
+                continue
+              }
             }
           }
 
@@ -2172,7 +2227,9 @@ Deno.serve(async (req: Request) => {
             sport: classification.sport,
             source_name: source.name,
             source_url: item.link || null,
-            canonical_url: item.link || null,
+            // F7.1: grava a URL SEM barra final para que o dedupe das
+            // próximas rodadas case as variantes de forma determinística.
+            canonical_url: item.link ? stripTrailingSlash(item.link) : null,
             dedupe_hash: dedupeHash,
             raw_guid: item.guid,
             author: item.author || source.name,

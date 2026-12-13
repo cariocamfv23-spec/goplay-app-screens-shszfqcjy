@@ -401,6 +401,16 @@
 //     integrada ao AdminDashboard ao lado da aba FOOD SPORT, e migration
 //     suplementar 20261213140000: food_report_decide aceita redecisão sobre
 //     denúncia já decidida (reabrir/reverter), log continua append-only.
+// v0.0.1559 — FOOD SPORT F7.1 — execução editorial CFN (itens 1 e 2 da
+//     auditoria, sem exclusão): migration 20261215000000 publica Danone e
+//     Guia de Fiscalização (status published + content_type Notícia +
+//     food_relevance principal + hub food_sport + published_at), arquiva 16
+//     registros (9 fora de escopo + gêmeos + 2 duplicatas dos publicados)
+//     via status='archived' com justificativa e histórico em
+//     food_moderation_log (content_type='editorial', action aprovar/
+//     descartar, admin_id real), preserva CAPES/CONSEA como rascunho, NUNCA
+//     DELETE (7 pares intactos). Dedupe da edge ingest-news normaliza barra
+//     final (variantes com/sem "/" no casamento + gravação sem barra).
 // Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
 // use-store-cart-ui.ts (arquivo protegido, preventAI).
-export const APP_VERSION: string = "v0.0.1557"
+export const APP_VERSION: string = "v0.0.1559"
