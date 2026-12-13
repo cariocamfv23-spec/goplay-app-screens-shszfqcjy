@@ -413,4 +413,12 @@
 //     final (variantes com/sem "/" no casamento + gravação sem barra).
 // Bloqueio conhecido (autorizado pela dona): TS1005 na linha 14 de
 // use-store-cart-ui.ts (arquivo protegido, preventAI).
-export const APP_VERSION: string = "v0.0.1559"
+// v0.0.1561 — fechamento da rodada editorial CFN: todos os blocos `Args:`
+// inline de src/lib/supabase/types.ts (~32 funções, linhas 4089–4931)
+// reescritos no padrão formatter-proof multilinha (um argumento por linha) —
+// o lint:fix do run_qa não consegue mais achatá-los (TS1005 crônico desde
+// 0.0.1521). QA fecha SÓ com o erro autorizado da Loja
+// (use-store-cart-ui.ts:14, arquivo protegido preventAI). Commit também
+// dispara rebuild do preview, que abortou por timeout na rodada anterior.
+// Sem mudanças funcionais.
+export const APP_VERSION: string = "v0.0.1561"
