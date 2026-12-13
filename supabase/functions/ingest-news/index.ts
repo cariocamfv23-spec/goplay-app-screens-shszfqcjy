@@ -383,8 +383,14 @@ async function computeDedupeHash(
   title: string,
   sourceName: string,
 ): Promise<string> {
-  const base = canonicalUrl
-    ? canonicalUrl.toLowerCase()
+  // F7.1: normaliza a barra final ANTES do hash — /29284-2 e /29284-2/
+  // produzem a MESMA chave de dedupe nas comparações futuras. Hashes já
+  // gravados no banco NÃO são reescritos (compatibilidade preservada);
+  // os gêmeos históricos continuam casando pela checagem de variantes
+  // de canonical_url (canonicalUrlVariants) que roda antes do insert.
+  const normalizedUrl = canonicalUrl ? stripTrailingSlash(canonicalUrl) : ""
+  const base = normalizedUrl
+    ? normalizedUrl.toLowerCase()
     : `${sourceName.toLowerCase()}|${title.toLowerCase().trim()}`
   const data = new TextEncoder().encode(base)
   const hashBuffer = await crypto.subtle.digest("SHA-256", data)
@@ -1539,6 +1545,18 @@ Deno.serve(async (req: Request) => {
               .select("id", { count: "exact", head: true })
               .eq("dedupe_hash", dedupeHash)
             if ((dup ?? 0) > 0) continue
+            // F7.1: mesma rede de variantes de barra final da inserção nova
+            // (o re-hash usa a URL já normalizada, então o guard extra cobre
+            // os registros históricos gravados COM a barra final).
+            if (item.link) {
+              const variants = canonicalUrlVariants(item.link)
+              const { data: existingByVariant } = await adminClient
+                .from("news_articles")
+                .select("id")
+                .in("canonical_url", variants)
+                .maybeSingle()
+              if (existingByVariant) continue
+            }
             const classification = classifySportAndCategory(
               safeTitle,
               description,

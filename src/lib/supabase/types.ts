@@ -4084,6 +4084,8 @@ export type Database = {
         Relationships: []
       }
     }
+    // formatter-proof: o formatter re-achata `Args: { a: string b: string }`
+    // inline em uma única linha sem ponto e vírgula (TS1005) — 0.0.1541.
     Functions: {
       admin_cancel_store_order: {
         Args: { p_note?: string p_order_id: string }
@@ -4603,7 +4605,7 @@ export type Database = {
         Args: { p_justification: string p_opportunity_id: string }
         Returns: Json
       }
-      opportunity_start_review: {
+      opportunity_withdraw: {
         Args: { p_opportunity_id: string }
         Returns: Json
       }
