@@ -25,14 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import {
-  exploreCategories,
-  mockProfiles,
-  mockEvents,
-  mockVenues,
-  type ProfileData,
-  type Event,
-} from "@/lib/data"
+import { exploreCategories, type ProfileData, type Event } from "@/lib/data"
 import { TalentPreviewCard } from "@/components/TalentPreviewCard"
 import { MapEventCard } from "@/components/MapEventCard"
 import { useNavigate } from "react-router-dom"
@@ -333,19 +326,13 @@ export default function Explore() {
     isRegistered: e.isRegistered,
   }))
 
-  const allDisplayEvents: DisplayEvent[] = [...mappedRealEvents, ...mockEvents]
-
-  const filteredEvents: DisplayEvent[] = allDisplayEvents.filter(
+  // Fase 1: somente eventos reais do Supabase — nenhum dado fictício na listagem
+  const filteredEvents: DisplayEvent[] = mappedRealEvents.filter(
     (e) =>
       (e.title || "").toLowerCase().includes(search.toLowerCase()) ||
       (e.modality || "").toLowerCase().includes(search.toLowerCase()) ||
-      (e.city || "").toLowerCase().includes(search.toLowerCase()),
-  )
-  const filteredVenues = mockVenues.filter(
-    (v) =>
-      v.name.toLowerCase().includes(search.toLowerCase()) ||
-      v.type.toLowerCase().includes(search.toLowerCase()) ||
-      v.location.toLowerCase().includes(search.toLowerCase()),
+      (e.city || "").toLowerCase().includes(search.toLowerCase()) ||
+      (e.state || "").toLowerCase().includes(search.toLowerCase()),
   )
 
   return (
@@ -741,14 +728,34 @@ export default function Explore() {
                   Carregando eventos e peneiras...
                 </span>
               </div>
-            ) : filteredEvents.length > 0 ? (
-              filteredEvents.map((event) => (
-                <MapEventCard key={event.id} event={event} />
-              ))
             ) : (
-              <div className="text-center py-10 text-muted-foreground bg-secondary/30 rounded-xl border border-dashed border-border">
-                Nenhum evento encontrado.
-              </div>
+              <>
+                <div className="flex items-center justify-between text-xs text-muted-foreground px-1">
+                  <span>Eventos cadastrados no Supabase</span>
+                  <span className="font-semibold text-primary">
+                    {realEvents.length}{" "}
+                    {realEvents.length === 1
+                      ? "evento encontrado"
+                      : "eventos encontrados"}
+                  </span>
+                </div>
+                {filteredEvents.length > 0 ? (
+                  filteredEvents.map((event) => (
+                    <MapEventCard key={event.id} event={event} />
+                  ))
+                ) : (
+                  <div className="text-center py-10 text-muted-foreground bg-secondary/30 rounded-xl border border-dashed border-border p-6 space-y-2">
+                    <Trophy className="h-8 w-8 mx-auto text-muted-foreground/60" />
+                    <p className="font-medium text-foreground">
+                      Nenhum evento encontrado
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Não há eventos reais cadastrados que correspondam à sua
+                      busca. Ajuste os termos ou volte mais tarde.
+                    </p>
+                  </div>
+                )}
+              </>
             )}
             <Button
               variant="outline"
@@ -763,49 +770,18 @@ export default function Explore() {
             value="venues"
             className="space-y-4 mt-0 animate-in fade-in"
           >
-            {filteredVenues.length > 0 ? (
-              filteredVenues.slice(0, 5).map((venue) => (
-                <div
-                  key={venue.id}
-                  className="flex items-start gap-3 p-3 rounded-xl border border-border/50 bg-card hover:bg-accent/5 transition-colors cursor-pointer shadow-sm active:scale-[0.99]"
-                  onClick={() => navigate(`/venues/${venue.id}`)}
-                >
-                  <div className="w-20 h-20 rounded-lg overflow-hidden shrink-0 bg-muted">
-                    <img
-                      src={venue.image}
-                      alt={venue.name}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex justify-between items-start">
-                      <h4 className="font-bold truncate text-sm">
-                        {venue.name}
-                      </h4>
-                      <Badge
-                        variant="secondary"
-                        className="text-[10px] px-1.5 h-5"
-                      >
-                        {venue.rating}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {venue.type} • {venue.distance}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-0.5 truncate">
-                      {venue.address}
-                    </p>
-                    <p className="text-xs font-semibold text-primary mt-1.5">
-                      {venue.price}
-                    </p>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <div className="text-center py-10 text-muted-foreground bg-secondary/30 rounded-xl border border-dashed border-border">
-                Nenhum local encontrado.
-              </div>
-            )}
+            {/* Fase 1: não há backend de estabelecimentos — não exibir dados fictícios como reais */}
+            <div className="text-center py-10 text-muted-foreground bg-secondary/30 rounded-xl border border-dashed border-border p-6 space-y-2">
+              <MapPin className="h-8 w-8 mx-auto text-muted-foreground/60" />
+              <p className="font-medium text-foreground">
+                Recurso em preparação
+              </p>
+              <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+                O diretório de locais e estabelecimentos esportivos ainda não
+                está disponível. Em breve será possível descobrir ginásios,
+                quadras e espaços verificados no Goplay.
+              </p>
+            </div>
             <Button
               variant="outline"
               className="w-full"

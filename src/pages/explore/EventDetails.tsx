@@ -1,5 +1,4 @@
 import { useParams, useNavigate } from "react-router-dom"
-import { mockEvents } from "@/lib/data"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
@@ -89,10 +88,6 @@ export default function EventDetails() {
   const isSupabaseId =
     typeof id === "string" &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
-
-  const mockEvent = !isSupabaseId
-    ? mockEvents.find((e) => String(e.id) === String(id)) as any
-    : null
 
   useEffect(() => {
     if (isSupabaseId && id) {
@@ -280,27 +275,7 @@ export default function EventDetails() {
           : null,
         isCreator: user?.id && realEvent.creatorId === user.id,
       }
-    : mockEvent
-      ? {
-          title: mockEvent.title,
-          description: mockEvent.description,
-          image: mockEvent.image,
-          sport: mockEvent.sport,
-          type: "Evento",
-          date: mockEvent.date,
-          time: "09:00",
-          location: mockEvent.location,
-          address: undefined,
-          price: mockEvent.price,
-          attendees: mockEvent.attendees,
-          maxAttendees: 50,
-          creator: { name: "Organizador Oficial", avatar: "", type: "club" },
-          requirements: undefined,
-          instructions: undefined,
-          deadline: null,
-          isCreator: false,
-        }
-      : null
+    : null
 
   if (!event) {
     return (

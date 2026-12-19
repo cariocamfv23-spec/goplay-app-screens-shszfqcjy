@@ -1,8 +1,15 @@
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Search, Calendar, MapPin, X, PlusCircle, Loader2 } from "lucide-react"
-import { mockEvents } from "@/lib/data"
+import {
+  Search,
+  Calendar,
+  MapPin,
+  X,
+  PlusCircle,
+  Loader2,
+  Trophy,
+} from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { useState, useEffect } from "react"
 import { eventsService, type EventItem } from "@/services/events"
@@ -49,10 +56,8 @@ export default function EventsList() {
     isReal: true,
   }))
 
-  // Prioritize real Supabase events at the top
-  const allDisplayEvents: any[] = [...mappedRealEvents, ...mockEvents]
-
-  const filtered = allDisplayEvents.filter((e: any) => {
+  // Fase 1: somente eventos reais do Supabase — nenhum dado fictício na listagem
+  const filtered = mappedRealEvents.filter((e: any) => {
     const matchesSearch =
       (e.title || "").toLowerCase().includes(search.toLowerCase()) ||
       (e.sport || "").toLowerCase().includes(search.toLowerCase()) ||
@@ -229,8 +234,15 @@ export default function EventsList() {
             </Card>
           ))
         ) : (
-          <div className="text-center py-12 text-muted-foreground">
-            {t("events.noEventsFound")}
+          <div className="text-center py-12 text-muted-foreground bg-secondary/30 rounded-xl border border-dashed border-border p-6 space-y-2">
+            <Trophy className="h-8 w-8 mx-auto text-muted-foreground/60" />
+            <p className="font-medium text-foreground">
+              {t("events.noEventsFound")}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Não há eventos reais cadastrados que correspondam à sua busca.
+              Ajuste os termos, limpe os filtros ou volte mais tarde.
+            </p>
           </div>
         )}
       </div>

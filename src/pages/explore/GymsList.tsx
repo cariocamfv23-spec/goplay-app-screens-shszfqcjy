@@ -1,52 +1,39 @@
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Search, Dumbbell, Star, MapPin } from "lucide-react"
-import { mockGyms } from "@/lib/data"
+import { Dumbbell, Construction } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 
+// Fase 1: a lista de academias/CTs não possui backend real.
+// Não apresentamos dados mockados como se fossem estabelecimentos reais.
 export default function GymsList() {
   const navigate = useNavigate()
 
   return (
     <div className="min-h-screen bg-background pb-20 animate-fade-in">
       <div className="sticky top-0 bg-background z-20 p-4 border-b border-border/50">
-        <h1 className="text-xl font-bold mb-4">Academias e CTs</h1>
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Buscar academias..."
-            className="pl-9 bg-secondary border-none rounded-xl"
-          />
-        </div>
+        <h1 className="text-xl font-bold flex items-center gap-2">
+          <Dumbbell className="h-5 w-5 text-primary" />
+          Academias e CTs
+        </h1>
       </div>
-      <div className="p-4 space-y-4">
-        {mockGyms.map((gym) => (
-          <Card
-            key={gym.id}
-            className="overflow-hidden border-none shadow-md cursor-pointer"
-            onClick={() => navigate(`/gyms/${gym.id}`)}
+      <div className="p-4">
+        <div className="text-center py-10 text-muted-foreground bg-secondary/30 rounded-xl border border-dashed border-border p-6 space-y-2 flex flex-col items-center">
+          <div className="h-16 w-16 bg-secondary rounded-full flex items-center justify-center">
+            <Construction className="h-8 w-8 opacity-50" />
+          </div>
+          <p className="font-medium text-foreground">Recurso em preparação</p>
+          <p className="text-sm text-muted-foreground max-w-sm">
+            O diretório de academias e centros de treinamento ainda não está
+            disponível no Goplay. Não exibimos estabelecimentos fictícios:
+            quando a lista entrar no ar, ela mostrará apenas locais verificados.
+          </p>
+          <Button
+            variant="outline"
+            className="mt-4"
+            onClick={() => navigate("/explore")}
           >
-            <div className="h-40 relative">
-              <img
-                src={gym.image}
-                className="w-full h-full object-cover"
-                alt={gym.name}
-              />
-            </div>
-            <CardContent className="p-4">
-              <div className="flex justify-between">
-                <h3 className="font-bold text-lg">{gym.name}</h3>
-                <div className="flex items-center gap-1 text-gold font-bold">
-                  <Star className="h-4 w-4 fill-gold" /> {gym.rating}
-                </div>
-              </div>
-              <p className="text-muted-foreground text-sm flex items-center gap-1 mt-1">
-                <MapPin className="h-4 w-4" /> {gym.address}
-              </p>
-            </CardContent>
-          </Card>
-        ))}
+            Voltar ao Explorar
+          </Button>
+        </div>
       </div>
     </div>
   )
