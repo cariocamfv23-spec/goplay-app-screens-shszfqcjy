@@ -417,88 +417,88 @@ export default function EventsList() {
               key={event.id}
               to={`/events/${event.id}`}
               className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-primary"
-              aria-label={`${event.title}${event.dateLabel ? ` - ${event.dateLabel}` : ""}`}
+              aria-label={`${event.title}${
+                event.dateLabel ? ` - ${event.dateLabel}` : ""
+              }`}
             >
-            <Card
-              className="overflow-hidden border-none shadow-md hover:scale-[1.01] transition-transform active:scale-[0.99]"
-            >
-              <div className="h-32 relative bg-secondary/30">
-                {event.image && (
-                  <img
-                    src={event.image}
-                    alt={event.title}
-                    className="w-full h-full object-cover"
-                  />
-                )}
-                <div className="absolute top-2 right-2 flex gap-1">
-                  {event.sport && (
-                    <Badge
-                      variant="secondary"
-                      className="backdrop-blur-md bg-background/80"
-                    >
-                      {event.sport}
+              <Card className="overflow-hidden border-none shadow-md hover:scale-[1.01] transition-transform active:scale-[0.99]">
+                <div className="h-32 relative bg-secondary/30">
+                  {event.image && (
+                    <img
+                      src={event.image}
+                      alt={event.title}
+                      className="w-full h-full object-cover"
+                    />
+                  )}
+                  <div className="absolute top-2 right-2 flex gap-1">
+                    {event.sport && (
+                      <Badge
+                        variant="secondary"
+                        className="backdrop-blur-md bg-background/80"
+                      >
+                        {event.sport}
+                      </Badge>
+                    )}
+                    {event.type && (
+                      <Badge
+                        variant="outline"
+                        className={
+                          event.rawType === "tryout"
+                            ? "backdrop-blur-md bg-amber-500/25 border-amber-500 text-amber-500 font-bold shadow-xs"
+                            : "backdrop-blur-md bg-background/80"
+                        }
+                      >
+                        {event.type}
+                      </Badge>
+                    )}
+                    <Badge className="bg-primary/90 text-white font-semibold text-[10px]">
+                      {t("events.officialBadge")}
                     </Badge>
-                  )}
-                  {event.type && (
-                    <Badge
-                      variant="outline"
-                      className={
-                        event.rawType === "tryout"
-                          ? "backdrop-blur-md bg-amber-500/25 border-amber-500 text-amber-500 font-bold shadow-xs"
-                          : "backdrop-blur-md bg-background/80"
-                      }
-                    >
-                      {event.type}
-                    </Badge>
-                  )}
-                  <Badge className="bg-primary/90 text-white font-semibold text-[10px]">
-                    {t("events.officialBadge")}
-                  </Badge>
-                  {event.isRegistered && (
-                    <Badge className="bg-emerald-600 text-white font-bold">
-                      {t("events.registeredBadge")}
-                    </Badge>
-                  )}
+                    {event.isRegistered && (
+                      <Badge className="bg-emerald-600 text-white font-bold">
+                        {t("events.registeredBadge")}
+                      </Badge>
+                    )}
+                  </div>
                 </div>
-              </div>
-              <CardContent className="p-4">
-                <h3 className="font-semibold text-lg line-clamp-1 mb-2">
-                  {event.title}
-                </h3>
-                <div className="space-y-1 text-sm text-muted-foreground">
-                  {event.dateLabel && (
-                    <div className="flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-primary" />
-                      <span>{event.dateLabel}</span>
-                    </div>
-                  )}
-                  {event.locationLabel && (
-                    <div className="flex items-center gap-2">
-                      <MapPin className="w-4 h-4 text-primary" />
-                      <span className="line-clamp-1">
-                        {event.locationLabel}
-                      </span>
-                    </div>
-                  )}
-                  {event.organizer && (
-                    <div className="flex items-center gap-2">
-                      <Trophy className="w-4 h-4 text-primary" />
-                      <span className="line-clamp-1">
-                        {t("events.organizerLabel")}: {event.organizer}
-                      </span>
-                    </div>
-                  )}
-                </div>
-                <div className="mt-4 flex items-center justify-between pt-3 border-t border-border/40">
-                  <span className="text-xs text-muted-foreground">
-                    {t("events.attendees", { count: event.attendees || 0 })}
-                  </span>
-                  <span className="font-semibold text-primary">
-                    {event.price || t("events.free")}
-                  </span>
-                </div>
-              </CardContent>
-            </Card>
+                <CardContent className="p-4">
+                  <h3 className="font-semibold text-lg line-clamp-1 mb-2">
+                    {event.title}
+                  </h3>
+                  <div className="space-y-1 text-sm text-muted-foreground">
+                    {event.dateLabel && (
+                      <div className="flex items-center gap-2">
+                        <Calendar className="w-4 h-4 text-primary" />
+                        <span>{event.dateLabel}</span>
+                      </div>
+                    )}
+                    {event.locationLabel && (
+                      <div className="flex items-center gap-2">
+                        <MapPin className="w-4 h-4 text-primary" />
+                        <span className="line-clamp-1">
+                          {event.locationLabel}
+                        </span>
+                      </div>
+                    )}
+                    {event.organizer && (
+                      <div className="flex items-center gap-2">
+                        <Trophy className="w-4 h-4 text-primary" />
+                        <span className="line-clamp-1">
+                          {t("events.organizerLabel")}: {event.organizer}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="mt-4 flex items-center justify-between pt-3 border-t border-border/40">
+                    <span className="text-xs text-muted-foreground">
+                      {t("events.attendees", { count: event.attendees || 0 })}
+                    </span>
+                    <span className="font-semibold text-primary">
+                      {event.price || t("events.free")}
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
             </Link>
           ))
         ) : (
