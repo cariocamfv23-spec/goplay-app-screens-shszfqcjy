@@ -421,4 +421,7 @@
 // (use-store-cart-ui.ts:14, arquivo protegido preventAI). Commit também
 // dispara rebuild do preview, que abortou por timeout na rodada anterior.
 // Sem mudanças funcionais.
-export const APP_VERSION: string = "v0.0.1561"
+// v0.0.1580 — rodada técnica curta: reparo formatter-proof dos blocos `Args:`
+// inline single-line que sobreviveram em src/lib/supabase/types.ts (quebra
+// crônica do lint:fix: remove o ';' e vira TS1005). Sem mudanças funcionais.
+export const APP_VERSION: string = "v0.0.1580"
