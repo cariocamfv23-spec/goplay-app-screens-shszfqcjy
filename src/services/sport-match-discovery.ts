@@ -3,15 +3,24 @@
 // sport_athlete_seekings (RLS do backend permanece a autoridade: anúncio de
 // equipe só é público quando verificado; atleta só quando ativo).
 //
+// Este é o ÚNICO serviço de descoberta do projeto (consolidação da Etapa 1:
+// o antigo matchmaking-discovery.ts foi fundido aqui e removido).
+//
 // Envio/resposta de interesse e mudança de status NÃO são reimplementados:
 // delegam para seekingService (src/services/sport-match.ts), que já fala com
 // as RPCs SECURITY DEFINER interest_send / interest_respond /
-// team_seeking_set_status / athlete_seeking_set_status — idempotência e
-// autorização vivem no servidor.
+// interest_cancel / team_seeking_set_status / athlete_seeking_set_status —
+// idempotência e autorização vivem no servidor.
 //
 // Segurança: a projeção nunca inclui legitimacy_evidence (pode conter contatos
 // de verificação), responsible_name, responsible_role, campos de review ou
 // owner_id. Nenhuma tabela expõe telefone/endereço/documento/nascimento.
+//
+// Tratamento de ERRO: listagens e detalhes distinguem "lista vazia" de
+// "falha de rede/permissão" — o campo `error` carrega a mensagem do
+// PostgREST/Supabase (null em sucesso). A tela da Etapa 2 usa isso para
+// estados vazios vs. estado de erro.
+//
 // Convenções: interfaces nomeadas multilinha — formatter-proof (0.0.1349).
 import { supabase } from "@/lib/supabase/client"
 import { seekingService } from "@/services/sport-match"
@@ -26,9 +35,12 @@ export interface TeamDiscoveryFilters {
   position?: string | null
   category?: string | null
   level?: string | null
+  teamType?: string | null
+  /** Gênero procurado pelo atleta: aceita 'misto' e anúncio sem gênero. */
   gender?: string | null
   state?: string | null
   city?: string | null
+  /** Idade do atleta: só anúncios cuja faixa o inclua (ou sem faixa). */
   ageMin?: number | null
   ageMax?: number | null
 }
@@ -48,6 +60,8 @@ export interface DiscoveryPageMeta {
   pageSize: number
   total: number
   hasNext: boolean
+  /** Mensagem de erro (rede/RLS/PostgREST) — null em sucesso. */
+  error: string | null
 }
 
 export interface TeamSeekingPublic {
@@ -111,6 +125,12 @@ export interface AthleteDiscoveryPage {
   meta: DiscoveryPageMeta
 }
 
+export interface DiscoveryDetail<T> {
+  item: T | null
+  /** Mensagem de erro (rede/PostgREST) — null quando não houve falha. */
+  error: string | null
+}
+
 // Projeção pública segura — colunas sensíveis ficam fora por construção.
 const TEAM_PUBLIC_COLUMNS = [
   "id",
@@ -163,6 +183,10 @@ const ATHLETE_PUBLIC_COLUMNS = [
   "created_at",
 ].join(",")
 
+const MIN_PAGE_SIZE = 1
+const MAX_PAGE_SIZE = 50
+const DEFAULT_PAGE_SIZE = 12
+
 /** Data local de hoje (expires_at é date) no formato YYYY-MM-DD. */
 function todayDate(): string {
   const now = new Date()
@@ -172,10 +196,23 @@ function todayDate(): string {
   return `${y}-${m}-${d}`
 }
 
+function normalizePaging(page: number, pageSize: number): {
+  page: number
+  pageSize: number
+} {
+  const safePage = Math.max(1, Math.floor(page) || 1)
+  const safeSize = Math.min(
+    MAX_PAGE_SIZE,
+    Math.max(MIN_PAGE_SIZE, Math.floor(pageSize) || DEFAULT_PAGE_SIZE),
+  )
+  return { page: safePage, pageSize: safeSize }
+}
+
 function pageMeta(
   page: number,
   pageSize: number,
   count: number | null,
+  error: string | null = null,
 ): DiscoveryPageMeta {
   const total = count ?? 0
   return {
@@ -183,6 +220,7 @@ function pageMeta(
     pageSize,
     total,
     hasNext: page * pageSize < total,
+    error,
   }
 }
 
@@ -192,6 +230,19 @@ function errMessage(err: unknown): string {
     return String((err as { message?: unknown }).message)
   }
   return "Erro inesperado"
+}
+
+/**
+ * Compatibilidade de gênero para descoberta de equipes: um anúncio serve ao
+ * atleta quando o gênero é igual, quando o anúncio é 'misto' ou quando o
+ * anúncio não informou gênero. Filtro server-side via .or() — valores
+ * vindos de constantes do app, nunca de input livre interpolado.
+ */
+function teamGenderOr(gender: string): string {
+  if (gender === "misto") {
+    return "gender.is.null,gender.eq.misto"
+  }
+  return `gender.is.null,gender.eq.${gender},gender.eq.misto`
 }
 
 export const matchDiscoveryService = {
@@ -205,9 +256,10 @@ export const matchDiscoveryService = {
     page = 1,
     pageSize = 12,
   ): Promise<TeamDiscoveryPage> {
+    const { page: p, pageSize: size } = normalizePaging(page, pageSize)
     const empty: TeamDiscoveryPage = {
       items: [],
-      meta: pageMeta(page, pageSize, 0),
+      meta: pageMeta(p, size, 0),
     }
     if (!filters.sport) return empty
     try {
@@ -224,9 +276,10 @@ export const matchDiscoveryService = {
         query = query.eq("position_sought", filters.position)
       if (filters.category) query = query.eq("category", filters.category)
       if (filters.level) query = query.eq("level", filters.level)
-      if (filters.gender) query = query.eq("gender", filters.gender)
+      if (filters.teamType) query = query.eq("team_type", filters.teamType)
       if (filters.state) query = query.eq("state", filters.state)
       if (filters.city) query = query.eq("city", filters.city)
+      if (filters.gender) query = query.or(teamGenderOr(filters.gender))
       if (filters.ageMin != null) {
         query = query.or(`age_max.is.null,age_max.gte.${filters.ageMin}`)
       }
@@ -234,18 +287,17 @@ export const matchDiscoveryService = {
         query = query.or(`age_min.is.null,age_min.lte.${filters.ageMax}`)
       }
 
-      const from = (page - 1) * pageSize
-      const { data, error, count } = await query.range(
-        from,
-        from + pageSize - 1,
-      )
-      if (error) return { ...empty, meta: empty.meta }
+      const from = (p - 1) * size
+      const { data, error, count } = await query.range(from, from + size - 1)
+      if (error) {
+        return { items: [], meta: pageMeta(p, size, 0, errMessage(error)) }
+      }
       return {
         items: (data || []) as unknown as TeamSeekingPublic[],
-        meta: pageMeta(page, pageSize, count),
+        meta: pageMeta(p, size, count),
       }
-    } catch {
-      return empty
+    } catch (err) {
+      return { items: [], meta: pageMeta(p, size, 0, errMessage(err)) }
     }
   },
 
@@ -259,9 +311,10 @@ export const matchDiscoveryService = {
     page = 1,
     pageSize = 12,
   ): Promise<AthleteDiscoveryPage> {
+    const { page: p, pageSize: size } = normalizePaging(page, pageSize)
     const empty: AthleteDiscoveryPage = {
       items: [],
-      meta: pageMeta(page, pageSize, 0),
+      meta: pageMeta(p, size, 0),
     }
     if (!filters.sport) return empty
     try {
@@ -280,18 +333,62 @@ export const matchDiscoveryService = {
       if (filters.state) query = query.eq("state", filters.state)
       if (filters.city) query = query.eq("city", filters.city)
 
-      const from = (page - 1) * pageSize
-      const { data, error, count } = await query.range(
-        from,
-        from + pageSize - 1,
-      )
-      if (error) return { ...empty, meta: empty.meta }
+      const from = (p - 1) * size
+      const { data, error, count } = await query.range(from, from + size - 1)
+      if (error) {
+        return { items: [], meta: pageMeta(p, size, 0, errMessage(error)) }
+      }
       return {
         items: (data || []) as unknown as AthleteSeekingPublic[],
-        meta: pageMeta(page, pageSize, count),
+        meta: pageMeta(p, size, count),
       }
-    } catch {
-      return empty
+    } catch (err) {
+      return { items: [], meta: pageMeta(p, size, 0, errMessage(err)) }
+    }
+  },
+
+  /** Detalhe público de um anúncio de equipe (item null se invisível/RLS nega). */
+  async getTeamSeeking(
+    id: string,
+  ): Promise<DiscoveryDetail<TeamSeekingPublic>> {
+    try {
+      const { data, error } = await supabase
+        .from("sport_team_seekings")
+        .select(TEAM_PUBLIC_COLUMNS)
+        .eq("id", id)
+        .eq("status", "ativa")
+        .eq("verification_state", "verificada")
+        .maybeSingle()
+      if (error) return { item: null, error: errMessage(error) }
+      if (!data) return { item: null, error: null }
+      return {
+        item: data as unknown as TeamSeekingPublic,
+        error: null,
+      }
+    } catch (err) {
+      return { item: null, error: errMessage(err) }
+    }
+  },
+
+  /** Detalhe público de uma procura de atleta (item null se invisível). */
+  async getAthleteSeeking(
+    id: string,
+  ): Promise<DiscoveryDetail<AthleteSeekingPublic>> {
+    try {
+      const { data, error } = await supabase
+        .from("sport_athlete_seekings")
+        .select(ATHLETE_PUBLIC_COLUMNS)
+        .eq("id", id)
+        .eq("status", "ativa")
+        .maybeSingle()
+      if (error) return { item: null, error: errMessage(error) }
+      if (!data) return { item: null, error: null }
+      return {
+        item: data as unknown as AthleteSeekingPublic,
+        error: null,
+      }
+    } catch (err) {
+      return { item: null, error: errMessage(err) }
     }
   },
 
@@ -324,6 +421,11 @@ export const matchDiscoveryService = {
     accept: boolean,
   ): Promise<SportMutationResult> {
     return seekingService.respondInterest(interestId, accept)
+  },
+
+  /** Cancelar interesse — DELEGA para seekingService.cancelInterest (RPC interest_cancel). */
+  async cancelInterest(id: string): Promise<SportMutationResult> {
+    return seekingService.cancelInterest(id)
   },
 
   /**
