@@ -97,12 +97,17 @@ function nonEmpty(value: string): string | null {
 }
 
 /** Interface nomeada multilinha — formatter-proof. */
+interface FieldOption {
+  value: string
+  label: string
+}
+
 interface FieldProps {
   id: string
   label: string
   value: string
   onChange: (value: string) => void
-  options: readonly string[] | readonly { value: string label: string }[]
+  options: readonly string[] | readonly FieldOption[]
 }
 
 function FilterSelect(props: FieldProps) {
@@ -159,7 +164,12 @@ function FilterText(props: {
   )
 }
 
-function ErrorBlock(props: { message: string onRetry: () => void }) {
+interface ErrorBlockProps {
+  message: string
+  onRetry: () => void
+}
+
+function ErrorBlock(props: ErrorBlockProps) {
   return (
     <div
       role="alert"
@@ -181,7 +191,12 @@ function ErrorBlock(props: { message: string onRetry: () => void }) {
   )
 }
 
-function EmptyBlock(props: { title: string description: string }) {
+interface EmptyBlockProps {
+  title: string
+  description: string
+}
+
+function EmptyBlock(props: EmptyBlockProps) {
   return (
     <Card className="border-dashed border-purple-400/30 bg-white/5">
       <CardContent className="space-y-2 p-6 text-center">
