@@ -299,7 +299,10 @@ const BADGE_MARGIN = 48
 /** Desenha o escudo do time no canto superior DIREITO, com fundo circular
  * contrastante (anel branco sobre arte escura, escuro sobre arte clara) e
  * proporcão preservada (object-contain dentro do quadrado). */
-function drawBadge(ctx: CanvasRenderingContext2D, badge: HTMLImageElement): void {
+function drawBadge(
+  ctx: CanvasRenderingContext2D,
+  badge: HTMLImageElement,
+): void {
   const size = BADGE_SIZE
   const x = CANVAS_W - BADGE_MARGIN - size
   const y = BADGE_MARGIN
@@ -476,7 +479,7 @@ function drawKicker(
 /** headerTitle: o que vai no topo (título de matchup/fight; título do evento em cover-center). */
 function drawLayout(
   ctx: CanvasRenderingContext2D,
-  spec: FlyerArtSpec,
+  spec: FlyerArtSpec & { photoOpacity?: number },
   photo: HTMLImageElement | null,
   photoOpacity: number,
 ): void {
@@ -1243,6 +1246,59 @@ function drawLayout(
   }
 }
 
+/** Normaliza a spec (paleta, tratamentos, opacidade) antes de desenhar. */
+function normalizeSpec(
+  spec: FlyerArtSpec,
+): FlyerArtSpec & { photoOpacity: number } {
+  const style = styleById(spec.styleId)
+  const palette = {
+    bg: clampHex(spec.palette.bg, "#0b0b10"),
+    text: clampHex(spec.palette.text, "#ffffff"),
+    accent: clampHex(spec.palette.accent, "#eab308"),
+    accentSoft: clampHex(spec.palette.accentSoft, "#f97316"),
+  }
+  return {
+    ...spec,
+    palette,
+    treatments: style?.treatments ?? spec.treatments,
+    photoOpacity: style?.photoOpacity ?? 0.6,
+  }
+}
+
+/** Desenha a arte completa em um contexto JÁ existente (preview persistente).
+ * Mesma rotina exata do export: quem desenha no preview é ESTA função, e o
+ * export usa renderFlyerToCanvas — impossível divergirem. */
+export function renderFlyerToCanvasInto(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  spec: FlyerArtSpec,
+  assets: FlyerRenderAssets,
+): void {
+  const normalized = normalizeSpec(spec)
+
+  // fundo base
+  ctx.fillStyle = normalized.palette.bg
+  ctx.fillRect(0, 0, width, height)
+
+  // escudo usado como FUNDO — entra antes da arte, cobrindo o canvas inteiro
+  if (normalized.badge?.badgeAsBackground && assets.badge) {
+    drawImageCover(ctx, assets.badge, 0, 0, width, height)
+    ctx.fillStyle = withAlpha("#0b0b10", 0.55)
+    ctx.fillRect(0, 0, width, height)
+    ctx.fillStyle = normalized.palette.bg
+  }
+
+  // desenha a arte completa — idêntico ao export
+  drawLayout(ctx, normalized, assets.bg, normalized.photoOpacity)
+
+  // escudo do time — por cima de tudo, último elemento da arte (só quando
+  // NÃO está sendo usado como fundo)
+  if (assets.badge && !normalized.badge?.badgeAsBackground) {
+    drawBadge(ctx, assets.badge)
+  }
+}
+
 /** Desenha a arte completa em um canvas novo — MESMA rotina do export. */
 export function renderFlyerToCanvas(
   spec: FlyerArtSpec,
@@ -1253,32 +1309,7 @@ export function renderFlyerToCanvas(
   canvas.height = CANVAS_H
   const ctx = canvas.getContext("2d")
   if (!ctx) throw new Error("Canvas 2D não disponível neste navegador")
-
-  const style = styleById(spec.styleId)
-  const palette = {
-    bg: clampHex(spec.palette.bg, "#0b0b10"),
-    text: clampHex(spec.palette.text, "#ffffff"),
-    accent: clampHex(spec.palette.accent, "#eab308"),
-    accentSoft: clampHex(spec.palette.accentSoft, "#f97316"),
-  }
-  const normalized: FlyerArtSpec = {
-    ...spec,
-    palette,
-    treatments: style?.treatments ?? spec.treatments,
-    photoOpacity: style?.photoOpacity ?? 0.6,
-  }
-
-  // fundo base
-  ctx.fillStyle = palette.bg
-  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
-
-  // desenha a arte completa — idêntico ao export
-  drawLayout(ctx, normalized, assets.bg, normalized.photoOpacity)
-
-  // escudo do time — por cima de tudo, último elemento da arte
-  if (assets.badge) {
-    drawBadge(ctx, assets.badge)
-  }
+  renderFlyerToCanvasInto(ctx, canvas.width, canvas.height, spec, assets)
   return canvas
 }
 export async function renderFlyerCanvas(

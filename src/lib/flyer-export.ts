@@ -72,6 +72,8 @@ export async function exportFlyerPng(
   badgeSrc?: string | null,
 ): Promise<FlyerExportResult> {
   onProgress?.({ phase: "loading" })
+  // O uso do escudo como fundo é lido da spec (spec.badge.badgeAsBackground)
+  // DENTRO do renderizador — preview e export compartilham a MESMA decisão.
   const assets = await loadFlyerAssets(bgSrc, badgeSrc ?? null)
 
   onProgress?.({ phase: "rendering" })

@@ -61,11 +61,7 @@ import {
   generateFromDescription,
   type FlyerGeneration,
 } from "@/lib/flyer-generate"
-import {
-  loadFlyerAssets,
-  renderFlyerToCanvas,
-  type FlyerRenderAssets,
-} from "@/lib/flyer-render"
+import { loadFlyerAssets, type FlyerRenderAssets } from "@/lib/flyer-render"
 import { exportFlyerPng, formatBytes } from "@/lib/flyer-export"
 
 type Step = "describe" | "details" | "design" | "result"
@@ -110,13 +106,15 @@ interface FlyerCanvasPreviewProps {
 
 /** Preview: canvas PERSISTENTE — o MESMO desenho do export, em escala.
  *
- * Por que não some mais (bug "o fly vai sumindo"): a versão anterior
- * removia o <canvas> do DOM e recolocava outro a cada mudança de spec, e
- * durante a troca de paleta o canvas ficava um instante fora do DOM
- * (momentos de "flyer em branco"). Agora o MESMO canvas permanece montado e
- * cada atualização é desenhada POR CIMA dele (clearRect + draw), então a arte
- * nunca desaparece enquanto as cores mudam — e o estado anterior fica visível
- * até o novo frame estar pronto. */
+ * Por que não some mais (bug "o fly vai sumindo"): a versão commitada em
+ * 0.0.1585 chamava renderFlyerToCanvasInto(), função que nunca chegou a ser
+ * escrita no flyer-render.ts — o redraw lançava ReferenceError dentro do
+ * requestAnimationFrame e o canvas ficava vazio (fundo preto do holder),
+ * sumindo a cada troca de cor/paleta. Correção na CAUSA: a função agora
+ * EXISTE no renderizador (mesma rotina exata do export) e o MESMO canvas
+ * permanece montado — cada atualização é desenhada POR CIMA dele, então a
+ * arte nunca desaparece enquanto as cores mudam: o frame anterior segue
+ * visível até o novo estar pronto. */
 function FlyerCanvasPreview({
   spec,
   bgSrc,
@@ -128,7 +126,6 @@ function FlyerCanvasPreview({
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const assetsRef = useRef<FlyerRenderAssets>(NO_ASSETS)
   const rafRef = useRef<number | null>(null)
-  const drawingRef = useRef(false)
   const pendingRef = useRef(false)
 
   const ensureCanvas = useCallback(() => {
@@ -152,9 +149,18 @@ function FlyerCanvasPreview({
     if (!canvas || !spec) return
     const ctx = canvas.getContext("2d")
     if (!ctx) return
-    canvas.width = 1080
-    canvas.height = 1440
-    renderFlyerToCanvasInto(ctx, 1080, 1440, spec, assetsRef.current)
+    // MESMO canvas, MESMO desenho do export — redesenhado por cima, nunca
+    // remontado: por isso a arte não pisca nem some ao trocar cor/paleta.
+    if (canvas.width !== FLYER_CANVAS_WIDTH) canvas.width = FLYER_CANVAS_WIDTH
+    if (canvas.height !== FLYER_CANVAS_HEIGHT)
+      canvas.height = FLYER_CANVAS_HEIGHT
+    renderFlyerToCanvasInto(
+      ctx,
+      FLYER_CANVAS_WIDTH,
+      FLYER_CANVAS_HEIGHT,
+      spec,
+      assetsRef.current,
+    )
     canvas.setAttribute("aria-label", alt)
   }, [spec, alt, ensureCanvas])
 
@@ -185,12 +191,9 @@ function FlyerCanvasPreview({
 
   useEffect(() => {
     let cancelled = false
-    const wantsBadge = badgeSrc !== null
-    drawingRef.current = true
     loadFlyerAssets(bgSrc, badgeSrc).then((assets) => {
       if (cancelled) return
       assetsRef.current = assets
-      drawingRef.current = false
       redraw()
     })
     return () => {
@@ -358,10 +361,12 @@ export default function FlyerCreator() {
   const handleBadgeUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-    readImageFile(file, (dataUrl) => setDesignData((prev) => ({
-      ...prev,
-      badgeImage: dataUrl,
-    })))
+    readImageFile(file, (dataUrl) =>
+      setDesignData((prev) => ({
+        ...prev,
+        badgeImage: dataUrl,
+      })),
+    )
     e.target.value = ""
   }
 
@@ -505,7 +510,7 @@ export default function FlyerCreator() {
         )}
       </div>
 
-      <div className="px-3 py-3 max-w-4xl mx-auto w-full">
+      <div className="px-3 py-3 max-w-3xl mx-auto w-full">
         {/* ETAPA 1 — DESCREVER */}
         {step === "describe" && (
           <div className="space-y-4 animate-in slide-in-from-bottom-4 duration-500 max-w-md mx-auto">
@@ -786,9 +791,13 @@ export default function FlyerCreator() {
 
         {/* ETAPA 3 — DESIGN */}
         {step === "design" && (
-          <div className="flex flex-col md:flex-row gap-5 animate-in fade-in duration-500">
+          <div className="flex flex-col md:flex-row gap-3 md:gap-6 animate-in fade-in duration-500">
+            {/* Preview: coluna PRÓPRIA e fixa — nunca é escondida, empurrada
+                ou recolhida pelos controles. No mobile ele fica no topo, mais
+                compacto (largura limitada), e a pessoa escolhe cores com a
+                arte sempre visível na tela. No desktop fica sticky. */}
             <div className="flex-1 order-1 md:order-2">
-              <div className="md:sticky md:top-16 mx-auto w-full max-w-[280px] md:max-w-sm space-y-1.5">
+              <div className="md:sticky md:top-16 mx-auto w-full max-w-[240px] sm:max-w-[280px] md:max-w-sm space-y-1.5">
                 <div className="flex items-center justify-between">
                   <h3 className="font-bold text-xs">Preview em tempo real</h3>
                   {designData.imageSource === "stock" &&
@@ -811,7 +820,7 @@ export default function FlyerCreator() {
               </div>
             </div>
 
-            <div className="w-full md:w-[380px] order-2 md:order-1 space-y-5 pb-8">
+            <div className="w-full md:w-[380px] order-2 md:order-1 space-y-4 pb-8">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label className="text-sm">Estilo visual</Label>
@@ -1108,7 +1117,13 @@ export default function FlyerCreator() {
                           <button
                             key={item.label}
                             type="button"
-                            onClick={() => handleStockPick(item.label, item.query, item.color)}
+                            onClick={() =>
+                              handleStockPick(
+                                item.label,
+                                item.query,
+                                item.color,
+                              )
+                            }
                             className={cn(
                               "relative aspect-[3/4] rounded-md overflow-hidden border-2 transition-all focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
                               selected

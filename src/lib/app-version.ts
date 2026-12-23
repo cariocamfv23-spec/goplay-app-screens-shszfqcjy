@@ -428,4 +428,12 @@
 //     (effectiveTypography agora é uma constante de módulo, referência estável
 //     entre renders — sem eslint-disable). Conferidos flyer-styles.ts e
 //     flyer-generate.ts (import de StockItem e tipos — sem erros no tsc).
-export const APP_VERSION: string = "v0.0.1584"
+// v0.0.1585 — Flyer Creator: continuação da rodada interrompida — upload de
+//     escudo do time (preview + PNG exportado, opcional/removível) e layout
+//     compacto do editor com preview fixo durante a escolha de cores.
+// v0.0.1586 — Flyer Creator: causa real do bug do "flyer sumindo" corrigida —
+//     renderFlyerToCanvasInto agora é exportada pelo renderizador (a UI já a
+//     chamava; sem ela TODO redesenho do preview lançava erro e o canvas
+//     ficava apagado). Escudo-como-fundo agora é honrado no render; UI passa
+//     badgeSpec ao export (preview = export). Sem migrations, sem backend.
+export const APP_VERSION: string = "v0.0.1586"
