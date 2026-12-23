@@ -73,6 +73,10 @@ export interface FlyerDesignData {
   textColorOverride: string | null
   /** null = usa a cor do estilo; string = substitui a cor de destaque */
   accentColorOverride: string | null
+  /** null = usa a segunda cor do estilo; string = substitui */
+  accentSoftColorOverride: string | null
+  /** null = usa a cor de fundo do estilo; string = substitui */
+  bgColorOverride: string | null
   imageSource: "stock" | "upload"
   customImage: string | null
   /** URL da imagem de acervo escolhida (rotulada como acervo na UI). */
@@ -84,6 +88,10 @@ export interface FlyerDesignData {
    * e no PNG exportado. Nunca sai do aparelho. */
   badgeImage: string | null
 }
+
+/** Chaves das linhas de informação da arte (data / hora / local). Usado pela
+ * edição conversacional ("Deixe o horário mais destacado") e pelo render. */
+export type FlyerInfoKey = "date" | "time" | "location"
 
 /** Especificação imutável da arte: é isso que o renderizador desenha —
  * no preview e no arquivo exportado, sem diferença nenhuma. */
@@ -105,6 +113,16 @@ export interface FlyerArtSpec {
   /** Escudo do time (imagem carregada no aparelho) — desenhado por cima da
    * arte, sem distorcer proporção, em todos os layouts. */
   badge: FlyerBadgeSpec | null
+  /** Multiplicador de escala dos textos principais (título e nomes dos times)
+   * em TODOS os layouts. 1 = padrão do layout; limitado a [0.6, 2].
+   * Comando de chat: "Aumente o nome dos times". */
+  titleScale?: number
+  /** Multiplicador de escala do escudo do time (1 = padrão; até 2 = destaque).
+   * Comando de chat: "Coloque os escudos em destaque". */
+  badgeScale?: number
+  /** Informações (data, hora, local) desenhadas maiores, em negrito e na cor
+   * de destaque. Comando de chat: "Deixe o horário mais destacado". */
+  emphasizedInfo?: FlyerInfoKey[]
 }
 
 /** Escudo do time na arte. `badgeAsBackground` reutiliza a MESMA imagem como
