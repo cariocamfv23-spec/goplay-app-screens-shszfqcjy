@@ -79,6 +79,10 @@ export interface FlyerDesignData {
   stockImage: string | null
   /** Rótulo do item de acervo, exibido SOMENTE na interface do editor. */
   stockLabel: string | null
+  /** Escudo do time enviado pela pessoa (data URL local, PNG/JPG com
+   * transparência). Desenhado na arte pelo renderizador — entra no preview
+   * e no PNG exportado. Nunca sai do aparelho. */
+  badgeImage: string | null
 }
 
 /** Especificação imutável da arte: é isso que o renderizador desenha —
@@ -98,6 +102,16 @@ export interface FlyerArtSpec {
   palette: FlyerStylePalette
   typography: FlyerTypography
   treatments: FlyerTreatment[]
+  /** Escudo do time (imagem carregada no aparelho) — desenhado por cima da
+   * arte, sem distorcer proporção, em todos os layouts. */
+  badge: FlyerBadgeSpec | null
+}
+
+/** Escudo do time na arte. `badgeAsBackground` reutiliza a MESMA imagem como
+ * fundo (quando a pessoa só quer o escudo dela na arte). */
+export interface FlyerBadgeSpec {
+  src: string
+  badgeAsBackground: boolean
 }
 
 /** Dimensão fixa do arquivo exportado (proporção 3:4, alinhada ao preview). */

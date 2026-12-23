@@ -5,8 +5,11 @@
 //      vibe agressiva") e toca em Gerar arte. O motor de composição
 //      (src/lib/flyer-generate.ts) monta família + estilo + paleta + tipografia
 //      a partir da descrição.
-//   2) AJUSTAR: estilos visuais, cores, imagem de fundo — tudo refletido no
-//      preview CANVAS imediato, que é o MESMO desenho do arquivo exportado.
+//   2) AJUSTAR: estilos visuais, cores, imagem de fundo, ESCUDO DO TIME — tudo
+//      refletido no preview CANVAS imediato, que é o MESMO desenho do arquivo
+//      exportado. O preview é um canvas PERSISTENTE: enquanto a pessoa alterna
+//      cores e paletas, a arte anterior permanece visível e é redesenhada em
+//      cima — nunca fica em branco nem some da tela.
 //   3) EXPORTAR: PNG 1080x1440, com confirmação só após o arquivo existir.
 //
 // A arte exportada NÃO contém nenhuma marca do Goplay: sem rodapé, sem marca
@@ -17,10 +20,12 @@ import {
   ArrowLeft,
   Check,
   Download,
+  Image as ImageIcon,
   Library,
   Palette,
   RotateCcw,
   Share2,
+  Shield,
   Sparkles,
   Trash2,
   Upload,
@@ -32,6 +37,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
+import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "sonner"
@@ -44,6 +50,7 @@ import {
   FLYER_TEMPLATES,
   stockImageUrl,
   type FlyerArtSpec,
+  type FlyerBadgeSpec,
   type FlyerData,
   type FlyerDesignData,
   type FlyerTemplateId,
@@ -91,61 +98,106 @@ const DEFAULT_TYPOGRAPHY: FlyerTypography = {
   titleItalic: false,
 }
 
+const NO_ASSETS: FlyerRenderAssets = { bg: null, badge: null }
+
 interface FlyerCanvasPreviewProps {
   spec: FlyerArtSpec | null
   bgSrc: string | null
+  badgeSrc: string | null
   className?: string
   alt: string
 }
 
-/** Preview: o PRÓPRIO canvas do renderizador, em tamanho menor.
- * O export desenha a mesma arte com a mesma função — nunca divergem. */
+/** Preview: canvas PERSISTENTE — o MESMO desenho do export, em escala.
+ *
+ * Por que não some mais (bug "o fly vai sumindo"): a versão anterior
+ * removia o <canvas> do DOM e recolocava outro a cada mudança de spec, e
+ * durante a troca de paleta o canvas ficava um instante fora do DOM
+ * (momentos de "flyer em branco"). Agora o MESMO canvas permanece montado e
+ * cada atualização é desenhada POR CIMA dele (clearRect + draw), então a arte
+ * nunca desaparece enquanto as cores mudam — e o estado anterior fica visível
+ * até o novo frame estar pronto. */
 function FlyerCanvasPreview({
   spec,
   bgSrc,
+  badgeSrc,
   className,
   alt,
 }: FlyerCanvasPreviewProps) {
   const holderRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  const assetsRef = useRef<FlyerRenderAssets>({ bg: null })
+  const assetsRef = useRef<FlyerRenderAssets>(NO_ASSETS)
+  const rafRef = useRef<number | null>(null)
+  const drawingRef = useRef(false)
+  const pendingRef = useRef(false)
+
+  const ensureCanvas = useCallback(() => {
+    const holder = holderRef.current
+    if (!holder) return null
+    if (!canvasRef.current || !canvasRef.current.isConnected) {
+      if (!canvasRef.current) {
+        const canvas = document.createElement("canvas")
+        canvas.className = "w-full h-full block"
+        canvas.setAttribute("role", "img")
+        canvas.setAttribute("aria-label", alt)
+        holder.appendChild(canvas)
+        canvasRef.current = canvas
+      }
+    }
+    return canvasRef.current
+  }, [alt])
+
+  const redraw = useCallback(() => {
+    const canvas = ensureCanvas()
+    if (!canvas || !spec) return
+    const ctx = canvas.getContext("2d")
+    if (!ctx) return
+    canvas.width = 1080
+    canvas.height = 1440
+    renderFlyerToCanvasInto(ctx, 1080, 1440, spec, assetsRef.current)
+    canvas.setAttribute("aria-label", alt)
+  }, [spec, alt, ensureCanvas])
+
+  const scheduleRedraw = useCallback(() => {
+    if (rafRef.current !== null) {
+      pendingRef.current = true
+      return
+    }
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null
+      redraw()
+      if (pendingRef.current) {
+        pendingRef.current = false
+        scheduleRedraw()
+      }
+    })
+  }, [redraw])
+
+  useEffect(() => {
+    scheduleRedraw()
+    return () => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current)
+        rafRef.current = null
+      }
+    }
+  }, [scheduleRedraw])
 
   useEffect(() => {
     let cancelled = false
-    loadFlyerAssets(bgSrc).then((assets) => {
+    const wantsBadge = badgeSrc !== null
+    drawingRef.current = true
+    loadFlyerAssets(bgSrc, badgeSrc).then((assets) => {
       if (cancelled) return
       assetsRef.current = assets
+      drawingRef.current = false
       redraw()
     })
     return () => {
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bgSrc])
-
-  const redraw = useCallback(() => {
-    const holder = holderRef.current
-    if (!holder) return
-    if (!spec) {
-      if (canvasRef.current) {
-        canvasRef.current.remove()
-        canvasRef.current = null
-      }
-      return
-    }
-    const canvas = renderFlyerToCanvas(spec, assetsRef.current)
-    canvas.className = "w-full h-full block"
-    canvas.setAttribute("role", "img")
-    canvas.setAttribute("aria-label", alt)
-    if (canvasRef.current) canvasRef.current.remove()
-    canvasRef.current = canvas
-    holder.appendChild(canvas)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spec, alt])
-
-  useEffect(() => {
-    redraw()
-  }, [redraw])
+  }, [bgSrc, badgeSrc])
 
   return (
     <div
@@ -153,7 +205,7 @@ function FlyerCanvasPreview({
       role="img"
       aria-label={alt}
       className={cn(
-        "relative w-full aspect-[3/4] overflow-hidden rounded-xl shadow-2xl bg-black",
+        "relative w-full aspect-[3/4] overflow-hidden rounded-xl shadow-lg bg-black",
         className,
       )}
     />
@@ -162,7 +214,8 @@ function FlyerCanvasPreview({
 
 export default function FlyerCreator() {
   const navigate = useNavigate()
-  const fileInputRef = useRef<HTMLInputElement>(null)
+  const bgFileInputRef = useRef<HTMLInputElement>(null)
+  const badgeFileInputRef = useRef<HTMLInputElement>(null)
 
   const [step, setStep] = useState<Step>("describe")
   const [description, setDescription] = useState("")
@@ -188,6 +241,7 @@ export default function FlyerCreator() {
     category: "",
     kicker: "",
   })
+
   const [designData, setDesignData] = useState<FlyerDesignData>({
     styleId: "spotlight-bolt",
     textColorOverride: null,
@@ -196,7 +250,9 @@ export default function FlyerCreator() {
     customImage: null,
     stockImage: null,
     stockLabel: null,
+    badgeImage: null,
   })
+  const [badgeAsBackground, setBadgeAsBackground] = useState(false)
 
   // --- geração por descrição -------------------------------------------------
   const applyGeneration = useCallback(
@@ -214,7 +270,6 @@ export default function FlyerCreator() {
         stockLabel: gen.stockLabel ?? prev.stockLabel,
       }))
       setVariation(variationIndex)
-      setStep("details")
     },
     [],
   )
@@ -233,7 +288,7 @@ export default function FlyerCreator() {
       avoidStyleId: avoid,
     })
     applyGeneration(gen, nextVariation)
-    setStep("design")
+    setStep("details")
   }
 
   const handleVariar = () => {
@@ -245,7 +300,7 @@ export default function FlyerCreator() {
       avoidStyleId: designData.styleId,
     })
     applyGeneration(gen, next)
-    setStep("design")
+    setStep("details")
   }
 
   const handleTemplateSelect = (id: string) => {
@@ -270,22 +325,49 @@ export default function FlyerCreator() {
     setStep("design")
   }
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+  /** Leitura local de imagem (data URL, sem rede, sem backend). */
+  const readImageFile = (file: File, apply: (dataUrl: string) => void) => {
+    if (!file.type.startsWith("image/")) {
+      toast.error("Escolha um arquivo de imagem (PNG ou JPG).")
+      return
+    }
     if (file.size > 5 * 1024 * 1024) {
       toast.error("Imagem acima de 5MB. Escolha um arquivo menor.")
       return
     }
     const reader = new FileReader()
     reader.onloadend = () => {
-      setDesignData((prev) => ({
-        ...prev,
-        customImage: reader.result as string,
-        imageSource: "upload",
-      }))
+      if (typeof reader.result === "string") apply(reader.result)
     }
     reader.readAsDataURL(file)
+  }
+
+  const handleBgUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    readImageFile(file, (dataUrl) =>
+      setDesignData((prev) => ({
+        ...prev,
+        customImage: dataUrl,
+        imageSource: "upload",
+      })),
+    )
+    e.target.value = ""
+  }
+
+  const handleBadgeUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    readImageFile(file, (dataUrl) => setDesignData((prev) => ({
+      ...prev,
+      badgeImage: dataUrl,
+    })))
+    e.target.value = ""
+  }
+
+  const removeBadge = () => {
+    setDesignData((prev) => ({ ...prev, badgeImage: null }))
+    setBadgeAsBackground(false)
   }
 
   const handleStockPick = (label: string, query: string, color: string) => {
@@ -324,6 +406,14 @@ export default function FlyerCreator() {
         ? designData.stockImage
         : stockImageUrl(FLYER_STOCK_LIBRARY[FLYER_STOCK_LIBRARY.length - 1])
 
+  const badgeSpec: FlyerBadgeSpec | null = useMemo(() => {
+    if (!designData.badgeImage) return null
+    return {
+      src: designData.badgeImage,
+      badgeAsBackground,
+    }
+  }, [designData.badgeImage, badgeAsBackground])
+
   const spec: FlyerArtSpec = useMemo(
     () => ({
       templateId: selectedTemplate,
@@ -340,6 +430,7 @@ export default function FlyerCreator() {
       palette: effectivePalette,
       typography: effectiveTypography,
       treatments: style?.treatments ?? [],
+      badge: badgeSpec,
     }),
     [
       selectedTemplate,
@@ -348,6 +439,7 @@ export default function FlyerCreator() {
       flyerData,
       effectivePalette,
       effectiveTypography,
+      badgeSpec,
     ],
   )
 
@@ -356,7 +448,12 @@ export default function FlyerCreator() {
     setExporting(true)
     setLastExport(null)
     try {
-      const result = await exportFlyerPng(spec, backgroundSrc)
+      const result = await exportFlyerPng(
+        spec,
+        backgroundSrc,
+        undefined,
+        designData.badgeImage,
+      )
       setLastExport({
         fileName: result.fileName,
         size: formatBytes(result.blob.size),
@@ -384,7 +481,7 @@ export default function FlyerCreator() {
 
   return (
     <div className="min-h-screen bg-background pb-safe animate-fade-in">
-      <div className="sticky top-0 z-20 bg-background/80 backdrop-blur-md border-b border-border/40 p-4 flex items-center gap-4">
+      <div className="sticky top-0 z-20 bg-background/80 backdrop-blur-md border-b border-border/40 px-3 py-2.5 flex items-center gap-2">
         <Button
           variant="ghost"
           size="icon"
@@ -394,12 +491,12 @@ export default function FlyerCreator() {
             else if (step === "design") setStep("details")
             else setStep("design")
           }}
-          className="rounded-full"
+          className="h-8 w-8 rounded-full"
           aria-label="Voltar"
         >
-          <ArrowLeft className="h-5 w-5" />
+          <ArrowLeft className="h-4 w-4" />
         </Button>
-        <h1 className="text-lg font-bold">Criar Flyer</h1>
+        <h1 className="text-base font-bold">Criar Flyer</h1>
         {step === "design" && (
           <Badge variant="outline" className="ml-auto gap-1 text-[10px]">
             <Sparkles className="h-3 w-3" />
@@ -408,41 +505,43 @@ export default function FlyerCreator() {
         )}
       </div>
 
-      <div className="p-4 max-w-4xl mx-auto w-full">
+      <div className="px-3 py-3 max-w-4xl mx-auto w-full">
         {/* ETAPA 1 — DESCREVER */}
         {step === "describe" && (
-          <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500 max-w-md mx-auto">
-            <div className="text-center space-y-2">
-              <h2 className="text-2xl font-bold">Descreva o que você quer</h2>
-              <p className="text-muted-foreground text-sm">
+          <div className="space-y-4 animate-in slide-in-from-bottom-4 duration-500 max-w-md mx-auto">
+            <div className="space-y-1">
+              <h2 className="text-xl font-bold">Descreva o que você quer</h2>
+              <p className="text-muted-foreground text-xs leading-snug">
                 Conte o evento, times, data, hora, local e o clima da arte. O
                 Goplay compõe o resto.
               </p>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="flyer-description">Sua descrição</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="flyer-description" className="text-xs">
+                Sua descrição
+              </Label>
               <Textarea
                 id="flyer-description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Ex.: Peneira de futebol sub-17 no sábado às 14h no campo do clube, vibe agressiva"
-                rows={4}
-                className="resize-none"
+                rows={3}
+                className="resize-none min-h-0 text-sm"
               />
             </div>
 
-            <div className="space-y-2">
-              <Label className="text-xs text-muted-foreground">
+            <div className="space-y-1.5">
+              <Label className="text-[11px] text-muted-foreground">
                 Ideias para começar
               </Label>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1.5">
                 {EXAMPLE_PROMPTS.map((prompt) => (
                   <button
                     key={prompt}
                     type="button"
                     onClick={() => setDescription(prompt)}
-                    className="text-xs rounded-full border border-border/60 px-3 py-1.5 text-muted-foreground hover:border-primary hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                    className="text-[11px] rounded-full border border-border/60 px-2.5 py-1 text-muted-foreground hover:border-primary hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
                   >
                     {prompt}
                   </button>
@@ -451,15 +550,15 @@ export default function FlyerCreator() {
             </div>
 
             <Button
-              className="w-full h-14 text-lg font-bold shadow-lg gap-2 bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-700"
+              className="w-full h-11 text-base font-bold shadow-md gap-2 bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-700"
               onClick={() => handleGenerate(0)}
             >
-              <Wand2 className="h-5 w-5" />
+              <Wand2 className="h-4 w-4" />
               Gerar arte
             </Button>
 
-            <div className="relative py-2 text-center">
-              <span className="relative z-10 bg-background px-3 text-xs text-muted-foreground">
+            <div className="relative py-1 text-center">
+              <span className="relative z-10 bg-background px-3 text-[11px] text-muted-foreground">
                 ou
               </span>
               <div className="absolute inset-0 flex items-center">
@@ -467,11 +566,11 @@ export default function FlyerCreator() {
               </div>
             </div>
 
-            <div className="space-y-3">
-              <p className="text-xs text-muted-foreground text-center">
+            <div className="space-y-2">
+              <p className="text-[11px] text-muted-foreground text-center">
                 Prefere montar do zero? Escolha um modelo:
               </p>
-              <div className="grid gap-3">
+              <div className="grid gap-2">
                 {FLYER_TEMPLATES.map((template) => (
                   <Card
                     key={template.id}
@@ -485,16 +584,16 @@ export default function FlyerCreator() {
                       }
                     }}
                   >
-                    <CardContent className="p-0 flex items-center gap-4 p-4">
+                    <CardContent className="p-0 flex items-center gap-3 px-3 py-2.5">
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-bold text-sm group-hover:text-primary transition-colors">
+                        <h3 className="font-bold text-xs group-hover:text-primary transition-colors">
                           {template.name}
                         </h3>
-                        <p className="text-xs text-muted-foreground line-clamp-2">
+                        <p className="text-[11px] text-muted-foreground line-clamp-2 leading-snug">
                           {template.description}
                         </p>
                       </div>
-                      <ArrowLeft className="h-4 w-4 rotate-180 text-muted-foreground group-hover:translate-x-1 transition-transform" />
+                      <ArrowLeft className="h-3.5 w-3.5 shrink-0 rotate-180 text-muted-foreground group-hover:translate-x-1 transition-transform" />
                     </CardContent>
                   </Card>
                 ))}
@@ -505,21 +604,21 @@ export default function FlyerCreator() {
 
         {/* ETAPA 2 — DETALHES (revisar o que a descrição preencheu) */}
         {step === "details" && (
-          <div className="space-y-6 animate-in slide-in-from-right-4 duration-500 max-w-md mx-auto">
-            <div className="space-y-1">
-              <h2 className="text-xl font-bold">
+          <div className="space-y-4 animate-in slide-in-from-right-4 duration-500 max-w-md mx-auto">
+            <div className="space-y-0.5">
+              <h2 className="text-lg font-bold">
                 {generation
                   ? "Confirme o que a descrição trouxe"
                   : "Detalhes do Evento"}
               </h2>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-xs text-muted-foreground leading-snug">
                 Tudo aqui aparece na arte. Ajuste o que quiser antes de gerar o
                 visual.
               </p>
             </div>
 
             {generation && generation.notes.length > 0 && (
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1.5">
                 {generation.notes.map((note) => (
                   <Badge
                     key={note}
@@ -533,12 +632,15 @@ export default function FlyerCreator() {
               </div>
             )}
 
-            <div className="space-y-4">
+            <div className="space-y-3">
               {selectedTemplate === "event" ? (
-                <div className="space-y-2">
-                  <Label htmlFor="flyer-title">Nome do Evento</Label>
+                <div className="space-y-1">
+                  <Label htmlFor="flyer-title" className="text-xs">
+                    Nome do Evento
+                  </Label>
                   <Input
                     id="flyer-title"
+                    className="h-10 text-sm"
                     placeholder="Ex: Maratona de Verão, Peneira Sub-15"
                     value={flyerData.title}
                     onChange={(e) =>
@@ -547,15 +649,16 @@ export default function FlyerCreator() {
                   />
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="flyer-team-a">
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <Label htmlFor="flyer-team-a" className="text-xs">
                       {selectedTemplate === "fight"
                         ? "Lutador A"
                         : "Time da Casa"}
                     </Label>
                     <Input
                       id="flyer-team-a"
+                      className="h-10 text-sm"
                       placeholder="Nome"
                       value={flyerData.teamA}
                       onChange={(e) =>
@@ -563,12 +666,13 @@ export default function FlyerCreator() {
                       }
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="flyer-team-b">
+                  <div className="space-y-1">
+                    <Label htmlFor="flyer-team-b" className="text-xs">
                       {selectedTemplate === "fight" ? "Lutador B" : "Visitante"}
                     </Label>
                     <Input
                       id="flyer-team-b"
+                      className="h-10 text-sm"
                       placeholder="Nome"
                       value={flyerData.teamB}
                       onChange={(e) =>
@@ -580,10 +684,13 @@ export default function FlyerCreator() {
               )}
 
               {selectedTemplate === "event" && (
-                <div className="space-y-2">
-                  <Label htmlFor="flyer-category">Categoria</Label>
+                <div className="space-y-1">
+                  <Label htmlFor="flyer-category" className="text-xs">
+                    Categoria
+                  </Label>
                   <Input
                     id="flyer-category"
+                    className="h-10 text-sm"
                     placeholder="Ex: Ciclismo 50km"
                     value={flyerData.category}
                     onChange={(e) =>
@@ -593,10 +700,13 @@ export default function FlyerCreator() {
                 </div>
               )}
 
-              <div className="space-y-2">
-                <Label htmlFor="flyer-kicker">Chamada de topo</Label>
+              <div className="space-y-1">
+                <Label htmlFor="flyer-kicker" className="text-xs">
+                  Chamada de topo
+                </Label>
                 <Input
                   id="flyer-kicker"
+                  className="h-10 text-sm"
                   placeholder="Ex: MATCH DAY, PENEIRA"
                   value={flyerData.kicker}
                   onChange={(e) =>
@@ -605,11 +715,14 @@ export default function FlyerCreator() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="flyer-date">Data</Label>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <Label htmlFor="flyer-date" className="text-xs">
+                    Data
+                  </Label>
                   <Input
                     id="flyer-date"
+                    className="h-10 text-sm"
                     placeholder="Ex: sábado, 14/06"
                     value={flyerData.date}
                     onChange={(e) =>
@@ -617,10 +730,13 @@ export default function FlyerCreator() {
                     }
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="flyer-time">Horário</Label>
+                <div className="space-y-1">
+                  <Label htmlFor="flyer-time" className="text-xs">
+                    Horário
+                  </Label>
                   <Input
                     id="flyer-time"
+                    className="h-10 text-sm"
                     placeholder="Ex: 14h"
                     value={flyerData.time}
                     onChange={(e) =>
@@ -630,10 +746,13 @@ export default function FlyerCreator() {
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="flyer-location">Local</Label>
+              <div className="space-y-1">
+                <Label htmlFor="flyer-location" className="text-xs">
+                  Local
+                </Label>
                 <Input
                   id="flyer-location"
+                  className="h-10 text-sm"
                   placeholder="Ex: Arena Central, Quadra 2"
                   value={flyerData.location}
                   onChange={(e) =>
@@ -643,11 +762,11 @@ export default function FlyerCreator() {
               </div>
             </div>
 
-            <div className="flex gap-3">
+            <div className="flex gap-2">
               {generation && (
                 <Button
                   variant="outline"
-                  className="flex-1 h-12 gap-2"
+                  className="flex-1 h-10 gap-2 text-sm"
                   onClick={handleVariar}
                 >
                   <RotateCcw className="h-4 w-4" />
@@ -655,11 +774,11 @@ export default function FlyerCreator() {
                 </Button>
               )}
               <Button
-                className="flex-1 h-12 text-base font-bold shadow-lg gap-2"
+                className="flex-1 h-10 text-sm font-bold shadow-md gap-2"
                 onClick={handleDetailsSubmit}
               >
                 Continuar
-                <ArrowLeft className="h-5 w-5 rotate-180" />
+                <ArrowLeft className="h-4 w-4 rotate-180" />
               </Button>
             </div>
           </div>
@@ -667,11 +786,11 @@ export default function FlyerCreator() {
 
         {/* ETAPA 3 — DESIGN */}
         {step === "design" && (
-          <div className="flex flex-col md:flex-row gap-8 animate-in fade-in duration-500">
+          <div className="flex flex-col md:flex-row gap-5 animate-in fade-in duration-500">
             <div className="flex-1 order-1 md:order-2">
-              <div className="sticky top-20 mx-auto max-w-sm space-y-2">
+              <div className="md:sticky md:top-16 mx-auto w-full max-w-[280px] md:max-w-sm space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-bold text-sm">Preview em tempo real</h3>
+                  <h3 className="font-bold text-xs">Preview em tempo real</h3>
                   {designData.imageSource === "stock" &&
                     designData.stockLabel && (
                       <Badge variant="outline" className="text-[10px] gap-1">
@@ -683,6 +802,7 @@ export default function FlyerCreator() {
                 <FlyerCanvasPreview
                   spec={spec}
                   bgSrc={backgroundSrc}
+                  badgeSrc={designData.badgeImage}
                   alt="Pré-visualização do flyer"
                 />
                 <p className="text-[10px] text-muted-foreground text-center">
@@ -691,22 +811,22 @@ export default function FlyerCreator() {
               </div>
             </div>
 
-            <div className="w-full md:w-[400px] order-2 md:order-1 space-y-8 pb-10">
-              <div className="space-y-3">
+            <div className="w-full md:w-[380px] order-2 md:order-1 space-y-5 pb-8">
+              <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label className="text-base">Estilo visual</Label>
+                  <Label className="text-sm">Estilo visual</Label>
                   <Button
                     variant="outline"
                     size="sm"
-                    className="gap-2"
+                    className="h-7 gap-1 text-xs"
                     onClick={handleVariar}
                     disabled={description.trim().length < 4}
                   >
-                    <Sparkles className="h-4 w-4" />
+                    <Sparkles className="h-3 w-3" />
                     Variar
                   </Button>
                 </div>
-                <div className="grid grid-cols-2 gap-2 max-h-[320px] overflow-y-auto pr-1">
+                <div className="grid grid-cols-2 gap-1.5 max-h-[210px] overflow-y-auto pr-0.5">
                   {FLYER_STYLES.map((s) => (
                     <button
                       key={s.id}
@@ -717,13 +837,13 @@ export default function FlyerCreator() {
                         setDesignData((prev) => ({ ...prev, styleId: s.id }))
                       }
                       className={cn(
-                        "rounded-lg border-2 p-3 text-left transition-all focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+                        "rounded-lg border-2 px-2 py-1.5 text-left transition-all focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
                         designData.styleId === s.id
                           ? "border-primary bg-primary/5"
                           : "border-border/50 hover:border-muted-foreground/40",
                       )}
                     >
-                      <div className="flex gap-1 mb-2">
+                      <div className="flex gap-1 mb-1">
                         {[
                           s.palette.bg,
                           s.palette.accent,
@@ -731,15 +851,15 @@ export default function FlyerCreator() {
                         ].map((c) => (
                           <span
                             key={c}
-                            className="h-4 w-4 rounded-full border border-border/40"
+                            className="h-3 w-3 rounded-full border border-border/40"
                             style={{ backgroundColor: c }}
                           />
                         ))}
                       </div>
-                      <span className="text-xs font-bold block truncate">
+                      <span className="text-[11px] font-bold block truncate">
                         {s.name}
                       </span>
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-[9px] text-muted-foreground">
                         {s.layout}
                       </span>
                     </button>
@@ -747,31 +867,31 @@ export default function FlyerCreator() {
                 </div>
               </div>
 
-              <div className="space-y-4">
-                <Label className="text-base">Cores do tema</Label>
-                <div className="space-y-3">
+              <div className="space-y-2.5">
+                <Label className="text-sm">Cores do tema</Label>
+                <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="text-xs font-normal text-muted-foreground">
+                    <Label className="text-[11px] font-normal text-muted-foreground">
                       Cor dos textos
                     </Label>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                       <div
-                        className="h-6 w-6 rounded-full border border-border"
+                        className="h-4 w-4 rounded-full border border-border"
                         style={{ backgroundColor: effectivePalette.text }}
                       />
-                      <span className="text-xs font-mono">
+                      <span className="text-[10px] font-mono">
                         {effectivePalette.text}
                       </span>
                     </div>
                   </div>
-                  <div className="flex gap-2 flex-wrap">
+                  <div className="flex gap-1.5 flex-wrap">
                     {colorPresets.map((color) => (
                       <button
                         key={`text-${color}`}
                         type="button"
                         aria-label={`Escolher cor dos textos ${color}`}
                         className={cn(
-                          "h-8 w-8 rounded-full border border-border transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+                          "h-7 w-7 rounded-full border border-border transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
                           effectivePalette.text === color
                             ? "ring-2 ring-primary ring-offset-2 scale-110"
                             : "",
@@ -801,38 +921,38 @@ export default function FlyerCreator() {
                       <Button
                         variant="outline"
                         size="icon"
-                        className="rounded-full"
+                        className="h-7 w-7 rounded-full"
                         aria-label="Abrir seletor de cor dos textos"
                       >
-                        <Palette className="h-4 w-4" />
+                        <Palette className="h-3.5 w-3.5" />
                       </Button>
                     </div>
                   </div>
                 </div>
 
-                <div className="space-y-3">
+                <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="text-xs font-normal text-muted-foreground">
+                    <Label className="text-[11px] font-normal text-muted-foreground">
                       Cor de destaque
                     </Label>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                       <div
-                        className="h-6 w-6 rounded-full border border-border"
+                        className="h-4 w-4 rounded-full border border-border"
                         style={{ backgroundColor: effectivePalette.accent }}
                       />
-                      <span className="text-xs font-mono">
+                      <span className="text-[10px] font-mono">
                         {effectivePalette.accent}
                       </span>
                     </div>
                   </div>
-                  <div className="flex gap-2 flex-wrap">
+                  <div className="flex gap-1.5 flex-wrap">
                     {colorPresets.map((color) => (
                       <button
                         key={`accent-${color}`}
                         type="button"
                         aria-label={`Escolher cor de destaque ${color}`}
                         className={cn(
-                          "h-8 w-8 rounded-full border border-border transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+                          "h-7 w-7 rounded-full border border-border transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
                           effectivePalette.accent === color
                             ? "ring-2 ring-primary ring-offset-2 scale-110"
                             : "",
@@ -862,18 +982,97 @@ export default function FlyerCreator() {
                       <Button
                         variant="outline"
                         size="icon"
-                        className="rounded-full"
+                        className="h-7 w-7 rounded-full"
                         aria-label="Abrir seletor de cor de destaque"
                       >
-                        <Palette className="h-4 w-4" />
+                        <Palette className="h-3.5 w-3.5" />
                       </Button>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="space-y-3">
-                <Label className="text-base">Imagem de fundo</Label>
+              <div className="space-y-2">
+                <Label className="text-sm">Escudo dos times</Label>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg"
+                  ref={badgeFileInputRef}
+                  className="hidden"
+                  onChange={handleBadgeUpload}
+                />
+                {designData.badgeImage ? (
+                  <div className="flex items-center gap-2 rounded-lg border border-border/60 p-2">
+                    <img
+                      src={designData.badgeImage}
+                      alt="Escudo enviado pela pessoa usuária"
+                      width={40}
+                      height={40}
+                      className="h-10 w-10 rounded-md object-contain bg-secondary/60 shrink-0"
+                    />
+                    <p className="text-[11px] text-muted-foreground flex-1 min-w-0 leading-snug">
+                      Escudo aplicado na arte, no canto superior direito.
+                    </p>
+                    <div className="flex flex-col gap-1">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-6 px-2 text-[10px] gap-1"
+                        onClick={() => badgeFileInputRef.current?.click()}
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        Trocar
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-6 px-2 text-[10px] gap-1 text-destructive hover:text-destructive"
+                        onClick={removeBadge}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        Remover
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => badgeFileInputRef.current?.click()}
+                    className="w-full flex items-center gap-2.5 rounded-lg border border-dashed border-muted-foreground/30 px-3 py-2.5 text-left hover:bg-secondary/50 transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                  >
+                    <span className="bg-secondary rounded-full p-1.5 shrink-0">
+                      <Shield className="h-4 w-4 text-muted-foreground" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-xs font-medium">
+                        Anexar escudo do time
+                      </span>
+                      <span className="block text-[10px] text-muted-foreground">
+                        PNG ou JPG, fundo transparente fica melhor (máx. 5MB)
+                      </span>
+                    </span>
+                  </button>
+                )}
+                {designData.badgeImage && (
+                  <div className="flex items-center justify-between gap-2 rounded-lg bg-secondary/40 px-2.5 py-1.5">
+                    <Label
+                      htmlFor="flyer-badge-as-bg"
+                      className="text-[11px] font-normal text-muted-foreground"
+                    >
+                      Usar também como fundo da arte
+                    </Label>
+                    <Switch
+                      id="flyer-badge-as-bg"
+                      checked={badgeAsBackground}
+                      onCheckedChange={setBadgeAsBackground}
+                      aria-label="Usar o escudo também como fundo da arte"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-sm">Imagem de fundo</Label>
                 <Tabs
                   value={designData.imageSource}
                   onValueChange={(val) =>
@@ -884,23 +1083,23 @@ export default function FlyerCreator() {
                   }
                   className="w-full"
                 >
-                  <TabsList className="w-full grid grid-cols-2">
-                    <TabsTrigger value="stock" className="gap-2">
-                      <Library className="h-4 w-4" />
+                  <TabsList className="w-full grid grid-cols-2 h-8">
+                    <TabsTrigger value="stock" className="gap-1.5 text-xs">
+                      <Library className="h-3.5 w-3.5" />
                       Acervo
                     </TabsTrigger>
-                    <TabsTrigger value="upload" className="gap-2">
-                      <Upload className="h-4 w-4" />
+                    <TabsTrigger value="upload" className="gap-1.5 text-xs">
+                      <Upload className="h-3.5 w-3.5" />
                       Upload próprio
                     </TabsTrigger>
                   </TabsList>
 
-                  <TabsContent value="stock" className="mt-4 space-y-3">
-                    <p className="text-xs text-muted-foreground">
+                  <TabsContent value="stock" className="mt-2.5 space-y-2">
+                    <p className="text-[11px] text-muted-foreground leading-snug">
                       Ilustrações do acervo, por modalidade. O rótulo de origem
                       fica só aqui na interface — nunca sai na arte exportada.
                     </p>
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-4 gap-1.5">
                       {FLYER_STOCK_LIBRARY.map((item) => {
                         const url = stockImageUrl(item, 200, 267)
                         const fullUrl = stockImageUrl(item)
@@ -909,16 +1108,9 @@ export default function FlyerCreator() {
                           <button
                             key={item.label}
                             type="button"
-                            onClick={() =>
-                              setDesignData((prev) => ({
-                                ...prev,
-                                imageSource: "stock",
-                                stockImage: fullUrl,
-                                stockLabel: item.label,
-                              }))
-                            }
+                            onClick={() => handleStockPick(item.label, item.query, item.color)}
                             className={cn(
-                              "relative aspect-[3/4] rounded-lg overflow-hidden border-2 transition-all focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+                              "relative aspect-[3/4] rounded-md overflow-hidden border-2 transition-all focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
                               selected
                                 ? "border-primary"
                                 : "border-transparent hover:border-muted-foreground/30",
@@ -935,7 +1127,7 @@ export default function FlyerCreator() {
                             />
                             {selected && (
                               <div className="absolute inset-0 flex items-center justify-center bg-primary/30">
-                                <Check className="h-5 w-5 text-white" />
+                                <Check className="h-4 w-4 text-white" />
                               </div>
                             )}
                           </button>
@@ -954,78 +1146,73 @@ export default function FlyerCreator() {
                       )}
                   </TabsContent>
 
-                  <TabsContent value="upload" className="mt-4 space-y-4">
-                    <div className="grid gap-2">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        ref={fileInputRef}
-                        className="hidden"
-                        onChange={handleImageUpload}
-                      />
-                      {designData.customImage ? (
-                        <div className="relative rounded-lg overflow-hidden border aspect-video group">
-                          <img
-                            src={designData.customImage}
-                            alt="Imagem enviada pela pessoa usuária"
-                            className="w-full h-full object-cover"
-                          />
-                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                            <Button
-                              size="sm"
-                              variant="secondary"
-                              onClick={() => fileInputRef.current?.click()}
-                            >
-                              <RotateCcw className="h-4 w-4 mr-2" /> Trocar
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="destructive"
-                              onClick={() =>
-                                setDesignData((prev) => ({
-                                  ...prev,
-                                  customImage: null,
-                                  imageSource: "stock",
-                                }))
-                              }
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div
-                          role="button"
-                          tabIndex={0}
-                          onClick={() => fileInputRef.current?.click()}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              fileInputRef.current?.click()
+                  <TabsContent value="upload" className="mt-2.5 space-y-2">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      ref={bgFileInputRef}
+                      className="hidden"
+                      onChange={handleBgUpload}
+                    />
+                    {designData.customImage ? (
+                      <div className="relative rounded-lg overflow-hidden border aspect-video group">
+                        <img
+                          src={designData.customImage}
+                          alt="Imagem enviada pela pessoa usuária"
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => bgFileInputRef.current?.click()}
+                          >
+                            <RotateCcw className="h-4 w-4 mr-2" /> Trocar
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            aria-label="Remover imagem enviada"
+                            onClick={() =>
+                              setDesignData((prev) => ({
+                                ...prev,
+                                customImage: null,
+                                imageSource: "stock",
+                              }))
                             }
-                          }}
-                          className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-8 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-secondary/50 transition-colors"
-                        >
-                          <div className="bg-secondary p-3 rounded-full mb-3">
-                            <Upload className="h-6 w-6 text-muted-foreground" />
-                          </div>
-                          <p className="text-sm font-medium">
-                            Clique para selecionar
-                          </p>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            JPG ou PNG (máx. 5MB)
-                          </p>
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
                         </div>
-                      )}
-                    </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => bgFileInputRef.current?.click()}
+                        className="w-full flex items-center gap-2.5 rounded-lg border border-dashed border-muted-foreground/30 px-3 py-2.5 text-left hover:bg-secondary/50 transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                      >
+                        <span className="bg-secondary rounded-full p-1.5 shrink-0">
+                          <ImageIcon className="h-4 w-4 text-muted-foreground" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-xs font-medium">
+                            Enviar imagem de fundo
+                          </span>
+                          <span className="block text-[10px] text-muted-foreground">
+                            JPG ou PNG (máx. 5MB)
+                          </span>
+                        </span>
+                      </button>
+                    )}
                   </TabsContent>
                 </Tabs>
               </div>
 
               <Button
-                className="w-full h-12 text-lg font-bold shadow-lg mt-8 gap-2 bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-700"
+                className="w-full h-11 text-base font-bold shadow-md mt-2 gap-2 bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-700"
                 onClick={() => setStep("result")}
               >
-                <Check className="h-5 w-5" />
+                <Check className="h-4 w-4" />
                 Finalizar Flyer
               </Button>
             </div>
@@ -1034,9 +1221,9 @@ export default function FlyerCreator() {
 
         {/* ETAPA 4 — RESULTADO */}
         {step === "result" && (
-          <div className="space-y-6 animate-in slide-in-from-bottom-8 duration-500 pb-10 max-w-md mx-auto">
+          <div className="space-y-4 animate-in slide-in-from-bottom-8 duration-500 pb-8 max-w-md mx-auto">
             <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-bold">Seu Flyer</h2>
+              <h2 className="text-xl font-bold">Seu Flyer</h2>
               <Button
                 variant="outline"
                 size="sm"
@@ -1046,10 +1233,11 @@ export default function FlyerCreator() {
               </Button>
             </div>
 
-            <div className="mx-auto w-full">
+            <div className="mx-auto w-full max-w-[320px]">
               <FlyerCanvasPreview
                 spec={spec}
                 bgSrc={backgroundSrc}
+                badgeSrc={designData.badgeImage}
                 alt="Flyer finalizado"
               />
             </div>
@@ -1061,26 +1249,26 @@ export default function FlyerCreator() {
               </p>
             )}
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-2">
               <Button
                 variant="outline"
                 disabled={exporting}
-                className="h-14 rounded-xl gap-2 border-primary/20 hover:bg-primary/5 hover:text-primary"
+                className="h-11 rounded-xl gap-2 border-primary/20 hover:bg-primary/5 hover:text-primary"
                 onClick={handleDownload}
               >
-                <Download className="h-5 w-5" />
+                <Download className="h-4 w-4" />
                 {exporting ? "Gerando..." : "Baixar PNG"}
               </Button>
               <Button
-                className="h-14 rounded-xl gap-2 bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20"
+                className="h-11 rounded-xl gap-2 bg-primary hover:bg-primary/90 shadow-md shadow-primary/20"
                 onClick={() => setShowShare(true)}
               >
-                <Share2 className="h-5 w-5" />
+                <Share2 className="h-4 w-4" />
                 Compartilhar
               </Button>
             </div>
 
-            <p className="text-xs text-muted-foreground text-center">
+            <p className="text-[11px] text-muted-foreground text-center leading-snug">
               Arquivo PNG de {FLYER_CANVAS_WIDTH}×{FLYER_CANVAS_HEIGHT}px,
               gerado no seu aparelho a partir do que você vê no preview. A arte
               é sua — sem nenhuma marca adicionada.

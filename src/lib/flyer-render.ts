@@ -26,6 +26,8 @@ import { styleById } from "./flyer-styles"
 
 export interface FlyerRenderAssets {
   bg: HTMLImageElement | null
+  /** Escudo do time (enviado pela pessoa) — desenhado por cima da arte. */
+  badge: HTMLImageElement | null
 }
 
 export interface FlyerRenderResult {
@@ -288,6 +290,45 @@ function applyTreatments(
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
     ctx.restore()
   }
+}
+
+// --- escudo do time -----------------------------------------------------------
+const BADGE_SIZE = 168 // lado do quadrado do escudo, em px de canvas
+const BADGE_MARGIN = 48
+
+/** Desenha o escudo do time no canto superior DIREITO, com fundo circular
+ * contrastante (anel branco sobre arte escura, escuro sobre arte clara) e
+ * proporcão preservada (object-contain dentro do quadrado). */
+function drawBadge(ctx: CanvasRenderingContext2D, badge: HTMLImageElement): void {
+  const size = BADGE_SIZE
+  const x = CANVAS_W - BADGE_MARGIN - size
+  const y = BADGE_MARGIN
+
+  // fundo circular — garante contraste sobre qualquer arte
+  const ring = document.createElement("canvas")
+  ring.width = size + 24
+  ring.height = size + 24
+  const rctx = ring.getContext("2d")
+  if (!rctx) return
+  rctx.fillStyle = "rgba(255,255,255,0.92)"
+  rctx.beginPath()
+  rctx.arc(ring.width / 2, ring.height / 2, ring.width / 2, 0, Math.PI * 2)
+  rctx.fill()
+
+  ctx.save()
+  ctx.shadowColor = "rgba(0,0,0,0.35)"
+  ctx.shadowBlur = 18
+  ctx.drawImage(ring, x - 12, y - 12)
+  ctx.restore()
+
+  // object-contain: preserva a proporção original do arquivo enviado
+  const iw = badge.naturalWidth || badge.width
+  const ih = badge.naturalHeight || badge.height
+  if (!iw || !ih) return
+  const scale = Math.min(size / iw, size / ih)
+  const dw = iw * scale
+  const dh = ih * scale
+  ctx.drawImage(badge, x + (size - dw) / 2, y + (size - dh) / 2, dw, dh)
 }
 
 // --- glifos de informação (calendário, relógio, pin) -------------------------
@@ -1231,11 +1272,15 @@ export function renderFlyerToCanvas(
   ctx.fillStyle = palette.bg
   ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
 
-  // desenha a arte completa — idêntica ao export
+  // desenha a arte completa — idêntico ao export
   drawLayout(ctx, normalized, assets.bg, normalized.photoOpacity)
+
+  // escudo do time — por cima de tudo, último elemento da arte
+  if (assets.badge) {
+    drawBadge(ctx, assets.badge)
+  }
   return canvas
 }
-
 export async function renderFlyerCanvas(
   spec: FlyerArtSpec,
   assets: FlyerRenderAssets,
@@ -1265,9 +1310,13 @@ export function loadImageForCanvas(
 
 export async function loadFlyerAssets(
   bgSrc: string | null,
+  badgeSrc: string | null,
 ): Promise<FlyerRenderAssets> {
-  const bg = bgSrc ? await loadImageForCanvas(bgSrc) : null
-  return { bg }
+  const [bg, badge] = await Promise.all([
+    bgSrc ? loadImageForCanvas(bgSrc) : Promise.resolve(null),
+    badgeSrc ? loadImageForCanvas(badgeSrc) : Promise.resolve(null),
+  ])
+  return { bg, badge }
 }
 
 export function flyerFileName(spec: FlyerArtSpec): string {

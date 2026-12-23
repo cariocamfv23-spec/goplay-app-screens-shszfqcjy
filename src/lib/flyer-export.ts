@@ -69,9 +69,10 @@ export async function exportFlyerPng(
   spec: FlyerArtSpec,
   bgSrc: string | null,
   onProgress?: (p: FlyerExportProgress) => void,
+  badgeSrc?: string | null,
 ): Promise<FlyerExportResult> {
   onProgress?.({ phase: "loading" })
-  const assets = await loadFlyerAssets(bgSrc)
+  const assets = await loadFlyerAssets(bgSrc, badgeSrc ?? null)
 
   onProgress?.({ phase: "rendering" })
   const rendered = await renderFlyerCanvas(spec, assets)
