@@ -63,6 +63,8 @@ import {
 } from "@/lib/flyer-generate"
 import { loadFlyerAssets, type FlyerRenderAssets } from "@/lib/flyer-render"
 import { exportFlyerPng, formatBytes } from "@/lib/flyer-export"
+import { FlyerChatPanel } from "@/components/flyer/FlyerChatPanel"
+import { useFlyerChat } from "@/hooks/use-flyer-chat"
 
 type Step = "describe" | "details" | "design" | "result"
 
@@ -249,6 +251,8 @@ export default function FlyerCreator() {
     styleId: "spotlight-bolt",
     textColorOverride: null,
     accentColorOverride: null,
+    accentSoftColorOverride: null,
+    bgColorOverride: null,
     imageSource: "stock",
     customImage: null,
     stockImage: null,
@@ -256,6 +260,19 @@ export default function FlyerCreator() {
     badgeImage: null,
   })
   const [badgeAsBackground, setBadgeAsBackground] = useState(false)
+
+  // --- chat conversacional (Etapa A do Flyer AI) -----------------------------
+  // Assistente de criação por regras PT-BR (determinístico, sem IA generativa):
+  // cada comando muta flyerData/designData e cria uma versão recuperável.
+  const [chatInput, setChatInput] = useState("")
+  const flyerChat = useFlyerChat({
+    flyerData,
+    designData,
+    badgeAsBackground,
+    setFlyerData,
+    setDesignData,
+    setBadgeAsBackground,
+  })
 
   // --- geração por descrição -------------------------------------------------
   const applyGeneration = useCallback(
@@ -401,8 +418,17 @@ export default function FlyerCreator() {
       ...base,
       text: designData.textColorOverride ?? base.text,
       accent: designData.accentColorOverride ?? base.accent,
+      accentSoft:
+        designData.accentSoftColorOverride ?? base.accentSoft ?? base.accent,
+      bg: designData.bgColorOverride ?? base.bg,
     }
-  }, [style, designData.textColorOverride, designData.accentColorOverride])
+  }, [
+    style,
+    designData.textColorOverride,
+    designData.accentColorOverride,
+    designData.accentSoftColorOverride,
+    designData.bgColorOverride,
+  ])
 
   const backgroundSrc =
     designData.imageSource === "upload" && designData.customImage
@@ -436,6 +462,9 @@ export default function FlyerCreator() {
       typography: effectiveTypography,
       treatments: style?.treatments ?? [],
       badge: badgeSpec,
+      titleScale: flyerChat.overlay.titleScale,
+      badgeScale: flyerChat.overlay.badgeScale,
+      emphasizedInfo: flyerChat.overlay.emphasizedInfo,
     }),
     [
       selectedTemplate,
@@ -445,7 +474,34 @@ export default function FlyerCreator() {
       effectivePalette,
       effectiveTypography,
       badgeSpec,
+      flyerChat.overlay,
     ],
+  )
+
+  const specRef = useRef<FlyerArtSpec>(spec)
+  specRef.current = spec
+
+  const handleChatSend = useCallback(() => {
+    const text = chatInput.trim()
+    if (text.length === 0) return
+    flyerChat.send(text, specRef.current)
+    setChatInput("")
+  }, [chatInput, flyerChat])
+
+  const chatPanel = (altLabel: string) => (
+    <FlyerChatPanel
+      messages={flyerChat.messages}
+      versions={flyerChat.versions}
+      activeIndex={flyerChat.activeIndex}
+      value={chatInput}
+      onChange={setChatInput}
+      onSend={handleChatSend}
+      onUndo={flyerChat.undo}
+      onRedo={flyerChat.redo}
+      onRestore={flyerChat.restoreVersion}
+      disabled={exporting}
+      ariaLabel={altLabel}
+    />
   )
 
   const handleDownload = async () => {
@@ -821,6 +877,7 @@ export default function FlyerCreator() {
             </div>
 
             <div className="w-full md:w-[380px] order-2 md:order-1 space-y-4 pb-8">
+              {chatPanel("Chat de ajustes da arte — design")}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label className="text-sm">Estilo visual</Label>
@@ -1247,6 +1304,8 @@ export default function FlyerCreator() {
                 Editar design
               </Button>
             </div>
+
+            {chatPanel("Chat de ajustes da arte — resultado")}
 
             <div className="mx-auto w-full max-w-[320px]">
               <FlyerCanvasPreview

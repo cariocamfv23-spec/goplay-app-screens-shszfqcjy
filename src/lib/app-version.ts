@@ -1,3 +1,16 @@
+// v0.0.1590 — Goplay Flyer AI — ETAPA A completa: edição conversacional da arte.
+// (1) Chat "Assistente de criação" dentro do Criar Flyer (Design e Resultado):
+//     campo de mensagem PT-BR, mensagens anteriores visíveis e cada comando
+//     entendido MUTA o estado que gera o FlyerArtSpec (flyerData + designData +
+//     overlay exclusivo do chat) — o preview canvas real atualiza na hora.
+//     Interpretador 100% determinístico por regras PT-BR
+//     (src/lib/flyer-conversation.ts): rotulagem honesta, nada de "IA
+//     generativa", sem setTimeout fake, sem chave, sem API paga.
+// (2) Histórico de versões: cada comando cria uma NOVA versão (nada apagado),
+//     com desfazer, refazer e recuperar qualquer versão; persistência LOCAL
+//     (localStorage, flyer-chat-history.ts) — sem tabelas novas, sem backend.
+// (3) Mutação cirúrgica: só o que o comando pede muda; escudo, fundo e demais
+//     elementos não solicitados são preservados.
 // v0.0.1523 — sync do espelho GitHub: sem mudanças funcionais — apenas
 //     alinhamento do APP_VERSION ao package.json (0.0.1523, cujo commit vazio
 //     já existe) para gravar um commit e disparar o push do espelho GitHub,
@@ -443,4 +456,4 @@
 //     titleScale/badgeScale/emphasizedInfo em todos os layouts (efeito visual
 //     real para "Aumente o nome dos times" e "Deixe o horário mais
 //     destacado"). UI de chat fica para a Etapa B — FlyerCreator intacto.
-export const APP_VERSION: string = "v0.0.1587"
+export const APP_VERSION: string = "v0.0.1590"
