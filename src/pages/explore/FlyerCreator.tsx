@@ -47,6 +47,7 @@ import {
   type FlyerData,
   type FlyerDesignData,
   type FlyerTemplateId,
+  type FlyerTypography,
 } from "@/lib/flyer-types"
 import { FLYER_STYLES, styleById } from "@/lib/flyer-styles"
 import {
@@ -79,6 +80,16 @@ const EXAMPLE_PROMPTS = [
   "Duelo noturno de boxe, energia neon",
   "Corrida de rua no domingo de manhã, visual limpo",
 ]
+
+/** Tipografia padrão quando o estilo escolhido não define uma.
+ * Constante de módulo: referência estável entre renders (requisito do
+ * exhaustive-deps — nunca recriar este objeto dentro do componente). */
+const DEFAULT_TYPOGRAPHY: FlyerTypography = {
+  titleFont: "sans",
+  bodyFont: "sans",
+  titleTracking: 0,
+  titleItalic: false,
+}
 
 interface FlyerCanvasPreviewProps {
   spec: FlyerArtSpec | null
@@ -291,6 +302,7 @@ export default function FlyerCreator() {
   }
 
   const style = styleById(designData.styleId)
+  const effectiveTypography = style?.typography ?? DEFAULT_TYPOGRAPHY
   const effectivePalette = useMemo(() => {
     const base = style?.palette ?? {
       bg: "#0b0b10",
@@ -304,13 +316,6 @@ export default function FlyerCreator() {
       accent: designData.accentColorOverride ?? base.accent,
     }
   }, [style, designData.textColorOverride, designData.accentColorOverride])
-
-  const effectiveTypography = style?.typography ?? {
-    titleFont: "sans",
-    bodyFont: "sans",
-    titleTracking: 0,
-    titleItalic: false,
-  }
 
   const backgroundSrc =
     designData.imageSource === "upload" && designData.customImage

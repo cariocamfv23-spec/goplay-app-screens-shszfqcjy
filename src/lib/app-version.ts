@@ -424,4 +424,8 @@
 // v0.0.1580 — rodada técnica curta: reparo formatter-proof dos blocos `Args:`
 // inline single-line que sobreviveram em src/lib/supabase/types.ts (quebra
 // crônica do lint:fix: remove o ';' e vira TS1005). Sem mudanças funcionais.
-export const APP_VERSION: string = "v0.0.1580"
+// v0.0.1584 — Flyer Creator 2.0: correção do aviso react-hooks/exhaustive-deps
+//     (effectiveTypography agora é uma constante de módulo, referência estável
+//     entre renders — sem eslint-disable). Conferidos flyer-styles.ts e
+//     flyer-generate.ts (import de StockItem e tipos — sem erros no tsc).
+export const APP_VERSION: string = "v0.0.1584"

@@ -29,6 +29,16 @@ export interface FlyerGeneration {
   notes: string[]
 }
 
+export interface VibeMatch {
+  label: string
+  styles: string[]
+}
+
+export interface ExtractedTeams {
+  a: string
+  b: string
+}
+
 export interface GenerateOptions {
   /** variação: muda o estilo entre gerações mesmo com a mesma descrição */
   variation: number
@@ -236,7 +246,7 @@ const DEFAULT_VIBE_STYLES = [
   "neon-court",
 ]
 
-function vibeFor(text: string): { label: string styles: string[] } {
+function vibeFor(text: string): VibeMatch {
   for (const vibe of VIBES) {
     if (hasAny(text, vibe.words)) {
       return { label: vibe.label, styles: vibe.styles }
@@ -368,7 +378,7 @@ function extractTitle(text: string, templateId: FlyerTemplateId): string {
 }
 
 /** Extrai nomes de times/lutadores citados em maiúsculas ou com "vs"/"x"/"contra". */
-function extractTeams(text: string): { a: string b: string } | null {
+function extractTeams(text: string): ExtractedTeams | null {
   const vs =
     /\b([\wáéíóúâêôãõçü.]+(?:\s+[\wáéíóúâêôãõçü.]+){0,2})\s+(?:vs|x|contra)\s+([\wáéíóúâêôãõçü.]+(?:\s+[\wáéíóúâêôãõçü.]+){0,2})\b/i.exec(
       text,
