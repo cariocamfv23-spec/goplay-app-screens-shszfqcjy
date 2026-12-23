@@ -20,6 +20,7 @@ import {
   FLYER_CANVAS_WIDTH,
   type FlyerArtSpec,
   type FlyerFontKey,
+  type FlyerInfoKey,
   type FlyerLayoutId,
 } from "./flyer-types"
 import { styleById } from "./flyer-styles"
@@ -302,8 +303,10 @@ const BADGE_MARGIN = 48
 function drawBadge(
   ctx: CanvasRenderingContext2D,
   badge: HTMLImageElement,
+  scale = 1,
 ): void {
-  const size = BADGE_SIZE
+  // escala conversacional do escudo ("Coloque os escudos em destaque")
+  const size = Math.round(BADGE_SIZE * Math.min(2, Math.max(0.6, scale)))
   const x = CANVAS_W - BADGE_MARGIN - size
   const y = BADGE_MARGIN
 
@@ -328,9 +331,9 @@ function drawBadge(
   const iw = badge.naturalWidth || badge.width
   const ih = badge.naturalHeight || badge.height
   if (!iw || !ih) return
-  const scale = Math.min(size / iw, size / ih)
-  const dw = iw * scale
-  const dh = ih * scale
+  const contain = Math.min(size / iw, size / ih)
+  const dw = iw * contain
+  const dh = ih * contain
   ctx.drawImage(badge, x + (size - dw) / 2, y + (size - dh) / 2, dw, dh)
 }
 
@@ -417,17 +420,23 @@ function drawInfoRows(
   accent: string,
   textColor: string,
   bodyFont: FlyerFontKey,
+  emphasized: FlyerInfoKey[] = [],
 ): void {
   const iconSize = 28
   ctx.save()
-  ctx.font = `500 32px ${fontStack(bodyFont)}`
   ctx.textBaseline = "middle"
   rows.forEach((row, i) => {
     const rowY = y + i * lineH
     if (row.icon === "date") drawCalendarGlyph(ctx, x, rowY, iconSize, accent)
     if (row.icon === "time") drawClockGlyph(ctx, x, rowY, iconSize, accent)
     if (row.icon === "location") drawPinGlyph(ctx, x, rowY, iconSize, accent)
-    ctx.fillStyle = textColor
+    // linha destacada pela edição conversacional ("Deixe o horário mais
+    // destacado"): maior, em negrito e na cor de destaque
+    const strong = emphasized.includes(row.icon)
+    ctx.fillStyle = strong ? accent : textColor
+    ctx.font = strong
+      ? `700 40px ${fontStack(bodyFont)}`
+      : `500 32px ${fontStack(bodyFont)}`
     drawWrapped(
       ctx,
       row.text,
@@ -491,6 +500,10 @@ function drawLayout(
   const bodyFont = fontStack(spec.typography.bodyFont)
   const italic = spec.typography.titleItalic ? "italic " : ""
   const maxW = CANVAS_W - INSET * 2
+  // Escala conversacional dos textos principais (título e nomes dos times)
+  // em todos os layouts ("Aumente o nome dos times"). 1 = padrão.
+  const px = (n: number) =>
+    Math.round(n * Math.min(2, Math.max(0.6, spec.titleScale ?? 1)))
 
   // pinta o fundo sólido por cima dos tratamentos, exceto onde a foto aparece
   ctx.fillStyle = palette.bg
@@ -517,24 +530,24 @@ function drawLayout(
       ctx.textBaseline = "alphabetic"
       const midY = CANVAS_H * 0.5
       if (isMatchup) {
-        ctx.font = `${italic}800 92px ${titleFont}`
+        ctx.font = `${italic}800 ${px(92)}px ${titleFont}`
         ctx.fillStyle = textColor
         const linesA = wrapText(ctx, spec.teamA.toUpperCase(), maxW)
-        let y = midY - (linesA.length * 100) / 2 - 70
+        let y = midY - (linesA.length * px(100)) / 2 - 70
         for (const l of linesA) {
           ctx.fillText(l, CANVAS_W / 2, y)
-          y += 100
+          y += px(100)
         }
         ctx.font = `${italic}900 120px ${titleFont}`
         ctx.fillStyle = accent
         ctx.fillText("VS", CANVAS_W / 2, midY + 40)
-        ctx.font = `${italic}800 92px ${titleFont}`
+        ctx.font = `${italic}800 ${px(92)}px ${titleFont}`
         ctx.fillStyle = textColor
         let yb = midY + 120
         const linesB = wrapText(ctx, spec.teamB.toUpperCase(), maxW)
         for (const l of linesB) {
           ctx.fillText(l, CANVAS_W / 2, yb)
-          yb += 100
+          yb += px(100)
         }
       } else {
         ctx.font = `${italic}800 44px ${titleFont}`
@@ -549,7 +562,7 @@ function drawLayout(
           ctx.fillText(l, CANVAS_W / 2, yc)
           yc += 52
         }
-        ctx.font = `${italic}900 96px ${titleFont}`
+        ctx.font = `${italic}900 ${px(96)}px ${titleFont}`
         ctx.fillStyle = textColor
         const titleLines = wrapText(
           ctx,
@@ -559,7 +572,7 @@ function drawLayout(
         let yt = midY - 90
         for (const l of titleLines) {
           ctx.fillText(l, CANVAS_W / 2, yt)
-          yt += 104
+          yt += px(104)
         }
       }
 
@@ -587,6 +600,7 @@ function drawLayout(
           accent,
           textColor,
           spec.typography.bodyFont,
+          spec.emphasizedInfo ?? [],
         )
       }
       break
@@ -629,7 +643,7 @@ function drawLayout(
           54,
           "left",
         )
-        ctx.font = `${italic}900 84px ${titleFont}`
+        ctx.font = `${italic}900 ${px(84)}px ${titleFont}`
         ctx.fillStyle = textColor
         drawWrapped(
           ctx,
@@ -637,11 +651,11 @@ function drawLayout(
           left,
           yAfterCat + 60,
           CANVAS_W * 0.62,
-          92,
+          px(92),
           "left",
         )
       } else {
-        ctx.font = `${italic}800 84px ${titleFont}`
+        ctx.font = `${italic}800 ${px(84)}px ${titleFont}`
         ctx.fillStyle = textColor
         const yAfterA = drawWrapped(
           ctx,
@@ -649,13 +663,13 @@ function drawLayout(
           left,
           bottom - 120,
           CANVAS_W * 0.6,
-          88,
+          px(88),
           "left",
         )
         ctx.font = `${italic}900 60px ${titleFont}`
         ctx.fillStyle = accent
         ctx.fillText("VS", left, yAfterA + 8)
-        ctx.font = `${italic}800 84px ${titleFont}`
+        ctx.font = `${italic}800 ${px(84)}px ${titleFont}`
         ctx.fillStyle = textColor
         drawWrapped(
           ctx,
@@ -663,7 +677,7 @@ function drawLayout(
           left,
           yAfterA + 110,
           CANVAS_W * 0.6,
-          88,
+          px(88),
           "left",
         )
       }
@@ -682,6 +696,7 @@ function drawLayout(
         accent,
         textColor,
         spec.typography.bodyFont,
+        spec.emphasizedInfo ?? [],
       )
       break
     }
@@ -703,24 +718,24 @@ function drawLayout(
       ctx.textBaseline = "alphabetic"
       const midY = CANVAS_H * 0.48
       if (spec.templateId !== "event") {
-        ctx.font = `${italic}800 82px ${titleFont}`
+        ctx.font = `${italic}800 ${px(82)}px ${titleFont}`
         ctx.fillStyle = textColor
         const linesA = wrapText(ctx, spec.teamA.toUpperCase(), maxW - 120)
-        let y = midY - (linesA.length * 90) / 2 - 80
+        let y = midY - (linesA.length * px(90)) / 2 - 80
         for (const l of linesA) {
           ctx.fillText(l, CANVAS_W / 2, y)
-          y += 90
+          y += px(90)
         }
         ctx.font = `${italic}900 64px ${titleFont}`
         ctx.fillStyle = accent
         ctx.fillText("VS", CANVAS_W / 2, midY + 20)
         let yb = midY + 90
-        ctx.font = `${italic}800 82px ${titleFont}`
+        ctx.font = `${italic}800 ${px(82)}px ${titleFont}`
         ctx.fillStyle = textColor
         const linesB = wrapText(ctx, spec.teamB.toUpperCase(), maxW - 120)
         for (const l of linesB) {
           ctx.fillText(l, CANVAS_W / 2, yb)
-          yb += 90
+          yb += px(90)
         }
       } else {
         ctx.font = `${italic}800 40px ${titleFont}`
@@ -734,7 +749,7 @@ function drawLayout(
           48,
           "center",
         )
-        ctx.font = `${italic}900 88px ${titleFont}`
+        ctx.font = `${italic}900 ${px(88)}px ${titleFont}`
         ctx.fillStyle = textColor
         drawWrapped(
           ctx,
@@ -742,7 +757,7 @@ function drawLayout(
           CANVAS_W / 2,
           yAfterCat + 80,
           maxW - 120,
-          96,
+          px(96),
           "center",
         )
       }
@@ -770,6 +785,7 @@ function drawLayout(
           accent,
           textColor,
           spec.typography.bodyFont,
+          spec.emphasizedInfo ?? [],
         )
       }
       break
@@ -822,7 +838,7 @@ function drawLayout(
       ctx.textBaseline = "alphabetic"
       const left = INSET + 12
       if (spec.templateId !== "event") {
-        ctx.font = `${italic}800 80px ${titleFont}`
+        ctx.font = `${italic}800 ${px(80)}px ${titleFont}`
         ctx.fillStyle = textColor
         const yAfterA = drawWrapped(
           ctx,
@@ -830,13 +846,13 @@ function drawLayout(
           left,
           CANVAS_H * 0.36,
           CANVAS_W * 0.55,
-          84,
+          px(84),
           "left",
         )
         ctx.font = `${italic}900 56px ${titleFont}`
         ctx.fillStyle = accent
         ctx.fillText("VS", left, yAfterA + 4)
-        ctx.font = `${italic}800 80px ${titleFont}`
+        ctx.font = `${italic}800 ${px(80)}px ${titleFont}`
         ctx.fillStyle = textColor
         drawWrapped(
           ctx,
@@ -844,7 +860,7 @@ function drawLayout(
           left,
           yAfterA + 96,
           CANVAS_W * 0.55,
-          84,
+          px(84),
           "left",
         )
       } else {
@@ -859,7 +875,7 @@ function drawLayout(
           48,
           "left",
         )
-        ctx.font = `${italic}900 88px ${titleFont}`
+        ctx.font = `${italic}900 ${px(88)}px ${titleFont}`
         ctx.fillStyle = textColor
         drawWrapped(
           ctx,
@@ -867,7 +883,7 @@ function drawLayout(
           left,
           yAfterCat + 88,
           CANVAS_W * 0.55,
-          96,
+          px(96),
           "left",
         )
       }
@@ -886,6 +902,7 @@ function drawLayout(
         accent,
         textColor,
         spec.typography.bodyFont,
+        spec.emphasizedInfo ?? [],
       )
       break
     }
@@ -904,24 +921,24 @@ function drawLayout(
       ctx.textAlign = "center"
       ctx.textBaseline = "alphabetic"
       if (spec.templateId !== "event") {
-        ctx.font = `${italic}800 84px ${titleFont}`
+        ctx.font = `${italic}800 ${px(84)}px ${titleFont}`
         ctx.fillStyle = textColor
         const linesA = wrapText(ctx, spec.teamA.toUpperCase(), maxW)
         let y = INSET + 190
         for (const l of linesA) {
           ctx.fillText(l, CANVAS_W / 2, y)
-          y += 88
+          y += px(88)
         }
         ctx.font = `${italic}900 56px ${titleFont}`
         ctx.fillStyle = accent
         ctx.fillText("VS", CANVAS_W / 2, y + 20)
-        ctx.font = `${italic}800 84px ${titleFont}`
+        ctx.font = `${italic}800 ${px(84)}px ${titleFont}`
         ctx.fillStyle = textColor
         let yb = y + 100
         const linesB = wrapText(ctx, spec.teamB.toUpperCase(), maxW)
         for (const l of linesB) {
           ctx.fillText(l, CANVAS_W / 2, yb)
-          yb += 88
+          yb += px(88)
         }
       } else {
         ctx.font = `${italic}800 42px ${titleFont}`
@@ -935,7 +952,7 @@ function drawLayout(
           48,
           "center",
         )
-        ctx.font = `${italic}900 90px ${titleFont}`
+        ctx.font = `${italic}900 ${px(90)}px ${titleFont}`
         ctx.fillStyle = textColor
         drawWrapped(
           ctx,
@@ -943,7 +960,7 @@ function drawLayout(
           CANVAS_W / 2,
           yAfterCat + 80,
           maxW,
-          98,
+          px(98),
           "center",
         )
       }
@@ -971,6 +988,7 @@ function drawLayout(
           accent,
           textColor,
           spec.typography.bodyFont,
+          spec.emphasizedInfo ?? [],
         )
       }
       break
@@ -991,7 +1009,7 @@ function drawLayout(
       ctx.textBaseline = "alphabetic"
       const left = INSET
       if (spec.templateId !== "event") {
-        ctx.font = `${italic}900 110px ${titleFont}`
+        ctx.font = `${italic}900 ${px(110)}px ${titleFont}`
         ctx.fillStyle = textColor
         drawWrapped(
           ctx,
@@ -999,13 +1017,13 @@ function drawLayout(
           left,
           CANVAS_H * 0.3,
           CANVAS_W - INSET * 2,
-          112,
+          px(112),
           "left",
         )
         ctx.font = `${italic}900 90px ${titleFont}`
         ctx.fillStyle = accent
         ctx.fillText("VS", left, CANVAS_H * 0.45)
-        ctx.font = `${italic}900 110px ${titleFont}`
+        ctx.font = `${italic}900 ${px(110)}px ${titleFont}`
         ctx.fillStyle = textColor
         drawWrapped(
           ctx,
@@ -1013,11 +1031,11 @@ function drawLayout(
           left,
           CANVAS_H * 0.58,
           CANVAS_W - INSET * 2,
-          112,
+          px(112),
           "left",
         )
       } else {
-        ctx.font = `${italic}900 120px ${titleFont}`
+        ctx.font = `${italic}900 ${px(120)}px ${titleFont}`
         ctx.fillStyle = textColor
         drawWrapped(
           ctx,
@@ -1025,7 +1043,7 @@ function drawLayout(
           left,
           CANVAS_H * 0.36,
           CANVAS_W - INSET * 2,
-          124,
+          px(124),
           "left",
         )
         ctx.font = `${italic}800 44px ${titleFont}`
@@ -1055,6 +1073,7 @@ function drawLayout(
         accent,
         textColor,
         spec.typography.bodyFont,
+        spec.emphasizedInfo ?? [],
       )
       break
     }
@@ -1084,24 +1103,24 @@ function drawLayout(
       ctx.textAlign = "center"
       ctx.textBaseline = "alphabetic"
       if (spec.templateId !== "event") {
-        ctx.font = `${italic}800 76px ${titleFont}`
+        ctx.font = `${italic}800 ${px(76)}px ${titleFont}`
         ctx.fillStyle = textColor
         const linesA = wrapText(ctx, spec.teamA.toUpperCase(), maxW - 100)
         let y = cardY + 190
         for (const l of linesA) {
           ctx.fillText(l, CANVAS_W / 2, y)
-          y += 82
+          y += px(82)
         }
         ctx.font = `${italic}900 52px ${titleFont}`
         ctx.fillStyle = accent
         ctx.fillText("VS", CANVAS_W / 2, y + 12)
-        ctx.font = `${italic}800 76px ${titleFont}`
+        ctx.font = `${italic}800 ${px(76)}px ${titleFont}`
         ctx.fillStyle = textColor
         let yb = y + 90
         const linesB = wrapText(ctx, spec.teamB.toUpperCase(), maxW - 100)
         for (const l of linesB) {
           ctx.fillText(l, CANVAS_W / 2, yb)
-          yb += 82
+          yb += px(82)
         }
       } else {
         ctx.font = `${italic}800 38px ${titleFont}`
@@ -1115,7 +1134,7 @@ function drawLayout(
           44,
           "center",
         )
-        ctx.font = `${italic}900 84px ${titleFont}`
+        ctx.font = `${italic}900 ${px(84)}px ${titleFont}`
         ctx.fillStyle = textColor
         drawWrapped(
           ctx,
@@ -1123,7 +1142,7 @@ function drawLayout(
           CANVAS_W / 2,
           cardY + 250,
           maxW - 100,
-          92,
+          px(92),
           "center",
         )
       }
@@ -1142,6 +1161,7 @@ function drawLayout(
         accent,
         textColor,
         spec.typography.bodyFont,
+        spec.emphasizedInfo ?? [],
       )
       break
     }
@@ -1164,24 +1184,24 @@ function drawLayout(
         ctx.save()
         ctx.shadowColor = withAlpha(palette.accent, 0.9)
         ctx.shadowBlur = 30
-        ctx.font = `${italic}800 88px ${titleFont}`
+        ctx.font = `${italic}800 ${px(88)}px ${titleFont}`
         ctx.fillStyle = textColor
         const linesA = wrapText(ctx, spec.teamA.toUpperCase(), maxW)
-        let y = midY - (linesA.length * 96) / 2 - 70
+        let y = midY - (linesA.length * px(96)) / 2 - 70
         for (const l of linesA) {
           ctx.fillText(l, CANVAS_W / 2, y)
-          y += 96
+          y += px(96)
         }
         ctx.font = `${italic}900 110px ${titleFont}`
         ctx.fillStyle = accent
         ctx.fillText("VS", CANVAS_W / 2, midY + 32)
-        ctx.font = `${italic}800 88px ${titleFont}`
+        ctx.font = `${italic}800 ${px(88)}px ${titleFont}`
         ctx.fillStyle = textColor
         let yb = midY + 110
         const linesB = wrapText(ctx, spec.teamB.toUpperCase(), maxW)
         for (const l of linesB) {
           ctx.fillText(l, CANVAS_W / 2, yb)
-          yb += 96
+          yb += px(96)
         }
         ctx.restore()
       } else {
@@ -1199,7 +1219,7 @@ function drawLayout(
           48,
           "center",
         )
-        ctx.font = `${italic}900 92px ${titleFont}`
+        ctx.font = `${italic}900 ${px(92)}px ${titleFont}`
         ctx.fillStyle = textColor
         drawWrapped(
           ctx,
@@ -1207,7 +1227,7 @@ function drawLayout(
           CANVAS_W / 2,
           yAfterCat + 84,
           maxW,
-          100,
+          px(100),
           "center",
         )
         ctx.restore()
@@ -1239,6 +1259,7 @@ function drawLayout(
           accent,
           textColor,
           spec.typography.bodyFont,
+          spec.emphasizedInfo ?? [],
         )
       }
       break
@@ -1295,7 +1316,7 @@ export function renderFlyerToCanvasInto(
   // escudo do time — por cima de tudo, último elemento da arte (só quando
   // NÃO está sendo usado como fundo)
   if (assets.badge && !normalized.badge?.badgeAsBackground) {
-    drawBadge(ctx, assets.badge)
+    drawBadge(ctx, assets.badge, normalized.badgeScale ?? 1)
   }
 }
 

@@ -436,4 +436,11 @@
 //     chamava; sem ela TODO redesenho do preview lançava erro e o canvas
 //     ficava apagado). Escudo-como-fundo agora é honrado no render; UI passa
 //     badgeSpec ao export (preview = export). Sem migrations, sem backend.
-export const APP_VERSION: string = "v0.0.1586"
+// v0.0.1587 — Flyer Etapa A: interpretador conversacional PT-BR determinístico
+//     (src/lib/flyer-conversation.ts) reescrito e válido — recebe mensagem +
+//     FlyerArtSpec e devolve spec mutado (só os campos citados) + rótulos
+//     honestos do que mudou; sem IA simulada, sem rede. Render agora consome
+//     titleScale/badgeScale/emphasizedInfo em todos os layouts (efeito visual
+//     real para "Aumente o nome dos times" e "Deixe o horário mais
+//     destacado"). UI de chat fica para a Etapa B — FlyerCreator intacto.
+export const APP_VERSION: string = "v0.0.1587"
