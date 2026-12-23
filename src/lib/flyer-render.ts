@@ -1,26 +1,28 @@
-// FASE FLYER CREATOR 1.0 — renderizador de arte em Canvas 2D (client-side).
+// FLYER CREATOR 2.0 — renderizador de arte em Canvas 2D (client-side).
 //
-// Por que canvas nativo em vez de html-to-image / dom-to-image:
-//  - o projeto não tinha nenhuma lib de snapshot DOM instalada; importar uma
-//    lib nova só para isso adicionaria dependência e riscos de fontes/imagens.
-//  - desenhar direto no canvas garante dimensão/proporção EXATAS do arquivo
-//    exportado (1080x1440, proporção 3:4 da pré-visualização) e não depende de
-//    serializar o DOM — evita export vazio, recorte e fonte fallback.
-//  - as imagens usadas (usuária e acervo Goplay) são carregadas com
-//    crossOrigin="anonymous" a partir de origens com CORS aberto (CDN de
-//    ilustrações do app). Sem CORS o canvas ficaria "tainted" e o toBlob()
-//    falharia. Imagem local (FileReader dataURL) não precisa de CORS.
+// ARTE = PREVIEW. O preview DOM da fase 1 foi aposentado: o componente de
+// preview agora chama renderFlyerCanvas e mostra o próprio canvas em escala.
+// Assim o PNG exportado é sempre idêntico ao que a pessoa viu, pixel a pixel.
 //
-// Este renderizador reproduz o MESMO layout do componente FlyerPreview
-// (src/pages/explore/FlyerCreator.tsx): mesmas cores, mesmas posições, mesmos
-// textos. Qualquer ajuste visual precisa ser feito nos dois lugares.
+// GARANTIAS da fase 2:
+//  - o arquivo exportado (e o preview!) NÃO contém NENHUMA marca do Goplay:
+//    sem "Goplay Design", sem marca d'água, sem selo de acervo. A arte é só
+//    do conteúdo da pessoa. Identidade Goplay vive SOMENTE na interface do
+//    editor, nunca na imagem.
+//  - imagens (usuária e acervo) com crossOrigin="anonymous" a partir de
+//    origens com CORS aberto, para o toBlob() não falhar por canvas tainted.
+//  - 1080x1440 fixos, proporção 3:4.
+//
+// Este módulo é puro: nenhum texto de Goplay aparece na arte.
 
 import {
   FLYER_CANVAS_HEIGHT,
   FLYER_CANVAS_WIDTH,
   type FlyerArtSpec,
-  type FlyerLayout,
+  type FlyerFontKey,
+  type FlyerLayoutId,
 } from "./flyer-types"
+import { styleById } from "./flyer-styles"
 
 export interface FlyerRenderAssets {
   bg: HTMLImageElement | null
@@ -35,11 +37,44 @@ export interface FlyerRenderResult {
 const CANVAS_W = FLYER_CANVAS_WIDTH
 const CANVAS_H = FLYER_CANVAS_HEIGHT
 
-const INSET = 48 // margem base do conteúdo (em px de canvas)
-const FONT_STACK = `"Inter", "Segoe UI", system-ui, sans-serif`
+const INSET = 64 // margem base do conteúdo (em px de canvas)
+const DARK = "#0b0b10"
+
+function fontStack(key: FlyerFontKey): string {
+  switch (key) {
+    case "impact":
+      return `"Archivo Black", "Arial Black", "Inter", system-ui, sans-serif`
+    case "serif":
+      return `Georgia, "Times New Roman", serif`
+    case "condensed":
+      return `"Arial Narrow", "Helvetica Neue", Inter, system-ui, sans-serif`
+    case "mono":
+      return `"Courier New", ui-monospace, monospace`
+    case "sans":
+    default:
+      return `"Inter", "Segoe UI", system-ui, sans-serif`
+  }
+}
 
 function clampHex(value: string, fallback: string): string {
   return /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback
+}
+
+function withAlpha(hex: string, alpha: number): string {
+  const ok = /^#[0-9a-fA-F]{6}$/.test(hex)
+  if (!ok) return hex
+  const r = parseInt(hex.slice(1, 3), 16)
+  const g = parseInt(hex.slice(3, 5), 16)
+  const b = parseInt(hex.slice(5, 7), 16)
+  return `rgba(${r},${g},${b},${alpha})`
+}
+
+function isLightColor(hex: string): boolean {
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return false
+  const r = parseInt(hex.slice(1, 3), 16)
+  const g = parseInt(hex.slice(3, 5), 16)
+  const b = parseInt(hex.slice(5, 7), 16)
+  return 0.299 * r + 0.587 * g + 0.114 * b > 150
 }
 
 // --- desenha imagem cobrindo a área informada, com corte central (object-cover) ---
@@ -121,7 +156,141 @@ function roundRect(
   ctx.closePath()
 }
 
-// --- glifos dos itens de rodapé (calendário, relógio, pin), desenhados à mão ---
+// --- tratamentos visuais -----------------------------------------------------
+function applyTreatments(
+  ctx: CanvasRenderingContext2D,
+  spec: FlyerArtSpec,
+  photo: HTMLImageElement | null,
+  photoOpacity: number,
+): void {
+  const { treatments, palette } = spec
+  const has = (t: string) => treatments.includes(t as never)
+
+  if (photo && has("duotone")) {
+    // duotone: foto em tons de accent sobre fundo escuro
+    ctx.save()
+    ctx.globalAlpha = photoOpacity
+    ctx.filter = "grayscale(1) contrast(1.15)"
+    drawImageCover(ctx, photo, 0, 0, CANVAS_W, CANVAS_H)
+    ctx.restore()
+    ctx.save()
+    ctx.globalCompositeOperation = "multiply"
+    ctx.fillStyle = palette.bg
+    ctx.globalAlpha = 0.55
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
+    ctx.restore()
+    ctx.save()
+    ctx.globalCompositeOperation = "screen"
+    ctx.fillStyle = withAlpha(palette.accent, 0.28)
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
+    ctx.restore()
+    return
+  }
+
+  if (photo && has("grayscale")) {
+    ctx.save()
+    ctx.globalAlpha = photoOpacity
+    ctx.filter = "grayscale(1) contrast(1.3)"
+    drawImageCover(ctx, photo, 0, 0, CANVAS_W, CANVAS_H)
+    ctx.restore()
+    return
+  }
+
+  if (photo) {
+    ctx.save()
+    ctx.globalAlpha = photoOpacity
+    drawImageCover(ctx, photo, 0, 0, CANVAS_W, CANVAS_H)
+    ctx.restore()
+  }
+
+  if (has("halftone")) {
+    ctx.save()
+    ctx.fillStyle = palette.text
+    const light = isLightColor(palette.bg)
+    ctx.globalAlpha = light ? 0.08 : 0.1
+    const step = 14
+    for (let y = 0; y < CANVAS_H; y += step) {
+      for (let x = 0; x < CANVAS_W; x += step) {
+        const r = ((x / CANVAS_W) * (y / CANVAS_H) * 2.4) % 2.4
+        ctx.beginPath()
+        ctx.arc(x, y, r, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+    ctx.restore()
+  }
+
+  if (has("stripes")) {
+    ctx.save()
+    ctx.strokeStyle = withAlpha(palette.accent, 0.14)
+    ctx.lineWidth = 10
+    for (let x = -CANVAS_H; x < CANVAS_W + CANVAS_H; x += 44) {
+      ctx.beginPath()
+      ctx.moveTo(x, 0)
+      ctx.lineTo(x + CANVAS_H, CANVAS_H)
+      ctx.stroke()
+    }
+    ctx.restore()
+  }
+
+  if (has("energy-lines")) {
+    ctx.save()
+    for (let i = 0; i < 9; i++) {
+      const y0 = (CANVAS_H / 9) * i + 40
+      const grad = ctx.createLinearGradient(0, y0, CANVAS_W, y0 + 120)
+      grad.addColorStop(0, withAlpha(palette.accent, 0))
+      grad.addColorStop(0.5, withAlpha(palette.accent, 0.35))
+      grad.addColorStop(1, withAlpha(palette.accent, 0))
+      ctx.strokeStyle = grad
+      ctx.lineWidth = 5 - (i % 3)
+      ctx.beginPath()
+      ctx.moveTo(-40, y0)
+      ctx.lineTo(CANVAS_W + 40, y0 + 120)
+      ctx.stroke()
+    }
+    ctx.restore()
+  }
+
+  if (has("glow")) {
+    ctx.save()
+    const glow = ctx.createRadialGradient(
+      CANVAS_W / 2,
+      CANVAS_H * 0.32,
+      60,
+      CANVAS_W / 2,
+      CANVAS_H * 0.32,
+      CANVAS_W * 0.75,
+    )
+    glow.addColorStop(0, withAlpha(palette.accent, 0.3))
+    glow.addColorStop(1, withAlpha(palette.accent, 0))
+    ctx.fillStyle = glow
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
+    ctx.restore()
+  }
+
+  if (has("grain")) {
+    // vinheta + granulação leve (perceptível, não dominante)
+    ctx.save()
+    const vg = ctx.createRadialGradient(
+      CANVAS_W / 2,
+      CANVAS_H / 2,
+      CANVAS_H * 0.3,
+      CANVAS_W / 2,
+      CANVAS_H / 2,
+      CANVAS_H * 0.72,
+    )
+    vg.addColorStop(0, "rgba(0,0,0,0)")
+    vg.addColorStop(
+      1,
+      isLightColor(palette.bg) ? "rgba(0,0,0,0.14)" : "rgba(0,0,0,0.32)",
+    )
+    ctx.fillStyle = vg
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
+    ctx.restore()
+  }
+}
+
+// --- glifos de informação (calendário, relógio, pin) -------------------------
 function drawCalendarGlyph(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -189,126 +358,36 @@ function drawPinGlyph(
   ctx.restore()
 }
 
-function drawGradientScrim(
-  ctx: CanvasRenderingContext2D,
-  layout: FlyerLayout,
-  accent: string,
-): void {
-  if (layout === "classic") {
-    // espelha bg-gradient-to-t from-black via-transparent to-black/60
-    const g = ctx.createLinearGradient(0, CANVAS_H, 0, 0)
-    g.addColorStop(0, "rgba(0,0,0,1)")
-    g.addColorStop(0.5, "rgba(0,0,0,0)")
-    g.addColorStop(1, "rgba(0,0,0,0.6)")
-    ctx.fillStyle = g
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
-    return
-  }
-  if (layout === "modern") {
-    // faixa lateral de acento + gradientes de leitura (espelham o preview)
-    ctx.save()
-    ctx.fillStyle = accent
-    ctx.globalAlpha = 0.9
-    ctx.fillRect(0, 0, CANVAS_W / 3, CANVAS_H)
-    ctx.restore()
-    const gl = ctx.createLinearGradient(0, 0, CANVAS_W, 0)
-    gl.addColorStop(0, "rgba(0,0,0,0.8)")
-    gl.addColorStop(0.55, "rgba(0,0,0,0)")
-    ctx.fillStyle = gl
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
-    const gb = ctx.createLinearGradient(0, CANVAS_H * 0.5, 0, CANVAS_H)
-    gb.addColorStop(0, "rgba(0,0,0,0)")
-    gb.addColorStop(1, "rgba(0,0,0,1)")
-    ctx.fillStyle = gb
-    ctx.fillRect(0, CANVAS_H * 0.5, CANVAS_W, CANVAS_H * 0.5)
-    return
-  }
-  // bold — imagem dessaturada (aplicada no drawImage), escurecida aqui
-  const g = ctx.createLinearGradient(0, 0, 0, CANVAS_H)
-  g.addColorStop(0, "rgba(0,0,0,0.5)")
-  g.addColorStop(1, "rgba(0,0,0,0.8)")
-  ctx.fillStyle = g
-  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
-}
-
-// Faixa superior "GOPLAY APRESENTA" como pill, igual ao Badge do preview.
-// Retorna a linha de base sugerida para o próximo elemento abaixo.
-function drawBrandPill(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  align: CanvasTextAlign,
-): number {
-  const label = "GOPLAY APRESENTA"
-  ctx.save()
-  ctx.font = `600 30px ${FONT_STACK}`
-  const textW = ctx.measureText(label).width
-  const padX = 28
-  const pillW = textW + padX * 2
-  const pillH = 52
-  let left = x - pillW / 2
-  if (align === "left") left = x
-  ctx.fillStyle = "rgba(255,255,255,0.2)"
-  roundRect(ctx, left, y, pillW, pillH, pillH / 2)
-  ctx.fill()
-  ctx.fillStyle = "#ffffff"
-  ctx.textAlign = "center"
-  ctx.textBaseline = "middle"
-  ctx.fillText(label, left + pillW / 2, y + pillH / 2 + 1)
-  ctx.restore()
-  return y + pillH
-}
-
-function drawModernBrandPill(ctx: CanvasRenderingContext2D): number {
-  return drawBrandPill(ctx, INSET, INSET + 12, "left")
-}
-
 interface FlyerInfoRow {
   icon: "date" | "time" | "location"
   text: string
 }
 
-// --- rodapé: data/hora/local com glifos, dentro (ou fora) do cartão escuro ---
-function drawInfoBlock(
+function drawInfoRows(
   ctx: CanvasRenderingContext2D,
-  spec: FlyerArtSpec,
+  rows: Array<FlyerInfoRow>,
   x: number,
   y: number,
   maxWidth: number,
-  align: CanvasTextAlign,
+  lineH: number,
+  accent: string,
+  textColor: string,
+  bodyFont: FlyerFontKey,
 ): void {
-  const rows: Array<FlyerInfoRow> = []
-  if (spec.date) rows.push({ icon: "date", text: spec.date })
-  if (spec.time) rows.push({ icon: "time", text: spec.time })
-  if (spec.location) rows.push({ icon: "location", text: spec.location })
-  if (rows.length === 0) return
-
-  const iconSize = 30
-  const lineH = 54
+  const iconSize = 28
   ctx.save()
-  ctx.font = `500 34px ${FONT_STACK}`
+  ctx.font = `500 32px ${fontStack(bodyFont)}`
   ctx.textBaseline = "middle"
-  const showIcons = align === "left" || align === "center"
-  const iconX = align === "left" ? x : x - maxWidth / 2 - 40
-  const textX =
-    align === "left"
-      ? x + iconSize + 18
-      : x + iconSize + 18 - (align === "center" ? maxWidth / 2 - 40 : 0)
   rows.forEach((row, i) => {
     const rowY = y + i * lineH
-    if (showIcons) {
-      if (row.icon === "date")
-        drawCalendarGlyph(ctx, iconX, rowY, iconSize, spec.accentColor)
-      if (row.icon === "time")
-        drawClockGlyph(ctx, iconX, rowY, iconSize, spec.accentColor)
-      if (row.icon === "location")
-        drawPinGlyph(ctx, iconX, rowY, iconSize, spec.accentColor)
-    }
-    ctx.fillStyle = "rgba(255,255,255,0.96)"
+    if (row.icon === "date") drawCalendarGlyph(ctx, x, rowY, iconSize, accent)
+    if (row.icon === "time") drawClockGlyph(ctx, x, rowY, iconSize, accent)
+    if (row.icon === "location") drawPinGlyph(ctx, x, rowY, iconSize, accent)
+    ctx.fillStyle = textColor
     drawWrapped(
       ctx,
       row.text,
-      textX,
+      x + iconSize + 18,
       rowY,
       maxWidth - iconSize - 18,
       lineH,
@@ -318,285 +397,850 @@ function drawInfoBlock(
   ctx.restore()
 }
 
-function drawWatermark(ctx: CanvasRenderingContext2D): void {
-  ctx.save()
-  ctx.globalAlpha = 0.5
-  ctx.fillStyle = "#ffffff"
-  ctx.font = `500 22px ${FONT_STACK}`
-  ctx.textAlign = "right"
-  ctx.textBaseline = "bottom"
-  ctx.fillText("Goplay Design", CANVAS_W - 24, CANVAS_H - 18)
-  ctx.restore()
+// --- layouts ------------------------------------------------------------------
+interface LayoutContext {
+  spec: FlyerArtSpec
+  photo: HTMLImageElement | null
+  photoOpacity: number
 }
 
-function drawMatchupBody(
+function drawKicker(
   ctx: CanvasRenderingContext2D,
   spec: FlyerArtSpec,
-  layout: FlyerLayout,
-  topY: number,
+  x: number,
+  y: number,
+  align: CanvasTextAlign,
+  color: string,
 ): void {
-  const accent = spec.accentColor
-
-  if (layout === "modern") {
-    // nomes empilhados à esquerda, ancorados no rodapé (como no preview)
-    const left = INSET + 24
-    const maxW = CANVAS_W * 0.52
-    const bottom = CANVAS_H - INSET - 170
-    ctx.save()
-    ctx.textAlign = "left"
-    ctx.textBaseline = "alphabetic"
-    ctx.font = `800 88px ${FONT_STACK}`
-    ctx.fillStyle = "#ffffff"
-    let y = drawWrapped(
-      ctx,
-      spec.teamA.toUpperCase(),
-      left,
-      bottom - 200,
-      maxW,
-      94,
-      "left",
-    )
-    ctx.fillStyle = accent
-    ctx.font = `900 italic 64px ${FONT_STACK}`
-    ctx.fillText("VS", left, y + 12)
-    ctx.fillStyle = "#ffffff"
-    ctx.font = `800 88px ${FONT_STACK}`
-    drawWrapped(ctx, spec.teamB.toUpperCase(), left, y + 130, maxW, 94, "left")
-    ctx.restore()
-    return
-  }
-
-  // classic e bold — nomes centralizados, empilhados com VS entre eles
-  const nameFont = `800 ${layout === "bold" ? 96 : 76}px ${FONT_STACK}`
-  const lineStep = layout === "bold" ? 102 : 82
-  const maxW = CANVAS_W - INSET * 2 - 80
-  const vsCenterY = CANVAS_H * 0.47
-
+  if (!spec.kicker) return
   ctx.save()
-  ctx.textAlign = "center"
-  ctx.textBaseline = "alphabetic"
-  // nome A acima do VS
-  ctx.font = nameFont
-  ctx.fillStyle = layout === "bold" ? "#ffffff" : spec.primaryColor
-  const linesA = wrapText(ctx, spec.teamA.toUpperCase(), maxW)
-  let yA =
-    vsCenterY - (linesA.length * lineStep) / 2 - (layout === "bold" ? 60 : 48)
-  for (const line of linesA) {
-    ctx.fillText(line, CANVAS_W / 2, yA)
-    yA += lineStep
-  }
-  // nome B abaixo do VS
-  ctx.font = nameFont
-  ctx.fillStyle = layout === "bold" ? "#ffffff" : spec.primaryColor
-  const linesB = wrapText(ctx, spec.teamB.toUpperCase(), maxW)
-  let yB = vsCenterY + (layout === "bold" ? 150 : 120)
-  for (const line of linesB) {
-    ctx.fillText(line, CANVAS_W / 2, yB)
-    yB += lineStep
-  }
+  ctx.font = `800 34px ${fontStack(spec.typography.bodyFont)}`
+  ctx.textAlign = align
+  ctx.textBaseline = "middle"
+  const label = spec.kicker.toUpperCase()
+  const textW = ctx.measureText(label).width
+  const padX = 26
+  const pillW = textW + padX * 2
+  const pillH = 56
+  let left = x - pillW / 2
+  if (align === "left") left = x
+  ctx.fillStyle = withAlpha(spec.palette.accent, 0.9)
+  roundRect(ctx, left, y, pillW, pillH, 10)
+  ctx.fill()
+  ctx.fillStyle = isLightColor(spec.palette.accent) ? "#111111" : "#ffffff"
+  ctx.fillText(label, left + pillW / 2, y + pillH / 2 + 1)
   ctx.restore()
-
-  if (layout === "bold") {
-    // VS gigante em texto gradiente branco→cinza, igual ao preview
-    ctx.save()
-    ctx.textAlign = "center"
-    ctx.textBaseline = "middle"
-    ctx.font = `900 italic 130px ${FONT_STACK}`
-    const grad = ctx.createLinearGradient(
-      CANVAS_W / 2 - 120,
-      0,
-      CANVAS_W / 2 + 120,
-      0,
-    )
-    grad.addColorStop(0, "#ffffff")
-    grad.addColorStop(1, "#6b7280")
-    ctx.fillStyle = grad
-    ctx.fillText("VS", CANVAS_W / 2, vsCenterY + 8)
-    ctx.restore()
-  } else {
-    // VS em pill circular translúcida, igual ao preview clássico
-    ctx.save()
-    ctx.fillStyle = "rgba(255,255,255,0.1)"
-    ctx.strokeStyle = "rgba(255,255,255,0.2)"
-    ctx.lineWidth = 2
-    ctx.beginPath()
-    ctx.arc(CANVAS_W / 2, vsCenterY - 8, 44, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.stroke()
-    ctx.fillStyle = "#ffffff"
-    ctx.font = `900 30px ${FONT_STACK}`
-    ctx.textAlign = "center"
-    ctx.textBaseline = "middle"
-    ctx.fillText("VS", CANVAS_W / 2, vsCenterY - 6)
-    ctx.restore()
-  }
-  void topY
 }
 
-function drawEventBody(
+/** headerTitle: o que vai no topo (título de matchup/fight; título do evento em cover-center). */
+function drawLayout(
   ctx: CanvasRenderingContext2D,
   spec: FlyerArtSpec,
-  layout: FlyerLayout,
-  topY: number,
+  photo: HTMLImageElement | null,
+  photoOpacity: number,
 ): void {
-  const accent = spec.accentColor
-  if (layout === "modern") {
-    // categoria primeiro, título logo abaixo — ancorado no rodapé à esquerda
-    const left = INSET + 24
-    const maxW = CANVAS_W * 0.52
-    const bottom = CANVAS_H - INSET - 170
-    ctx.save()
-    ctx.textBaseline = "alphabetic"
-    ctx.textAlign = "left"
-    ctx.fillStyle = accent
-    ctx.font = `800 52px ${FONT_STACK}`
-    const yAfterCat = drawWrapped(
-      ctx,
-      (spec.category || "Categoria Livre").toUpperCase(),
-      left,
-      bottom - 170,
-      maxW,
-      58,
-      "left",
-    )
-    ctx.fillStyle = "#ffffff"
-    ctx.font = `900 76px ${FONT_STACK}`
-    drawWrapped(
-      ctx,
-      spec.title.toUpperCase(),
-      left,
-      yAfterCat + 96,
-      maxW,
-      84,
-      "left",
-    )
-    ctx.restore()
-    return
-  }
+  const palette = spec.palette
+  const darkBg = !isLightColor(palette.bg)
+  const textColor = palette.text
+  const accent = palette.accent
+  const titleFont = fontStack(spec.typography.titleFont)
+  const bodyFont = fontStack(spec.typography.bodyFont)
+  const italic = spec.typography.titleItalic ? "italic " : ""
+  const maxW = CANVAS_W - INSET * 2
 
-  const centeredY = CANVAS_H * 0.42
-  ctx.save()
-  ctx.textAlign = "center"
-  ctx.textBaseline = "alphabetic"
-  // categoria em destaque no meio da arte (preview: parágrafo text-2xl)
-  ctx.fillStyle = accent
-  ctx.font = `800 60px ${FONT_STACK}`
-  drawWrapped(
-    ctx,
-    (spec.category || "Categoria Livre").toUpperCase(),
-    CANVAS_W / 2,
-    centeredY,
-    CANVAS_W - INSET * 2 - 80,
-    68,
-    "center",
-  )
-  void topY
-  ctx.restore()
+  // pinta o fundo sólido por cima dos tratamentos, exceto onde a foto aparece
+  ctx.fillStyle = palette.bg
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
+
+  applyTreatments(ctx, spec, photo, photoOpacity)
+
+  switch (spec.layout) {
+    case "cover-center": {
+      // foto cobrindo tudo, texto centralizado; scrim para leitura
+      ctx.save()
+      const g = ctx.createLinearGradient(0, CANVAS_H, 0, 0)
+      g.addColorStop(0, darkBg ? "rgba(0,0,0,0.92)" : "rgba(255,255,255,0.9)")
+      g.addColorStop(0.45, "rgba(0,0,0,0.2)")
+      g.addColorStop(1, darkBg ? "rgba(0,0,0,0.75)" : "rgba(255,255,255,0.7)")
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
+      ctx.restore()
+
+      drawKicker(ctx, spec, CANVAS_W / 2, INSET + 44, "center", accent)
+
+      const isMatchup = spec.templateId !== "event"
+      ctx.textAlign = "center"
+      ctx.textBaseline = "alphabetic"
+      const midY = CANVAS_H * 0.5
+      if (isMatchup) {
+        ctx.font = `${italic}800 92px ${titleFont}`
+        ctx.fillStyle = textColor
+        const linesA = wrapText(ctx, spec.teamA.toUpperCase(), maxW)
+        let y = midY - (linesA.length * 100) / 2 - 70
+        for (const l of linesA) {
+          ctx.fillText(l, CANVAS_W / 2, y)
+          y += 100
+        }
+        ctx.font = `${italic}900 120px ${titleFont}`
+        ctx.fillStyle = accent
+        ctx.fillText("VS", CANVAS_W / 2, midY + 40)
+        ctx.font = `${italic}800 92px ${titleFont}`
+        ctx.fillStyle = textColor
+        let yb = midY + 120
+        const linesB = wrapText(ctx, spec.teamB.toUpperCase(), maxW)
+        for (const l of linesB) {
+          ctx.fillText(l, CANVAS_W / 2, yb)
+          yb += 100
+        }
+      } else {
+        ctx.font = `${italic}800 44px ${titleFont}`
+        ctx.fillStyle = accent
+        const catLines = wrapText(
+          ctx,
+          (spec.category || "").toUpperCase(),
+          maxW,
+        )
+        let yc = midY - 210
+        for (const l of catLines) {
+          ctx.fillText(l, CANVAS_W / 2, yc)
+          yc += 52
+        }
+        ctx.font = `${italic}900 96px ${titleFont}`
+        ctx.fillStyle = textColor
+        const titleLines = wrapText(
+          ctx,
+          (spec.title || "EVENTO").toUpperCase(),
+          maxW,
+        )
+        let yt = midY - 90
+        for (const l of titleLines) {
+          ctx.fillText(l, CANVAS_W / 2, yt)
+          yt += 104
+        }
+      }
+
+      // rodapé de info
+      const rows: Array<FlyerInfoRow> = []
+      if (spec.date) rows.push({ icon: "date", text: spec.date })
+      if (spec.time) rows.push({ icon: "time", text: spec.time })
+      if (spec.location) rows.push({ icon: "location", text: spec.location })
+      if (rows.length > 0) {
+        const lineH = 56
+        const boxH = rows.length * lineH + 44
+        const boxY = CANVAS_H - INSET - boxH
+        ctx.save()
+        ctx.fillStyle = darkBg ? "rgba(0,0,0,0.55)" : "rgba(255,255,255,0.6)"
+        roundRect(ctx, INSET, boxY, CANVAS_W - INSET * 2, boxH, 24)
+        ctx.fill()
+        ctx.restore()
+        drawInfoRows(
+          ctx,
+          rows,
+          INSET + 36,
+          boxY + 40,
+          CANVAS_W - INSET * 2 - 72,
+          lineH,
+          accent,
+          textColor,
+          spec.typography.bodyFont,
+        )
+      }
+      break
+    }
+
+    case "side-band": {
+      // faixa vertical de acento à esquerda, conteúdo ancorado no rodapé
+      ctx.save()
+      ctx.fillStyle = withAlpha(palette.accent, 0.9)
+      ctx.fillRect(0, 0, CANVAS_W * 0.3, CANVAS_H)
+      ctx.restore()
+      ctx.save()
+      const g = ctx.createLinearGradient(0, 0, CANVAS_W, 0)
+      g.addColorStop(0, darkBg ? "rgba(0,0,0,0.7)" : "rgba(255,255,255,0.6)")
+      g.addColorStop(0.4, "rgba(0,0,0,0)")
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
+      const gb = ctx.createLinearGradient(0, CANVAS_H * 0.55, 0, CANVAS_H)
+      gb.addColorStop(0, "rgba(0,0,0,0)")
+      gb.addColorStop(1, darkBg ? "rgba(0,0,0,0.95)" : "rgba(255,255,255,0.9)")
+      ctx.fillStyle = gb
+      ctx.fillRect(0, CANVAS_H * 0.55, CANVAS_W, CANVAS_H * 0.45)
+      ctx.restore()
+
+      drawKicker(ctx, spec, INSET, INSET + 44, "left", accent)
+
+      const left = INSET + 16
+      const bottom = CANVAS_H - INSET - 200
+      ctx.textAlign = "left"
+      ctx.textBaseline = "alphabetic"
+      if (spec.templateId === "event") {
+        ctx.font = `${italic}800 46px ${titleFont}`
+        ctx.fillStyle = accent
+        const yAfterCat = drawWrapped(
+          ctx,
+          (spec.category || "").toUpperCase(),
+          left,
+          bottom - 60,
+          CANVAS_W * 0.6,
+          54,
+          "left",
+        )
+        ctx.font = `${italic}900 84px ${titleFont}`
+        ctx.fillStyle = textColor
+        drawWrapped(
+          ctx,
+          (spec.title || "EVENTO").toUpperCase(),
+          left,
+          yAfterCat + 60,
+          CANVAS_W * 0.62,
+          92,
+          "left",
+        )
+      } else {
+        ctx.font = `${italic}800 84px ${titleFont}`
+        ctx.fillStyle = textColor
+        const yAfterA = drawWrapped(
+          ctx,
+          spec.teamA.toUpperCase(),
+          left,
+          bottom - 120,
+          CANVAS_W * 0.6,
+          88,
+          "left",
+        )
+        ctx.font = `${italic}900 60px ${titleFont}`
+        ctx.fillStyle = accent
+        ctx.fillText("VS", left, yAfterA + 8)
+        ctx.font = `${italic}800 84px ${titleFont}`
+        ctx.fillStyle = textColor
+        drawWrapped(
+          ctx,
+          spec.teamB.toUpperCase(),
+          left,
+          yAfterA + 110,
+          CANVAS_W * 0.6,
+          88,
+          "left",
+        )
+      }
+
+      const rows: Array<FlyerInfoRow> = []
+      if (spec.date) rows.push({ icon: "date", text: spec.date })
+      if (spec.time) rows.push({ icon: "time", text: spec.time })
+      if (spec.location) rows.push({ icon: "location", text: spec.location })
+      drawInfoRows(
+        ctx,
+        rows,
+        INSET + 20,
+        CANVAS_H - INSET - 130,
+        CANVAS_W * 0.55,
+        54,
+        accent,
+        textColor,
+        spec.typography.bodyFont,
+      )
+      break
+    }
+
+    case "framed": {
+      // moldura fina em volta, conteúdo centrado — elegância
+      ctx.save()
+      ctx.strokeStyle = withAlpha(palette.accent, 0.85)
+      ctx.lineWidth = 6
+      ctx.strokeRect(40, 40, CANVAS_W - 80, CANVAS_H - 80)
+      ctx.strokeStyle = withAlpha(palette.text, 0.25)
+      ctx.lineWidth = 2
+      ctx.strokeRect(58, 58, CANVAS_W - 116, CANVAS_H - 116)
+      ctx.restore()
+
+      drawKicker(ctx, spec, CANVAS_W / 2, INSET + 40, "center", accent)
+
+      ctx.textAlign = "center"
+      ctx.textBaseline = "alphabetic"
+      const midY = CANVAS_H * 0.48
+      if (spec.templateId !== "event") {
+        ctx.font = `${italic}800 82px ${titleFont}`
+        ctx.fillStyle = textColor
+        const linesA = wrapText(ctx, spec.teamA.toUpperCase(), maxW - 120)
+        let y = midY - (linesA.length * 90) / 2 - 80
+        for (const l of linesA) {
+          ctx.fillText(l, CANVAS_W / 2, y)
+          y += 90
+        }
+        ctx.font = `${italic}900 64px ${titleFont}`
+        ctx.fillStyle = accent
+        ctx.fillText("VS", CANVAS_W / 2, midY + 20)
+        let yb = midY + 90
+        ctx.font = `${italic}800 82px ${titleFont}`
+        ctx.fillStyle = textColor
+        const linesB = wrapText(ctx, spec.teamB.toUpperCase(), maxW - 120)
+        for (const l of linesB) {
+          ctx.fillText(l, CANVAS_W / 2, yb)
+          yb += 90
+        }
+      } else {
+        ctx.font = `${italic}800 40px ${titleFont}`
+        ctx.fillStyle = accent
+        const yAfterCat = drawWrapped(
+          ctx,
+          (spec.category || "").toUpperCase(),
+          CANVAS_W / 2,
+          midY - 200,
+          maxW - 120,
+          48,
+          "center",
+        )
+        ctx.font = `${italic}900 88px ${titleFont}`
+        ctx.fillStyle = textColor
+        drawWrapped(
+          ctx,
+          (spec.title || "EVENTO").toUpperCase(),
+          CANVAS_W / 2,
+          yAfterCat + 80,
+          maxW - 120,
+          96,
+          "center",
+        )
+      }
+
+      const rows: Array<FlyerInfoRow> = []
+      if (spec.date) rows.push({ icon: "date", text: spec.date })
+      if (spec.time) rows.push({ icon: "time", text: spec.time })
+      if (spec.location) rows.push({ icon: "location", text: spec.location })
+      if (rows.length > 0) {
+        const lineH = 52
+        const boxH = rows.length * lineH + 36
+        const boxY = CANVAS_H - INSET - boxH - 24
+        ctx.save()
+        ctx.fillStyle = darkBg ? "rgba(0,0,0,0.5)" : "rgba(255,255,255,0.55)"
+        roundRect(ctx, INSET + 20, boxY, CANVAS_W - INSET * 2 - 40, boxH, 20)
+        ctx.fill()
+        ctx.restore()
+        drawInfoRows(
+          ctx,
+          rows,
+          INSET + 52,
+          boxY + 36,
+          CANVAS_W - INSET * 2 - 104,
+          lineH,
+          accent,
+          textColor,
+          spec.typography.bodyFont,
+        )
+      }
+      break
+    }
+
+    case "diagonal-split": {
+      // corte diagonal — metade accent, metade foto/fundo
+      ctx.save()
+      ctx.beginPath()
+      ctx.moveTo(0, 0)
+      ctx.lineTo(CANVAS_W * 0.62, 0)
+      ctx.lineTo(CANVAS_W * 0.34, CANVAS_H)
+      ctx.lineTo(0, CANVAS_H)
+      ctx.closePath()
+      ctx.clip()
+      ctx.fillStyle = withAlpha(palette.accent, 0.85)
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
+      ctx.restore()
+      ctx.save()
+      ctx.beginPath()
+      ctx.moveTo(CANVAS_W * 0.62, 0)
+      ctx.lineTo(CANVAS_W, 0)
+      ctx.lineTo(CANVAS_W, CANVAS_H)
+      ctx.lineTo(CANVAS_W * 0.34, CANVAS_H)
+      ctx.closePath()
+      ctx.clip()
+      if (photo) {
+        ctx.save()
+        ctx.globalAlpha = Math.min(1, photoOpacity + 0.15)
+        drawImageCover(ctx, photo, CANVAS_W * 0.3, 0, CANVAS_W * 0.7, CANVAS_H)
+        ctx.restore()
+      } else {
+        ctx.fillStyle = palette.bg
+        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
+      }
+      ctx.restore()
+      // scrim diagonal para leitura
+      ctx.save()
+      const g = ctx.createLinearGradient(0, 0, CANVAS_W, CANVAS_H)
+      g.addColorStop(0, "rgba(0,0,0,0.35)")
+      g.addColorStop(0.5, "rgba(0,0,0,0)")
+      g.addColorStop(1, "rgba(0,0,0,0.55)")
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
+      ctx.restore()
+
+      drawKicker(ctx, spec, INSET, INSET + 44, "left", accent)
+
+      ctx.textAlign = "left"
+      ctx.textBaseline = "alphabetic"
+      const left = INSET + 12
+      if (spec.templateId !== "event") {
+        ctx.font = `${italic}800 80px ${titleFont}`
+        ctx.fillStyle = textColor
+        const yAfterA = drawWrapped(
+          ctx,
+          spec.teamA.toUpperCase(),
+          left,
+          CANVAS_H * 0.36,
+          CANVAS_W * 0.55,
+          84,
+          "left",
+        )
+        ctx.font = `${italic}900 56px ${titleFont}`
+        ctx.fillStyle = accent
+        ctx.fillText("VS", left, yAfterA + 4)
+        ctx.font = `${italic}800 80px ${titleFont}`
+        ctx.fillStyle = textColor
+        drawWrapped(
+          ctx,
+          spec.teamB.toUpperCase(),
+          left,
+          yAfterA + 96,
+          CANVAS_W * 0.55,
+          84,
+          "left",
+        )
+      } else {
+        ctx.font = `${italic}800 42px ${titleFont}`
+        ctx.fillStyle = accent
+        const yAfterCat = drawWrapped(
+          ctx,
+          (spec.category || "").toUpperCase(),
+          left,
+          CANVAS_H * 0.34,
+          CANVAS_W * 0.55,
+          48,
+          "left",
+        )
+        ctx.font = `${italic}900 88px ${titleFont}`
+        ctx.fillStyle = textColor
+        drawWrapped(
+          ctx,
+          (spec.title || "EVENTO").toUpperCase(),
+          left,
+          yAfterCat + 88,
+          CANVAS_W * 0.55,
+          96,
+          "left",
+        )
+      }
+
+      const rows: Array<FlyerInfoRow> = []
+      if (spec.date) rows.push({ icon: "date", text: spec.date })
+      if (spec.time) rows.push({ icon: "time", text: spec.time })
+      if (spec.location) rows.push({ icon: "location", text: spec.location })
+      drawInfoRows(
+        ctx,
+        rows,
+        INSET + 12,
+        CANVAS_H - INSET - 130,
+        CANVAS_W * 0.5,
+        54,
+        accent,
+        textColor,
+        spec.typography.bodyFont,
+      )
+      break
+    }
+
+    case "top-block": {
+      // bloco sólido no topo com título, foto embaixo
+      ctx.save()
+      ctx.fillStyle = darkBg
+        ? withAlpha(palette.accent, 0.14)
+        : withAlpha(palette.accent, 0.08)
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H * 0.46)
+      ctx.restore()
+
+      drawKicker(ctx, spec, CANVAS_W / 2, INSET + 40, "center", accent)
+
+      ctx.textAlign = "center"
+      ctx.textBaseline = "alphabetic"
+      if (spec.templateId !== "event") {
+        ctx.font = `${italic}800 84px ${titleFont}`
+        ctx.fillStyle = textColor
+        const linesA = wrapText(ctx, spec.teamA.toUpperCase(), maxW)
+        let y = INSET + 190
+        for (const l of linesA) {
+          ctx.fillText(l, CANVAS_W / 2, y)
+          y += 88
+        }
+        ctx.font = `${italic}900 56px ${titleFont}`
+        ctx.fillStyle = accent
+        ctx.fillText("VS", CANVAS_W / 2, y + 20)
+        ctx.font = `${italic}800 84px ${titleFont}`
+        ctx.fillStyle = textColor
+        let yb = y + 100
+        const linesB = wrapText(ctx, spec.teamB.toUpperCase(), maxW)
+        for (const l of linesB) {
+          ctx.fillText(l, CANVAS_W / 2, yb)
+          yb += 88
+        }
+      } else {
+        ctx.font = `${italic}800 42px ${titleFont}`
+        ctx.fillStyle = accent
+        const yAfterCat = drawWrapped(
+          ctx,
+          (spec.category || "").toUpperCase(),
+          CANVAS_W / 2,
+          INSET + 160,
+          maxW,
+          48,
+          "center",
+        )
+        ctx.font = `${italic}900 90px ${titleFont}`
+        ctx.fillStyle = textColor
+        drawWrapped(
+          ctx,
+          (spec.title || "EVENTO").toUpperCase(),
+          CANVAS_W / 2,
+          yAfterCat + 80,
+          maxW,
+          98,
+          "center",
+        )
+      }
+
+      const rows: Array<FlyerInfoRow> = []
+      if (spec.date) rows.push({ icon: "date", text: spec.date })
+      if (spec.time) rows.push({ icon: "time", text: spec.time })
+      if (spec.location) rows.push({ icon: "location", text: spec.location })
+      if (rows.length > 0) {
+        const lineH = 54
+        const boxH = rows.length * lineH + 40
+        const boxY = CANVAS_H - INSET - boxH
+        ctx.save()
+        ctx.fillStyle = darkBg ? "rgba(0,0,0,0.6)" : "rgba(255,255,255,0.7)"
+        roundRect(ctx, INSET, boxY, CANVAS_W - INSET * 2, boxH, 24)
+        ctx.fill()
+        ctx.restore()
+        drawInfoRows(
+          ctx,
+          rows,
+          INSET + 36,
+          boxY + 38,
+          CANVAS_W - INSET * 2 - 72,
+          lineH,
+          accent,
+          textColor,
+          spec.typography.bodyFont,
+        )
+      }
+      break
+    }
+
+    case "poster-type": {
+      // tipografia gigante ocupando tudo, faixas horizontais de acento
+      ctx.save()
+      ctx.fillStyle = withAlpha(palette.accent, 0.16)
+      ctx.fillRect(0, CANVAS_H * 0.3, CANVAS_W, CANVAS_H * 0.12)
+      ctx.fillStyle = withAlpha(palette.accent, 0.16)
+      ctx.fillRect(0, CANVAS_H * 0.62, CANVAS_W, CANVAS_H * 0.12)
+      ctx.restore()
+
+      drawKicker(ctx, spec, INSET, INSET + 44, "left", accent)
+
+      ctx.textAlign = "left"
+      ctx.textBaseline = "alphabetic"
+      const left = INSET
+      if (spec.templateId !== "event") {
+        ctx.font = `${italic}900 110px ${titleFont}`
+        ctx.fillStyle = textColor
+        drawWrapped(
+          ctx,
+          spec.teamA.toUpperCase(),
+          left,
+          CANVAS_H * 0.3,
+          CANVAS_W - INSET * 2,
+          112,
+          "left",
+        )
+        ctx.font = `${italic}900 90px ${titleFont}`
+        ctx.fillStyle = accent
+        ctx.fillText("VS", left, CANVAS_H * 0.45)
+        ctx.font = `${italic}900 110px ${titleFont}`
+        ctx.fillStyle = textColor
+        drawWrapped(
+          ctx,
+          spec.teamB.toUpperCase(),
+          left,
+          CANVAS_H * 0.58,
+          CANVAS_W - INSET * 2,
+          112,
+          "left",
+        )
+      } else {
+        ctx.font = `${italic}900 120px ${titleFont}`
+        ctx.fillStyle = textColor
+        drawWrapped(
+          ctx,
+          (spec.title || "EVENTO").toUpperCase(),
+          left,
+          CANVAS_H * 0.36,
+          CANVAS_W - INSET * 2,
+          124,
+          "left",
+        )
+        ctx.font = `${italic}800 44px ${titleFont}`
+        ctx.fillStyle = accent
+        drawWrapped(
+          ctx,
+          (spec.category || "").toUpperCase(),
+          left,
+          CANVAS_H * 0.72,
+          CANVAS_W - INSET * 2,
+          50,
+          "left",
+        )
+      }
+
+      const rows: Array<FlyerInfoRow> = []
+      if (spec.date) rows.push({ icon: "date", text: spec.date })
+      if (spec.time) rows.push({ icon: "time", text: spec.time })
+      if (spec.location) rows.push({ icon: "location", text: spec.location })
+      drawInfoRows(
+        ctx,
+        rows,
+        INSET + 8,
+        CANVAS_H - INSET - 120,
+        CANVAS_W - INSET * 2 - 16,
+        54,
+        accent,
+        textColor,
+        spec.typography.bodyFont,
+      )
+      break
+    }
+
+    case "minimal-card": {
+      // cartão flutuante sobre fundo claro — editorial
+      ctx.save()
+      const cardY = CANVAS_H * 0.24
+      const cardH = CANVAS_H * 0.56
+      ctx.shadowColor = "rgba(0,0,0,0.25)"
+      ctx.shadowBlur = 40
+      ctx.shadowOffsetY = 16
+      ctx.fillStyle = palette.bg
+      roundRect(ctx, INSET, cardY, CANVAS_W - INSET * 2, cardH, 28)
+      ctx.fill()
+      ctx.restore()
+      if (photo) {
+        ctx.save()
+        ctx.globalAlpha = Math.min(0.5, photoOpacity + 0.2)
+        roundRect(ctx, INSET, cardY, CANVAS_W - INSET * 2, cardH, 28)
+        ctx.clip()
+        ctx.filter = "grayscale(0.6)"
+        drawImageCover(ctx, photo, INSET, cardY, CANVAS_W - INSET * 2, cardH)
+        ctx.restore()
+      }
+
+      ctx.textAlign = "center"
+      ctx.textBaseline = "alphabetic"
+      if (spec.templateId !== "event") {
+        ctx.font = `${italic}800 76px ${titleFont}`
+        ctx.fillStyle = textColor
+        const linesA = wrapText(ctx, spec.teamA.toUpperCase(), maxW - 100)
+        let y = cardY + 190
+        for (const l of linesA) {
+          ctx.fillText(l, CANVAS_W / 2, y)
+          y += 82
+        }
+        ctx.font = `${italic}900 52px ${titleFont}`
+        ctx.fillStyle = accent
+        ctx.fillText("VS", CANVAS_W / 2, y + 12)
+        ctx.font = `${italic}800 76px ${titleFont}`
+        ctx.fillStyle = textColor
+        let yb = y + 90
+        const linesB = wrapText(ctx, spec.teamB.toUpperCase(), maxW - 100)
+        for (const l of linesB) {
+          ctx.fillText(l, CANVAS_W / 2, yb)
+          yb += 82
+        }
+      } else {
+        ctx.font = `${italic}800 38px ${titleFont}`
+        ctx.fillStyle = accent
+        drawWrapped(
+          ctx,
+          (spec.category || "").toUpperCase(),
+          CANVAS_W / 2,
+          cardY + 130,
+          maxW - 100,
+          44,
+          "center",
+        )
+        ctx.font = `${italic}900 84px ${titleFont}`
+        ctx.fillStyle = textColor
+        drawWrapped(
+          ctx,
+          (spec.title || "EVENTO").toUpperCase(),
+          CANVAS_W / 2,
+          cardY + 250,
+          maxW - 100,
+          92,
+          "center",
+        )
+      }
+
+      const rows: Array<FlyerInfoRow> = []
+      if (spec.date) rows.push({ icon: "date", text: spec.date })
+      if (spec.time) rows.push({ icon: "time", text: spec.time })
+      if (spec.location) rows.push({ icon: "location", text: spec.location })
+      drawInfoRows(
+        ctx,
+        rows,
+        INSET + 60,
+        CANVAS_H - INSET - 160,
+        CANVAS_W - INSET * 2 - 120,
+        52,
+        accent,
+        textColor,
+        spec.typography.bodyFont,
+      )
+      break
+    }
+
+    case "neon-night": {
+      // fundo escuro profundo, texto com brilho neon (simulado com shadow)
+      ctx.save()
+      ctx.shadowColor = withAlpha(palette.accent, 0.85)
+      ctx.shadowBlur = 50
+      ctx.fillStyle = palette.bg
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
+      ctx.restore()
+
+      drawKicker(ctx, spec, CANVAS_W / 2, INSET + 44, "center", accent)
+
+      ctx.textAlign = "center"
+      ctx.textBaseline = "alphabetic"
+      const midY = CANVAS_H * 0.5
+      if (spec.templateId !== "event") {
+        ctx.save()
+        ctx.shadowColor = withAlpha(palette.accent, 0.9)
+        ctx.shadowBlur = 30
+        ctx.font = `${italic}800 88px ${titleFont}`
+        ctx.fillStyle = textColor
+        const linesA = wrapText(ctx, spec.teamA.toUpperCase(), maxW)
+        let y = midY - (linesA.length * 96) / 2 - 70
+        for (const l of linesA) {
+          ctx.fillText(l, CANVAS_W / 2, y)
+          y += 96
+        }
+        ctx.font = `${italic}900 110px ${titleFont}`
+        ctx.fillStyle = accent
+        ctx.fillText("VS", CANVAS_W / 2, midY + 32)
+        ctx.font = `${italic}800 88px ${titleFont}`
+        ctx.fillStyle = textColor
+        let yb = midY + 110
+        const linesB = wrapText(ctx, spec.teamB.toUpperCase(), maxW)
+        for (const l of linesB) {
+          ctx.fillText(l, CANVAS_W / 2, yb)
+          yb += 96
+        }
+        ctx.restore()
+      } else {
+        ctx.save()
+        ctx.shadowColor = withAlpha(palette.accent, 0.9)
+        ctx.shadowBlur = 30
+        ctx.font = `${italic}800 42px ${titleFont}`
+        ctx.fillStyle = accent
+        const yAfterCat = drawWrapped(
+          ctx,
+          (spec.category || "").toUpperCase(),
+          CANVAS_W / 2,
+          midY - 210,
+          maxW,
+          48,
+          "center",
+        )
+        ctx.font = `${italic}900 92px ${titleFont}`
+        ctx.fillStyle = textColor
+        drawWrapped(
+          ctx,
+          (spec.title || "EVENTO").toUpperCase(),
+          CANVAS_W / 2,
+          yAfterCat + 84,
+          maxW,
+          100,
+          "center",
+        )
+        ctx.restore()
+      }
+
+      const rows: Array<FlyerInfoRow> = []
+      if (spec.date) rows.push({ icon: "date", text: spec.date })
+      if (spec.time) rows.push({ icon: "time", text: spec.time })
+      if (spec.location) rows.push({ icon: "location", text: spec.location })
+      if (rows.length > 0) {
+        const lineH = 56
+        const boxH = rows.length * lineH + 44
+        const boxY = CANVAS_H - INSET - boxH
+        ctx.save()
+        ctx.fillStyle = "rgba(0,0,0,0.6)"
+        roundRect(ctx, INSET, boxY, CANVAS_W - INSET * 2, boxH, 24)
+        ctx.fill()
+        ctx.strokeStyle = withAlpha(palette.accent, 0.4)
+        ctx.lineWidth = 2
+        ctx.stroke()
+        ctx.restore()
+        drawInfoRows(
+          ctx,
+          rows,
+          INSET + 36,
+          boxY + 40,
+          CANVAS_W - INSET * 2 - 72,
+          lineH,
+          accent,
+          textColor,
+          spec.typography.bodyFont,
+        )
+      }
+      break
+    }
+  }
 }
 
-export async function renderFlyerCanvas(
+/** Desenha a arte completa em um canvas novo — MESMA rotina do export. */
+export function renderFlyerToCanvas(
   spec: FlyerArtSpec,
   assets: FlyerRenderAssets,
-): Promise<FlyerRenderResult> {
+): HTMLCanvasElement {
   const canvas = document.createElement("canvas")
   canvas.width = CANVAS_W
   canvas.height = CANVAS_H
   const ctx = canvas.getContext("2d")
   if (!ctx) throw new Error("Canvas 2D não disponível neste navegador")
 
-  const primary = clampHex(spec.primaryColor, "#ffffff")
-  const accent = clampHex(spec.accentColor, "#eab308")
+  const style = styleById(spec.styleId)
+  const palette = {
+    bg: clampHex(spec.palette.bg, "#0b0b10"),
+    text: clampHex(spec.palette.text, "#ffffff"),
+    accent: clampHex(spec.palette.accent, "#eab308"),
+    accentSoft: clampHex(spec.palette.accentSoft, "#f97316"),
+  }
   const normalized: FlyerArtSpec = {
     ...spec,
-    primaryColor: primary,
-    accentColor: accent,
+    palette,
+    treatments: style?.treatments ?? spec.treatments,
+    photoOpacity: style?.photoOpacity ?? 0.6,
   }
 
-  // fundo
-  ctx.fillStyle = "#0b0b10"
+  // fundo base
+  ctx.fillStyle = palette.bg
   ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
-  if (assets.bg) {
-    if (normalized.layout === "bold") {
-      ctx.save()
-      ctx.filter = "grayscale(1) contrast(1.2)"
-      ctx.globalAlpha = 0.6
-      drawImageCover(ctx, assets.bg, 0, 0, CANVAS_W, CANVAS_H)
-      ctx.restore()
-    } else {
-      ctx.save()
-      ctx.globalAlpha = 0.75
-      drawImageCover(ctx, assets.bg, 0, 0, CANVAS_W, CANVAS_H)
-      ctx.restore()
-    }
-  }
-  drawGradientScrim(ctx, normalized.layout, accent)
 
-  // moldura do layout bold (preview: border-4 inset-4)
-  if (normalized.layout === "bold") {
-    ctx.save()
-    ctx.strokeStyle = primary
-    ctx.lineWidth = 12
-    ctx.strokeRect(44, 44, CANVAS_W - 88, CANVAS_H - 88)
-    ctx.restore()
-  }
+  // desenha a arte completa — idêntica ao export
+  drawLayout(ctx, normalized, assets.bg, normalized.photoOpacity)
+  return canvas
+}
 
-  // cabeçalho: pill "GOPLAY APRESENTA" + (matchup/fight clássico/bold: título)
-  const isModern = normalized.layout === "modern"
-  const headerX = isModern ? INSET : CANVAS_W / 2
-  const headerAlign: CanvasTextAlign = isModern ? "left" : "center"
-  const pillBottom = isModern
-    ? drawModernBrandPill(ctx)
-    : drawBrandPill(ctx, headerX, INSET + 12, headerAlign)
-
-  if (normalized.templateId !== "event" && !isModern) {
-    // MATCH DAY / FIGHT NIGHT logo abaixo do pill, como no preview
-    ctx.save()
-    ctx.textAlign = headerAlign
-    ctx.textBaseline = "alphabetic"
-    ctx.fillStyle = normalized.layout === "bold" ? accent : primary
-    ctx.font = `900 84px ${FONT_STACK}`
-    ctx.fillText(
-      normalized.templateId === "fight" ? "FIGHT NIGHT" : "MATCH DAY",
-      headerX,
-      pillBottom + 92,
-    )
-    ctx.restore()
-  }
-
-  // corpo
-  if (normalized.templateId === "event") {
-    drawEventBody(ctx, normalized, normalized.layout, pillBottom)
-  } else {
-    drawMatchupBody(ctx, normalized, normalized.layout, pillBottom)
-  }
-
-  // rodapé com data/hora/local
-  const footerAlign: CanvasTextAlign = isModern ? "left" : "center"
-  const footerX = isModern ? INSET : CANVAS_W / 2
-  const rows = [normalized.date, normalized.time, normalized.location].filter(
-    Boolean,
-  ).length
-  const lineH = 54
-  const footerH = rows * lineH + 48
-  const footerY = CANVAS_H - INSET - footerH
-  if (!isModern) {
-    ctx.save()
-    ctx.fillStyle = "rgba(0,0,0,0.4)"
-    roundRect(ctx, INSET, footerY, CANVAS_W - INSET * 2, footerH, 28)
-    ctx.fill()
-    ctx.restore()
-  }
-  drawInfoBlock(
-    ctx,
-    normalized,
-    footerX,
-    footerY + 40,
-    CANVAS_W - INSET * 2 - (isModern ? 48 : 96),
-    footerAlign,
-  )
-
-  drawWatermark(ctx)
-
+export async function renderFlyerCanvas(
+  spec: FlyerArtSpec,
+  assets: FlyerRenderAssets,
+): Promise<FlyerRenderResult> {
+  const canvas = renderFlyerToCanvas(spec, assets)
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob((b) => resolve(b), "image/png"),
   )
@@ -629,7 +1273,7 @@ export async function loadFlyerAssets(
 export function flyerFileName(spec: FlyerArtSpec): string {
   const base =
     spec.templateId === "event"
-      ? spec.title || "evento"
+      ? spec.title || "evento-esportivo"
       : `${spec.teamA}-vs-${spec.teamB}`
   const slug =
     base

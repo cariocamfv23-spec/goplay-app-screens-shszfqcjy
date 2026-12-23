@@ -1,9 +1,13 @@
-// FASE FLYER CREATOR 1.0 — tipos compartilhados entre a tela do Criador de
-// Flyers, o renderizador canvas (export PNG) e os presets de templates.
+// FLYER CREATOR 2.0 — tipos compartilhados entre a tela do Criador de Flyers,
+// o renderizador canvas (preview + export PNG) e o gerador por descrição.
+//
+// Regra de ouro desta fase: PREVIEW E ARQUIVO EXPORTADO SÃO A MESMA COISA.
+// O preview não é mais um DOM refeito à mão — é o próprio canvas do
+// renderizador desenhado em tamanho menor. Assim o PNG exportado é sempre
+// idêntico ao que a pessoa viu, e a arte exportada não contém NENHUMA marca
+// do Goplay (nem rodapé, nem marca d'água, nem selo de acervo).
 
 export type FlyerTemplateId = "matchup" | "event" | "fight"
-export type FlyerLayout = "classic" | "modern" | "bold"
-export type FlyerImageSource = "stock" | "upload"
 
 /** Item da biblioteca de acervo. */
 export interface StockItem {
@@ -21,24 +25,69 @@ export interface FlyerData {
   time: string
   location: string
   category: string
+  /** Texto curto de topo da arte ("PENEIRA", "MATCH DAY"...). Sem marca Goplay. */
+  kicker: string
+}
+
+/** Famílias de fonte disponíveis no renderizador (stacks locais, sem rede). */
+export type FlyerFontKey = "sans" | "impact" | "serif" | "condensed" | "mono"
+
+export type FlyerTreatment = "duotone" | "grayscale" | "energy-lines" | "halftone" | "stripes" | "grain" | "glow"
+
+export type FlyerLayoutId = "cover-center" | "side-band" | "framed" | "diagonal-split" | "top-block" | "poster-type" | "minimal-card" | "neon-night"
+
+export interface FlyerStylePalette {
+  /** cor de fundo da arte (áreas sólidas) */
+  bg: string
+  /** cor principal dos textos */
+  text: string
+  /** cor de destaque — faixas, VS, ícones, kicker */
+  accent: string
+  /** segunda cor de apoio — gradientes e detalhes */
+  accentSoft: string
+}
+
+export interface FlyerTypography {
+  titleFont: FlyerFontKey
+  bodyFont: FlyerFontKey
+  /** letter-spacing do título, em px de canvas */
+  titleTracking: number
+  titleItalic: boolean
+}
+
+export interface FlyerStyleDef {
+  id: string
+  name: string
+  layout: FlyerLayoutId
+  palette: FlyerStylePalette
+  typography: FlyerTypography
+  treatments: FlyerTreatment[]
+  /** opacidade da foto de fundo (0 a 1) */
+  photoOpacity: number
 }
 
 export interface FlyerDesignData {
-  layout: FlyerLayout
-  primaryColor: string
-  secondaryColor: string
-  imageSource: FlyerImageSource
+  /** id do estilo visual escolhido (ver FLYER_STYLES em flyer-styles.ts) */
+  styleId: string
+  /** null = usa a cor do estilo; string = substitui a cor de texto */
+  textColorOverride: string | null
+  /** null = usa a cor do estilo; string = substitui a cor de destaque */
+  accentColorOverride: string | null
+  imageSource: "stock" | "upload"
   customImage: string | null
   /** URL da imagem de acervo escolhida (rotulada como acervo na UI). */
   stockImage: string | null
-  /** Rótulo do item de acervo, exibido na UI ("Acervo Goplay — Futebol"). */
+  /** Rótulo do item de acervo, exibido SOMENTE na interface do editor. */
   stockLabel: string | null
 }
 
-/** Especificação imutável da arte: é isso que o renderizador desenha. */
+/** Especificação imutável da arte: é isso que o renderizador desenha —
+ * no preview e no arquivo exportado, sem diferença nenhuma. */
 export interface FlyerArtSpec {
   templateId: FlyerTemplateId
-  layout: FlyerLayout
+  styleId: string
+  layout: FlyerLayoutId
+  kicker: string
   title: string
   teamA: string
   teamB: string
@@ -46,9 +95,9 @@ export interface FlyerArtSpec {
   time: string
   location: string
   category: string
-  primaryColor: string
-  /** cor de destaque (secundária) — usada em faixas, VS e ícones do rodapé */
-  accentColor: string
+  palette: FlyerStylePalette
+  typography: FlyerTypography
+  treatments: FlyerTreatment[]
 }
 
 /** Dimensão fixa do arquivo exportado (proporção 3:4, alinhada ao preview). */
@@ -59,7 +108,8 @@ export interface FlyerTemplateDef {
   id: FlyerTemplateId
   name: string
   description: string
-  defaultSecondary: string
+  /** kicker padrão do template (texto curto de topo, sem marca Goplay) */
+  defaultKicker: string
 }
 
 export const FLYER_TEMPLATES: FlyerTemplateDef[] = [
@@ -68,80 +118,103 @@ export const FLYER_TEMPLATES: FlyerTemplateDef[] = [
     name: "Dia de Jogo",
     description:
       "Clássico confronto 1x1 ou Time vs Time — futebol, vôlei, basquete e mais",
-    defaultSecondary: "#eab308",
+    defaultKicker: "MATCH DAY",
   },
   {
     id: "event",
     name: "Evento Esportivo",
     description:
       "Corridas, ciclismo, campeonatos, peneiras, convocação e encontros gerais",
-    defaultSecondary: "#22c55e",
+    defaultKicker: "EVENTO",
   },
   {
     id: "fight",
     name: "Fight Night",
     description: "Boxe, MMA e artes marciais",
-    defaultSecondary: "#ef4444",
+    defaultKicker: "FIGHT NIGHT",
   },
 ]
 
 /**
- * Acervo Goplay — ilustrações por modalidade, servidas pelo proxy de mídia do
+ * Acervo — ilustrações por modalidade, servidas pelo proxy de mídia do
  * backend (CORS aberto) para permitir exportação em canvas sem "taint".
  * São ILUSTRAÇÕES DE ACERVO, nunca apresentadas como fotos reais ou como
- * geração de IA: a UI rotula cada item como "Acervo Goplay".
+ * geração de IA: a UI do editor rotula cada item como "Acervo", mas o
+ * rótulo NUNCA entra na arte exportada.
  */
 export const FLYER_STOCK_LIBRARY: StockItem[] = [
   {
-    label: "Acervo Goplay — Futebol",
+    label: "Acervo — Futebol",
     query: "soccer stadium night",
     color: "blue",
-    keywords: ["futebol", "soccer", "fut7", "futsal", "futsal", "varzea"],
+    keywords: ["futebol", "soccer", "fut7", "futsal", "varzea", "várzea"],
   },
   {
-    label: "Acervo Goplay — Vôlei",
+    label: "Acervo — Vôlei",
     query: "volleyball court action",
     color: "orange",
     keywords: ["volei", "vôlei", "volleyball"],
   },
   {
-    label: "Acervo Goplay — Basquete",
+    label: "Acervo — Basquete",
     query: "basketball hoop action",
     color: "black",
     keywords: ["basquete", "basketball", "nba"],
   },
   {
-    label: "Acervo Goplay — Corrida",
+    label: "Acervo — Corrida",
     query: "road race running",
     color: "green",
-    keywords: ["corrida", "running", "corrida de rua", "maratona"],
+    keywords: ["corrida", "running", "corrida de rua", "maratona", "atletismo"],
   },
   {
-    label: "Acervo Goplay — Ciclismo",
+    label: "Acervo — Ciclismo",
     query: "cycling road race",
     color: "cyan",
     keywords: ["ciclismo", "cycling", "bike"],
   },
   {
-    label: "Acervo Goplay — Lutas",
+    label: "Acervo — Lutas",
     query: "boxing ring dark",
     color: "red",
-    keywords: ["boxe", "mma", "lutas", "judo", "judô", "jiu-jitsu", "karate"],
+    keywords: [
+      "boxe",
+      "mma",
+      "lutas",
+      "luta",
+      "judo",
+      "judô",
+      "jiu-jitsu",
+      "karate",
+      "karatê",
+    ],
   },
   {
-    label: "Acervo Goplay — Natação",
+    label: "Acervo — Natação",
     query: "swimming pool lanes",
     color: "azure",
     keywords: ["natacao", "natação", "swimming"],
   },
   {
-    label: "Acervo Goplay — Tênis",
+    label: "Acervo — Tênis",
     query: "tennis court racket",
     color: "green",
     keywords: ["tenis", "tênis", "tennis"],
   },
   {
-    label: "Acervo Goplay — Esportes",
+    label: "Acervo — Handebol",
+    query: "handball court players",
+    color: "purple",
+    keywords: ["handebol", "handball"],
+  },
+  {
+    label: "Acervo — Skate",
+    query: "skateboard park air",
+    color: "pink",
+    keywords: ["skate", "skateboarding"],
+  },
+  {
+    label: "Acervo — Esportes",
     query: "sports stadium lights",
     color: "purple",
     keywords: [],

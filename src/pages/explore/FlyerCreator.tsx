@@ -1,24 +1,30 @@
-import { useState, useRef } from "react"
+// FLYER CREATOR 2.0 — tela do Criador de Flyers.
+//
+// Fluxo "como se tivesse pedido a uma IA" — sem dizer que é IA:
+//   1) DESCREVER: a pessoa escreve o que quer ("peneira sub-17 sábado às 14h,
+//      vibe agressiva") e toca em Gerar arte. O motor de composição
+//      (src/lib/flyer-generate.ts) monta família + estilo + paleta + tipografia
+//      a partir da descrição.
+//   2) AJUSTAR: estilos visuais, cores, imagem de fundo — tudo refletido no
+//      preview CANVAS imediato, que é o MESMO desenho do arquivo exportado.
+//   3) EXPORTAR: PNG 1080x1440, com confirmação só após o arquivo existir.
+//
+// A arte exportada NÃO contém nenhuma marca do Goplay: sem rodapé, sem marca
+// d'água, sem selo de acervo. O rótulo "Acervo Goplay" existe só aqui na UI.
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   ArrowLeft,
-  Calendar,
-  Clock,
-  MapPin,
-  Share2,
-  Download,
-  Image as ImageIcon,
-  Swords,
-  Bike,
-  Trophy,
-  LayoutTemplate,
-  Palette,
-  Upload,
-  Type,
   Check,
-  RotateCcw,
-  MonitorPlay,
-  Trash2,
+  Download,
   Library,
+  Palette,
+  RotateCcw,
+  Share2,
+  Sparkles,
+  Trash2,
+  Upload,
+  Wand2,
 } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
@@ -26,278 +32,120 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
+import { Textarea } from "@/components/ui/textarea"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { toast } from "sonner"
 import { ShareDialog } from "@/components/ShareDialog"
 import { cn } from "@/lib/utils"
 import {
   FLYER_CANVAS_HEIGHT,
   FLYER_CANVAS_WIDTH,
-  FLYER_TEMPLATES,
   FLYER_STOCK_LIBRARY,
+  FLYER_TEMPLATES,
   stockImageUrl,
-  stockItemForSport,
+  type FlyerArtSpec,
   type FlyerData,
   type FlyerDesignData,
-  type FlyerLayout,
   type FlyerTemplateId,
 } from "@/lib/flyer-types"
+import { FLYER_STYLES, styleById } from "@/lib/flyer-styles"
+import {
+  generateFromDescription,
+  type FlyerGeneration,
+} from "@/lib/flyer-generate"
+import {
+  loadFlyerAssets,
+  renderFlyerToCanvas,
+  type FlyerRenderAssets,
+} from "@/lib/flyer-render"
 import { exportFlyerPng, formatBytes } from "@/lib/flyer-export"
-import type { FlyerArtSpec } from "@/lib/flyer-types"
 
-type Step = "select" | "details" | "design" | "exporting" | "result"
+type Step = "describe" | "details" | "design" | "result"
 
 const colorPresets = [
-  "#ffffff", // White
-  "#000000", // Black
-  "#ef4444", // Red
-  "#3b82f6", // Blue
-  "#22c55e", // Green
-  "#eab308", // Yellow
-  "#a855f7", // Purple
-  "#ec4899", // Pink
+  "#ffffff",
+  "#000000",
+  "#ef4444",
+  "#3b82f6",
+  "#22c55e",
+  "#eab308",
+  "#a855f7",
+  "#ec4899",
 ]
 
-interface FlyerPreviewProps {
-  templateId: FlyerTemplateId
-  data: FlyerData
-  design: FlyerDesignData
-  interactive?: boolean
+const EXAMPLE_PROMPTS = [
+  "Peneira sub-17 sábado às 14h, vibe agressiva",
+  "Final do campeonato, Noir & Gold, clima premium",
+  "Duelo noturno de boxe, energia neon",
+  "Corrida de rua no domingo de manhã, visual limpo",
+]
+
+interface FlyerCanvasPreviewProps {
+  spec: FlyerArtSpec | null
+  bgSrc: string | null
   className?: string
+  alt: string
 }
 
-// Pré-visualização DOM. O arquivo exportado é desenhado por
-// src/lib/flyer-render.ts (canvas), que reproduz este mesmo layout 3:4.
-function FlyerPreview({
-  templateId,
-  data,
-  design,
-  interactive = false,
+/** Preview: o PRÓPRIO canvas do renderizador, em tamanho menor.
+ * O export desenha a mesma arte com a mesma função — nunca divergem. */
+function FlyerCanvasPreview({
+  spec,
+  bgSrc,
   className,
-}: FlyerPreviewProps) {
-  const bgImage =
-    design.imageSource === "upload" && design.customImage
-      ? design.customImage
-      : design.imageSource === "stock" && design.stockImage
-        ? design.stockImage
-        : stockImageUrl(FLYER_STOCK_LIBRARY[FLYER_STOCK_LIBRARY.length - 1])
+  alt,
+}: FlyerCanvasPreviewProps) {
+  const holderRef = useRef<HTMLDivElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const assetsRef = useRef<FlyerRenderAssets>({ bg: null })
 
-  const isClassic = design.layout === "classic"
-  const isModern = design.layout === "modern"
-  const isBold = design.layout === "bold"
+  useEffect(() => {
+    let cancelled = false
+    loadFlyerAssets(bgSrc).then((assets) => {
+      if (cancelled) return
+      assetsRef.current = assets
+      redraw()
+    })
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bgSrc])
+
+  const redraw = useCallback(() => {
+    const holder = holderRef.current
+    if (!holder) return
+    if (!spec) {
+      if (canvasRef.current) {
+        canvasRef.current.remove()
+        canvasRef.current = null
+      }
+      return
+    }
+    const canvas = renderFlyerToCanvas(spec, assetsRef.current)
+    canvas.className = "w-full h-full block"
+    canvas.setAttribute("role", "img")
+    canvas.setAttribute("aria-label", alt)
+    if (canvasRef.current) canvasRef.current.remove()
+    canvasRef.current = canvas
+    holder.appendChild(canvas)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spec, alt])
+
+  useEffect(() => {
+    redraw()
+  }, [redraw])
 
   return (
     <div
+      ref={holderRef}
+      role="img"
+      aria-label={alt}
       className={cn(
-        "relative w-full aspect-[3/4] overflow-hidden shadow-2xl bg-black group transition-all duration-500",
-        interactive ? "rounded-xl" : "rounded-none",
+        "relative w-full aspect-[3/4] overflow-hidden rounded-xl shadow-2xl bg-black",
         className,
       )}
-    >
-      <div className="absolute inset-0 bg-black">
-        <img
-          src={bgImage}
-          alt={
-            design.imageSource === "upload"
-              ? "Imagem enviada pela pessoa usuária"
-              : "Ilustração de acervo Goplay"
-          }
-          width={FLYER_CANVAS_WIDTH}
-          height={FLYER_CANVAS_HEIGHT}
-          className={cn(
-            "absolute inset-0 w-full h-full object-cover transition-transform duration-700",
-            isBold ? "grayscale opacity-50 contrast-125" : "opacity-70",
-          )}
-        />
-      </div>
-
-      {isClassic && (
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-black/60" />
-      )}
-
-      {isModern && (
-        <>
-          <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-transparent to-transparent" />
-          <div
-            className="absolute left-0 bottom-0 top-0 w-1/3 opacity-90 backdrop-blur-sm"
-            style={{ backgroundColor: design.secondaryColor }}
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent" />
-        </>
-      )}
-
-      {isBold && (
-        <div
-          className="absolute inset-4 border-4 z-10"
-          style={{ borderColor: design.primaryColor }}
-        />
-      )}
-
-      <div
-        className={cn(
-          "absolute inset-0 p-6 flex flex-col text-white transition-all duration-500",
-          isClassic ? "justify-between text-center" : "",
-          isModern ? "justify-end text-left pl-8 pb-10" : "",
-          isBold ? "justify-center items-center text-center" : "",
-        )}
-      >
-        <div
-          className={cn(
-            "space-y-2",
-            isClassic ? "mt-4" : "",
-            isModern ? "absolute top-6 left-6" : "",
-            isBold ? "absolute top-10" : "",
-          )}
-        >
-          <Badge
-            className="backdrop-blur-md border-0 uppercase tracking-widest text-[10px]"
-            style={{
-              backgroundColor: isModern ? "white" : "rgba(255,255,255,0.2)",
-              color: isModern ? "black" : "white",
-            }}
-          >
-            Goplay Apresenta
-          </Badge>
-
-          {!isModern && (
-            <h2
-              className="text-3xl font-black uppercase tracking-tighter leading-none drop-shadow-lg"
-              style={{
-                color: isBold ? design.secondaryColor : design.primaryColor,
-              }}
-            >
-              {templateId === "event"
-                ? data.title || "NOME DO EVENTO"
-                : templateId === "fight"
-                  ? "FIGHT NIGHT"
-                  : "MATCH DAY"}
-            </h2>
-          )}
-        </div>
-
-        <div className="space-y-4 my-auto w-full">
-          {templateId === "event" ? (
-            <div className={cn("w-full", isModern ? "pl-2" : "px-4")}>
-              {isModern && (
-                <h2 className="text-4xl font-black uppercase tracking-tighter leading-none drop-shadow-lg mb-4 text-white">
-                  {data.title || "NOME DO EVENTO"}
-                </h2>
-              )}
-              <p
-                className="text-2xl font-black uppercase opacity-90 leading-tight"
-                style={{ color: design.secondaryColor }}
-              >
-                {data.category || "Categoria Livre"}
-              </p>
-            </div>
-          ) : (
-            <div
-              className={cn(
-                "flex gap-4 items-center",
-                isModern ? "flex-col items-start" : "flex-col",
-              )}
-            >
-              <div className="w-full">
-                <h3
-                  className={cn(
-                    "font-bold uppercase truncate drop-shadow-md",
-                    isBold ? "text-5xl" : "text-3xl",
-                    isModern ? "text-4xl text-left" : "",
-                  )}
-                  style={{
-                    color: isBold ? "white" : design.primaryColor,
-                  }}
-                >
-                  {data.teamA || "TIME A"}
-                </h3>
-              </div>
-
-              <div
-                className={cn(
-                  "flex items-center justify-center font-black italic",
-                  isBold
-                    ? "text-6xl text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-500"
-                    : "h-10 w-10 bg-white/10 backdrop-blur-md rounded-full border border-white/20 text-sm",
-                )}
-                style={
-                  isModern
-                    ? {
-                        color: design.secondaryColor,
-                        background: "none",
-                        padding: 0,
-                        justifyContent: "flex-start",
-                        border: "none",
-                      }
-                    : {}
-                }
-              >
-                VS
-              </div>
-
-              <div className="w-full">
-                <h3
-                  className={cn(
-                    "font-bold uppercase truncate drop-shadow-md",
-                    isBold ? "text-5xl" : "text-3xl",
-                    isModern ? "text-4xl text-left" : "",
-                  )}
-                  style={{
-                    color: isBold ? "white" : design.primaryColor,
-                  }}
-                >
-                  {data.teamB || "TIME B"}
-                </h3>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div
-          className={cn(
-            "space-y-3",
-            isClassic ? "mb-4" : "",
-            isModern ? "mb-0" : "",
-            isBold ? "absolute bottom-10 w-full px-10" : "",
-          )}
-        >
-          <div
-            className={cn(
-              "flex flex-col gap-2 text-sm font-medium backdrop-blur-md p-4 rounded-xl border border-white/10",
-              isModern
-                ? "bg-transparent border-none p-0 items-start"
-                : "bg-black/40",
-            )}
-          >
-            <div className="flex items-center gap-2">
-              <Calendar
-                className="h-4 w-4"
-                style={{ color: design.secondaryColor }}
-              />
-              <span>{data.date || "Data do Evento"}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Clock
-                className="h-4 w-4"
-                style={{ color: design.secondaryColor }}
-              />
-              <span>{data.time || "Horário"}</span>
-            </div>
-            <div className="flex items-center gap-2 text-left">
-              <MapPin
-                className="h-4 w-4 shrink-0"
-                style={{ color: design.secondaryColor }}
-              />
-              <span className="truncate">{data.location || "Localização"}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="absolute bottom-2 right-2 flex items-center gap-1 opacity-50">
-        <span className="text-[8px] font-medium text-white">Goplay Design</span>
-      </div>
-    </div>
+    />
   )
 }
 
@@ -305,9 +153,12 @@ export default function FlyerCreator() {
   const navigate = useNavigate()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const [step, setStep] = useState<Step>("select")
+  const [step, setStep] = useState<Step>("describe")
+  const [description, setDescription] = useState("")
+  const [generation, setGeneration] = useState<FlyerGeneration | null>(null)
+  const [variation, setVariation] = useState(0)
   const [selectedTemplate, setSelectedTemplate] =
-    useState<FlyerTemplateId>("matchup")
+    useState<FlyerTemplateId>("event")
   const [showShare, setShowShare] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [lastExport, setLastExport] = useState<{
@@ -324,38 +175,84 @@ export default function FlyerCreator() {
     time: "",
     location: "",
     category: "",
+    kicker: "",
   })
-
   const [designData, setDesignData] = useState<FlyerDesignData>({
-    layout: "classic",
-    primaryColor: "#ffffff",
-    secondaryColor: "#eab308",
+    styleId: "spotlight-bolt",
+    textColorOverride: null,
+    accentColorOverride: null,
     imageSource: "stock",
     customImage: null,
     stockImage: null,
     stockLabel: null,
   })
 
-  const handleTemplateSelect = (id: string) => {
-    setSelectedTemplate(id as FlyerTemplateId)
-    const template = FLYER_TEMPLATES.find((t) => t.id === id)
-    if (template) {
+  // --- geração por descrição -------------------------------------------------
+  const applyGeneration = useCallback(
+    (gen: FlyerGeneration, variationIndex: number) => {
+      setGeneration(gen)
+      setSelectedTemplate(gen.templateId)
+      setFlyerData(gen.data)
       setDesignData((prev) => ({
         ...prev,
-        secondaryColor: template.defaultSecondary,
+        styleId: gen.styleId,
+        textColorOverride: null,
+        accentColorOverride: null,
+        imageSource: gen.stockImage ? "stock" : prev.imageSource,
+        stockImage: gen.stockImage ?? prev.stockImage,
+        stockLabel: gen.stockLabel ?? prev.stockLabel,
       }))
+      setVariation(variationIndex)
+      setStep("details")
+    },
+    [],
+  )
+
+  const handleGenerate = (nextVariation: number) => {
+    const text = description.trim()
+    if (text.length < 4) {
+      toast.error(
+        "Descreva o que você quer — ex.: peneira sub-17 sábado às 14h",
+      )
+      return
     }
+    const avoid = nextVariation > 0 ? designData.styleId : null
+    const gen = generateFromDescription(text, {
+      variation: nextVariation,
+      avoidStyleId: avoid,
+    })
+    applyGeneration(gen, nextVariation)
+    setStep("design")
+  }
+
+  const handleVariar = () => {
+    const text = description.trim()
+    if (text.length < 4) return
+    const next = variation + 1
+    const gen = generateFromDescription(text, {
+      variation: next,
+      avoidStyleId: designData.styleId,
+    })
+    applyGeneration(gen, next)
+    setStep("design")
+  }
+
+  const handleTemplateSelect = (id: string) => {
+    const template = FLYER_TEMPLATES.find((t) => t.id === id)
+    setSelectedTemplate(id as FlyerTemplateId)
+    setFlyerData((prev) => ({
+      ...prev,
+      kicker: template?.defaultKicker ?? prev.kicker,
+    }))
     setStep("details")
   }
 
   const handleDetailsSubmit = () => {
-    if (
-      (selectedTemplate === "matchup" &&
-        (!flyerData.teamA || !flyerData.teamB)) ||
-      (selectedTemplate === "event" && !flyerData.title) ||
-      !flyerData.date ||
-      !flyerData.location
-    ) {
+    const needsTeams = selectedTemplate !== "event"
+    const missingCore =
+      (needsTeams && (!flyerData.teamA || !flyerData.teamB)) ||
+      (!needsTeams && !flyerData.title)
+    if (missingCore || (!flyerData.date && !flyerData.time)) {
       toast.error("Preencha as informações principais")
       return
     }
@@ -381,33 +278,39 @@ export default function FlyerCreator() {
   }
 
   const handleStockPick = (label: string, query: string, color: string) => {
+    const item = FLYER_STOCK_LIBRARY.find(
+      (i) => i.label === label && i.query === query && i.color === color,
+    )
+    if (!item) return
     setDesignData((prev) => ({
       ...prev,
       imageSource: "stock",
-      stockImage: stockImageUrl({ query, color }),
-      stockLabel: label,
+      stockImage: stockImageUrl(item),
+      stockLabel: item.label,
     }))
   }
 
-  const buildSpec = (): FlyerArtSpec => ({
-    templateId: selectedTemplate,
-    layout: designData.layout,
-    title: flyerData.title || "Nome do Evento",
-    teamA: flyerData.teamA || "Time A",
-    teamB: flyerData.teamB || "Time B",
-    date: flyerData.date
-      ? new Date(`${flyerData.date}T12:00:00`).toLocaleDateString("pt-BR", {
-          day: "2-digit",
-          month: "short",
-          year: "numeric",
-        })
-      : "",
-    time: flyerData.time || "",
-    location: flyerData.location || "",
-    category: flyerData.category || "",
-    primaryColor: designData.primaryColor,
-    accentColor: designData.secondaryColor,
-  })
+  const style = styleById(designData.styleId)
+  const effectivePalette = useMemo(() => {
+    const base = style?.palette ?? {
+      bg: "#0b0b10",
+      text: "#ffffff",
+      accent: "#eab308",
+      accentSoft: "#f97316",
+    }
+    return {
+      ...base,
+      text: designData.textColorOverride ?? base.text,
+      accent: designData.accentColorOverride ?? base.accent,
+    }
+  }, [style, designData.textColorOverride, designData.accentColorOverride])
+
+  const effectiveTypography = style?.typography ?? {
+    titleFont: "sans",
+    bodyFont: "sans",
+    titleTracking: 0,
+    titleItalic: false,
+  }
 
   const backgroundSrc =
     designData.imageSource === "upload" && designData.customImage
@@ -416,12 +319,38 @@ export default function FlyerCreator() {
         ? designData.stockImage
         : stockImageUrl(FLYER_STOCK_LIBRARY[FLYER_STOCK_LIBRARY.length - 1])
 
+  const spec: FlyerArtSpec = useMemo(
+    () => ({
+      templateId: selectedTemplate,
+      styleId: designData.styleId,
+      layout: style?.layout ?? "cover-center",
+      kicker: flyerData.kicker,
+      title: flyerData.title || "Nome do Evento",
+      teamA: flyerData.teamA || "Time A",
+      teamB: flyerData.teamB || "Time B",
+      date: flyerData.date,
+      time: flyerData.time,
+      location: flyerData.location,
+      category: flyerData.category,
+      palette: effectivePalette,
+      typography: effectiveTypography,
+      treatments: style?.treatments ?? [],
+    }),
+    [
+      selectedTemplate,
+      designData.styleId,
+      style,
+      flyerData,
+      effectivePalette,
+      effectiveTypography,
+    ],
+  )
+
   const handleDownload = async () => {
     if (exporting) return
     setExporting(true)
     setLastExport(null)
     try {
-      const spec = buildSpec()
       const result = await exportFlyerPng(spec, backgroundSrc)
       setLastExport({
         fileName: result.fileName,
@@ -455,78 +384,152 @@ export default function FlyerCreator() {
           variant="ghost"
           size="icon"
           onClick={() => {
-            if (step === "select") navigate(-1)
-            else if (step === "exporting") return
-            else if (step === "result") setStep("design")
+            if (step === "describe") navigate(-1)
+            else if (step === "details") setStep("describe")
             else if (step === "design") setStep("details")
-            else setStep("select")
+            else setStep("design")
           }}
           className="rounded-full"
           aria-label="Voltar"
         >
           <ArrowLeft className="h-5 w-5" />
         </Button>
-        <h1 className="text-lg font-bold">Criador de Flyers</h1>
+        <h1 className="text-lg font-bold">Criar Flyer</h1>
+        {step === "design" && (
+          <Badge variant="outline" className="ml-auto gap-1 text-[10px]">
+            <Sparkles className="h-3 w-3" />
+            Gerado por descrição
+          </Badge>
+        )}
       </div>
 
       <div className="p-4 max-w-4xl mx-auto w-full">
-        {step === "select" && (
+        {/* ETAPA 1 — DESCREVER */}
+        {step === "describe" && (
           <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500 max-w-md mx-auto">
             <div className="text-center space-y-2">
-              <h2 className="text-2xl font-bold">Escolha um Modelo</h2>
+              <h2 className="text-2xl font-bold">Descreva o que você quer</h2>
               <p className="text-muted-foreground text-sm">
-                Selecione o estilo ideal para promover o seu evento esportivo.
+                Conte o evento, times, data, hora, local e o clima da arte. O
+                Goplay compõe o resto.
               </p>
             </div>
 
-            <div className="grid gap-4">
-              {FLYER_TEMPLATES.map((template) => {
-                const Icon =
-                  template.id === "matchup"
-                    ? Trophy
-                    : template.id === "event"
-                      ? Bike
-                      : Swords
-                return (
+            <div className="space-y-2">
+              <Label htmlFor="flyer-description">Sua descrição</Label>
+              <Textarea
+                id="flyer-description"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Ex.: Peneira de futebol sub-17 no sábado às 14h no campo do clube, vibe agressiva"
+                rows={4}
+                className="resize-none"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-xs text-muted-foreground">
+                Ideias para começar
+              </Label>
+              <div className="flex flex-wrap gap-2">
+                {EXAMPLE_PROMPTS.map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    onClick={() => setDescription(prompt)}
+                    className="text-xs rounded-full border border-border/60 px-3 py-1.5 text-muted-foreground hover:border-primary hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                  >
+                    {prompt}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <Button
+              className="w-full h-14 text-lg font-bold shadow-lg gap-2 bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-700"
+              onClick={() => handleGenerate(0)}
+            >
+              <Wand2 className="h-5 w-5" />
+              Gerar arte
+            </Button>
+
+            <div className="relative py-2 text-center">
+              <span className="relative z-10 bg-background px-3 text-xs text-muted-foreground">
+                ou
+              </span>
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-border/40" />
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <p className="text-xs text-muted-foreground text-center">
+                Prefere montar do zero? Escolha um modelo:
+              </p>
+              <div className="grid gap-3">
+                {FLYER_TEMPLATES.map((template) => (
                   <Card
                     key={template.id}
                     className="cursor-pointer hover:border-primary transition-all active:scale-[0.98] overflow-hidden group border-border/60"
                     onClick={() => handleTemplateSelect(template.id)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        handleTemplateSelect(template.id)
+                      }
+                    }}
                   >
-                    <CardContent className="p-0 flex items-center gap-4 p-5">
-                      <div className="h-12 w-12 rounded-full flex items-center justify-center shrink-0 shadow-md bg-primary">
-                        <Icon className="h-6 w-6 text-white" />
-                      </div>
+                    <CardContent className="p-0 flex items-center gap-4 p-4">
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-bold text-lg group-hover:text-primary transition-colors">
+                        <h3 className="font-bold text-sm group-hover:text-primary transition-colors">
                           {template.name}
                         </h3>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-xs text-muted-foreground line-clamp-2">
                           {template.description}
                         </p>
                       </div>
-                      <div className="text-muted-foreground group-hover:translate-x-1 transition-transform">
-                        <ArrowLeft className="h-5 w-5 rotate-180" />
-                      </div>
+                      <ArrowLeft className="h-4 w-4 rotate-180 text-muted-foreground group-hover:translate-x-1 transition-transform" />
                     </CardContent>
                   </Card>
-                )
-              })}
+                ))}
+              </div>
             </div>
           </div>
         )}
 
+        {/* ETAPA 2 — DETALHES (revisar o que a descrição preencheu) */}
         {step === "details" && (
           <div className="space-y-6 animate-in slide-in-from-right-4 duration-500 max-w-md mx-auto">
             <div className="space-y-1">
-              <h2 className="text-xl font-bold">Detalhes do Evento</h2>
+              <h2 className="text-xl font-bold">
+                {generation
+                  ? "Confirme o que a descrição trouxe"
+                  : "Detalhes do Evento"}
+              </h2>
               <p className="text-sm text-muted-foreground">
-                Preencha as informações que aparecerão no flyer.
+                Tudo aqui aparece na arte. Ajuste o que quiser antes de gerar o
+                visual.
               </p>
             </div>
 
+            {generation && generation.notes.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {generation.notes.map((note) => (
+                  <Badge
+                    key={note}
+                    variant="secondary"
+                    className="text-[10px] gap-1"
+                  >
+                    <Check className="h-3 w-3" />
+                    {note}
+                  </Badge>
+                ))}
+              </div>
+            )}
+
             <div className="space-y-4">
-              {selectedTemplate === "event" && (
+              {selectedTemplate === "event" ? (
                 <div className="space-y-2">
                   <Label htmlFor="flyer-title">Nome do Evento</Label>
                   <Input
@@ -538,9 +541,7 @@ export default function FlyerCreator() {
                     }
                   />
                 </div>
-              )}
-
-              {selectedTemplate !== "event" && (
+              ) : (
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="flyer-team-a">
@@ -587,12 +588,24 @@ export default function FlyerCreator() {
                 </div>
               )}
 
+              <div className="space-y-2">
+                <Label htmlFor="flyer-kicker">Chamada de topo</Label>
+                <Input
+                  id="flyer-kicker"
+                  placeholder="Ex: MATCH DAY, PENEIRA"
+                  value={flyerData.kicker}
+                  onChange={(e) =>
+                    setFlyerData({ ...flyerData, kicker: e.target.value })
+                  }
+                />
+              </div>
+
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="flyer-date">Data</Label>
                   <Input
                     id="flyer-date"
-                    type="date"
+                    placeholder="Ex: sábado, 14/06"
                     value={flyerData.date}
                     onChange={(e) =>
                       setFlyerData({ ...flyerData, date: e.target.value })
@@ -603,7 +616,7 @@ export default function FlyerCreator() {
                   <Label htmlFor="flyer-time">Horário</Label>
                   <Input
                     id="flyer-time"
-                    type="time"
+                    placeholder="Ex: 14h"
                     value={flyerData.time}
                     onChange={(e) =>
                       setFlyerData({ ...flyerData, time: e.target.value })
@@ -614,153 +627,177 @@ export default function FlyerCreator() {
 
               <div className="space-y-2">
                 <Label htmlFor="flyer-location">Local</Label>
-                <div className="relative">
-                  <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="flyer-location"
-                    className="pl-9"
-                    placeholder="Ex: Arena Central, Quadra 2"
-                    value={flyerData.location}
-                    onChange={(e) =>
-                      setFlyerData({ ...flyerData, location: e.target.value })
-                    }
-                  />
-                </div>
-              </div>
-            </div>
-
-            <Button
-              className="w-full h-12 text-lg font-bold shadow-lg mt-4 gap-2"
-              onClick={handleDetailsSubmit}
-            >
-              Continuar
-              <ArrowLeft className="h-5 w-5 rotate-180" />
-            </Button>
-          </div>
-        )}
-
-        {step === "design" && (
-          <div className="flex flex-col md:flex-row gap-8 animate-in fade-in duration-500">
-            <div className="flex-1 order-1 md:order-2">
-              <div className="sticky top-20 mx-auto max-w-sm">
-                <div className="mb-2 flex items-center justify-between">
-                  <h3 className="font-bold text-sm">Preview em Tempo Real</h3>
-                  {designData.imageSource === "stock" && (
-                    <Badge variant="outline" className="text-[10px] gap-1">
-                      <Library className="h-3 w-3" />
-                      {designData.stockLabel || "Acervo Goplay"}
-                    </Badge>
-                  )}
-                </div>
-                <FlyerPreview
-                  templateId={selectedTemplate}
-                  data={flyerData}
-                  design={designData}
-                  interactive
+                <Input
+                  id="flyer-location"
+                  placeholder="Ex: Arena Central, Quadra 2"
+                  value={flyerData.location}
+                  onChange={(e) =>
+                    setFlyerData({ ...flyerData, location: e.target.value })
+                  }
                 />
               </div>
             </div>
 
-            <div className="w-full md:w-[400px] order-2 md:order-1 space-y-8 pb-10">
-              <div className="space-y-1">
-                <h2 className="text-2xl font-bold">Personalizar</h2>
-                <p className="text-sm text-muted-foreground">
-                  Ajuste o visual do seu flyer.
+            <div className="flex gap-3">
+              {generation && (
+                <Button
+                  variant="outline"
+                  className="flex-1 h-12 gap-2"
+                  onClick={handleVariar}
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  Variar arte
+                </Button>
+              )}
+              <Button
+                className="flex-1 h-12 text-base font-bold shadow-lg gap-2"
+                onClick={handleDetailsSubmit}
+              >
+                Continuar
+                <ArrowLeft className="h-5 w-5 rotate-180" />
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* ETAPA 3 — DESIGN */}
+        {step === "design" && (
+          <div className="flex flex-col md:flex-row gap-8 animate-in fade-in duration-500">
+            <div className="flex-1 order-1 md:order-2">
+              <div className="sticky top-20 mx-auto max-w-sm space-y-2">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-bold text-sm">Preview em tempo real</h3>
+                  {designData.imageSource === "stock" &&
+                    designData.stockLabel && (
+                      <Badge variant="outline" className="text-[10px] gap-1">
+                        <Library className="h-3 w-3" />
+                        {designData.stockLabel}
+                      </Badge>
+                    )}
+                </div>
+                <FlyerCanvasPreview
+                  spec={spec}
+                  bgSrc={backgroundSrc}
+                  alt="Pré-visualização do flyer"
+                />
+                <p className="text-[10px] text-muted-foreground text-center">
+                  O PNG exportado é exatamente esta arte, em 1080×1440.
                 </p>
               </div>
+            </div>
 
+            <div className="w-full md:w-[400px] order-2 md:order-1 space-y-8 pb-10">
               <div className="space-y-3">
-                <Label className="text-base">Layout</Label>
-                <ToggleGroup
-                  type="single"
-                  value={designData.layout}
-                  onValueChange={(val) =>
-                    val &&
-                    setDesignData({
-                      ...designData,
-                      layout: val as FlyerLayout,
-                    })
-                  }
-                  className="justify-start gap-4"
-                >
-                  <ToggleGroupItem
-                    value="classic"
-                    className="h-20 w-24 flex flex-col gap-2 border-2 data-[state=on]:border-primary data-[state=on]:bg-primary/5"
+                <div className="flex items-center justify-between">
+                  <Label className="text-base">Estilo visual</Label>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2"
+                    onClick={handleVariar}
+                    disabled={description.trim().length < 4}
                   >
-                    <LayoutTemplate className="h-6 w-6" />
-                    <span className="text-xs">Clássico</span>
-                  </ToggleGroupItem>
-                  <ToggleGroupItem
-                    value="modern"
-                    className="h-20 w-24 flex flex-col gap-2 border-2 data-[state=on]:border-primary data-[state=on]:bg-primary/5"
-                  >
-                    <MonitorPlay className="h-6 w-6" />
-                    <span className="text-xs">Moderno</span>
-                  </ToggleGroupItem>
-                  <ToggleGroupItem
-                    value="bold"
-                    className="h-20 w-24 flex flex-col gap-2 border-2 data-[state=on]:border-primary data-[state=on]:bg-primary/5"
-                  >
-                    <Type className="h-6 w-6" />
-                    <span className="text-xs">Bold</span>
-                  </ToggleGroupItem>
-                </ToggleGroup>
+                    <Sparkles className="h-4 w-4" />
+                    Variar
+                  </Button>
+                </div>
+                <div className="grid grid-cols-2 gap-2 max-h-[320px] overflow-y-auto pr-1">
+                  {FLYER_STYLES.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      aria-label={`Escolher estilo ${s.name}`}
+                      aria-pressed={designData.styleId === s.id}
+                      onClick={() =>
+                        setDesignData((prev) => ({ ...prev, styleId: s.id }))
+                      }
+                      className={cn(
+                        "rounded-lg border-2 p-3 text-left transition-all focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+                        designData.styleId === s.id
+                          ? "border-primary bg-primary/5"
+                          : "border-border/50 hover:border-muted-foreground/40",
+                      )}
+                    >
+                      <div className="flex gap-1 mb-2">
+                        {[
+                          s.palette.bg,
+                          s.palette.accent,
+                          s.palette.accentSoft,
+                        ].map((c) => (
+                          <span
+                            key={c}
+                            className="h-4 w-4 rounded-full border border-border/40"
+                            style={{ backgroundColor: c }}
+                          />
+                        ))}
+                      </div>
+                      <span className="text-xs font-bold block truncate">
+                        {s.name}
+                      </span>
+                      <span className="text-[10px] text-muted-foreground">
+                        {s.layout}
+                      </span>
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="space-y-4">
-                <Label className="text-base">Cores do Tema</Label>
-
+                <Label className="text-base">Cores do tema</Label>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <Label className="text-xs font-normal text-muted-foreground">
-                      Cor Primária (Textos)
+                      Cor dos textos
                     </Label>
                     <div className="flex items-center gap-2">
                       <div
                         className="h-6 w-6 rounded-full border border-border"
-                        style={{ backgroundColor: designData.primaryColor }}
-                      ></div>
+                        style={{ backgroundColor: effectivePalette.text }}
+                      />
                       <span className="text-xs font-mono">
-                        {designData.primaryColor}
+                        {effectivePalette.text}
                       </span>
                     </div>
                   </div>
                   <div className="flex gap-2 flex-wrap">
                     {colorPresets.map((color) => (
                       <button
-                        key={`primary-${color}`}
+                        key={`text-${color}`}
                         type="button"
-                        aria-label={`Escolher cor primária ${color}`}
+                        aria-label={`Escolher cor dos textos ${color}`}
                         className={cn(
                           "h-8 w-8 rounded-full border border-border transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
-                          designData.primaryColor === color
+                          effectivePalette.text === color
                             ? "ring-2 ring-primary ring-offset-2 scale-110"
                             : "",
                         )}
                         style={{ backgroundColor: color }}
                         onClick={() =>
-                          setDesignData({ ...designData, primaryColor: color })
+                          setDesignData((prev) => ({
+                            ...prev,
+                            textColorOverride: color,
+                          }))
                         }
                       />
                     ))}
                     <div className="relative">
                       <input
                         type="color"
-                        aria-label="Cor primária personalizada"
+                        aria-label="Cor dos textos personalizada"
                         className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                        value={designData.primaryColor}
+                        value={effectivePalette.text}
                         onChange={(e) =>
-                          setDesignData({
-                            ...designData,
-                            primaryColor: e.target.value,
-                          })
+                          setDesignData((prev) => ({
+                            ...prev,
+                            textColorOverride: e.target.value,
+                          }))
                         }
                       />
                       <Button
                         variant="outline"
                         size="icon"
                         className="rounded-full"
-                        aria-label="Abrir seletor de cor primária"
+                        aria-label="Abrir seletor de cor dos textos"
                       >
                         <Palette className="h-4 w-4" />
                       </Button>
@@ -771,57 +808,57 @@ export default function FlyerCreator() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <Label className="text-xs font-normal text-muted-foreground">
-                      Cor Secundária (Detalhes)
+                      Cor de destaque
                     </Label>
                     <div className="flex items-center gap-2">
                       <div
                         className="h-6 w-6 rounded-full border border-border"
-                        style={{ backgroundColor: designData.secondaryColor }}
-                      ></div>
+                        style={{ backgroundColor: effectivePalette.accent }}
+                      />
                       <span className="text-xs font-mono">
-                        {designData.secondaryColor}
+                        {effectivePalette.accent}
                       </span>
                     </div>
                   </div>
                   <div className="flex gap-2 flex-wrap">
                     {colorPresets.map((color) => (
                       <button
-                        key={`secondary-${color}`}
+                        key={`accent-${color}`}
                         type="button"
-                        aria-label={`Escolher cor secundária ${color}`}
+                        aria-label={`Escolher cor de destaque ${color}`}
                         className={cn(
                           "h-8 w-8 rounded-full border border-border transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
-                          designData.secondaryColor === color
+                          effectivePalette.accent === color
                             ? "ring-2 ring-primary ring-offset-2 scale-110"
                             : "",
                         )}
                         style={{ backgroundColor: color }}
                         onClick={() =>
-                          setDesignData({
-                            ...designData,
-                            secondaryColor: color,
-                          })
+                          setDesignData((prev) => ({
+                            ...prev,
+                            accentColorOverride: color,
+                          }))
                         }
                       />
                     ))}
                     <div className="relative">
                       <input
                         type="color"
-                        aria-label="Cor secundária personalizada"
+                        aria-label="Cor de destaque personalizada"
                         className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                        value={designData.secondaryColor}
+                        value={effectivePalette.accent}
                         onChange={(e) =>
-                          setDesignData({
-                            ...designData,
-                            secondaryColor: e.target.value,
-                          })
+                          setDesignData((prev) => ({
+                            ...prev,
+                            accentColorOverride: e.target.value,
+                          }))
                         }
                       />
                       <Button
                         variant="outline"
                         size="icon"
                         className="rounded-full"
-                        aria-label="Abrir seletor de cor secundária"
+                        aria-label="Abrir seletor de cor de destaque"
                       >
                         <Palette className="h-4 w-4" />
                       </Button>
@@ -831,14 +868,14 @@ export default function FlyerCreator() {
               </div>
 
               <div className="space-y-3">
-                <Label className="text-base">Imagem de Fundo</Label>
+                <Label className="text-base">Imagem de fundo</Label>
                 <Tabs
                   value={designData.imageSource}
                   onValueChange={(val) =>
-                    setDesignData({
-                      ...designData,
+                    setDesignData((prev) => ({
+                      ...prev,
                       imageSource: val as FlyerDesignData["imageSource"],
-                    })
+                    }))
                   }
                   className="w-full"
                 >
@@ -849,58 +886,56 @@ export default function FlyerCreator() {
                     </TabsTrigger>
                     <TabsTrigger value="upload" className="gap-2">
                       <Upload className="h-4 w-4" />
-                      Upload Próprio
+                      Upload próprio
                     </TabsTrigger>
                   </TabsList>
 
                   <TabsContent value="stock" className="mt-4 space-y-3">
                     <p className="text-xs text-muted-foreground">
-                      Ilustrações do acervo Goplay, por modalidade. Escolha a
-                      que combina com o seu evento.
+                      Ilustrações do acervo, por modalidade. O rótulo de origem
+                      fica só aqui na interface — nunca sai na arte exportada.
                     </p>
                     <div className="grid grid-cols-3 gap-2">
-                      {FLYER_STOCK_LIBRARY.map((item) => (
-                        <button
-                          key={item.label}
-                          type="button"
-                          onClick={() =>
-                            handleStockPick(item.label, item.query, item.color)
-                          }
-                          className={cn(
-                            "relative aspect-[3/4] rounded-lg overflow-hidden border-2 transition-all focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
-                            designData.stockImage ===
-                              stockImageUrl({
-                                query: item.query,
-                                color: item.color,
-                              })
-                              ? "border-primary"
-                              : "border-transparent hover:border-muted-foreground/30",
-                          )}
-                          aria-label={item.label}
-                        >
-                          <img
-                            src={stockImageUrl(
-                              { query: item.query, color: item.color },
-                              200,
-                              267,
+                      {FLYER_STOCK_LIBRARY.map((item) => {
+                        const url = stockImageUrl(item, 200, 267)
+                        const fullUrl = stockImageUrl(item)
+                        const selected = designData.stockImage === fullUrl
+                        return (
+                          <button
+                            key={item.label}
+                            type="button"
+                            onClick={() =>
+                              setDesignData((prev) => ({
+                                ...prev,
+                                imageSource: "stock",
+                                stockImage: fullUrl,
+                                stockLabel: item.label,
+                              }))
+                            }
+                            className={cn(
+                              "relative aspect-[3/4] rounded-lg overflow-hidden border-2 transition-all focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+                              selected
+                                ? "border-primary"
+                                : "border-transparent hover:border-muted-foreground/30",
                             )}
-                            alt={item.label}
-                            width={200}
-                            height={267}
-                            loading="lazy"
-                            className="w-full h-full object-cover"
-                          />
-                          {designData.stockImage ===
-                            stockImageUrl({
-                              query: item.query,
-                              color: item.color,
-                            }) && (
-                            <div className="absolute inset-0 flex items-center justify-center bg-primary/30">
-                              <Check className="h-5 w-5 text-white" />
-                            </div>
-                          )}
-                        </button>
-                      ))}
+                            aria-label={item.label}
+                          >
+                            <img
+                              src={url}
+                              alt={item.label}
+                              width={200}
+                              height={267}
+                              loading="lazy"
+                              className="w-full h-full object-cover"
+                            />
+                            {selected && (
+                              <div className="absolute inset-0 flex items-center justify-center bg-primary/30">
+                                <Check className="h-5 w-5 text-white" />
+                              </div>
+                            )}
+                          </button>
+                        )
+                      })}
                     </div>
                     {designData.imageSource === "stock" &&
                       designData.stockLabel && (
@@ -909,7 +944,7 @@ export default function FlyerCreator() {
                           className="gap-1 text-[10px]"
                         >
                           <Library className="h-3 w-3" />
-                          {designData.stockLabel} — ilustração de acervo
+                          {designData.stockLabel} — origem só nesta tela
                         </Badge>
                       )}
                   </TabsContent>
@@ -942,11 +977,11 @@ export default function FlyerCreator() {
                               size="sm"
                               variant="destructive"
                               onClick={() =>
-                                setDesignData({
-                                  ...designData,
+                                setDesignData((prev) => ({
+                                  ...prev,
                                   customImage: null,
                                   imageSource: "stock",
-                                })
+                                }))
                               }
                             >
                               <Trash2 className="h-4 w-4" />
@@ -959,8 +994,9 @@ export default function FlyerCreator() {
                           tabIndex={0}
                           onClick={() => fileInputRef.current?.click()}
                           onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ")
+                            if (e.key === "Enter" || e.key === " ") {
                               fileInputRef.current?.click()
+                            }
                           }}
                           className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-8 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-secondary/50 transition-colors"
                         >
@@ -971,7 +1007,7 @@ export default function FlyerCreator() {
                             Clique para selecionar
                           </p>
                           <p className="text-xs text-muted-foreground mt-1">
-                            JPG ou PNG (Max 5MB)
+                            JPG ou PNG (máx. 5MB)
                           </p>
                         </div>
                       )}
@@ -991,23 +1027,7 @@ export default function FlyerCreator() {
           </div>
         )}
 
-        {step === "exporting" && (
-          <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-8 animate-in zoom-in duration-500">
-            <div className="relative">
-              <div className="h-24 w-24 rounded-full border-4 border-muted flex items-center justify-center bg-secondary/30">
-                <ImageIcon className="h-10 w-10 text-muted-foreground/20" />
-              </div>
-              <div className="absolute inset-0 rounded-full border-4 border-primary border-t-transparent animate-spin duration-1000" />
-            </div>
-            <div className="text-center space-y-2">
-              <h3 className="text-xl font-bold">Gerando seu PNG...</h3>
-              <p className="text-muted-foreground max-w-[220px] mx-auto">
-                Montando a arte em alta resolução (1080×1440).
-              </p>
-            </div>
-          </div>
-        )}
-
+        {/* ETAPA 4 — RESULTADO */}
         {step === "result" && (
           <div className="space-y-6 animate-in slide-in-from-bottom-8 duration-500 pb-10 max-w-md mx-auto">
             <div className="flex items-center justify-between">
@@ -1017,15 +1037,15 @@ export default function FlyerCreator() {
                 size="sm"
                 onClick={() => setStep("design")}
               >
-                Editar Design
+                Editar design
               </Button>
             </div>
 
             <div className="mx-auto w-full">
-              <FlyerPreview
-                templateId={selectedTemplate}
-                data={flyerData}
-                design={designData}
+              <FlyerCanvasPreview
+                spec={spec}
+                bgSrc={backgroundSrc}
+                alt="Flyer finalizado"
               />
             </div>
 
@@ -1057,7 +1077,8 @@ export default function FlyerCreator() {
 
             <p className="text-xs text-muted-foreground text-center">
               Arquivo PNG de {FLYER_CANVAS_WIDTH}×{FLYER_CANVAS_HEIGHT}px,
-              gerado no seu aparelho a partir do que você vê no preview.
+              gerado no seu aparelho a partir do que você vê no preview. A arte
+              é sua — sem nenhuma marca adicionada.
             </p>
           </div>
         )}
