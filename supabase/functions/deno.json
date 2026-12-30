@@ -1,17 +1,17 @@
 {
   "_versions": {
-    "send-mass-email": 15,
-    "create-store-payment": 4,
-    "import-lote2-assets": 4,
-    "media-proxy": 9,
-    "flyer-ai-gateway": 1,
-    "end-live": 18,
-    "get-live-status": 20,
-    "ingest-news": 43,
-    "mercadopago-webhook": 16,
     "create-live": 20,
+    "send-mass-email": 15,
+    "end-live": 18,
+    "media-proxy": 9,
+    "mercadopago-webhook": 16,
+    "seed-arena-images": 5,
+    "get-live-status": 20,
     "create-unlock-payment": 15,
     "send-push": 72,
-    "seed-arena-images": 5
+    "create-store-payment": 4,
+    "flyer-ai-gateway": 4,
+    "import-lote2-assets": 4,
+    "ingest-news": 43
   }
 }

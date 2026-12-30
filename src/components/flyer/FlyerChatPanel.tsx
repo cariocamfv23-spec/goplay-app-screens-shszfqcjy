@@ -10,6 +10,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
+import {
+  FLYER_AI_GATEWAY_ENABLED,
+  registerFlyerAiLocalInterpret,
+} from "@/lib/flyer-ai-gateway-client"
 import { Check, History, Redo2, Send, Sparkles, Undo2 } from "lucide-react"
 import type {
   FlyerChatMessage,
@@ -168,6 +172,12 @@ export function FlyerChatPanel({
         className="flex items-center gap-2 border-t px-3 py-2"
         onSubmit={(e) => {
           e.preventDefault()
+          // ETAPA B: caminho preparado, DESATIVADO — quando ligado, o comando
+          // (já resolvido localmente pela Etapa A) é registrado no gateway
+          // com a sessão do usuário. Falha é silenciosa: nunca afeta o chat.
+          if (FLYER_AI_GATEWAY_ENABLED && value.trim().length > 0) {
+            registerFlyerAiLocalInterpret(value)
+          }
           onSend()
         }}
       >

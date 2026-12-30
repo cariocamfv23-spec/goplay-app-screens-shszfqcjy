@@ -1,3 +1,20 @@
+// v0.0.1591 — Goplay Flyer AI — ETAPA B: gateway de IA no ar (sem chamada paga).
+// (1) Edge function flyer-ai-gateway DEPLOYADA — a causa do 'Entrypoint file
+//     not found' era o campo "entrypoint" no den.json da function (fora do
+//     padrão das functions existentes do projeto); removido e o deploy passou.
+//     A function: valida JWT Supabase (nunca anon), valida payload (64KB,
+//     kind/prompt), registra uso em public.flyer_ai_requests (service role,
+//     RLS dono-only para leitura), limites diários por app_configs, e NENHUMA
+//     chamada paga: flyer_ai_enabled=0 mantém geração desativada (503) e
+//     GEMINI_API_KEY não existe nos segredos — quando existir e a flag ligar,
+//     o caminho do provedor responde PROVIDER_NOT_CONFIGURED. Rota no ar
+//     comprovada: 401 UNAUTHORIZED_NO_HEADER sem sessão.
+// (2) Cliente frontend src/lib/flyer-ai-gateway-client.ts: único ponto que
+//     fala com o gateway, com a sessão Supabase (JWT no header), timeout,
+//     resultado estruturado {ok, code, error} — nunca lança. Interruptor
+//     FLYER_AI_GATEWAY_ENABLED = false: zero chamada de rede do chat hoje.
+// (3) Etapa A intocada em comportamento: interpretador determinístico local,
+//     versões, desfazer/refazer, export PNG — sem simulação de IA na UI.
 // v0.0.1590 — Goplay Flyer AI — ETAPA A completa: edição conversacional da arte.
 // (1) Chat "Assistente de criação" dentro do Criar Flyer (Design e Resultado):
 //     campo de mensagem PT-BR, mensagens anteriores visíveis e cada comando
@@ -456,4 +473,4 @@
 //     titleScale/badgeScale/emphasizedInfo em todos os layouts (efeito visual
 //     real para "Aumente o nome dos times" e "Deixe o horário mais
 //     destacado"). UI de chat fica para a Etapa B — FlyerCreator intacto.
-export const APP_VERSION: string = "v0.0.1590"
+export const APP_VERSION: string = "v0.0.1591"
