@@ -56,6 +56,7 @@ import { AdminRewardsManager } from "@/components/admin/AdminRewardsManager"
 import AdminStoreManager from "@/components/admin/AdminStoreManager"
 import { AdminArenaManager } from "@/components/admin/AdminArenaManager"
 import { FoodReportsAdminSection } from "@/components/admin/FoodReportsAdminSection"
+import { FlyerAiAdminPanel } from "@/components/admin/FlyerAiAdminPanel"
 import { useT } from "@/context/LanguageContext"
 import { toast } from "sonner"
 
@@ -332,6 +333,13 @@ export default function AdminDashboard() {
           >
             <Flag className="w-4 h-4 text-violet-600 shrink-0" />
             <span className="truncate">Denúncias Food Sport</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="flyer-ai"
+            className="gap-1.5 text-xs font-semibold py-2 px-2 h-auto justify-center text-fuchsia-600 bg-fuchsia-500/5 border border-fuchsia-500/20 data-[state=active]:bg-fuchsia-500/20"
+          >
+            <Sparkles className="w-4 h-4 text-fuchsia-600 shrink-0" />
+            <span className="truncate">Flyer AI</span>
           </TabsTrigger>
         </TabsList>
 
@@ -844,6 +852,11 @@ export default function AdminDashboard() {
         {/* Tab 10: Denúncias FOOD SPORT (F6) */}
         <TabsContent value="food-reports" className="space-y-4 animate-fade-in">
           <FoodReportsAdminSection />
+        </TabsContent>
+
+        {/* Tab 11: Flyer AI — métricas do piloto (só-leitura, Etapa D) */}
+        <TabsContent value="flyer-ai" className="space-y-4 animate-fade-in">
+          <FlyerAiAdminPanel />
         </TabsContent>
 
         {/* Tab 3: Usuários Registrados */}

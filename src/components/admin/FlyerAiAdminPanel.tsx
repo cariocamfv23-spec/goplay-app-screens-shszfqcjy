@@ -74,7 +74,7 @@ export function FlyerAiAdminPanel() {
     const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
 
     try {
-      const [flyersRes, aiReqRes, telemetryRes, registrationsRes] =
+      const [aiReqRes, telemetryRes, registrationsRes, flagRes] =
         await Promise.all([
           // Solicitações de IA: RLS só devolve linhas para admin.
           supabase
@@ -102,12 +102,12 @@ export function FlyerAiAdminPanel() {
       if (cancelled) return
 
       const firstError =
-        flyersRes.error?.message ||
+        aiReqRes.error?.message ||
         telemetryRes.error?.message ||
         registrationsRes.error?.message
       if (firstError) setError(firstError)
 
-      const aiRows = (flyersRes.data ?? []) as {
+      const aiRows = (aiReqRes.data ?? []) as {
         user_id: string | null
         status: string
         created_at: string
