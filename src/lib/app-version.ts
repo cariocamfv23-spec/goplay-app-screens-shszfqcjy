@@ -1,3 +1,9 @@
+// v0.0.1592 — Goplay Flyer AI — fechamento da Etapa B: QA final (sem escopo novo).
+// (1) types.ts re-formatado na forma estável (Args multiline, um arg por linha,
+//     Returns em linha separada) — todos os blocos re-achatados pelo formatter,
+//     inclusive team_seeking_set_status, team_seeking_submit, strip_html_pg,
+//     unaccent, unsubscribe_user_email.
+// (2) Sonda de teste da rodada anterior inexistente no projeto (sem referências).
 // v0.0.1591 — Goplay Flyer AI — ETAPA B: gateway de IA no ar (sem chamada paga).
 // (1) Edge function flyer-ai-gateway DEPLOYADA — a causa do 'Entrypoint file
 //     not found' era o campo "entrypoint" no den.json da function (fora do
@@ -473,4 +479,4 @@
 //     titleScale/badgeScale/emphasizedInfo em todos os layouts (efeito visual
 //     real para "Aumente o nome dos times" e "Deixe o horário mais
 //     destacado"). UI de chat fica para a Etapa B — FlyerCreator intacto.
-export const APP_VERSION: string = "v0.0.1591"
+export const APP_VERSION: string = "v0.0.1592"
