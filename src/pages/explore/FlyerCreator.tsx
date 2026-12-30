@@ -488,15 +488,9 @@ export default function FlyerCreator() {
     setChatInput("")
   }, [chatInput, flyerChat])
 
-  // ETAPA C: aviso honesto do sistema no fluxo de mensagens do chat (sem
-  // mutar a arte e sem fingir geração) — usado enquanto a IA está desativada.
-  const handleChatSystemNotice = useCallback(
-    (message: string) => {
-      flyerChat.notify(message)
-    },
-    [flyerChat],
-  )
-
+  // ETAPA C: o aviso de "recurso desativado" (comando /fundo) é exibido pelo
+  // PRÓPRIO painel via estado local — o hook do chat é protegido e não expõe
+  // injeção de mensagens; a tela não passa callback (sem chamada flyerChat.*).
   const chatPanel = (altLabel: string) => (
     <FlyerChatPanel
       messages={flyerChat.messages}
@@ -510,7 +504,6 @@ export default function FlyerCreator() {
       onRestore={flyerChat.restoreVersion}
       disabled={exporting}
       ariaLabel={altLabel}
-      onSystemNotice={handleChatSystemNotice}
     />
   )
 

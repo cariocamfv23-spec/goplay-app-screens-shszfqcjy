@@ -4,8 +4,13 @@
 // cada comando cria uma versão recuperável, e o histórico é navegável
 // (desfazer / refazer / tocar numa versão). Rotulagem HONESTA: "assistente
 // de criação" — nada de "IA generativa" (o interpretador é regras PT-BR).
+//
+// ETAPA C: o aviso de sistema (ex.: "recurso de IA desativado") vive no
+// ESTADO LOCAL DESTE PAINEL — o hook do chat (use-flyer-chat.ts) é protegido
+// e não expõe injeção de mensagens; assim o aviso aparece no fluxo de
+// conversa sem tocar no hook e sem simular geração de IA.
 
-import { useEffect, useRef } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -13,12 +18,20 @@ import { cn } from "@/lib/utils"
 import {
   FLYER_AI_GATEWAY_ENABLED,
   generateFlyerBackground,
+  registerFlyerAiLocalInterpret,
 } from "@/lib/flyer-ai-gateway-client"
 import { Check, History, Redo2, Send, Sparkles, Undo2 } from "lucide-react"
 import type {
   FlyerChatMessage,
   FlyerChatVersion,
 } from "@/lib/flyer-chat-history"
+
+/** Aviso local do sistema: mensagem do assistente que NÃO muta a arte e não
+ * entra no histórico persistido (interface nomeada — convenção formatter). */
+interface SystemNoticeState {
+  text: string
+  at: number
+}
 
 interface FlyerChatPanelProps {
   /** Rótulo acessível do painel (distinto por etapa da tela). */
@@ -33,8 +46,8 @@ interface FlyerChatPanelProps {
   onRedo: () => void
   onRestore: (index: number) => void
   disabled?: boolean
-  /** ETAPA C: aviso do sistema (ex.: "recurso de IA desativado") exibido como
-   * mensagem do assistente — opcional; ausente, o aviso só fica no console. */
+  /** ETAPA C: canal opcional para a tela saber de avisos do sistema. O
+   * conteúdo exibido no chat vive no estado LOCAL do painel. */
   onSystemNotice?: (message: string) => void
 }
 
@@ -53,6 +66,9 @@ export function FlyerChatPanel({
   onSystemNotice,
 }: FlyerChatPanelProps) {
   const endRef = useRef<HTMLDivElement>(null)
+  const [systemNotice, setSystemNotice] = useState<SystemNoticeState | null>(
+    null,
+  )
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "nearest" })
@@ -60,6 +76,37 @@ export function FlyerChatPanel({
 
   const canUndo = activeIndex > 0
   const canRedo = activeIndex >= 0 && activeIndex < versions.length - 1
+
+  /** Registra um aviso do sistema no estado local do painel (e loga, para
+   * diagnóstico) — sem mutar a arte, sem fingir geração. */
+  const handleSystemNotice = useCallback((message: string) => {
+    console.warn("[FlyerChatPanel] aviso do sistema:", message)
+    setSystemNotice({ text: message, at: Date.now() })
+  }, [])
+
+  // ETAPA C: o formulário chama emitSystemNotice(...) — o painel guarda o
+  // aviso no estado local e, se a tela passou um callback, repassa adiante.
+  const emitSystemNotice = useCallback(
+    (message: string) => {
+      handleSystemNotice(message)
+      onSystemNotice?.(message)
+    },
+    [handleSystemNotice, onSystemNotice],
+  )
+
+  /** Lista de mensagens exibida = conversa + aviso local do sistema (se houver
+   * e ainda não foi substituído por outra mensagem do assistente). */
+  const visibleMessages: FlyerChatMessage[] = systemNotice
+    ? [
+        ...messages,
+        {
+          id: `system-notice-${systemNotice.at}`,
+          role: "assistant",
+          text: systemNotice.text,
+          at: systemNotice.at,
+        },
+      ]
+    : messages
 
   return (
     <section
@@ -104,13 +151,13 @@ export function FlyerChatPanel({
 
       <ScrollArea className="h-56">
         <div className="px-3 py-2 space-y-2">
-          {messages.length === 0 ? (
+          {visibleMessages.length === 0 ? (
             <p className="text-xs text-muted-foreground py-2">
               Experimente: “Aumente o nome dos times”, “Coloque os dois escudos
               em destaque”, “Mude a data para domingo”.
             </p>
           ) : (
-            messages.map((m) => (
+            visibleMessages.map((m) => (
               <div
                 key={m.id}
                 className={cn(
@@ -195,7 +242,7 @@ export function FlyerChatPanel({
               prompt: text.replace(/^\/fundo\s*/i, ""),
             }).then((r) => {
               if (!r.ok && r.code === "AI_DISABLED") {
-                onSystemNotice?.(
+                emitSystemNotice(
                   "Geração de fundo por IA ainda não está ativa neste app. Por enquanto, escolha uma imagem da biblioteca, envie a sua ou use o assistente de criação para ajustar a arte.",
                 )
               }

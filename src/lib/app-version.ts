@@ -479,4 +479,13 @@
 //     titleScale/badgeScale/emphasizedInfo em todos os layouts (efeito visual
 //     real para "Aumente o nome dos times" e "Deixe o horário mais
 //     destacado"). UI de chat fica para a Etapa B — FlyerCreator intacto.
-export const APP_VERSION: string = "v0.0.1592"
+// v0.0.1594 — FECHAMENTO da Etapa C do Flyer AI (preparação da geração real
+//     de fundos por IA): (1) aviso honesto do comando /fundo ("recurso
+//     desativado") movido para o ESTADO LOCAL do FlyerChatPanel — sem tocar
+//     no hook protegido use-flyer-chat.ts (que não expõe notify); (2) blocos
+//     `Args:` inline de src/lib/supabase/types.ts reescritos no padrão
+//     formatter-proof multilinha; (3) flags de IA permanecem DESLIGADAS
+//     (FLYER_AI_GATEWAY_ENABLED=false, GEMINI_API_KEY ausente) — nenhuma
+//     chamada de rede ou paga parte do frontend. Editor, chat determinístico
+//     da Etapa A e exportação PNG preservados.
+export const APP_VERSION: string = "v0.0.1594"
