@@ -488,6 +488,15 @@ export default function FlyerCreator() {
     setChatInput("")
   }, [chatInput, flyerChat])
 
+  // ETAPA C: aviso honesto do sistema no fluxo de mensagens do chat (sem
+  // mutar a arte e sem fingir geração) — usado enquanto a IA está desativada.
+  const handleChatSystemNotice = useCallback(
+    (message: string) => {
+      flyerChat.notify(message)
+    },
+    [flyerChat],
+  )
+
   const chatPanel = (altLabel: string) => (
     <FlyerChatPanel
       messages={flyerChat.messages}
@@ -501,6 +510,7 @@ export default function FlyerCreator() {
       onRestore={flyerChat.restoreVersion}
       disabled={exporting}
       ariaLabel={altLabel}
+      onSystemNotice={handleChatSystemNotice}
     />
   )
 

@@ -12,7 +12,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
 import {
   FLYER_AI_GATEWAY_ENABLED,
-  registerFlyerAiLocalInterpret,
+  generateFlyerBackground,
 } from "@/lib/flyer-ai-gateway-client"
 import { Check, History, Redo2, Send, Sparkles, Undo2 } from "lucide-react"
 import type {
@@ -33,6 +33,9 @@ interface FlyerChatPanelProps {
   onRedo: () => void
   onRestore: (index: number) => void
   disabled?: boolean
+  /** ETAPA C: aviso do sistema (ex.: "recurso de IA desativado") exibido como
+   * mensagem do assistente — opcional; ausente, o aviso só fica no console. */
+  onSystemNotice?: (message: string) => void
 }
 
 export function FlyerChatPanel({
@@ -47,6 +50,7 @@ export function FlyerChatPanel({
   onRedo,
   onRestore,
   disabled,
+  onSystemNotice,
 }: FlyerChatPanelProps) {
   const endRef = useRef<HTMLDivElement>(null)
 
@@ -177,6 +181,25 @@ export function FlyerChatPanel({
           // com a sessão do usuário. Falha é silenciosa: nunca afeta o chat.
           if (FLYER_AI_GATEWAY_ENABLED && value.trim().length > 0) {
             registerFlyerAiLocalInterpret(value)
+          }
+          // ETAPA C: comando "/fundo ..." pede fundo artístico por IA. Enquanto
+          // a flag estiver desativada, a resposta é HONESTA (nenhuma geração
+          // simulada, nenhum resultado fake): avisa que o recurso não está
+          // ativo e segue o fluxo local da Etapa A intacto.
+          const text = value.trim()
+          if (
+            !FLYER_AI_GATEWAY_ENABLED &&
+            text.toLowerCase().startsWith("/fundo")
+          ) {
+            void generateFlyerBackground({
+              prompt: text.replace(/^\/fundo\s*/i, ""),
+            }).then((r) => {
+              if (!r.ok && r.code === "AI_DISABLED") {
+                onSystemNotice?.(
+                  "Geração de fundo por IA ainda não está ativa neste app. Por enquanto, escolha uma imagem da biblioteca, envie a sua ou use o assistente de criação para ajustar a arte.",
+                )
+              }
+            })
           }
           onSend()
         }}
