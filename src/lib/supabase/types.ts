@@ -957,6 +957,37 @@ export type Database = {
         }
         Relationships: []
       }
+      flyer_ai_requests: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          prompt_length: number | null
+          rejected_reason: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          prompt_length?: number | null
+          rejected_reason?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          prompt_length?: number | null
+          rejected_reason?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       food_moderation_log: {
         Row: {
           action: string
