@@ -343,7 +343,10 @@ export default function FlyerCreator() {
     [],
   )
 
-  const handleGenerate = (nextVariation: number) => {
+  const handleGenerate = (
+    nextVariation: number,
+    nextStep: Step = "details",
+  ) => {
     const text = description.trim()
     if (text.length < 4) {
       toast.error(
@@ -357,7 +360,7 @@ export default function FlyerCreator() {
       avoidStyleId: avoid,
     })
     applyGeneration(gen, nextVariation)
-    setStep("details")
+    setStep(nextStep)
   }
 
   const handleVariar = () => {
@@ -564,7 +567,9 @@ export default function FlyerCreator() {
     // composição é local e determinística (flyer-generate.ts).
     window.setTimeout(() => {
       try {
-        handleGenerate(0)
+        // Redesign conversacional: a criação vai DIRETO para a arte em
+        // destaque + conversa (sem etapa de detalhes no caminho principal).
+        handleGenerate(0, "result")
       } finally {
         setCreating(false)
       }
@@ -1608,23 +1613,20 @@ export default function FlyerCreator() {
           </div>
         )}
 
-        {/* ETAPA 4 — RESULTADO */}
+        {/* ETAPA 4 — RESULTADO (redesign conversacional: arte em destaque
+            PRIMEIRO, depois a conversa de ajustes e as ações) */}
         {step === "result" && (
           <div className="space-y-4 animate-in slide-in-from-bottom-8 duration-500 pb-8 max-w-md mx-auto">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-bold">Seu Flyer</h2>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setStep("design")}
-              >
-                Editar design
-              </Button>
+              <Badge variant="outline" className="gap-1 text-[10px]">
+                <Sparkles className="h-3 w-3" />
+                Gerado por descrição
+              </Badge>
             </div>
 
-            {chatPanel("Chat de ajustes da arte — resultado")}
-
-            <div className="mx-auto w-full max-w-[320px]">
+            {/* ARTE EM DESTAQUE — primeiro elemento da tela pós-criação. */}
+            <div className="mx-auto w-full max-w-[320px] scroll-mt-16">
               <FlyerCanvasPreview
                 spec={spec}
                 bgSrc={backgroundSrc}
@@ -1632,6 +1634,10 @@ export default function FlyerCreator() {
                 alt="Flyer finalizado"
               />
             </div>
+
+            {/* Conversa para alterações — "aumente o nome dos times",
+                "deixe o fundo mais escuro", "destaque a data e o horário". */}
+            {chatPanel("Chat de ajustes da arte — resultado")}
 
             {lastExport && (
               <p className="text-xs text-muted-foreground text-center">
@@ -1656,6 +1662,26 @@ export default function FlyerCreator() {
               >
                 <Share2 className="h-4 w-4" />
                 Compartilhar
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                variant="outline"
+                className="h-10 rounded-xl gap-2 text-xs"
+                onClick={() => setStep("design")}
+              >
+                <Palette className="h-3.5 w-3.5" />
+                Editar design
+              </Button>
+              <Button
+                variant="outline"
+                className="h-10 rounded-xl gap-2 text-xs"
+                onClick={handleVariar}
+                disabled={description.trim().length < 4}
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Nova versão
               </Button>
             </div>
 

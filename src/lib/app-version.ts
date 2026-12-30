@@ -1,3 +1,13 @@
+// v0.0.1596 — Redesign premium conversacional do Criar Flyer (/explore/flyer):
+// (1) Primeira tela minimalista mobile-first: "Vamos criar seu flyer?", campo
+//     grande de descrição, anexos múltiplos com preview/identificação/remoção
+//     individual (escudo/fundo/referência — persistem durante a conversa) e
+//     botão único "✦ Criar meu flyer" (motor determinístico real, sem IA
+//     simulada). Templates inteiros preservados na área secundária recolhida
+//     "Modelos e opções avançadas" — NENHUM template removido.
+// (2) Pós-criação direta: "Criar meu flyer" leva à arte em destaque + chat de
+//     ajustes (Etapa A: versões, desfazer/refazer/recuperar) + ações Baixar
+//     PNG / Compartilhar / Editar design / Nova versão (variação determinística).
 // v0.0.1592 — Goplay Flyer AI — fechamento da Etapa B: QA final (sem escopo novo).
 // (1) types.ts re-formatado na forma estável (Args multiline, um arg por linha,
 //     Returns em linha separada) — todos os blocos re-achatados pelo formatter,
@@ -497,4 +507,4 @@
 //     "Modelos e opções avançadas" (NENHUM template excluído); anexos vivem
 //     no estado da TELA e sobrevivem à conversa; editor, chat da Etapa A,
 //     histórico, export PNG e flags de IA DESLIGADAS preservados.
-export const APP_VERSION: string = "v0.0.1595"
+export const APP_VERSION: string = "v0.0.1596"
