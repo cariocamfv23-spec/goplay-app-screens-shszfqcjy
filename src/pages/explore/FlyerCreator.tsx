@@ -21,7 +21,9 @@ import {
   Check,
   Download,
   Image as ImageIcon,
+  Info,
   Library,
+  Loader2,
   Palette,
   RotateCcw,
   Share2,
@@ -29,7 +31,6 @@ import {
   Sparkles,
   Trash2,
   Upload,
-  Wand2,
 } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
@@ -40,6 +41,12 @@ import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
 import { toast } from "sonner"
 import { ShareDialog } from "@/components/ShareDialog"
 import { cn } from "@/lib/utils"
@@ -61,10 +68,15 @@ import {
   generateFromDescription,
   type FlyerGeneration,
 } from "@/lib/flyer-generate"
-import { loadFlyerAssets, type FlyerRenderAssets } from "@/lib/flyer-render"
+import {
+  loadFlyerAssets,
+  renderFlyerToCanvasInto,
+  type FlyerRenderAssets,
+} from "@/lib/flyer-render"
 import { exportFlyerPng, formatBytes } from "@/lib/flyer-export"
 import { FlyerChatPanel } from "@/components/flyer/FlyerChatPanel"
 import { useFlyerChat } from "@/hooks/use-flyer-chat"
+import { FLYER_AI_GATEWAY_ENABLED } from "@/lib/flyer-ai-gateway-client"
 
 type Step = "describe" | "details" | "design" | "result"
 
@@ -85,6 +97,36 @@ const EXAMPLE_PROMPTS = [
   "Duelo noturno de boxe, energia neon",
   "Corrida de rua no domingo de manhã, visual limpo",
 ]
+
+// --- anexos da primeira tela (redesign conversacional) ----------------------
+// Constantes de módulo: referências estáveis entre renders.
+const MAX_ATTACHMENTS = 6
+const FLYER_MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024
+
+type FlyerAttachmentRole = "badge" | "background" | "reference"
+
+/** Um anexo da primeira tela — interface nomeada (convenção formatter:
+ * bloco inline de props/tipo seria re-achatado pelo formatter). */
+interface FlyerAttachment {
+  id: string
+  name: string
+  size: number
+  dataUrl: string
+  role: FlyerAttachmentRole
+}
+
+/** Leitura local de imagem (data URL, sem rede, sem backend). */
+function readAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onloadend = () => {
+      if (typeof reader.result === "string") resolve(reader.result)
+      else reject(new Error("read-failed"))
+    }
+    reader.onerror = () => reject(new Error("read-failed"))
+    reader.readAsDataURL(file)
+  })
+}
 
 /** Tipografia padrão quando o estilo escolhido não define uma.
  * Constante de módulo: referência estável entre renders (requisito do
@@ -285,7 +327,14 @@ export default function FlyerCreator() {
         styleId: gen.styleId,
         textColorOverride: null,
         accentColorOverride: null,
-        imageSource: gen.stockImage ? "stock" : prev.imageSource,
+        // Anexo próprio de fundo NUNCA é descartado pela geração: se a pessoa
+        // enviou uma imagem de fundo, ela permanece na arte.
+        imageSource:
+          prev.imageSource === "upload" && prev.customImage
+            ? "upload"
+            : gen.stockImage
+              ? "stock"
+              : prev.imageSource,
         stockImage: gen.stockImage ?? prev.stockImage,
         stockLabel: gen.stockLabel ?? prev.stockLabel,
       }))
@@ -390,6 +439,136 @@ export default function FlyerCreator() {
   const removeBadge = () => {
     setDesignData((prev) => ({ ...prev, badgeImage: null }))
     setBadgeAsBackground(false)
+  }
+
+  // --- anexos da primeira tela (redesign conversacional) ---------------------
+  // Os anexos vivem no estado da TELA (não do chat): assim sobrevivem a
+  // comandos conversacionais e a variações. "Escudo" e "Fundo" reaproveitam
+  // os canais existentes (designData.badgeImage / designData.customImage) —
+  // a imagem enviada é usada COMO FOI ENVIADA (camada própria, nunca
+  // redesenhada nem recriada). "Referência" fica só na tela.
+  const attachmentInputRef = useRef<HTMLInputElement>(null)
+  const [attachments, setAttachments] = useState<FlyerAttachment[]>([])
+  const [creating, setCreating] = useState(false)
+
+  const handleAttachments = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? [])
+    e.target.value = ""
+    if (files.length === 0) return
+    const errors: string[] = []
+    const valid: File[] = []
+    for (const file of files) {
+      if (attachments.length + valid.length >= MAX_ATTACHMENTS) {
+        errors.push(`Limite de ${MAX_ATTACHMENTS} imagens por flyer`)
+        break
+      }
+      if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
+        errors.push(
+          `${file.name}: formato não suportado — use PNG, JPG ou WebP`,
+        )
+        continue
+      }
+      if (file.size > FLYER_MAX_ATTACHMENT_BYTES) {
+        errors.push(`${file.name}: maior que 5MB — escolha um arquivo menor`)
+        continue
+      }
+      valid.push(file)
+    }
+    if (valid.length > 0) {
+      try {
+        const loaded = await Promise.all(
+          valid.map(async (file) => ({
+            id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            name: file.name,
+            size: file.size,
+            dataUrl: await readAsDataUrl(file),
+            role: "reference" as FlyerAttachmentRole,
+          })),
+        )
+        setAttachments((prev) => [...prev, ...loaded])
+      } catch {
+        errors.unshift("Não foi possível ler uma das imagens — tente novamente")
+      }
+    }
+    if (errors.length > 0) {
+      toast.error(errors[0], {
+        description:
+          errors.length > 1 ? errors.slice(1).join(" · ") : undefined,
+      })
+    }
+  }
+
+  const removeAttachment = (id: string) => {
+    const target = attachments.find((a) => a.id === id)
+    if (!target) return
+    if (target.role === "badge") {
+      setDesignData((prev) => ({ ...prev, badgeImage: null }))
+      setBadgeAsBackground(false)
+    } else if (target.role === "background") {
+      setDesignData((prev) => ({
+        ...prev,
+        customImage: null,
+        imageSource: "stock",
+      }))
+    }
+    setAttachments((prev) => prev.filter((a) => a.id !== id))
+  }
+
+  /** Define o papel do anexo. Escudo e fundo são únicos: dar o papel a um
+   * anexo libera o anterior que ocupava o mesmo lugar na arte. */
+  const setAttachmentRole = (id: string, role: FlyerAttachmentRole) => {
+    const target = attachments.find((a) => a.id === id)
+    if (!target || target.role === role) return
+    if (role === "badge") {
+      setDesignData((prev) => ({ ...prev, badgeImage: target.dataUrl }))
+    } else if (role === "background") {
+      setDesignData((prev) => ({
+        ...prev,
+        customImage: target.dataUrl,
+        imageSource: "upload",
+      }))
+    } else if (target.role === "badge") {
+      setDesignData((prev) => ({ ...prev, badgeImage: null }))
+      setBadgeAsBackground(false)
+    } else if (target.role === "background") {
+      setDesignData((prev) => ({
+        ...prev,
+        customImage: null,
+        imageSource: "stock",
+      }))
+    }
+    setAttachments((prev) =>
+      prev.map((a) => {
+        if (a.id === id) return { ...a, role }
+        if (role !== "reference" && a.role === role) {
+          return { ...a, role: "reference" as FlyerAttachmentRole }
+        }
+        return a
+      }),
+    )
+  }
+
+  /** Botão único "✦ Criar meu flyer": valida a descrição, dá feedback visual
+   * de processamento e usa o motor de composição EXISTENTE (honesto — nunca
+   * mostra sucesso fictício nem imagem simulada como geração de IA). */
+  const handleCreateFlyer = () => {
+    const text = description.trim()
+    if (text.length < 4) {
+      toast.error(
+        "Descreva sua ideia para começar — ex.: final do campeonato sábado às 16h",
+      )
+      return
+    }
+    setCreating(true)
+    // Pequeno atraso só para o feedback de processamento ficar visível; a
+    // composição é local e determinística (flyer-generate.ts).
+    window.setTimeout(() => {
+      try {
+        handleGenerate(0)
+      } finally {
+        setCreating(false)
+      }
+    }, 450)
   }
 
   const handleStockPick = (label: string, query: string, color: string) => {
@@ -570,99 +749,234 @@ export default function FlyerCreator() {
       </div>
 
       <div className="px-3 py-3 max-w-3xl mx-auto w-full">
-        {/* ETAPA 1 — DESCREVER */}
+        {/* ETAPA 1 — DESCREVER (redesign conversacional premium, mobile-first) */}
         {step === "describe" && (
-          <div className="space-y-4 animate-in slide-in-from-bottom-4 duration-500 max-w-md mx-auto">
-            <div className="space-y-1">
-              <h2 className="text-xl font-bold">Descreva o que você quer</h2>
-              <p className="text-muted-foreground text-xs leading-snug">
-                Conte o evento, times, data, hora, local e o clima da arte. O
-                Goplay compõe o resto.
+          <div className="space-y-5 animate-in slide-in-from-bottom-4 duration-500 max-w-md mx-auto">
+            <div className="space-y-1.5 pt-2">
+              <h2 className="bg-gradient-to-r from-primary via-purple-500 to-amber-500 bg-clip-text text-2xl font-bold tracking-tight text-transparent motion-reduce:bg-none motion-reduce:text-primary">
+                Vamos criar seu flyer?
+              </h2>
+              <p className="text-sm leading-snug text-muted-foreground">
+                Descreva sua ideia, envie suas imagens e deixe a IA criar.
               </p>
             </div>
 
+            {!FLYER_AI_GATEWAY_ENABLED && (
+              <div
+                role="note"
+                className="flex gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 px-3 py-2.5"
+              >
+                <Info
+                  className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
+                  aria-hidden
+                />
+                <p className="text-[11px] leading-snug text-muted-foreground">
+                  A geração de arte por IA ainda não está ativa neste app. Por
+                  enquanto, sua descrição é composta pelo motor de design do
+                  Goplay — a arte é real e o PNG é exportável.
+                </p>
+              </div>
+            )}
+
             <div className="space-y-1.5">
-              <Label htmlFor="flyer-description" className="text-xs">
-                Sua descrição
+              <Label htmlFor="flyer-description" className="text-sm">
+                Sua ideia
               </Label>
               <Textarea
                 id="flyer-description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Ex.: Peneira de futebol sub-17 no sábado às 14h no campo do clube, vibe agressiva"
-                rows={3}
-                className="resize-none min-h-0 text-sm"
+                placeholder="Ex.: Crie um flyer para a final do campeonato, com estádio à noite, iluminação cinematográfica, escudos dos dois times e visual profissional..."
+                rows={5}
+                className="min-h-[120px] resize-none rounded-xl text-sm"
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label className="text-[11px] text-muted-foreground">
-                Ideias para começar
-              </Label>
-              <div className="flex flex-wrap gap-1.5">
-                {EXAMPLE_PROMPTS.map((prompt) => (
-                  <button
-                    key={prompt}
-                    type="button"
-                    onClick={() => setDescription(prompt)}
-                    className="text-[11px] rounded-full border border-border/60 px-2.5 py-1 text-muted-foreground hover:border-primary hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              multiple
+              ref={attachmentInputRef}
+              className="hidden"
+              onChange={handleAttachments}
+              aria-hidden="true"
+              tabIndex={-1}
+            />
+            <button
+              type="button"
+              onClick={() => attachmentInputRef.current?.click()}
+              className="flex w-full items-center gap-2.5 rounded-xl border border-dashed border-muted-foreground/30 px-3 py-3 text-left transition-colors hover:bg-secondary/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <span className="shrink-0 rounded-full bg-secondary p-2">
+                <ImageIcon
+                  className="h-4 w-4 text-muted-foreground"
+                  aria-hidden
+                />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">
+                  Adicionar imagens
+                </span>
+                <span className="block text-[10px] leading-snug text-muted-foreground">
+                  Escudos, fotos de atletas/técnicos, logos de patrocinadores,
+                  fundos e referências — PNG, JPG ou WebP (máx. 5MB cada)
+                </span>
+              </span>
+            </button>
+
+            {attachments.length > 0 && (
+              <ul className="space-y-2" aria-label="Imagens anexadas">
+                {attachments.map((a) => (
+                  <li
+                    key={a.id}
+                    className="flex items-start gap-2.5 rounded-xl border border-border/60 bg-card p-2"
                   >
-                    {prompt}
-                  </button>
+                    <img
+                      src={a.dataUrl}
+                      alt={`Anexo ${a.name}`}
+                      width={44}
+                      height={44}
+                      className="h-11 w-11 shrink-0 rounded-lg bg-secondary/60 object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-medium">{a.name}</p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {formatBytes(a.size)}
+                      </p>
+                      <div
+                        role="group"
+                        aria-label={`Uso da imagem ${a.name}`}
+                        className="mt-1 flex flex-wrap gap-1"
+                      >
+                        {([
+                          ["badge", "Escudo"],
+                          ["background", "Fundo"],
+                          ["reference", "Referência"],
+                        ] as Array<[FlyerAttachmentRole, string]>).map(
+                          ([role, label]) => (
+                            <button
+                              key={role}
+                              type="button"
+                              aria-pressed={a.role === role}
+                              onClick={() => setAttachmentRole(a.id, role)}
+                              className={cn(
+                                "rounded-full border px-2 py-0.5 text-[10px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
+                                a.role === role
+                                  ? "border-primary bg-primary/10 font-semibold text-primary"
+                                  : "border-border text-muted-foreground hover:bg-muted",
+                              )}
+                            >
+                              {label}
+                            </button>
+                          ),
+                        )}
+                      </div>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 shrink-0 text-destructive hover:text-destructive"
+                      aria-label={`Remover anexo ${a.name}`}
+                      onClick={() => removeAttachment(a.id)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </li>
                 ))}
-              </div>
-            </div>
+              </ul>
+            )}
 
             <Button
-              className="w-full h-11 text-base font-bold shadow-md gap-2 bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-700"
-              onClick={() => handleGenerate(0)}
+              className="h-12 w-full gap-2 bg-gradient-to-r from-primary to-purple-600 text-base font-bold shadow-md shadow-primary/20 hover:from-primary/90 hover:to-purple-700 motion-reduce:transition-none"
+              onClick={handleCreateFlyer}
+              disabled={creating}
             >
-              <Wand2 className="h-4 w-4" />
-              Gerar arte
+              {creating ? (
+                <>
+                  <Loader2
+                    className="h-4 w-4 animate-spin motion-reduce:animate-none"
+                    aria-hidden
+                  />
+                  Criando seu flyer...
+                </>
+              ) : (
+                <>
+                  <span aria-hidden>✦</span>
+                  Criar meu flyer
+                </>
+              )}
             </Button>
 
-            <div className="relative py-1 text-center">
-              <span className="relative z-10 bg-background px-3 text-[11px] text-muted-foreground">
-                ou
-              </span>
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-border/40" />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <p className="text-[11px] text-muted-foreground text-center">
-                Prefere montar do zero? Escolha um modelo:
+            {attachments.length >= MAX_ATTACHMENTS && (
+              <p className="text-center text-[10px] text-muted-foreground">
+                Limite de {MAX_ATTACHMENTS} imagens atingido — remova uma para
+                anexar outra.
               </p>
-              <div className="grid gap-2">
-                {FLYER_TEMPLATES.map((template) => (
-                  <Card
-                    key={template.id}
-                    className="cursor-pointer hover:border-primary transition-all active:scale-[0.98] overflow-hidden group border-border/60"
-                    onClick={() => handleTemplateSelect(template.id)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        handleTemplateSelect(template.id)
-                      }
-                    }}
-                  >
-                    <CardContent className="p-0 flex items-center gap-3 px-3 py-2.5">
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-bold text-xs group-hover:text-primary transition-colors">
-                          {template.name}
-                        </h3>
-                        <p className="text-[11px] text-muted-foreground line-clamp-2 leading-snug">
-                          {template.description}
-                        </p>
-                      </div>
-                      <ArrowLeft className="h-3.5 w-3.5 shrink-0 rotate-180 text-muted-foreground group-hover:translate-x-1 transition-transform" />
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </div>
+            )}
+
+            {/* ÁREA SECUNDÁRIA: modelos e ideias ficam fora do caminho
+                principal — nenhum template foi removido. */}
+            <Accordion
+              type="single"
+              collapsible
+              className="rounded-xl border border-border/60 bg-card/50 px-3"
+            >
+              <AccordionItem value="modelos" className="border-0">
+                <AccordionTrigger className="py-3 text-xs font-semibold hover:no-underline">
+                  Modelos e opções avançadas
+                </AccordionTrigger>
+                <AccordionContent className="space-y-3 pb-3">
+                  <p className="text-[11px] text-muted-foreground">
+                    Prefere montar do zero? Escolha um modelo:
+                  </p>
+                  <div className="grid gap-2">
+                    {FLYER_TEMPLATES.map((template) => (
+                      <Card
+                        key={template.id}
+                        className="cursor-pointer overflow-hidden border-border/60 transition-all hover:border-primary active:scale-[0.98] group"
+                        onClick={() => handleTemplateSelect(template.id)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            handleTemplateSelect(template.id)
+                          }
+                        }}
+                      >
+                        <CardContent className="flex items-center gap-3 p-0 px-3 py-2.5">
+                          <div className="min-w-0 flex-1">
+                            <h3 className="text-xs font-bold transition-colors group-hover:text-primary">
+                              {template.name}
+                            </h3>
+                            <p className="line-clamp-2 text-[11px] leading-snug text-muted-foreground">
+                              {template.description}
+                            </p>
+                          </div>
+                          <ArrowLeft className="h-3.5 w-3.5 shrink-0 rotate-180 text-muted-foreground transition-transform group-hover:translate-x-1" />
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                  <div className="space-y-1.5 border-t border-border/40 pt-2.5">
+                    <p className="text-[11px] font-medium text-muted-foreground">
+                      Ideias para começar
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {EXAMPLE_PROMPTS.map((prompt) => (
+                        <button
+                          key={prompt}
+                          type="button"
+                          onClick={() => setDescription(prompt)}
+                          className="rounded-full border border-border/60 px-2.5 py-1 text-[11px] text-muted-foreground transition-colors hover:border-primary hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        >
+                          {prompt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
           </div>
         )}
 

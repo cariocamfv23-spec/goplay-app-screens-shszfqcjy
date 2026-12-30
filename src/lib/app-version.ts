@@ -488,4 +488,13 @@
 //     (FLYER_AI_GATEWAY_ENABLED=false, GEMINI_API_KEY ausente) — nenhuma
 //     chamada de rede ou paga parte do frontend. Editor, chat determinístico
 //     da Etapa A e exportação PNG preservados.
-export const APP_VERSION: string = "v0.0.1594"
+// v0.0.1595 — REDESIGN PREMIUM da primeira tela do Criar Flyer (/explore/flyer):
+//     experiência conversacional mobile-first ("Vamos criar seu flyer?") —
+//     campo grande de descrição, botão "Adicionar imagens" com preview,
+//     identificação, papel (escudo/fundo/referência), remoção individual e
+//     validação (PNG/JPG/WebP, 5MB), botão único "✦ Criar meu flyer" com
+//     feedback de processamento; templates movidos para área secundária
+//     "Modelos e opções avançadas" (NENHUM template excluído); anexos vivem
+//     no estado da TELA e sobrevivem à conversa; editor, chat da Etapa A,
+//     histórico, export PNG e flags de IA DESLIGADAS preservados.
+export const APP_VERSION: string = "v0.0.1595"
